@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
-import { reachesPerson, type PlaceOfWork } from "./department-access";
+import { hrCovers, reachesPerson, type PlaceOfWork } from "./department-access";
 import { can, type Workspace } from "./tenancy";
 
 export type Person = { userId: string; name: string; roleId: string };
@@ -67,6 +67,8 @@ export type TeamMember = Person & {
    * must leave them out rather than show "none" or "0 of 6".
    */
   inReach: boolean;
+  /** Whether they are in the caller's HR and pay reach (own, or hrCovers), for pay.manage and hr.view. */
+  inHrReach: boolean;
 };
 
 /**
@@ -111,6 +113,8 @@ export const listTeam = cache(async (ws: Workspace): Promise<TeamMember[]> => {
         inReach:
           membershipId === ws.membershipId ||
           reachesPerson(ws, mine, places.get(membershipId) ?? []),
+        inHrReach:
+          membershipId === ws.membershipId || hrCovers(ws, mine, places.get(membershipId) ?? []),
       };
     })
     .filter(

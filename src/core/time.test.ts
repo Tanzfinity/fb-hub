@@ -8,6 +8,7 @@ import {
   formatDateTime,
   isoToLondonLocal,
   londonLocalToIso,
+  londonLocalToIsoKeeping,
   londonToday,
   zoneOffsetMinutes,
 } from "./time";
@@ -26,6 +27,18 @@ describe("London time helpers", () => {
   it("round-trips through datetime-local values", () => {
     expect(isoToLondonLocal("2026-07-15T08:30:00.000Z")).toBe("2026-07-15T09:30");
     expect(isoToLondonLocal(londonLocalToIso("2026-12-01T23:45"))).toBe("2026-12-01T23:45");
+  });
+
+  it("keeps a time in the hour that happens twice when it is saved unchanged (25/10/2026)", () => {
+    const first = "2026-10-25T00:30:42.123+00:00"; // 01:30 before the clocks go back
+    const second = "2026-10-25T01:30:42.123+00:00"; // 01:30 after
+    expect(isoToLondonLocal(first)).toBe("2026-10-25T01:30");
+    expect(londonLocalToIsoKeeping("2026-10-25T01:30", first)).toBe(first);
+    expect(londonLocalToIsoKeeping("2026-10-25T01:30", second)).toBe(second);
+    // Changed, or nothing to compare with: read as before.
+    expect(londonLocalToIsoKeeping("2026-10-25T03:00", first)).toBe("2026-10-25T03:00:00.000Z");
+    expect(londonLocalToIsoKeeping("2026-10-25T01:30", null)).toBe("2026-10-25T01:30:00.000Z");
+    expect(londonLocalToIsoKeeping("", first)).toBeNull();
   });
 
   it("rejects malformed input", () => {

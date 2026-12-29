@@ -140,8 +140,8 @@ export function performanceCan(
 }
 
 /**
- * The same rules as the database function (which is the real check): pay figures need pay.manage
- * and two-step sign-in; takings need Rota and takings.manage; sick days Rota and rota.manage; waste
+ * The same rules as the database function (which is the real check): pay figures need HR & Pay,
+ * pay.manage and two-step sign-in; takings need Rota and takings.manage; sick days Rota and rota.manage; waste
  * Stock and stock.manage; complaints Incidents; checks Daily Operations.
  */
 export function figureStates(access: {
@@ -153,9 +153,13 @@ export function figureStates(access: {
   const pay = (needs: string): FigureState =>
     !access.can("pay.manage") || !access.module(needs)
       ? "hidden"
-      : access.aal2
-        ? "shown"
-        : "verify";
+      : !access.module("hr_pay")
+        ? access.orgModule("hr_pay")
+          ? "hidden"
+          : "off"
+        : access.aal2
+          ? "shown"
+          : "verify";
   const takings = access.module("rota") && access.can("takings.manage");
   const labour = pay("time_attendance");
   const onOff = (mod: string): FigureState => (access.module(mod) ? "shown" : "off");
@@ -174,6 +178,23 @@ export function figureStates(access: {
     complaints: onOff("incidents"),
     checksMissed: onOff("daily_operations"),
   };
+}
+
+/**
+ * The figures whose own page this person can open. A figure they cannot see gets no link, and both
+ * sickness figures lead to a pay page, which needs what the cost of sickness needs and Staff.
+ */
+export function openFigures(
+  states: Record<MeasureKey, FigureState>,
+  module: (key: string) => boolean,
+): Set<MeasureKey> {
+  const open = (k: MeasureKey) => states[k] === "shown" || states[k] === "verify";
+  const sickness = open("sicknessCost") && module("staff");
+  return new Set(
+    (Object.keys(states) as MeasureKey[]).filter((k) =>
+      k === "sickDays" || k === "sicknessCost" ? sickness && open(k) : open(k),
+    ),
+  );
 }
 
 /** The Overview "Last week" card's five figures, in order. */

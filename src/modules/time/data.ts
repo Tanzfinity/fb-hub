@@ -33,6 +33,15 @@ export type TimesheetRow = {
   breakMinutes: number;
   paidMinutes: number;
   flags: Flag[];
+  /** Each time its approval was taken back, oldest first, with what had been approved. */
+  reopened: {
+    at: string;
+    reason: string;
+    clockInAt: string;
+    clockOutAt: string;
+    breakMinutes: number;
+    exportedAt: string | null;
+  }[];
 };
 
 /** One week of clocked time at a property, compared with the published rota. */
@@ -52,13 +61,13 @@ export async function loadTimesheetRange(
   const startIso = weekBounds(fromDay).startIso;
   const endIso = weekBounds(addDays(toDay, 1)).startIso;
   const nowIso = new Date(nowMs()).toISOString();
-  const [team, entriesRes, shiftsRes, leaveRes, away] = await Promise.all([
+  const [team, entriesRes, shiftsRes, leaveRes, away, reopenedRes] = await Promise.all([
     listTeam(ws),
     fetchAll((from, to) =>
       supabase
         .from("time_entries")
         .select(
-          "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at, auto_approved",
+          "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, out_distance_m, status, method, manager_note, original_clock_in_at, original_clock_out_at, auto_approved, no_clock_out",
         )
         .eq("organisation_id", org)
         .eq("location_id", locationId)
@@ -96,6 +105,20 @@ export async function loadTimesheetRange(
         .range(from, to),
     ),
     visitorsAway(ws, supabase, addDays(fromDay, -1), addDays(toDay, 1)),
+    // Approvals taken back (RLS: whoever may see the entry), by the time as it was approved.
+    fetchAll((from, to) =>
+      supabase
+        .from("time_entry_reopenings")
+        .select(
+          "id, entry_id, reason, reopened_at, clock_in_at, clock_out_at, break_minutes, exported_at",
+        )
+        .eq("organisation_id", org)
+        .gte("clock_in_at", weekBounds(addDays(fromDay, -1)).startIso)
+        .lt("clock_in_at", weekBounds(addDays(toDay, 2)).startIso)
+        .order("reopened_at")
+        .order("id")
+        .range(from, to),
+    ),
   ]);
   const ids = (entriesRes.data ?? []).map((e) => e.id);
   // In batches (a long id list overflows the request URL), each read in full
@@ -119,6 +142,7 @@ export async function loadTimesheetRange(
     time: Boolean(entriesRes.error) || breakPages.some((p) => p.error),
     shifts: Boolean(shiftsRes.error),
     leave: Boolean(leaveRes.error || away.error),
+    reopened: Boolean(reopenedRes.error),
   };
   const breaksData = breakPages.flatMap((p) => p.data ?? []);
   const breaks: Break[] = (breaksData ?? []).map((b) => ({
@@ -152,6 +176,7 @@ export async function loadTimesheetRange(
       originalClockInAt: e.original_clock_in_at,
       originalClockOutAt: e.original_clock_out_at,
       autoApproved: e.auto_approved,
+      noClockOut: e.no_clock_out,
     };
     const shift = e.shift_id ? shiftById.get(e.shift_id) : undefined;
     const paid = paidMinutes(entry, breaks, nowIso);
@@ -165,6 +190,16 @@ export async function loadTimesheetRange(
       flags: entryFlags(entry, breaks, shift, nowIso).filter(
         (f) => !(failed.shifts && f.kind === "unplanned"),
       ),
+      reopened: (reopenedRes.data ?? [])
+        .filter((r) => r.entry_id === e.id)
+        .map((r) => ({
+          at: r.reopened_at,
+          reason: r.reason,
+          clockInAt: r.clock_in_at,
+          clockOutAt: r.clock_out_at,
+          breakMinutes: r.break_minutes,
+          exportedAt: r.exported_at,
+        })),
     };
   });
   const names = new Map(team.map((m) => [m.membershipId, m.name]));
@@ -188,7 +223,7 @@ export async function loadTimesheetRange(
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   return {
-    failed: { ...failed, any: failed.time || failed.shifts || failed.leave },
+    failed: { ...failed, any: Object.values(failed).some(Boolean) },
     people,
     rows,
     // Never call someone a no-show when their clock-ins or leave could not be read.

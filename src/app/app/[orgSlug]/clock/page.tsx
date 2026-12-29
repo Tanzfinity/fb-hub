@@ -19,6 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 type Status = {
   state: "in" | "break" | "out";
   clock_in_at?: string;
+  /** They clocked in and never clocked out, more than 24 hours ago. */
+  missed?: string;
   location_id?: string;
   method: "kiosk" | "qr" | null;
   configured: boolean;
@@ -70,6 +72,9 @@ export default async function ClockPage({
     <div className="flex w-full max-w-xl flex-col gap-6">
       <PageHeader title={t("title")} />
 
+      {!error && status?.missed ? (
+        <Alert tone="warning">{t("missed", { date: formatDate(status.missed) })}</Alert>
+      ) : null}
       {error ? (
         <Alert tone="danger">{t("loadFailed")}</Alert>
       ) : !status?.configured ? (

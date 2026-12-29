@@ -70,6 +70,7 @@ export function HolidayBalanceView({
           ))}
         </dl>
       )}
+      <NextYearLine balance={balance} />
       <p id={`${idPrefix}-hint`} className="text-muted-foreground text-sm">
         {[
           balance.entitlementDays !== null
@@ -96,17 +97,41 @@ export function HolidayBalanceView({
   );
 }
 
+/** Holiday already asked for or booked in the next leave year: it counts there, not here. */
+function NextYearLine({ balance }: { balance: Extract<HolidayBalance, { hasBalance: true }> }) {
+  const t = useTranslations("holiday");
+  const n = balance.nextYear;
+  if (!n) return null;
+  const amount = (hours: number, days: number | null) =>
+    days !== null
+      ? `${t("hours", { n: hours })} (${t("days", { n: days })})`
+      : t("hours", { n: hours });
+  const parts = [
+    n.bookedHours ? t("nextBooked", { amount: amount(n.bookedHours, n.bookedDays) }) : null,
+    n.pendingHours ? t("nextPending", { amount: amount(n.pendingHours, n.pendingDays) }) : null,
+  ].filter(Boolean);
+  return (
+    <p className="text-sm">
+      <span className="font-semibold">{t("nextYear", { from: formatDate(n.from) })}</span>{" "}
+      <span className="tabular-nums">{parts.join(", ")}.</span> {t("nextYearHint")}
+    </p>
+  );
+}
+
 /** The balance as one line, for a computer: the whole breakdown is on Requests. */
 export function HolidayBalanceLine({ balance }: { balance: HolidayBalance | null }) {
   const t = useTranslations("holiday");
   if (!balance?.hasBalance) return <HolidayBalanceView balance={balance} idPrefix="hb-line" />;
   return (
-    <p>
-      <span className="font-bold tabular-nums">
-        {t("tiles.left")}: {t("hours", { n: balance.leftHours })}
-        {balance.leftDays !== null ? ` (${t("days", { n: balance.leftDays })})` : ""}
-      </span>{" "}
-      <span className="text-muted-foreground text-sm">{t("accuracy")}</span>
-    </p>
+    <div>
+      <p>
+        <span className="font-bold tabular-nums">
+          {t("tiles.left")}: {t("hours", { n: balance.leftHours })}
+          {balance.leftDays !== null ? ` (${t("days", { n: balance.leftDays })})` : ""}
+        </span>{" "}
+        <span className="text-muted-foreground text-sm">{t("accuracy")}</span>
+      </p>
+      <NextYearLine balance={balance} />
+    </div>
   );
 }

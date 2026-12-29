@@ -9,6 +9,7 @@ import { OPEN_STATUSES, STATUS_TONE } from "../logic";
 import type { ReviewItem } from "../data";
 import { decideRequest } from "../actions";
 import type { LeaveCheck } from "../leave-check";
+import { DeclineRequest } from "./decline-request";
 import { LeaveCheckLines } from "./leave-check-lines";
 import { kindText, RequestHistory, RequestStatus, whenText } from "./request-parts";
 
@@ -192,19 +193,13 @@ export async function ReviewRequestRow({
           </details>
           <LeaveCheckLines id={r.id} check={check} />
           <div className="flex flex-wrap gap-2">
-            {(["decline", "approve"] as const).map((decision) => (
-              <SubmitButton
-                key={decision}
-                variant={decision === "decline" ? "secondary" : "primary"}
-                name="decision"
-                value={decision}
-              >
-                <span>
-                  {t(`review.${decision}`)}
-                  <span className="sr-only">, {name}</span>
-                </span>
-              </SubmitButton>
-            ))}
+            <DeclineRequest label={t("review.decline")} name={name} />
+            <SubmitButton name="decision" value="approve">
+              <span>
+                {t("review.approve")}
+                <span className="sr-only">, {name}</span>
+              </span>
+            </SubmitButton>
           </div>
         </ActionForm>
       ) : r.decisionNote ? (

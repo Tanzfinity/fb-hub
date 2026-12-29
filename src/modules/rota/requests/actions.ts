@@ -206,7 +206,11 @@ export async function decideRequest(_: ActionResult, fd: FormData) {
         kind: fd.get("kind"),
         id: fd.get("requestId"),
         decision: fd.get("decision"),
-        note: fd.get("note") ?? "",
+        // The reason beside "Yes, decline" starts from the form's note, so it is the one to keep.
+        note:
+          (fd.get("decision") === "decline" ? fd.get("declineReason") : null) ??
+          fd.get("note") ??
+          "",
         internalNote: fd.get("internalNote") ?? "",
         overlap: fd.get("overlap") ?? undefined,
       });

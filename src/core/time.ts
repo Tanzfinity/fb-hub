@@ -34,6 +34,19 @@ export function londonLocalToIso(value: string | null | undefined): string | nul
   return Number.isNaN(result.getTime()) ? null : result.toISOString();
 }
 
+/**
+ * londonLocalToIso() for a form that was filled from `current`: a value that was not changed gives
+ * `current` back. A form has no seconds, and in the hour that happens twice when the clocks go back
+ * it cannot say which one was meant, so reading it again would move the time.
+ */
+export function londonLocalToIsoKeeping(
+  value: string | null | undefined,
+  current: string | null | undefined,
+): string | null {
+  if (value && current && isoToLondonLocal(current) === value) return current;
+  return londonLocalToIso(value);
+}
+
 /** ISO → value for a datetime-local input in London time. */
 export function isoToLondonLocal(iso: string | null | undefined): string {
   if (!iso) return "";

@@ -6,6 +6,7 @@ import Link from "@/components/ui/link";
 import { mondayOf } from "@/modules/rota/week";
 import { decideRequest } from "../actions";
 import type { LeaveCheck } from "../leave-check";
+import { DeclineRequest } from "./decline-request";
 import { LeaveCheckLines } from "./leave-check-lines";
 
 type Request = { id: string; membershipId: string; startsOn: string; note: string | null };
@@ -42,21 +43,18 @@ export async function LeaveQuickDecision({
     >
       <Fields orgSlug={orgSlug} id={id} />
       <LeaveCheckLines id={`q-${id}`} check={check} />
-      {(["decline", "approve"] as const).map((decision) => (
-        <SubmitButton
-          key={decision}
-          size="md"
-          variant={decision === "decline" ? "secondary" : "primary"}
-          className="flex-1 md:flex-none"
-          name="decision"
-          value={decision}
-        >
-          <span>
-            {t(decision === "decline" ? "declineLeave" : "approveLeave")}
-            <span className="sr-only">, {name}</span>
-          </span>
-        </SubmitButton>
-      ))}
+      <DeclineRequest
+        size="md"
+        className="flex-1 md:flex-none"
+        label={t("declineLeave")}
+        name={name}
+      />
+      <SubmitButton size="md" className="flex-1 md:flex-none" name="decision" value="approve">
+        <span>
+          {t("approveLeave")}
+          <span className="sr-only">, {name}</span>
+        </span>
+      </SubmitButton>
     </ActionForm>
   );
 }
@@ -65,10 +63,13 @@ export async function LeaveQuickDecision({
 export async function LeaveDecision({
   orgSlug,
   request,
+  name,
   check,
 }: {
   orgSlug: string;
   request: Request;
+  /** Whose request it is, for the question before declining. */
+  name: string;
   check?: LeaveCheck;
 }) {
   const t = await getTranslations("approvals");
@@ -99,9 +100,7 @@ export async function LeaveDecision({
         <SubmitButton name="decision" value="approve">
           {t("approveLeave")}
         </SubmitButton>
-        <SubmitButton variant="secondary" name="decision" value="decline">
-          {t("declineLeave")}
-        </SubmitButton>
+        <DeclineRequest label={t("declineLeave")} name={name} />
         <SubmitButton variant="ghost" name="decision" value="clarify">
           {tr("review.ask")}
         </SubmitButton>

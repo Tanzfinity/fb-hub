@@ -109,7 +109,7 @@ begin
   if v_org is null then
     raise exception 'Person not found.' using errcode = 'P0002';
   end if;
-  if not private.hr_can(v_org, 'hr.view') then
+  if not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot add documents for this person.' using errcode = '42501';
   end if;
   if p_kind is null or p_kind not in ('right_to_work', 'contract', 'other') then
@@ -154,7 +154,7 @@ begin
   end if;
   v_self := private.my_membership(v_org) is not distinct from p_membership
             and private.module_member(v_org, 'hr_pay');
-  if not v_self and not private.hr_can(v_org, 'hr.view') then
+  if not v_self and not private.hr_can_person(p_membership, 'hr.view') then
     raise exception 'You cannot see these documents.' using errcode = '42501';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
