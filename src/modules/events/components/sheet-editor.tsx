@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -16,7 +17,13 @@ import { applyTemplate, saveFieldValues, saveSheet } from "../actions";
 import { MAX_SHEET_ROWS, type DietaryNeed, type SheetLine } from "../constants";
 import { postedAnswers, type EventField } from "../fields";
 import type { TemplateChoice } from "../data";
-import { draftsToPayload, linesToDrafts, toWhole, type LineDraft } from "../sheet-lines";
+import {
+  draftsToPayload,
+  linesToDrafts,
+  seenDietary,
+  toWhole,
+  type LineDraft,
+} from "../sheet-lines";
 
 type DietaryDraft = {
   key: number;
@@ -190,6 +197,7 @@ export function SheetEditor({
         <input type="hidden" name="lines" value={JSON.stringify(payloadLines)} />
         <input type="hidden" name="seen" value={JSON.stringify(initialLines.map((l) => l.id))} />
         <input type="hidden" name="dietary" value={JSON.stringify(payloadDietary)} />
+        <SeenField name="dietarySeen" value={seenDietary(initialDietary)} />
 
         {fields.length > 0 ? (
           <ExtraDetails boxed fields={fields} initial={answers} onChange={() => setDirty(true)} />

@@ -13,6 +13,7 @@ import {
   throwDbError,
   type Translate,
 } from "@/core/server-action";
+import { readSeen } from "@/core/seen";
 import { can, type Workspace } from "@/core/tenancy";
 import { londonLocalToIso } from "@/core/time";
 import {
@@ -443,6 +444,7 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
       p_lines: parsed.data.lines,
       p_dietary: parsed.data.dietary,
       p_seen: parsed.data.seen,
+      p_dietary_seen: readSeen(fd, "dietarySeen"),
     });
     if (error) await throwRefused(error);
     return { status: "success", message: t("sheet.savedDraft") };

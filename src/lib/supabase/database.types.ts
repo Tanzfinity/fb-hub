@@ -2407,9 +2407,15 @@ export type Database = {
           kinds: string[]; sources: string[];
         }[];
       };
-      allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
+      allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json; p_seen?: Json }; Returns: undefined };
+      allergen_update_ingredient: { Args: { p_ingredient: string; p_details: Json; p_seen?: Json }; Returns: undefined };
+      allergen_update_recipe: { Args: { p_recipe: string; p_details: Json; p_seen?: Json }; Returns: undefined };
+      allergen_write_cross_contact: {
+        Args: { p_recipe: string; p_allergen: string; p_kinds: string[] | null; p_note: string | null; p_seen?: Json; p_remove?: boolean };
+        Returns: undefined;
+      };
       allergen_menu_save: {
-        Args: { p_org: string; p_menu: string | null; p_name: string; p_recipes: string[] };
+        Args: { p_org: string; p_menu: string | null; p_name: string; p_recipes: string[]; p_seen?: Json };
         Returns: string;
       };
       allergen_menu_archive: { Args: { p_org: string; p_menu: string }; Returns: undefined };
@@ -3047,7 +3053,7 @@ export type Database = {
         Returns: undefined;
       };
       ev_save_sheet: {
-        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null };
+        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null; p_dietary_seen?: Json };
         Returns: undefined;
       };
       ev_issue_sheet: {

@@ -45,8 +45,8 @@ export default async function EditSheetPage({
   const [
     { data: event },
     { lines, failed: linesFailed },
-    { data: dietary },
-    { data: allergens },
+    { data: dietary, error: dietaryError },
+    { data: allergens, error: allergensError },
     { fields },
     { answers, failed: answersFailed },
     { choices },
@@ -76,7 +76,8 @@ export default async function EditSheetPage({
   if (eventsWorkspace(ws, cover, event.location_id).limited)
     return <EventsLimitPage title={t("sheet.editTitle")} back={base} failed={cover.failed} />;
   const view = editorView({
-    loadFailed: linesFailed,
+    // Without the guests' needs, or the allergens to tick, saving would lose them.
+    loadFailed: linesFailed || Boolean(dietaryError || allergensError),
     closed: isClosed(event.status as "completed"),
   });
 

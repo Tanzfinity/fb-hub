@@ -10,6 +10,7 @@ import { BoxBody, OpenRow } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -167,9 +168,10 @@ async function MenuForm({
 }) {
   const tc = await getTranslations("common");
   return (
-    <ActionForm action={saveMenu}>
+    <ActionForm action={saveMenu} autoComplete="off">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="menuId" value={menuId} />
+      {menuId ? <SeenField value={JSON.stringify({ name, dishes: [...chosen] })} /> : null}
       <Field id={`${idPrefix}-name`} label={t("menus.name")}>
         <Input name="name" defaultValue={name} required minLength={2} maxLength={60} />
       </Field>
