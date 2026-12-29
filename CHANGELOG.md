@@ -15,6 +15,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Erasing deleted people:** the nightly job stopped as soon as two erased people had accepted the same legal document. Both are now erased, and the acceptances stay without a name.
 - Migrations `20270118010110` to `20270118010130` and `20270118020100`. Rollback: `docs/rollback/2026-12-29-launch-review.sql`.
 
+## HR: plan (29/12/2026, not live yet)
+
+- **HR plan** with three parts. **Trends:** turnover, reasons for leaving, absence, hours and days to fill for 13 months. **Headcount:** places planned, in post and open, with the cost from the pay bands, and "Use the headcount plan" for the wages of a draft budget. **Changes:** a private file for big changes such as redundancies, opened only by the people listed on it.
+- The app shows the consultation days and their official source. It never says a dismissal can go ahead.
+- Migrations `20270117070100` to `20270117070300`. Rollback: `docs/rollback/2027-01-17-hr-plan.sql`.
+
 ## HR: connections to other companies (29/12/2026, not live yet)
 
 - **HR connections** (Settings, Integrations): the business chooses, one by one, which details may go to a payroll, pension, job advert, applicant or health cover company. Values are read at the moment of sending, there is no bank field, and nothing that comes in changes anything until a person accepts it.

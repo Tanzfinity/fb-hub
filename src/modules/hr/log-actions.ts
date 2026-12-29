@@ -77,4 +77,6 @@ export const HR_LOG_ACTIONS = [
   "partner_accept",
   "partner_disconnect",
   "view_partner_inbox",
+  "save_headcount",
+  "headcount_to_budget",
 ] as const;

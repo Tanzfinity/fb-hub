@@ -466,6 +466,13 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Money held, gross profit and the daily close are for managing. VAT on deposits, on vouchers and on vouchers that run out, service charges, the way stock is valued, and staff meals are for the customer's accountant. An accountant should read this part before the first real business relies on it. [A]
 - [ ] A till, a reference of a banking or something that was paid out can carry a person's name. Say so in the privacy notice. [A]
 
+### Redundancy and other big changes (29/12/2026, not live yet)
+
+- [ ] Collective consultation: 20 to 99 redundancies within 90 days at one establishment 30 days, 100 or more 45 days, before the first dismissal; form HR1 to the Redundancy Payments Service. [V] [GOV.UK](https://www.gov.uk/staff-redundant/redundancy-consultations), 29/12/2026.
+- [ ] Volunteers and people moved to other jobs count; fixed-term contracts that end don't. [V] [Acas](https://www.acas.org.uk/collective-consultation-redundancy), 29/12/2026.
+- [ ] From April 2027 the total of the whole organisation counts too. [V] [Acas](https://www.acas.org.uk/employment-rights-act-2025), 29/12/2026. The exact day and number aren't published; the app holds 01/04/2027 as a dated row marked "not exact" [A]. When published: a new migration on `private.hr_changes_rules`, and the words in `hr.changes.law`.
+- [ ] For a solicitor: every word under "What the law asks first", how one workplace and a rolling 90 days are counted (the app doesn't add plans together), whether this needs its own DPIA, and the 6 years closed plans are kept. [A]
+
 ### HR connections (29/12/2026, not live yet)
 
 - [ ] Before any real HR partner: processing agreement, sub-processor list, privacy notice, DPIA and a security review (`docs/ACTIVATION.md` §17). [A]

@@ -52,6 +52,8 @@ export const SHARED_PAGES: readonly string[] = [
   "/staff/hr-setup",
   "/staff/cases",
   "/staff/hiring",
+  "/staff/hr-plan",
+  "/staff/hr-plan/changes",
   "/reports",
   // For whoever was asked to fill in their department's part.
   "/finance/budgets",

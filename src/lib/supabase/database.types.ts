@@ -4301,6 +4301,41 @@ export type Database = {
       hr_listening: { Args: { p_org: string }; Returns: Json };
       hr_save_listening: { Args: { p_org: string; p_parts: Json }; Returns: undefined };
       hr_listening_mine: { Args: { p_org: string }; Returns: Json };
+      hr_changes: { Args: { p_org: string }; Returns: Json };
+      hr_changes_plan: { Args: { p_change: string }; Returns: Json };
+      hr_changes_open: { Args: { p_org: string; p_payload: Json }; Returns: string };
+      hr_changes_save: { Args: { p_change: string; p_seen: number; p_payload: Json }; Returns: undefined };
+      hr_changes_state: { Args: { p_change: string; p_state: string }; Returns: undefined };
+      hr_changes_save_step: { Args: { p_change: string; p_step: string | null; p_payload: Json }; Returns: string };
+      hr_changes_remove_step: { Args: { p_change: string; p_step: string }; Returns: undefined };
+      hr_changes_add_person: { Args: { p_change: string; p_payload: Json }; Returns: undefined };
+      hr_changes_remove_person: { Args: { p_change: string; p_person: string }; Returns: undefined };
+      hr_changes_add_handler: { Args: { p_change: string; p_user: string }; Returns: undefined };
+      hr_changes_remove_handler: { Args: { p_change: string; p_user: string }; Returns: undefined };
+      hr_changes_add_note: { Args: { p_change: string; p_text: string }; Returns: undefined };
+      hr_changes_hold: { Args: { p_change: string; p_reason: string }; Returns: undefined };
+      hr_plan: { Args: { p_org: string }; Returns: Json };
+      hr_plan_cost: { Args: { p_org: string }; Returns: Json };
+      hr_add_hr_goal: { Args: { p_org: string; p_title: string; p_due: string | null }; Returns: string };
+      hr_headcount: { Args: { p_org: string; p_year?: string }; Returns: Json };
+      hr_save_headcount: {
+        Args: {
+          p_org: string;
+          p_location: string;
+          p_position: string;
+          p_month: string;
+          p_places: number | null;
+          p_hours: number | null;
+          p_pay_type: string | null;
+          p_department: string | null;
+          p_seen: string | null;
+        };
+        Returns: undefined;
+      };
+      hr_headcount_to_budget: {
+        Args: { p_org: string; p_budget: string; p_accept?: boolean; p_seen?: string | null };
+        Returns: Json;
+      };
       hr_send_thanks: {
         Args: { p_org: string; p_to: string; p_words: string; p_client_id: string };
         Returns: undefined;

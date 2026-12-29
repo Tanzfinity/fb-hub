@@ -33,6 +33,11 @@ export async function WorkforceTabs({ ws }: { ws: Workspace }) {
       tabs.push({ href: `${base}/staff/hiring`, label: t("hiring") });
     if (ws.enabledModules.has("hr_pay") && can(ws, "hr.cases"))
       tabs.push({ href: `${base}/staff/cases`, label: t("cases") });
+    if (ws.enabledModules.has("hr_pay") && (can(ws, "hr.view") || can(ws, "hr.cases")))
+      tabs.push({
+        href: `${base}/staff/hr-plan${can(ws, "hr.view") ? "" : "/changes"}`,
+        label: t("hrPlan"),
+      });
     if (ws.enabledModules.has("hr_pay") && can(ws, "pay.manage"))
       tabs.push({ href: `${base}/staff/pay`, label: t("pay") });
     if (workforceReportAccess(ws).any)

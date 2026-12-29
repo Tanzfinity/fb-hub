@@ -556,6 +556,14 @@ Each point was first shown to fail in a test, then fixed.
 - `hr_partner_batch`, `hr_partner_answers` and `hr_partner_come_in` are for the service role only. Errors, logs and history hold codes and counts.
 - A file with a National Insurance number, address or birth date needs `hr.view` for everybody in it, after two-step sign-in.
 
+## 1bf. HR plan and plans for changes (29/12/2026; not live yet)
+
+- **Plans for changes** have the bar of a case (1az). One gate, `private.hr_changes_can_open`: listed, `hr.cases`, two-step sign-in, the property, and not affected. "No such plan" and "not for you" are both P0002 in the same words. No line in the HR access log or audit log; it has its own log. Notices say only "Something new for you to read".
+- Naming somebody as affected takes their access away at once. A typed name that can mean somebody who can open it is refused until the person is chosen or the whole name is written.
+- **Wages in Trends:** `pay.manage` and two-step sign-in, own people only, whole £100, never under 5 people, nor a month whose people differ from a shown month by 1 to 4.
+- **Not prevented:** two months with the same people still show the change of one person's pay, rounded to £100; three months put together; somebody listed telling others; direct database access. Whoever has `pay.manage` can read the pay of people at their properties anyway.
+- A new function that returns people, counts or logs must stay in `hr_cases_silence_test.sql`.
+
 ## 1bd. Hiring and the job page (29/12/2026; not live yet)
 
 - **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.

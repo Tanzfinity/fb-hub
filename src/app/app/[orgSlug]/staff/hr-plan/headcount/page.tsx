@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { MfaRequired } from "@/components/mfa/mfa-required";
+import { PreviousNext } from "@/components/ui/previous-next";
+import { loaded } from "@/lib/supabase/loaded";
+import { createClient } from "@/lib/supabase/server";
+import { formatMonth } from "@/modules/finance/months";
+import { getHrWorkspace } from "@/modules/hr/access";
+import { HeadcountCost, HeadcountList, PlanPosition } from "@/modules/hr/components/headcount";
+import { PlanHeader } from "@/modules/hr/components/plan-header";
+import { monthOn, type Headcount } from "@/modules/hr/headcount";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("hr.plan.titles");
+  return { title: t("headcount") };
+}
+
+/** Places planned beside the people in post and the open vacancies, a whole year of the business at a time. */
+export default async function HeadcountPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/staff/hr-plan/headcount">) {
+  const { orgSlug } = await params;
+  const { year } = await searchParams;
+  const ws = await getHrWorkspace(orgSlug);
+  const t = await getTranslations("hr.plan.headcount");
+  const slug = ws.organisation.slug;
+  const path = `/app/${slug}/staff/hr-plan/headcount`;
+  const header = <PlanHeader ws={ws} page="headcount" />;
+  if (ws.user.aal !== "aal2")
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <MfaRequired next={path} />
+      </div>
+    );
+  const supabase = await createClient();
+  const { data } = await loaded(
+    supabase.rpc("hr_headcount", {
+      p_org: ws.organisation.id,
+      p_year:
+        typeof year === "string" && /^20\d{2}-(0[1-9]|1[0-2])-01$/.test(year) ? year : undefined,
+    }),
+  );
+  const plan = data as unknown as Headcount;
+  const [before, after] = [monthOn(plan.year, -12), monthOn(plan.year, 12)];
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">
+          {t("year", {
+            from: formatMonth(plan.year),
+            to: formatMonth(monthOn(plan.year, 11)),
+          })}
+        </h2>
+        <PreviousNext
+          previous={{ href: `${path}?year=${before}`, label: t("yearBefore") }}
+          next={
+            after <= monthOn(plan.today, 24)
+              ? { href: `${path}?year=${after}`, label: t("yearAfter") }
+              : null
+          }
+        />
+      </div>
+      <HeadcountList slug={slug} plan={plan} />
+      {plan.places.length ? <PlanPosition slug={slug} plan={plan} /> : null}
+      <HeadcountCost slug={slug} plan={plan} />
+    </div>
+  );
+}

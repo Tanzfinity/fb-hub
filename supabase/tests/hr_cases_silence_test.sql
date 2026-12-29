@@ -1,4 +1,4 @@
--- Taventra Hub · No sign of a case for the person it is about (plan "HR: the 7 pillars", task 5).
+-- Taventra Hub · No sign of a case, or of a plan for a change, for the person it is about (plan "HR: the 7 pillars", tasks 5 and 22).
 -- Self-rolling-back. success → "HR CASES SILENCE TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -194,12 +194,22 @@ begin
   v := pg_temp.r(t1, format('select public.hr_speak_up(%L, %L, gen_random_uuid())', org_a, jsonb_build_object('kind', 'harassment', 'location_id', loc,
        'about', jsonb_build_array(jsonb_build_object('user_id', ua)), 'reader', uj, 'text', 'Zebra report without a name', 'nameless', true)));
   if v not like '%"sent": true%' then raise exception 'HR CASES SILENCE TEST FAILED: report without a name %', v; end if;
+  -- and a plan for a change that affects her (20270117070300), with everything in it: the same silence
+  c2 := pg_temp.r(h2, format('select public.hr_changes_open(%L, %L)', org_a, jsonb_build_object('kind', 'redundancy', 'location_id', loc, 'title', 'Zebra plan')))::uuid;
+  v := pg_temp.r(h2, format('select public.hr_changes_add_person(%L, %L)', c2, jsonb_build_object('user_id', ua)))
+    || pg_temp.r(h2, format('select public.hr_changes_save(%L, 1, ''{"kind": "redundancy", "people_here": 20}'')', c2))
+    || pg_temp.r(h2, format('select public.hr_changes_add_handler(%L, %L)', c2, uj))
+    || pg_temp.r(h2, format('select public.hr_changes_add_note(%L, ''Zebra note'')', c2))
+    || pg_temp.r(h2, format('select public.hr_changes_save_step(%L, null, %L)', c2, jsonb_build_object('title', 'Zebra step', 'on', d + 1)))
+    || pg_temp.r(h2, format('select public.hr_changes_hold(%L, ''Zebra claim'')', c2))
+    || pg_temp.r(j2, format('select public.hr_changes_plan(%L)', c2));
+  if v like '%ERR%' or v not like '%Zebra step%' then raise exception 'HR CASES SILENCE TEST FAILED: the plan %', v; end if;
   update private.hr_cases set opened_on = d - 1, tell_on = d where nameless;
   update private.hr_case_handlers set shown_from = d;
   update private.hr_case_messages set shown_from = d;
   perform private.hr_case_morning(d);
   perform private.hr_purge(d, 500);
-  if (select count(*) from private.hr_cases where organisation_id = org_a) <> 3 or (select count(*) from public.notifications where organisation_id = org_a and kind = 'reading.new') < 4 then
+  if (select count(*) from private.hr_cases where organisation_id = org_a) <> 3 or (select count(*) from public.notifications where organisation_id = org_a and kind = 'reading.new') < 5 then
     raise exception 'HR CASES SILENCE TEST FAILED: the cases are not there'; end if;
 
   insert into seen select 3, 'handler member', l.* from pg_temp.look(a2, org_a, mh, d) l;
@@ -226,21 +236,21 @@ begin
 
   -- Q2 no word of it in any table outside the closed store, whoever may read that table
   for k in select c.oid::regclass::text t from pg_class c where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace, 'net'::regnamespace, 'auth'::regnamespace)
-           and c.relkind = 'r' and c.relname !~ '^hr_case' loop
+           and c.relkind = 'r' and c.relname !~ '^hr_(case|changes)' loop
     execute format('select count(*) from %s x where x::text ilike ''%%zebra%%''', k.t) into n;
     if n > 0 then raise exception 'HR CASES SILENCE TEST FAILED: Q2 % holds words of a case', k.t; end if;
-    execute format('select count(*) from %s x where x::text like ''%%%s%%''', k.t, c) into n;
+    execute format('select count(*) from %s x where x::text like ''%%%s%%'' or x::text like ''%%%s%%''', k.t, c, c2) into n;
     if n > 0 and k.t not in ('private.hr_holds') then raise exception 'HR CASES SILENCE TEST FAILED: Q2 % holds the id of a case', k.t; end if;
   end loop;
   passed := passed + 1;
 
   -- Q3 the Manager Assistant has no tool that reads them, and nothing else in the database does
   select string_agg(p.oid::regprocedure::text, ', ') into v from pg_proc p
-  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~ 'hr_case|hr_can_open_case|hr_speak'
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~ 'hr_case|hr_changes|hr_can_open_case|hr_speak'
     and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure;
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
-  if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
-  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_case' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
+  if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|hr_changes|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
+  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_(case|changes)' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened', 'hr_changes_reopened')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
   passed := passed + 1;
 
   raise exception 'HR CASES SILENCE TESTS PASSED (%/4)', passed;

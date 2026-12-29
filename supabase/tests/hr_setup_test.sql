@@ -81,7 +81,7 @@ begin
      or r -> 'settings' ->> 'one_to_one_every_weeks' is not null or r -> 'settings' ->> 'tips_by' is not null
      or r -> 'settings' -> 'job_page' ->> 'on' <> 'false' or r -> 'settings' -> 'parts' <> '{"cases":false,"accidents":false,"surveys":false,"applicants":false}'
      or r -> 'settings' -> 'report_readers' <> '[]' or r -> 'settings' -> 'help_lines' <> '[]' or r -> 'settings' -> 'key_figures' <> '{}'
-     or jsonb_array_length(r -> 'retention') <> 9 then
+     or jsonb_array_length(r -> 'retention') <> 10 then
     raise exception 'HR SETUP TEST FAILED: S1b starting choices %', r; end if;
   foreach v in array array['cases', 'accidents', 'surveys', 'applicants', 'speak_up', 'nameless', 'job_page'] loop
     if private.hr_part_on(org_a, v) then raise exception 'HR SETUP TEST FAILED: S1b % starts on', v; end if;
