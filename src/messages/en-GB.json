@@ -7234,6 +7234,8 @@
       "apprentice_year": "check the apprenticeship year: below {minimum} an hour from {date} unless in the first year",
       "salary_missing": "on a salary, with no hours, shift, leave or sickness, so not in this file. Pay them another way",
       "salary_part": "a salary for part of the period (from {date} something is different). The file has the whole amount or none, so work out this one",
+      "salary_month": "the file has a whole month's salary, and this period is {n, plural, one {# day} other {# days}}. Pay it from one file a month only",
+      "salary_week": "the file has one week's salary, and this period is {n, plural, one {# day} other {# days}}",
       "other_property": "{n, plural, one {# timesheet entry is} other {# timesheet entries are}} at another property and not in this file",
       "no_property": "has no property, so their salary, leave and sick pay are only in the file for all properties",
       "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly."

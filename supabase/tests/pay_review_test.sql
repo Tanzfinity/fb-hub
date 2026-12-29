@@ -1,5 +1,5 @@
 -- Taventra Hub · Review of HR pay: one pay for people at two properties, files over the same days, downloaded files, what a file leaves out, the tips record, switched-off approvals.
--- Self-rolling-back. success → "PAY REVIEW TESTS PASSED (20/20)". Development database only.
+-- Self-rolling-back. success → "PAY REVIEW TESTS PASSED (21/21)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8); fails text[] := '{}'; npass int := 0; q text; q2 text; n int; r record; j jsonb; k jsonb;
@@ -182,8 +182,15 @@ begin
   q := left(pg_temp.as_user(up, format('select public.pay_file_overlap(%L, %L, %L, %L)', org, mon, mend, loc2)), 9) || left(pg_temp.as_user(uz, format('select public.pay_file_overlap(%L, %L, %L)', org, mon, mend)), 9) || left(pg_temp.as_user(u1, format('select public.pay_file_overlap(%L, %L, %L)', org, mon, mend)), 9) || left(pg_temp.as_user(uo, format('select public.pay_file_overlap(%L, %L, %L)', org, mon, mend), 'aal1'), 9);
   q2 := pg_temp.as_user(up, format('select string_agg(distinct membership_id::text, '','') from public.payroll_checks(%L, %L, %L, %L)', org, mon, mend, loc));
   if q = repeat('ERR:42501', 4) and q2 not like 'ERR%' and position(mo2::text in q2) = 0 and position(m3::text in q2) = 0 then npass := npass + 1; else fails := fails || ('X17 reach: ' || q || q2); end if;
+  -- X18 The file always has one month's (or one week's) salary. A file of another length says so: two files of a week would pay two months.
+  select string_agg(x.f || coalesce((select c.check_key || c.detail from public.payroll_checks(org, x.a, x.b, null) c where c.membership_id = m1 and c.check_key in ('salary_month', 'salary_week')), '-'), ' ' order by x.f) into q
+  from (values ('a', mon, mend), ('b', tue, tue + 6), ('c', mon, mon + 27)) x(f, a, b);
+  insert into public.rota_settings (organisation_id, holiday_pay_period) values (org, 'weekly') on conflict (organisation_id) do update set holiday_pay_period = 'weekly';
+  select q || ' ' || string_agg(x.f || coalesce((select c.check_key || c.detail from public.payroll_checks(org, x.a, x.b, null) c where c.membership_id = m1 and c.check_key in ('salary_month', 'salary_week')), '-'), ' ' order by x.f) into q
+  from (values ('d', tue, tue + 6), ('e', mon, mon + 27)) x(f, a, b);
+  if q = 'a- bsalary_month7 c- d- esalary_week28' then npass := npass + 1; else fails := fails || ('X18 length: ' || q); end if;
 
   if cardinality(fails) > 0 then raise exception 'PAY REVIEW TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || '); end if;
-  raise exception 'PAY REVIEW TESTS PASSED (%/20)', npass;
+  raise exception 'PAY REVIEW TESTS PASSED (%/21)', npass;
 end
 $t$;

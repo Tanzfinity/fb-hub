@@ -6,6 +6,7 @@
 --  * payroll_checks() warns, and stops nothing new:
 --      salary_missing  a salary, and no hours, shift, leave or sickness in the period, so no row in the file
 --      salary_part     the file has a whole salary or none, and the person joined, left, changed pay or had unpaid leave in the period
+--      salary_month, salary_week  the file has one month's (week's) salary, and the period has another length: two such files pay it twice
 --      other_property  time at another property, which this property's file doesn't have
 --      no_property     a person without a property: their salary, leave and sick pay are only in the file of all properties
 -- The file of all properties is the same as before.
@@ -34,7 +35,7 @@ language sql stable security definer set search_path = '' as $$
                                when m.status <> 'active' then (m.updated_at at time zone 'Europe/London')::date end) as last_day
     from public.memberships m left join public.staff_profiles sp on sp.membership_id = m.id where m.organisation_id = p_org
   ), here as materialized (
-    select p.* from person p where p.first_day <= p_to and coalesce(p.last_day, p_to) >= p_from and (p_location is null or p.home = p_location)
+    select w.* from person w where w.first_day <= p_to and coalesce(w.last_day, p_to) >= p_from and (p_location is null or w.home = p_location)
   ), away as materialized (
     select l.membership_id as mid from private.paid_leave_days(p_org, p_from, p_to) l
     union
@@ -59,6 +60,11 @@ language sql stable security definer set search_path = '' as $$
     select h.id, greatest(lr.starts_on, p_from) from here h join public.leave_requests lr on lr.membership_id = h.id and lr.status = 'approved' and lr.start_time is null
       and lr.starts_on <= p_to and lr.ends_on >= p_from join public.leave_types lt on lt.id = lr.leave_type_id and lt.pay_type = 'unpaid'
     where h.after = 'salary') x group by x.id
+  union all
+  -- payroll_export() gives the salary of one month (28 to 31 days here) or one week, whatever the length of the period
+  select 'salary_' || case z.weekly when true then 'week' else 'month' end, h.id, null, p_to - p_from + 1
+  from here h cross join (select coalesce((select s.holiday_pay_period from public.rota_settings s where s.organisation_id = p_org) = 'weekly', false) as weekly) z
+  where h.after = 'salary' and not case when z.weekly then p_to - p_from = 6 else p_to - p_from between 27 and 30 end
   union all
   select 'other_property', h.id, null, count(*)::integer from here h join public.time_entries te on te.membership_id = h.id
   where p_location is not null and te.location_id is distinct from p_location and (te.clock_in_at at time zone 'Europe/London')::date between p_from and p_to
