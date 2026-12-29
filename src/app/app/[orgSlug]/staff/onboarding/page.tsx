@@ -48,7 +48,10 @@ export default async function OnboardingStepsPage({
       <Card>
         <CardHeader>
           <CardTitle>{t("onboarding.title")}</CardTitle>
-          <CardDescription>{t("onboarding.legalNote")}</CardDescription>
+          <CardDescription>
+            {t("onboarding.legalNote")}
+            {ws.enabledModules.has("hr_pay") ? ` ${t("onboarding.documentsNote")}` : null}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           {steps?.length ? (

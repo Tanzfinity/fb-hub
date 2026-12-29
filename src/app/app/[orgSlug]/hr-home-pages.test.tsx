@@ -728,3 +728,104 @@ describe("Payroll and workforce reports", () => {
     expect(h.reads).toContain("pay_rate_changes");
   });
 });
+
+describe("HR documents", () => {
+  const list = () => page(import("./staff/documents/page"));
+  const doc = (over: object) => ({
+    id: "d",
+    uploaded_at: "2026-01-05T10:00:00Z",
+    check_again_on: null,
+    checked_on: null,
+    ...over,
+  });
+
+  it("asks for two-step sign-in first, and reads nothing before it", async () => {
+    expect(await list()).toContain("/verify?next=");
+    expect(h.reads).not.toContain("hr_documents_overview");
+    h.perms = ["staff.view", "staff.manage", "people.manage"];
+    await expect(list()).rejects.toThrow();
+  });
+
+  it("says what is missing and links to the person, never that somebody may work", async () => {
+    h.aal = "aal2";
+    h.db = {
+      hr_documents_overview: {
+        data: [
+          { membership_id: P1, name: "Anna Nowak", employment_type: null, documents: [] },
+          {
+            membership_id: "p2",
+            name: "Rhys Lewis",
+            employment_type: "full_time",
+            documents: [doc({ kind: "right_to_work" }), doc({ id: "c", kind: "contract" })],
+          },
+          { membership_id: "p3", name: "Kofi Agency", employment_type: "agency", documents: [] },
+        ],
+      },
+    };
+    const html = await list();
+    expect(words(html)).toContain("Missing or due 1");
+    expect(words(html)).toContain("Both missing");
+    expect(words(html)).toContain("Right-to-work check date: Not recorded");
+    expect(words(html)).toContain("the agency usually holds these");
+    expect(html).toContain(`/app/x/staff/${P1}?tab=pay#documents`);
+    expect(words(html)).not.toMatch(/legal to work|allowed to work/i);
+  });
+});
+
+describe("Joiners and leavers", () => {
+  const list = (sp?: Record<string, string>) => page(import("./staff/joiners-leavers/page"), sp);
+  const person = (over: object) => ({
+    membership_id: P1,
+    full_name: "Anna Nowak",
+    status: "active",
+    starts_on: "2020-01-05",
+    ends_on: null,
+    reason: null,
+    ...over,
+  });
+
+  it("lists who is leaving with the reason, and opens the dates form of Settings, People", async () => {
+    h.db = {
+      member_dates_list: {
+        data: [
+          person({ ends_on: "2099-01-31", reason: "new_job" }),
+          person({ membership_id: "p2", full_name: "Rhys Lewis" }),
+        ],
+      },
+    };
+    const html = await list();
+    expect(words(html)).toContain("Last day 31/01/2099 · Reason: Another job");
+    expect(names(html, 'name="person"')).toEqual(["person"]);
+    expect(html).not.toContain('name="endsOn"');
+    expect(names(await list({ person: P1 }), 'name="endsOn"')).toEqual([
+      "endNow",
+      "endsOn",
+      "membershipId",
+      "orgSlug",
+      "reason",
+      "startsOn",
+    ]);
+    expect(words(await list({ person: "p9" }))).toContain("You can't set this person's dates");
+  });
+
+  it("is only for people who may set the dates", async () => {
+    h.perms = ["staff.view", "staff.manage"];
+    await expect(list()).rejects.toThrow();
+    expect(h.reads).not.toContain("member_dates_list");
+  });
+});
+
+describe("Staff turnover", () => {
+  const joiners = () => page(import("./staff/reports/page"), { report: "joiners" });
+  it("shows a rate with its definition, and none for a small team", async () => {
+    h.db = {
+      staff_turnover: { data: { headcount_start: 20, headcount_end: 24, leavers: 3 } },
+    };
+    expect(words(await joiners())).toMatch(/13\.6% · 3 people left.*divided by the average/);
+    h.db = { staff_turnover: { data: { headcount_start: 4, headcount_end: 4, leavers: 1 } } };
+    const small = words(await joiners());
+    expect(small).toContain("1 person left");
+    expect(small).toContain("No percentage is shown for fewer than 5 people.");
+    expect(small).not.toMatch(/\d% ·/);
+  });
+});

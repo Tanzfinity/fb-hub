@@ -125,6 +125,8 @@ export type ItemDetail = {
     changes_not_applied: boolean;
     simulated: boolean;
     current_version_id: string | null;
+    /** The newer Library document that replaces this one. */
+    superseded_by: string | null;
   };
   sections: ReaderSection[];
   changedAnchors: string[];
@@ -153,7 +155,7 @@ export async function loadItem(ws: Workspace, id: string): Promise<ItemDetail | 
   const { data: item, error } = await supabase
     .from("reg_items")
     .select(
-      "id, title, canonical_url, authority, doc_type, status, jurisdictions, categories, published_at, effective_from, first_seen_at, withdrawn_at, changes_not_applied, simulated, current_version_id",
+      "id, title, canonical_url, authority, doc_type, status, jurisdictions, categories, published_at, effective_from, first_seen_at, withdrawn_at, changes_not_applied, simulated, current_version_id, superseded_by",
     )
     .eq("id", id)
     .maybeSingle();

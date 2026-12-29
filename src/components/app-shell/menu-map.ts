@@ -259,6 +259,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "rota", path: "/rota" },
           { key: "weekPlan", path: "/rota/week-plan", show: planner },
           { key: "labour", path: "/rota/planning" },
+          { key: "shiftNotice", path: "/rota/notice", show: planner },
         ],
       },
       {
@@ -282,22 +283,33 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/new-starters",
             show: (g) => g.modules.has("staff") && g.can("staff.new_starters"),
           },
+          {
+            key: "onboardingSteps",
+            path: "/staff/onboarding",
+            show: (g) => g.modules.has("staff") && g.can("staff.manage"),
+          },
+          {
+            key: "joinersLeavers",
+            path: "/staff/joiners-leavers",
+            show: (g) => g.modules.has("staff") && g.can("people.manage"),
+          },
           { key: "skills", path: "/staff/skills", show: (g) => g.modules.has("staff") },
           {
             key: "qualifications",
             path: "/staff/competency",
             show: (g) => g.modules.has("staff") && g.can("staff.view"),
           },
-          {
-            key: "hrLog",
-            path: "/staff/hr-log",
-            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
-          },
         ],
       },
       {
         key: "payroll",
         pages: [
+          { key: "contracts", path: "/rota/people", show: planner },
+          {
+            key: "hrDocuments",
+            path: "/staff/documents",
+            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.view"),
+          },
           { key: "pay", path: "/staff/pay" },
           {
             key: "sicknessCost",
@@ -307,6 +319,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
               g.modules.has("hr_pay") &&
               g.modules.has("rota") &&
               g.can("pay.manage"),
+          },
+          {
+            key: "hrLog",
+            path: "/staff/hr-log",
+            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
           },
         ],
       },

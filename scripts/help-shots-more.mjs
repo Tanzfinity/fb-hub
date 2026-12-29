@@ -1708,7 +1708,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         row("Planning tools"),
         link("Takings"),
         link("Edit history and publications"),
-        link("Open Working Time settings"),
+        link("Contracts and hours"),
       ],
       {
         ...brasserie,

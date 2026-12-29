@@ -3,7 +3,13 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { STAFF_DOCS_BUCKET, STAFF_DOC_KINDS, STAFF_DOC_LINK_SECONDS } from "./constants";
+import { londonToday } from "@/core/time";
+import {
+  CHECK_METHODS,
+  STAFF_DOCS_BUCKET,
+  STAFF_DOC_KINDS,
+  STAFF_DOC_LINK_SECONDS,
+} from "./constants";
 
 /**
  * Staff documents (right to work, contracts, other). The database decides and logs: HR managers
@@ -24,6 +30,13 @@ const addSchema = z.object({
   checkAgainOn: z.union([z.literal(""), z.string().regex(DATE)]),
 });
 
+/** A right-to-work document needs all three; no other document has them. */
+const checkSchema = z.object({
+  checkedOn: z.iso.date(),
+  checkMethod: z.enum(CHECK_METHODS),
+  checkedBy: z.uuid(),
+});
+
 /**
  * Records a file the browser has just uploaded to the private bucket under
  * {org}/{membership}/{uuid}.{ext} (the storage policy and the database both check the folder).
@@ -36,12 +49,28 @@ export async function addStaffDocument(_: ActionResult, fd: FormData) {
     if (!parsed.success) throw new ActionError(t("errors.details"));
     const d = parsed.data;
     if (!d.path.startsWith(`${ws.organisation.id}/${d.membershipId}/`)) return invalidInput();
+    const check =
+      d.kind === "right_to_work"
+        ? checkSchema.safeParse(
+            Object.fromEntries(Object.keys(checkSchema.shape).map((k) => [k, fd.get(k) ?? ""])),
+          )
+        : null;
+    if (check && !check.success) throw new ActionError(t("errors.check"));
+    if (check?.data && check.data.checkedOn > londonToday())
+      throw new ActionError(t("errors.checkFuture"));
     const { error } = await supabase.rpc("hr_add_document", {
       p_membership: d.membershipId,
       p_kind: d.kind,
       p_title: d.title,
       p_path: d.path,
       p_check_again_on: d.checkAgainOn || null,
+      ...(check?.data
+        ? {
+            p_checked_on: check.data.checkedOn,
+            p_check_method: check.data.checkMethod,
+            p_checked_by: check.data.checkedBy,
+          }
+        : {}),
     });
     if (error) await throwDbError(error);
     return { message: t("added") };
