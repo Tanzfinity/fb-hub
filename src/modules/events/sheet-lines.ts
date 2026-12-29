@@ -131,6 +131,18 @@ export function editorView(state: {
   return state.closed ? "closed" : "editor";
 }
 
+/** Each saved line as the page showed it, by id: a save is refused when a colleague changed one since. */
+export function seenLines(lines: readonly SheetLine[]): string {
+  return JSON.stringify(
+    Object.fromEntries(
+      lines.map((l) => [
+        l.id,
+        [l.section, l.at_time, l.description, l.quantity, l.notes, l.unit_price_pence],
+      ]),
+    ),
+  );
+}
+
 /** The dietary needs as the page showed them: a save is refused when a colleague changed them since. */
 export function seenDietary(needs: readonly DietaryNeed[]): string {
   return JSON.stringify(needs.map((d) => [d.guest_label, d.guests, d.requirement, d.allergens]));

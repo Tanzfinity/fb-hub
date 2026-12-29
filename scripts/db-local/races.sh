@@ -25,6 +25,8 @@
 #   R25 two people make one payroll file: one file, with the bonus once        R26 two make files of different periods: the bonus is in one
 #   R27 a bonus is changed while a file with it is made: the file has the amount it had, and the change is refused
 #   R28 two people agree to one pay change: one rate       R29 two people confirm the tips of a month: once
+#   R30 two people make the timesheets of one week from the rota: each shift once
+#   R31 the same, while another presses "They worked it"
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -312,8 +314,22 @@ basis="$(q "$(as "$o1") select public.pay_tips_period('$t1') ->> 'basis'" | tail
 confirm="select public.pay_tips_save('$t1', 1, '{\"pence\": 777, \"basis\": \"$basis\", \"shares\": [{\"membership_id\": \"$mp\", \"pence\": 777}]}', true)"
 race "R29 two people confirm the tips of a month" "$o1" "$confirm" "$o2" "$confirm" "select (select state || version from private.tip_periods where id = '$t1') || ' ' || (select sum(pence) from private.tip_shares where period_id = '$t1')" "confirmed2 777"
 
+# A finished week with one published shift of one person.
+q "insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'rota'), ('$org', 'time_attendance') on conflict do nothing" >/dev/null
+for r in R30 R31; do
+  monday="$([[ $r == R30 ]] && echo 2026-04-06 || echo 2026-04-13)"
+  s1="$(q "insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at) values ('$org', '$loc', '$mp', '$monday 09:00Z', '$monday 15:00Z') returning id")"
+  q "update public.shifts set status = 'published' where id = '$s1'" >/dev/null
+  made="select public.create_timesheets_from_shifts('$loc', '$monday', array['$s1']::uuid[])"
+  if [[ $r == R30 ]]; then
+    race "R30 two people make the timesheets of one week" "$o1" "$made" "$o2" "$made" "select count(*) from public.time_entries where shift_id = '$s1'" 1
+  else
+    race "R31 timesheets from the rota as another says they worked it" "$o1" "select public.add_time_for_shift('$s1')" "$o2" "$made" "select count(*) from public.time_entries where shift_id = '$s1'" 1
+  fi
+done
+
 if ((fails > 0)); then
-  echo "$fails of 29 checks failed" >&2
+  echo "$fails of 31 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (29/29)"
+echo "RACE CHECKS PASSED (31/31)"

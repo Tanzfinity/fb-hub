@@ -176,10 +176,15 @@ describe("saveSheet", () => {
     state.permissions = new Set(["events.sheets"]);
     state.rpc.mockResolvedValue({ data: null, error: null });
     const sheet = { eventId: EVENT, lines: "[]", dietary: "[]" };
-    await saveSheet({}, form({ ...sheet, seen: JSON.stringify([FIELD]) }));
+    const linesSeen = { [FIELD]: ["food", null, "Pudding", null, "No nuts", null] };
+    const seen = JSON.stringify([FIELD]);
+    await saveSheet({}, form({ ...sheet, seen, linesSeen: JSON.stringify(linesSeen) }));
     expect(state.rpc.mock.calls[0][1].p_seen).toEqual([FIELD]);
+    expect(state.rpc.mock.calls[0][1].p_lines_seen).toEqual(linesSeen);
     state.rpc.mockClear();
     expect(await saveSheet({}, form(sheet))).toMatchObject({ status: "error" });
+    // Which lines, but not what they said: a colleague's change could be written over.
+    expect(await saveSheet({}, form({ ...sheet, seen }))).toMatchObject({ status: "error" });
     expect(state.rpc).not.toHaveBeenCalled();
   });
 });

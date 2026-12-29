@@ -3062,7 +3062,7 @@ export type Database = {
         Returns: undefined;
       };
       ev_save_sheet: {
-        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null; p_dietary_seen?: Json };
+        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null; p_dietary_seen?: Json; p_lines_seen?: Json };
         Returns: undefined;
       };
       ev_issue_sheet: {
