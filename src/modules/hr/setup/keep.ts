@@ -18,6 +18,7 @@ export const KEEP_BUILT = [
   "contracts",
   "accidents",
   "cases",
+  "changes",
   "pay_runs",
   "tips",
   "surveys",
@@ -26,9 +27,12 @@ export const KEEP_BUILT = [
 ] as const;
 export type KeepKind = (typeof KEEP_BUILT)[number];
 
-/** A shorter time deletes older records tonight. Not cases: those already closed keep the time they had. */
+/** A closed one keeps the time it had when the time gets shorter: nobody can make it go early. */
+export const keepsItsTime = (kind: KeepKind) => kind === "cases" || kind === "changes";
+
+/** A shorter time deletes older records tonight. Not cases and plans for changes: those already closed keep the time they had. */
 export function deletesTonight(kind: KeepKind, now: number, chosen: number) {
-  return kind !== "cases" && chosen < now;
+  return !keepsItsTime(kind) && chosen < now;
 }
 
 const STEPS = [1, 2, 3, 6, 7, 9, 12, 18, 24, 36, 48, 60, 72, 84, 96, 108, 120];

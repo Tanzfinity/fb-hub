@@ -27,7 +27,8 @@ describe("deletesTonight", () => {
     expect(deletesTonight("contracts", 72, 72)).toBe(false);
     expect(deletesTonight("contracts", 36, 72)).toBe(false);
   });
-  it("is never true for cases: those already closed keep their time", () => {
+  it("is never true for cases and plans for changes: those already closed keep their time", () => {
     expect(deletesTonight("cases", 72, 6)).toBe(false);
+    expect(deletesTonight("changes", 72, 6)).toBe(false);
   });
 });

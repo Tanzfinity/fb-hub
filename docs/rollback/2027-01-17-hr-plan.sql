@@ -1,5 +1,20 @@
--- Rollback of the HR plan: 20270117070200 and 20270117070100. HR's goals become ordinary goals of the business; the headcount plan is
--- deleted. A budget keeps the wages it took from the plan. Run in one transaction, after the app no longer shows the pages.
+-- Rollback of the HR plan: 20270117070300, 20270117070200 and 20270117070100. Plans for changes are deleted for good, with their notes and logs:
+-- ask the people who wrote them first. HR's goals become ordinary goals of the business; the headcount plan is deleted. A budget keeps the
+-- wages it took from the plan. Run in one transaction, after the app no longer shows the pages.
+drop trigger memberships_hr_changes_left on public.memberships;
+drop trigger memberships_hr_changes_gone on public.memberships;
+drop trigger hr_retention_changes_keep on private.hr_retention;
+drop function public.hr_changes(uuid), public.hr_changes_plan(uuid), public.hr_changes_open(uuid, jsonb), public.hr_changes_save(uuid, integer, jsonb),
+  public.hr_changes_state(uuid, text), public.hr_changes_save_step(uuid, uuid, jsonb), public.hr_changes_remove_step(uuid, uuid), public.hr_changes_add_person(uuid, jsonb),
+  public.hr_changes_remove_person(uuid, uuid), public.hr_changes_add_handler(uuid, uuid), public.hr_changes_remove_handler(uuid, uuid), public.hr_changes_add_note(uuid, text),
+  public.hr_changes_hold(uuid, text), private.hr_changes_can_open(uuid), private.hr_changes_get(uuid, boolean), private.hr_changes_write_log(private.hr_changes, text, text),
+  private.hr_changes_need_handler(private.hr_changes), private.hr_changes_fields(private.hr_changes, jsonb, text[]), private.hr_purge_changes(date, integer),
+  private.tg_hr_changes_handler_left(), private.tg_hr_changes_keep();
+delete from private.hr_holds where kind = 'changes';
+delete from private.hr_retention where kind = 'changes';
+delete from private.hr_retention_kinds where kind = 'changes';
+drop table private.hr_changes_people, private.hr_changes_handlers, private.hr_changes_steps, private.hr_changes_notes, private.hr_changes_log, private.hr_changes_rules, private.hr_changes;
+drop function private.tg_hr_changes_reopened();
 drop function public.hr_headcount(uuid, date), public.hr_save_headcount(uuid, uuid, uuid, date, integer, numeric, text, uuid, text), public.hr_headcount_to_budget(uuid, uuid, boolean, text),
   public.hr_plan(uuid), public.hr_plan_cost(uuid), public.hr_add_hr_goal(uuid, text, date), private.hr_headcount_months(uuid, date, uuid), private.hr_headcount_print(uuid, uuid);
 drop table private.hr_headcount_budgets, private.hr_headcount;

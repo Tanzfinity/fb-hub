@@ -61,6 +61,11 @@ const payAsked = (g: MenuGate) =>
   g.modules.has("staff") &&
   g.modules.has("hr_pay") &&
   (g.can("pay.manage") || g.can("hr.approve") || g.can("staff.reviews"));
+/** Changes is a tab for every holder of hr.cases, whether or not there is a change: the menu gives nothing away. */
+const cases = (g: MenuGate) =>
+  g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.cases");
+const HEADCOUNT = { key: "headcount", path: "/staff/hr-plan/headcount" };
+const HR_CHANGES = { key: "hrChanges", path: "/staff/hr-plan/changes" };
 /** Tabs of HR documents. */
 const HR_DOCUMENTS = [
   { key: "hrLetters", path: "/staff/documents/letters" },
@@ -347,7 +352,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             // Every holder of hr.cases, whether or not there is a case: the menu gives nothing away.
             key: "cases",
             path: "/staff/cases",
-            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.cases"),
+            show: cases,
           },
         ],
       },
@@ -376,6 +381,19 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("pay.manage"),
           },
           { key: "benefits", path: "/staff/benefits", show: hr },
+          {
+            key: "hrPlan",
+            path: "/staff/hr-plan",
+            show: (g) => hr(g) && cases(g),
+            inside: [HEADCOUNT, HR_CHANGES],
+          },
+          {
+            key: "hrPlan",
+            path: "/staff/hr-plan",
+            show: (g) => hr(g) && !cases(g),
+            inside: [HEADCOUNT],
+          },
+          { ...HR_CHANGES, show: (g) => cases(g) && !hr(g) },
           { key: "hrSetup", path: "/staff/hr-setup", show: hr },
         ],
       },

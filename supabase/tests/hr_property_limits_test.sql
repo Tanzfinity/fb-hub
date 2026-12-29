@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (24/24)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (25/25)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -115,6 +115,9 @@ declare
     hr_ask,hr_my_questions,hr_questions,hr_question,hr_question_say,hr_delete_question}';
   -- The HR plan (20270117070100, …0200): the people of hr.view or pay.manage, or the property (hr_plan_test T1, S2, H1, B1).
   by_plan text[] := '{hr_plan,hr_plan_cost,hr_add_hr_goal,hr_headcount,hr_save_headcount,hr_headcount_to_budget}';
+  -- A change that affects people (L19c): the case rule, by the plan's property. Every function: hr_changes_test X3.
+  by_changes text[] := '{hr_changes,hr_changes_plan,hr_changes_open,hr_changes_save,hr_changes_state,hr_changes_save_step,hr_changes_remove_step,hr_changes_add_person,
+    hr_changes_remove_person,hr_changes_add_handler,hr_changes_remove_handler,hr_changes_add_note,hr_changes_hold}';
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
   -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6).
   elsewhere text[] := '{pay_make_run,pay_file_overlap,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request}';
@@ -219,7 +222,7 @@ begin
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
-    and p.proname <> all (by_case || by_writer || by_place || by_vacancy || by_listening || by_plan || elsewhere);
+    and p.proname <> all (by_case || by_writer || by_place || by_vacancy || by_listening || by_plan || by_changes || elsewhere);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -343,6 +346,17 @@ begin
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L19 cases:' || v); end if;
 
+  -- L19c Plans for changes: the same people, the same rule.
+  v := '';
+  for who in select * from (values (loc, m1, true, 'ok'), (loc, m2, true, 'ok'), (loc2, m1, true, 'ERR:P0002'), (null, m1, true, 'ERR:P0002'), (loc, m1, false, 'ERR:P0002')) x(l, about, named, expected) loop
+    insert into private.hr_changes (organisation_id, location_id, kind, opened_on) values (org, who.l, 'redundancy', d) returning id into m;
+    insert into private.hr_changes_people (change_id, organisation_id, user_id, name) select m, org, x.user_id, 'A person' from public.memberships x where x.id = who.about;
+    if who.named then insert into private.hr_changes_handlers (change_id, organisation_id, user_id, name, added_on) values (m, org, uh, 'HR', d); end if;
+    q := pg_temp.try_as(uh, format('select public.hr_changes_plan(%L)', m)) || pg_temp.try_as(uo, format('select public.hr_changes_plan(%L)', m));
+    if q <> who.expected || 'ERR:P0002' or (pg_temp.as_user(uh, format('select public.hr_changes(%L)', org)) like '%' || m || '%') <> (who.expected = 'ok') then v := v || ' ' || q; end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L19c changes:' || v); end if;
+
   -- L20 Accidents: those at the hotel, whoever was hurt; none at the inn.
   v := '';
   for who in select * from (values (loc, u2, 'okok'), (loc2, u1, 'ERR:P0002ok')) x(l, hurt, expected) loop
@@ -415,6 +429,6 @@ begin
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/24)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/25)', npass;
 end
 $t$;
