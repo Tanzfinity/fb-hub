@@ -413,7 +413,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "certificates-and-skills",
-    routes: ["staff/competency", "staff/skills"],
+    routes: ["staff/competency", "staff/skills", "staff/goals"],
     section: "people",
     audience: "managers",
     device: "desktop",

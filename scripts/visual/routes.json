@@ -1158,5 +1158,37 @@
     "group": "workspace",
     "id": "148",
     "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/goals",
+    "url": "/app/oakmere-demo/staff/goals",
+    "auth": true,
+    "group": "workspace",
+    "id": "149",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/goals/paths",
+    "url": "/app/oakmere-demo/staff/goals/paths",
+    "auth": true,
+    "group": "workspace",
+    "id": "150",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/staff/goals/successors",
+    "url": "/app/oakmere-demo/staff/goals/successors",
+    "auth": true,
+    "group": "workspace",
+    "id": "151",
+    "rep": false
+  },
+  {
+    "route": "[orgSlug]/me/for-me",
+    "url": "/app/oakmere-demo/me/for-me",
+    "auth": true,
+    "group": "workspace",
+    "id": "152",
+    "rep": false
   }
 ]

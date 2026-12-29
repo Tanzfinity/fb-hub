@@ -4236,6 +4236,94 @@ export type Database = {
         Returns: undefined;
       };
       hr_letter_templates: { Args: { p_org: string }; Returns: Json };
+      hr_add_goal: {
+        Args: {
+          p_org: string;
+          p_level: string;
+          p_membership: string | null;
+          p_location: string | null;
+          p_department: string | null;
+          p_title: string;
+          p_due: string | null;
+          p_supports?: string | null;
+        };
+        Returns: string;
+      };
+      hr_update_goal: {
+        Args: {
+          p_goal: string;
+          p_state: string | null;
+          p_due: string | null;
+          p_words: string | null;
+        };
+        Returns: undefined;
+      };
+      hr_plan_meeting: {
+        Args: { p_membership: string; p_kind: string; p_at: string };
+        Returns: string;
+      };
+      hr_move_meeting: { Args: { p_meeting: string; p_at: string | null }; Returns: undefined };
+      hr_write_up: {
+        Args: {
+          p_membership: string;
+          p_meeting: string | null;
+          p_kind: string;
+          p_held_on: string;
+          p_words: string;
+        };
+        Returns: string;
+      };
+      hr_start_improvement: {
+        Args: {
+          p_membership: string;
+          p_words: string;
+          p_goals: string[];
+          p_help: string;
+          p_ends_on: string;
+        };
+        Returns: string;
+      };
+      hr_change_improvement: {
+        Args: { p_meeting: string; p_ends_on: string; p_words: string };
+        Returns: undefined;
+      };
+      hr_meeting_say: { Args: { p_meeting: string; p_words: string }; Returns: undefined };
+      hr_say_feedback: { Args: { p_membership: string; p_words: string }; Returns: undefined };
+      hr_take_back: { Args: { p_kind: string; p_id: string }; Returns: undefined };
+      hr_growing: { Args: { p_membership: string }; Returns: Json };
+      hr_growing_list: { Args: { p_org: string }; Returns: Json };
+      hr_paths: { Args: { p_org: string }; Returns: Json };
+      hr_save_position: {
+        Args: { p_org: string; p_position: string; p_skills: Json; p_next: string[] };
+        Returns: undefined;
+      };
+      hr_save_wish: {
+        Args: { p_membership: string; p_position: string | null };
+        Returns: undefined;
+      };
+      hr_add_step: {
+        Args: {
+          p_membership: string;
+          p_title: string;
+          p_by: string | null;
+          p_skill: string | null;
+        };
+        Returns: string;
+      };
+      hr_change_step: { Args: { p_step: string; p_what: string }; Returns: undefined };
+      hr_successors: { Args: { p_org: string }; Returns: Json };
+      hr_save_successor: {
+        Args: {
+          p_org: string;
+          p_id: string | null;
+          p_position: string | null;
+          p_location: string | null;
+          p_membership: string | null;
+          p_note: string | null;
+        };
+        Returns: string;
+      };
+      hr_remove_successor: { Args: { p_id: string }; Returns: undefined };
       hr_save_union_details: {
         Args: {
           p_org: string;

@@ -43,6 +43,8 @@ export const MASKED_ACTION_KINDS: ReadonlySet<string> = new Set([
   "timesheets_to_approve",
   "new_starter_checkin",
   "letter_to_sign",
+  "six_months_soon",
+  "one_to_one_due",
 ]);
 
 /**
