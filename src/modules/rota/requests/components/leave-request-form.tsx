@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { formatDate } from "@/core/time";
+import { leaveYearNote } from "@/modules/rota/entitlement";
 import { requestLeave } from "../actions";
 import { ChoiceTiles } from "./choice-tiles";
 
@@ -25,30 +28,39 @@ export function LeaveRequestForm({
   today,
   types,
   defaultTypeId,
+  closeHref,
+  leaveYear,
 }: {
   orgSlug: string;
   today: string;
   types: RequestableType[];
   defaultTypeId: string;
+  /** The page without the form: where a sent request goes, so the form closes. */
+  closeHref: string;
+  /** The current leave year, for someone with a holiday balance. */
+  leaveYear?: { from: string; to: string } | null;
 }) {
   const t = useTranslations("requests.leaveForm");
+  const th = useTranslations("holiday");
+  const router = useRouter();
   const [typeId, setTypeId] = useState(defaultTypeId);
   const [span, setSpan] = useState<"whole" | "part">("whole");
   const [from, setFrom] = useState("");
-  const [round, setRound] = useState(0);
+  const [to, setTo] = useState("");
   const type = types.find((x) => x.id === typeId);
+
+  const end = span === "whole" && to > from ? to : from;
+  const later =
+    from && leaveYear && type?.usesAllowance
+      ? leaveYearNote({ startsOn: from, endsOn: end }, leaveYear)
+      : null;
 
   if (!types.length) return <p className="text-muted-foreground text-sm">{t("noTypes")}</p>;
   return (
     <ActionForm
-      key={round}
       action={requestLeave}
       className="grid gap-4 sm:grid-cols-2"
-      onSuccess={() => {
-        setRound((n) => n + 1);
-        setFrom("");
-        setSpan("whole");
-      }}
+      onSuccess={() => router.replace(closeHref, { scroll: false })}
     >
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="partDay" value={span} />
@@ -104,7 +116,15 @@ export function LeaveRequestForm({
       {span === "whole" ? (
         <div className="flex flex-col gap-2">
           <Label htmlFor="lr-to">{t("to")}</Label>
-          <Input id="lr-to" name="endsOn" type="date" required min={from || today} />
+          <Input
+            id="lr-to"
+            name="endsOn"
+            type="date"
+            required
+            min={from || today}
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">
@@ -118,6 +138,9 @@ export function LeaveRequestForm({
           </div>
         </div>
       )}
+      <p role="status" className={later ? "text-sm sm:col-span-2" : "sr-only"}>
+        {later ? th(`countsIn.${later.part}`, { from: formatDate(later.from) }) : ""}
+      </p>
       <div className="flex flex-col gap-2 sm:col-span-2">
         <Label htmlFor="lr-note">
           {type?.reasonRequired ? t("reason") : t("note")}

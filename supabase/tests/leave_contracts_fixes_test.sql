@@ -15,7 +15,7 @@
 -- F10 m3  SSP qualifying days default to Monday to Friday (weekend-only sickness: none)
 -- F11 m5  agency workers: no SSP estimate, labelled
 -- F12 m13 planned unpaid leave is not in the absence report
--- Self-rolling-back. success → "LEAVE CONTRACTS FIXES TESTS PASSED (n/12)". Development database only.
+-- Self-rolling-back. success → "LEAVE CONTRACTS FIXES TESTS PASSED (n/13)". Development database only.
 do $t$
 declare
   ua uuid := gen_random_uuid();  -- owner (all locations)
@@ -349,5 +349,25 @@ begin
   reset role;
   passed := passed + 1;
 
-  raise exception 'LEAVE CONTRACTS FIXES TESTS PASSED (%/12)', passed;
+  -- F13 (leave in the next leave year is carried separately, never counted in this one) ----------
+  perform set_config('request.jwt.claims', c_a, true);
+  set local role authenticated;
+  select f.facts into j from public.leave_entitlement_facts(org_a, array[mt]) f;
+  n := jsonb_array_length(j -> 'requests');
+  if jsonb_array_length(j -> 'laterRequests') is distinct from 0 then
+    raise exception 'LEAVE CONTRACTS FIXES TEST FAILED: F13 before %', j -> 'laterRequests';
+  end if;
+  -- The first day of the next leave year.
+  bh := (date_trunc('year', (now() at time zone 'Europe/London')) + make_interval(months => (j ->> 'leaveYearStartMonth')::int - 1))::date;
+  if bh <= (now() at time zone 'Europe/London')::date then bh := (bh + interval '1 year')::date; end if;
+  perform public.record_leave(org_a, mt, t_hol, bh, bh + 1);
+  select f.facts into j from public.leave_entitlement_facts(org_a, array[mt]) f;
+  if jsonb_array_length(j -> 'requests') <> n or jsonb_array_length(j -> 'laterRequests') <> 1
+     or j #>> '{laterRequests,0,startsOn}' <> bh::text or j #>> '{laterRequests,0,status}' <> 'approved' then
+    raise exception 'LEAVE CONTRACTS FIXES TEST FAILED: F13 % %', j -> 'requests', j -> 'laterRequests';
+  end if;
+  reset role;
+  passed := passed + 1;
+
+  raise exception 'LEAVE CONTRACTS FIXES TESTS PASSED (%/13)', passed;
 end $t$;

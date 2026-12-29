@@ -17,6 +17,8 @@ import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { listTeam } from "@/core/people";
 import { addDays, formatDate, londonToday } from "@/core/time";
 import { BANK_HOLIDAY_REGIONS } from "@/modules/rota/bank-holidays";
+import { leaveYearNote } from "@/modules/rota/entitlement";
+import { leaveYear } from "@/modules/rota/planning";
 import {
   addBankHoliday,
   addLeaveType,
@@ -64,6 +66,7 @@ export default async function RotaLeavePage({
   const tc = await getTranslations("common");
   const tr = await getTranslations("rota");
   const ta = await getTranslations("absence.report");
+  const th = await getTranslations("holiday");
   const supabase = await createClient();
   const org = ws.organisation.id;
   const slug = ws.organisation.slug;
@@ -89,12 +92,12 @@ export default async function RotaLeavePage({
       .order("holiday_on"),
     supabase
       .from("rota_settings")
-      .select("bank_holiday_region, leave_day_hours")
+      .select("bank_holiday_region, leave_day_hours, leave_year_start_month")
       .eq("organisation_id", org)
       .maybeSingle(),
     supabase
       .from("leave_requests")
-      .select("id, membership_id, leave_type_id, starts_on, ends_on, note, status")
+      .select("id, membership_id, leave_type_id, kind, starts_on, ends_on, note, status")
       .eq("organisation_id", org)
       .not("recorded_by", "is", null)
       .neq("status", "cancelled")
@@ -106,9 +109,17 @@ export default async function RotaLeavePage({
   const allTypes = (types.data ?? []) as LeaveType[];
   const active = allTypes.filter((x) => !x.archived_at);
   const typeName = new Map(allTypes.map((x) => [x.id, x.name]));
-  const people = team.filter((p) => p.membershipId !== ws.membershipId);
+  const people = team.filter((p) => p.inReach && p.membershipId !== ws.membershipId);
   const personName = new Map(team.map((p) => [p.membershipId, p.name]));
   const region = settings.data?.bank_holiday_region ?? "england_wales";
+  const thisLeaveYear = leaveYear(today, settings.data?.leave_year_start_month ?? 1);
+  const yearNote = (l: { kind: string; starts_on: string; ends_on: string }) => {
+    const n =
+      l.kind === "annual_leave"
+        ? leaveYearNote({ startsOn: l.starts_on, endsOn: l.ends_on }, thisLeaveYear)
+        : null;
+    return n ? th(`countsIn.${n.part}`, { from: formatDate(n.from) }) : null;
+  };
   const leaveDayHours = Number(settings.data?.leave_day_hours ?? 8);
 
   const payLabel = (x: LeaveType) =>
@@ -327,6 +338,9 @@ export default async function RotaLeavePage({
                         {formatDate(l.starts_on)}
                         {l.ends_on !== l.starts_on ? ` – ${formatDate(l.ends_on)}` : ""}
                       </span>
+                      {yearNote(l) ? (
+                        <span className="text-muted-foreground text-sm">{yearNote(l)}</span>
+                      ) : null}
                       <ActionForm action={withdrawRecordedLeave} className="ml-auto">
                         <input type="hidden" name="orgSlug" value={slug} />
                         <input type="hidden" name="leaveId" value={l.id} />

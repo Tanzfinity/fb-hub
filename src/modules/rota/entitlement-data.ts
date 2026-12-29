@@ -9,6 +9,8 @@ import {
   type TakenRequest,
 } from "./entitlement";
 
+type RawRequest = Omit<TakenRequest, "hoursPerDay"> & { hoursPerDay: number | string | null };
+
 type RawFacts = {
   membershipId: string;
   employmentType: string | null;
@@ -28,11 +30,16 @@ type RawFacts = {
     | null;
   bankHolidays: string[] | null;
   workedDays: { date: string; minutes: number }[] | null;
-  requests: (Omit<TakenRequest, "hoursPerDay"> & { hoursPerDay: number | string | null })[] | null;
+  requests: RawRequest[] | null;
+  /** Leave in the next leave year; missing until the database sends it. */
+  laterRequests?: RawRequest[] | null;
 };
 
 const num = (v: number | string | null | undefined) =>
   v === null || v === undefined ? null : Number(v);
+
+const toRequests = (rows: RawRequest[] | null | undefined): TakenRequest[] =>
+  (rows ?? []).map((r) => ({ ...r, hoursPerDay: num(r.hoursPerDay) }));
 
 /** The database's facts (public.leave_entitlement_facts) as the calculation's input. */
 export function toFacts(raw: RawFacts): EntitlementFacts {
@@ -56,7 +63,8 @@ export function toFacts(raw: RawFacts): EntitlementFacts {
     })),
     bankHolidays: raw.bankHolidays ?? [],
     workedDays: raw.workedDays ?? [],
-    requests: (raw.requests ?? []).map((r) => ({ ...r, hoursPerDay: num(r.hoursPerDay) })),
+    requests: toRequests(raw.requests),
+    laterRequests: toRequests(raw.laterRequests),
   };
 }
 

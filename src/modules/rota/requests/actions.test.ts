@@ -109,3 +109,28 @@ describe("approving leave", () => {
     expect(h.calls.map((c) => c.name)).toEqual(["decide_leave_with_shifts"]);
   });
 });
+
+describe("declining a request", () => {
+  beforeEach(() => {
+    h.replies = {};
+    h.calls = [];
+  });
+  const noteSent = () => h.calls.find((c) => c.name === "decide_request")?.args.p_note;
+
+  it("sends the reason, which the person sees", async () => {
+    await approve({ decision: "decline", note: "", declineReason: "Two people are already off" });
+    expect(noteSent()).toBe("Two people are already off");
+  });
+  it("needs no reason", async () => {
+    await approve({ decision: "decline", note: "", declineReason: "" });
+    expect(noteSent()).toBeNull();
+  });
+  it("keeps the note when the form has no reason box", async () => {
+    await approve({ decision: "decline", note: "Busy week" });
+    expect(noteSent()).toBe("Busy week");
+  });
+  it("never sends a reason for declining with an approval", async () => {
+    await approve({ kind: "unavailability", note: "Fine", declineReason: "Too busy" });
+    expect(noteSent()).toBe("Fine");
+  });
+});

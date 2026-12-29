@@ -3708,6 +3708,13 @@
     }
   },
   "requests": {
+    "decline": {
+      "ask": "Decline this request from {name}?",
+      "reason": "Reason (optional)",
+      "hint": "They see this. Please do not include health or other private details.",
+      "confirm": "Yes, decline",
+      "cancel": "Go back"
+    },
     "title": "My requests",
     "description": "Holiday, other leave and times you cannot work.",
     "backToMyShifts": "My shifts",
@@ -3781,6 +3788,7 @@
     "row": {
       "yourNote": "Your note: {note}",
       "managerNote": "Manager's note: {note}",
+      "declineReason": "Reason from your manager: {note}",
       "recorded": "Recorded by a manager.",
       "question": "Question:",
       "answer": "Your answer",
@@ -3856,7 +3864,7 @@
       "hours": "{n, plural, one {# hour} other {# hours}}",
       "left": "{amount} of holiday left after this leave.",
       "below": "This leave goes over their holiday allowance by {amount}.",
-      "nextYear": "This leave is in the next leave year, so it does not use this year's allowance.",
+      "nextYear": "This leave is in a later leave year, so it counts towards that year's holiday, not this year's.",
       "allowanceFailed": "Their holiday allowance could not be checked. Open the page again.",
       "shiftsFailed": "Their shifts could not be checked. Look at the rota before you approve.",
       "shifts": "{n, plural, one {On the rota for # shift then} other {On the rota for # shifts then}}",
@@ -6583,6 +6591,7 @@
     "leave": {
       "title": "Leave balances",
       "description": "Holiday for the leave year {from} to {to}, in hours (and days where the normal day is known). Left = entitlement less approved leave.",
+      "nextYear": "{n, number} h next leave year",
       "entitlement": "Entitlement",
       "booked": "Approved",
       "pending": "Waiting",
@@ -14165,6 +14174,14 @@
     "manual": "Your manager has set this allowance.",
     "irregular": "Built up at 12.07% of your approved hours ({worked, number} hours so far), rounded up to the next hour at half an hour or more.",
     "fixed": "5.6 weeks pro rata to your normal week, up to 28 days. Only your normal working days are counted.",
+    "nextYear": "Next leave year, from {from}:",
+    "nextBooked": "{amount} booked",
+    "nextPending": "{amount} requested",
+    "nextYearHint": "This counts towards next year's holiday, not this year's.",
+    "countsIn": {
+      "all": "Counts towards the leave year that starts on {from}.",
+      "some": "The days from {from} count towards the next leave year."
+    },
     "accuracy": "Calculated by Taventra; check with your payroll provider. Unavailability never uses your allowance."
   },
   "absence": {

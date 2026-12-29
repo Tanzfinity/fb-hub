@@ -279,7 +279,9 @@ describe("Approvals", () => {
     const html = await approvals();
     const row = outside(html);
     expect(names(row, 'value="l1"')).toEqual(["decision", "kind", "orgSlug", "requestId"]);
-    expect(row).toMatch(/value="decline"/);
+    // Decline asks "are you sure" first, so the row itself cannot decline.
+    expect(row).toMatch(/type="button"[^>]*aria-expanded="false"[^>]*><span>Decline/);
+    expect(row).not.toContain('value="decline"');
     expect(row).toMatch(/value="approve"/);
     expect(row).not.toContain('name="note"');
     expect(row).not.toContain("A private reason");

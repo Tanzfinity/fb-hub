@@ -50,6 +50,7 @@ export default async function MyRequestsPage({
       orgSlug={slug}
       today={data.today}
       names={data.names}
+      leaveYear={data.balance?.hasBalance ? data.balance : null}
       me={ws.membershipId}
     />
   );
@@ -116,6 +117,10 @@ export default async function MyRequestsPage({
             <LeaveRequestForm
               orgSlug={slug}
               today={data.today}
+              closeHref={base}
+              leaveYear={
+                data.balance?.hasBalance ? { from: data.balance.from, to: data.balance.to } : null
+              }
               defaultTypeId={defaultTypeId}
               types={data.requestable.map((k) => ({
                 id: k.id,
