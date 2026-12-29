@@ -1,6 +1,6 @@
 # Business colours: each business chooses the colours of its own app
 
-**Status:** approved by the owner on 29/12/2026. Built on `claude/business-colours`; not live.
+**Status:** approved by the owner on 29/12/2026. Live since 29/12/2026.
 **Plan:** `docs/superpowers/plans/2026-12-29-business-colours.md`.
 
 ## 1. Purpose

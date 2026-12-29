@@ -38,8 +38,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Easier to use, Phase A4: My work, one inbox (Claude) — done 17/12/2026
 - [x] Easier to use, Phase A5: help on every page, setup steps, clearer empty pages, notification settings (Claude) — done 17/12/2026 (migrations applied live 17/12/2026)
 - [x] Sunrise look and simpler menus: live 24/12/2026. Design `docs/superpowers/specs/2026-12-23-sunrise-simpler-app-design.md`, plan `docs/superpowers/plans/2026-12-23-sunrise-simpler-app.md`.
-- [ ] Menus and modules put in order (Claude): built 29/12/2026 on `claude/organise-modules`, not live yet.
-- [ ] Each business chooses its colours (Claude): built 29/12/2026 on `claude/business-colours`, not live yet. Design `docs/superpowers/specs/2026-12-29-business-colours-design.md`.
+- [x] Menus and modules put in order (Claude): done 29/12/2026, live.
+- [x] Each business chooses its colours (Claude): done 29/12/2026, live. Design `docs/superpowers/specs/2026-12-29-business-colours-design.md`.
 - [x] Sunrise colours on the landing page: live 24/12/2026.
 - [x] Sunrise colours on the other public pages (sign-in, help, legal, integrations, demo), the admin pages, spa guest booking and the clock-in tablet: live 24/12/2026.
 - [x] Sunrise on the rota grid, the spa diary and the nine Home pictures: live 24/12/2026.
