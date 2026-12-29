@@ -1593,6 +1593,7 @@ export type Database = {
         id: string; organisation_id: string; category_id: string | null; title: string;
         owner_id: string | null; review_due_on: string | null; current_version_id: string | null;
         archived_at: string | null; created_at: string; updated_at: string;
+        starter_key: string | null;
       }>;
       sop_versions: Tbl<{
         id: string; organisation_id: string; document_id: string; version_no: number; status: string;
@@ -4162,6 +4163,62 @@ export type Database = {
         Returns: string;
       };
       hr_documents_overview: { Args: { p_org: string }; Returns: Json };
+      hr_setup: { Args: { p_org: string }; Returns: Json };
+      hr_save_setup: { Args: { p_org: string; p_seen: number; p_payload: Json }; Returns: Json };
+      hr_hold_records: { Args: { p_membership: string; p_reason: string }; Returns: string };
+      hr_release_hold: { Args: { p_id: string }; Returns: undefined };
+      hr_holds_list: { Args: { p_org: string }; Returns: Json };
+      hr_save_letter: {
+        Args: {
+          p_id: string | null;
+          p_membership: string;
+          p_kind: string;
+          p_content: Json;
+          p_seen: string | null;
+          p_replaces?: string | null;
+        };
+        Returns: string;
+      };
+      hr_delete_draft: { Args: { p_id: string }; Returns: undefined };
+      hr_letter: { Args: { p_id: string }; Returns: Json };
+      hr_send_letter: { Args: { p_id: string; p_seen_fingerprint: string }; Returns: Json };
+      hr_take_back_letter: { Args: { p_id: string }; Returns: undefined };
+      hr_letters_list: { Args: { p_org: string }; Returns: Json };
+      hr_unsigned: { Args: { p_org: string }; Returns: Json };
+      hr_my_letters: { Args: { p_org: string }; Returns: Json };
+      hr_my_letter: { Args: { p_id: string }; Returns: Json };
+      hr_sign_letter: {
+        Args: { p_id: string; p_seen_fingerprint: string; p_name: string };
+        Returns: Json;
+      };
+      hr_refuse_letter: { Args: { p_id: string }; Returns: undefined };
+      hr_letter_say: { Args: { p_id: string; p_text: string }; Returns: undefined };
+      hr_save_letter_template: {
+        Args: { p_org: string; p_name: string; p_kind: string; p_content: Json };
+        Returns: undefined;
+      };
+      hr_letter_templates: { Args: { p_org: string }; Returns: Json };
+      hr_save_union_details: {
+        Args: {
+          p_org: string;
+          p_seen: number;
+          p_employer: string;
+          p_unions: Json;
+          p_access: Json;
+          p_changed_on?: string | null;
+        };
+        Returns: undefined;
+      };
+      hr_give_statement: {
+        Args: { p_org: string; p_members: string[]; p_how: string; p_on?: string | null };
+        Returns: number;
+      };
+      hr_statement_list: { Args: { p_org: string }; Returns: Json };
+      hr_my_statement: { Args: { p_org: string }; Returns: Json };
+      sop_add_starters: {
+        Args: { p_org: string; p_category: string; p_items: Json };
+        Returns: number;
+      };
       hr_documents_list: { Args: { p_membership: string }; Returns: Json };
       hr_open_document: { Args: { p_document: string }; Returns: string };
       hr_remove_document: { Args: { p_document: string }; Returns: string };

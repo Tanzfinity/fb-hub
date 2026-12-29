@@ -69,6 +69,7 @@ const AREA_OF: Record<string, ActionArea> = {
   qualification_missing: "people",
   qualification_expired: "people",
   new_starter_checkin: "people",
+  letter_to_sign: "people",
   sop_acknowledgement: "people",
   sop_review: "people",
   briefing_unread: "people",

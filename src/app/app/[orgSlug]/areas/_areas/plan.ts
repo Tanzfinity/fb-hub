@@ -101,6 +101,7 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   qualification_missing: "people",
   qualification_expired: "people",
   new_starter_checkin: "people",
+  letter_to_sign: "people",
   maintenance_urgent: "maintenance",
   maintenance_overdue: "maintenance",
   maintenance_mine: "maintenance",

@@ -9,6 +9,11 @@ import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { getActionItems } from "@/components/action-centre/action-list";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { TintBox } from "@/components/ui/tint-box";
+import { addPolicyPack } from "@/modules/hr/policy-pack/actions";
+import { POLICIES } from "@/modules/hr/policy-pack/policies";
 import { EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -31,31 +36,46 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "sop_library");
   const t = await getTranslations("sops");
+  const th = await getTranslations("hr.policies");
   const base = `/app/${ws.organisation.slug}/sops`;
   const editor = can(ws, "sops.edit") || can(ws, "sops.approve");
 
+  // The HR policy drafts, for editors in a business with HR & Pay, until all of them are here.
+  const mayAddPolicies = can(ws, "sops.edit") && ws.enabledModules.has("hr_pay");
+
   const supabase = await createClient();
-  const [{ data: docs }, { data: categories }, { data: versions }, actionItems] = await Promise.all(
-    [
-      supabase
-        .from("sop_documents")
-        .select("id, title, category_id, current_version_id, review_due_on")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("title"),
-      supabase
-        .from("sop_categories")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .order("name"),
-      supabase
-        .from("sop_versions")
-        .select("id, document_id, version_no, status, published_at, submitted_at")
-        .eq("organisation_id", ws.organisation.id)
-        .in("status", editor ? ["published", "draft", "in_review", "rejected"] : ["published"]),
-      getActionItems(ws),
-    ],
-  );
+  const [
+    { data: docs },
+    { data: categories },
+    { data: versions },
+    actionItems,
+    { count: policies },
+  ] = await Promise.all([
+    supabase
+      .from("sop_documents")
+      .select("id, title, category_id, current_version_id, review_due_on")
+      .eq("organisation_id", ws.organisation.id)
+      .is("archived_at", null)
+      .order("title"),
+    supabase
+      .from("sop_categories")
+      .select("id, name")
+      .eq("organisation_id", ws.organisation.id)
+      .order("name"),
+    supabase
+      .from("sop_versions")
+      .select("id, document_id, version_no, status, published_at, submitted_at")
+      .eq("organisation_id", ws.organisation.id)
+      .in("status", editor ? ["published", "draft", "in_review", "rejected"] : ["published"]),
+    getActionItems(ws),
+    mayAddPolicies
+      ? supabase
+          .from("sop_documents")
+          .select("id", { count: "exact", head: true })
+          .eq("organisation_id", ws.organisation.id)
+          .not("starter_key", "is", null)
+      : { count: null },
+  ]);
 
   const toRead = new Set(
     (actionItems ?? []).filter((a) => a.kind === "sop_acknowledgement").map((a) => a.ref_id),
@@ -94,6 +114,23 @@ export default async function SopLibraryPage({ params }: PageProps<"/app/[orgSlu
           ) : undefined
         }
       />
+
+      {mayAddPolicies && policies !== null && policies < POLICIES.length ? (
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={th("title")}
+          description={th("hint", { n: POLICIES.length })}
+          action={
+            <ActionForm action={addPolicyPack}>
+              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+              <SubmitButton size="md" variant="secondary">
+                {th("add")}
+              </SubmitButton>
+            </ActionForm>
+          }
+        />
+      ) : null}
 
       {editor && working.length > 0 ? (
         <ListRows title={t("workingCopies")} count={working.length} tone="mauve">

@@ -26,7 +26,8 @@ export type SectionTab = {
 /**
  * Word tabs linking the pages that share one menu entry (design 2026-12-23): the open one is
  * bold with a 3 px line under it. Counts are grey unless something is late. Scrolls sideways on
- * phones, starting with the open tab on screen.
+ * phones, starting with the open tab on screen; from 768 px a long row goes on to a second line, so
+ * nothing is cut off.
  */
 export function SectionTabList({
   tabs,
@@ -44,7 +45,7 @@ export function SectionTabList({
   if (tabs.length < 2) return null;
   return (
     <nav ref={nav} aria-label={label} className={cn(className, "overflow-x-auto")}>
-      <ul className="border-border flex w-max min-w-full gap-7 border-b">
+      <ul className="border-border flex w-max min-w-full gap-x-7 border-b md:w-full md:flex-wrap">
         {tabs.map((tab) => {
           const active =
             tab.active ??
