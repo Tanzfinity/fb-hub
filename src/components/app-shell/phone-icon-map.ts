@@ -161,6 +161,7 @@ export const PAGE_ICONS: Record<string, PhoneIconKey> = {
   payBands: "scales",
   tips: "till",
   benefits: "gift",
+  hiring: "enquiry",
   skills: "medal",
   qualifications: "certificate",
   pay: "wallet",

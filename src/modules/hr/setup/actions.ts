@@ -110,6 +110,30 @@ export async function savePayChoices(_: ActionResult, fd: FormData) {
   });
 }
 
+/** Applicants: the switch with its DPIA date, and whether somebody else approves each vacancy. */
+export async function saveHiring(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        seen: z.coerce.number().int().min(0),
+        dpia: z.union([z.literal(""), z.iso.date()]),
+      })
+      .safeParse({ seen: fd.get("seen"), dpia: fd.get("dpiaApplicants") });
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("hr_save_setup", {
+      p_org: ws.organisation.id,
+      p_seen: parsed.data.seen,
+      p_payload: {
+        dpia: { applicants: parsed.data.dpia },
+        parts: { applicants: fd.get("applicants") === "on" },
+        vacancy_approval: fd.get("approval") === "on",
+      },
+    });
+    if (error) await throwDbError(error);
+    return { message: t("safe.saved") };
+  });
+}
+
 export async function holdRecords(_: ActionResult, fd: FormData) {
   return runAction(fd, OPTIONS, async ({ supabase, t }) => {
     const parsed = z

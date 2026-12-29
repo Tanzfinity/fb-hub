@@ -3,7 +3,7 @@ import { siteOrigin } from "@/lib/site-origin";
 
 /**
  * Search engines are for the public pages (sitemap.ts). The booking and enquiry pages (/book, /enquire,
- * /embed) are not listed here on purpose: they carry "noindex", and a search engine that may not open a
+ * /embed) and the job pages (/jobs) are not listed here on purpose: they carry "noindex", and a search engine that may not open a
  * page cannot read that and may still list its address.
  */
 export const PRIVATE_PATHS = [

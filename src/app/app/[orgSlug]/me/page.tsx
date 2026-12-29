@@ -88,10 +88,30 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const hr = hrPages as {
     speak_up: boolean;
     accidents: { id: string; happened_on: string; place: string }[];
+    interviews: number;
+    starter: boolean;
   } | null;
 
   // Your own staff record (with Workforce on) and two-step sign-in (not for guest sessions).
   const accountRows = [
+    hr?.starter ? (
+      <ListRow
+        key="starter"
+        href={`/app/${ws.organisation.slug}/me/starter`}
+        title={t("starter")}
+        meta={t("starterHint")}
+        fullTitle
+      />
+    ) : null,
+    hr?.interviews ? (
+      <ListRow
+        key="interviews"
+        href={`/app/${ws.organisation.slug}/me/interviews`}
+        title={t("interviews")}
+        meta={t("interviewsHint", { count: hr.interviews })}
+        fullTitle
+      />
+    ) : null,
     ws.enabledModules.has("staff") ? (
       <ListRow
         key="record"

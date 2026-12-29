@@ -35,7 +35,10 @@ export function recentHrefs(orgSlug: string): string[] {
 /** Notes that the person opened `href`. Never throws. */
 export function rememberPage(orgSlug: string, href: string): void {
   // Private pages leave nothing behind on a shared computer.
-  if (/\/(me\/speak-up|staff\/cases|issues\/accidents)(\/|$)/.test(href)) return;
+  if (
+    /\/(me\/(speak-up|interviews|starter)|staff\/(cases|hiring)|issues\/accidents)(\/|$)/.test(href)
+  )
+    return;
   try {
     globalThis.localStorage?.setItem(
       keyFor(orgSlug),

@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (21/21)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (22/22)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -108,6 +108,12 @@ declare
     hr_partners,hr_partner_allow,hr_partner_sources,hr_partner_history,hr_partner_file,hr_partner_send,hr_partner_send_again,hr_partner_disconnect,hr_partner_inbox,hr_partner_decide,hr_partner_bring_in,
     hr_partner_batch,hr_partner_answers,hr_partner_come_in}';
   ben uuid;
+  -- Hiring (20270117050100 to …0500): the vacancy's property and department decide (L22), for every function in hr_vacancies_test,
+  -- hr_apply_test and hr_applicants_test (H1 also: one answer for another business's and none). A new starter's papers: hr_hired_test N5.
+  by_vacancy text[] := '{hr_add_applicant,hr_applicant,hr_applicant_works_here,hr_applicants_board,hr_ask_vacancy,hr_check_starter_paper,hr_decide_vacancy,hr_delete_applicant,hr_give_scores,
+    hr_hire,hr_hire_check,hr_hire_choices,hr_hire_finish,hr_hiring_results,hr_hold_applicant,hr_job_page,hr_make_offer,hr_move_applicant,hr_my_interview,hr_my_interviews,hr_my_starter,
+    hr_note_applicant,hr_open_applicant_file,hr_open_starter_paper,hr_save_interview,hr_save_job_page,hr_starter,hr_starter_paper_sent,hr_starter_paper_start,hr_take_back_offer,
+    hr_vacancies_list,hr_vacancy_switch}';
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -208,7 +214,7 @@ begin
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
-    and p.proname <> all (by_case || by_writer || by_place || elsewhere);
+    and p.proname <> all (by_case || by_writer || by_place || elsewhere || by_vacancy);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -357,9 +363,25 @@ begin
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L21 same answer:' || v); end if;
 
+  -- L22 Hiring: with hr.hire, vacancies and applicants of the hotel but not of the inn; a new starter's papers follow the person.
+  insert into private.hr_settings as h (organisation_id, parts_on, dpia) values (org, '{applicants}', jsonb_build_object('applicants', jsonb_build_object('on', d)))
+  on conflict (organisation_id) do update set parts_on = array_append(h.parts_on, 'applicants'), dpia = h.dpia || excluded.dpia;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_hr, 'hr.hire') on conflict do nothing;
+  v := '';
+  for who in select * from (values (loc, 'okokok'), (loc2, 'ERR:P0002ERR:P0002ok')) x(l, expected) loop
+    insert into private.hr_vacancies (organisation_id, position_id, location_id, places, why, state, opened_on)
+    select org, j.id, who.l, 1, 'new', 'open', d from public.job_positions j where j.organisation_id = org order by j.id limit 1 returning id into m;
+    insert into private.hr_applicants (organisation_id, vacancy_id, name, phone, source, applied_on, keep_months, moved_on) values (org, m, 'A person', '01632 960100', 'other', d, 7, d) returning id into mh;
+    q := pg_temp.try_as(uh, format('select public.hr_applicant(%L)', mh)) || pg_temp.try_as(uh, format('select public.hr_vacancy_switch(%L, 1, ''hide'')', m)) || pg_temp.try_as(uo, format('select public.hr_applicant(%L)', mh));
+    if q <> who.expected or (pg_temp.as_user(uh, format('select public.hr_applicants_board(%L)', org)) like '%' || mh || '%') <> (who.l = loc)
+       or (pg_temp.as_user(uh, format('select public.hr_vacancies_list(%L)', org)) like '%' || m || '%') <> (who.l = loc) then v := v || ' ' || q; end if;
+  end loop;
+  q := pg_temp.try_as(uh, format('select public.hr_starter(%L)', m1)) || pg_temp.try_as(uh, format('select public.hr_starter(%L)', m2)) || pg_temp.try_as(uz, format('select public.hr_starter(%L)', m1));
+  if v = '' and q = 'okERR:P0002ERR:P0002' then npass := npass + 1; else fails := fails || ('L22 hiring:' || v || ' ' || q); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/21)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/22)', npass;
 end
 $t$;
