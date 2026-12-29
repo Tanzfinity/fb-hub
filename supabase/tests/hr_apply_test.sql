@@ -199,9 +199,8 @@ begin
   end loop;
   passed := passed + 1;
 
-  -- J11 flooding: 3 a day for one email or phone, the business's own limit a day, one business never fills another; one notice, with no name in it
-  for n in 1..3 loop v := pg_temp.apply(slug, vb, app || jsonb_build_object('name', 'Flood ' || n, 'email', 'flood@example.test', 'phone', '')); if v like '%rror"%' then raise exception 'HR APPLY TEST FAILED: J11 % %', n, v; end if; end loop;
-  if pg_temp.apply(slug, vk, app || '{"name": "Flood 4", "email": "FLOOD@example.test", "phone": ""}') <> '{"error": "JB429"}' then raise exception 'HR APPLY TEST FAILED: J11 one email'; end if;
+  -- J11 flooding: the business's own limit a day, one business never fills another; one notice, with no name in it
+  -- (one email has no limit of its own: a refusal told a stranger that the person had applied, see hr_hiring_review_test V3)
   update private.hr_job_pages set daily_limit = (select count(*) from private.hr_applications where organisation_id = org) + 1 where organisation_id = org;
   if pg_temp.apply(slug, vk, app || '{"name": "Last One", "email": "last@example.test", "phone": ""}') like '%rror"%' or pg_temp.apply(slug, vk, app || '{"name": "Too Many", "email": "many@example.test", "phone": ""}') <> '{"error": "JB429"}' then raise exception 'HR APPLY TEST FAILED: J11 a day'; end if;
   insert into private.hr_vacancies (organisation_id, position_id, location_id, places, why, state, opened_on) select org_z, j.id, loc_z, 1, 'new', 'open', d from public.job_positions j where j.organisation_id = org_z limit 1 returning id into x;

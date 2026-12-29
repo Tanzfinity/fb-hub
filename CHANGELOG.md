@@ -17,6 +17,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - **Hiring:** vacancies with approval, a public job page with a form, a board of applicants, interviews with score sheets, offers, "Hired" with an invitation link, and a new starter's first papers.
 - Locked until the business records its own DPIA. The app never ranks, filters or refuses an applicant.
+- **Independent review:** applying tells a stranger nothing about others, an applicant's contact details can't be taken over, each person hired has one open invitation, a job position with vacancies is archived instead of deleted, and HR set-up keeps what is typed in its other boxes. Migrations `20270117055010` to `20270117055050`.
 - Migrations `20270117050100` to `20270117050500` and the Edge Function `applicant-file`. Rollback: `docs/rollback/2027-01-17-hr-hiring.sql`.
 
 ## HR: listening (29/12/2026, not live yet)

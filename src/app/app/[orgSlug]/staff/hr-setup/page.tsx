@@ -62,6 +62,12 @@ type Hold = {
 };
 
 /**
+ * A box starts afresh only when its own saved choices changed: saving one box must not wipe what is
+ * still being typed in another.
+ */
+const saved = (...choices: unknown[]) => JSON.stringify(choices);
+
+/**
  * What each business chooses for HR. `hr_setup()` already holds the choices of every stage of the
  * plan; a stage shows its own box here when its part is built.
  */
@@ -97,6 +103,7 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
   const rules = s.retention.filter((r): r is KeepRule & { kind: KeepKind } =>
     (KEEP_BUILT as readonly string[]).includes(r.kind),
   );
+  const c = s.settings;
   const people = team.filter((p) => p.inReach && p.membershipId).sort(byName);
 
   return (
@@ -116,7 +123,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         >
           <BoxBody>
             <SafeForm
-              key={s.version}
+              key={saved(
+                c.report_readers,
+                c.outside_name,
+                c.outside_phone,
+                c.reports_without_name,
+                [c.dpia.cases, c.dpia.accidents, c.parts.cases, c.parts.accidents],
+                s.people,
+              )}
               orgSlug={slug}
               version={s.version}
               settings={s.settings}
@@ -135,14 +149,19 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           description={t("hiring.hint")}
         >
           <BoxBody>
-            <HiringForm key={s.version} orgSlug={slug} version={s.version} settings={s.settings} />
+            <HiringForm
+              key={saved(c.dpia.applicants, c.parts.applicants, c.vacancy_approval)}
+              orgSlug={slug}
+              version={s.version}
+              settings={s.settings}
+            />
           </BoxBody>
         </TintBox>
       ) : null}
       <TintBox heading="h2" tone="peach" title={t("keep")} description={t("keepHint")}>
         <BoxBody>
           <KeepForm
-            key={s.version}
+            key={saved(rules)}
             orgSlug={slug}
             version={s.version}
             rules={rules}
@@ -151,7 +170,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         </BoxBody>
       </TintBox>
       <GrowingChoicesBox
-        key={`growing-${s.version}`}
+        key={saved(
+          c.one_to_one_every_weeks,
+          c.share_one_to_ones,
+          c.service_reminder,
+          c.service_reminder_days,
+          c.key_figures,
+          s.positions,
+        )}
         slug={slug}
         version={s.version}
         canEdit={s.can_edit}
@@ -167,7 +193,7 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         >
           <BoxBody>
             <PayForm
-              key={s.version}
+              key={saved(c.pay_second_person, c.tips_by, c.tips_way)}
               orgSlug={slug}
               version={s.version}
               second={s.settings.pay_second_person}
@@ -180,7 +206,6 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
         </TintBox>
       </div>
       <ListeningSetup
-        key={`listening-${s.version}`}
         slug={slug}
         version={s.version}
         canEdit={s.can_edit}

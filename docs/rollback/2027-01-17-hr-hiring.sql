@@ -1,9 +1,23 @@
--- Taventra Hub · Roll back of HR Stage E "Hiring" (20270117050100 to 20270117050500).
+-- Taventra Hub · Roll back of HR Stage E "Hiring" (20270117050100 to 20270117050500, and 20270117055010 to 20270117055050).
 -- Put the app back to its earlier version first: the new screens and the public job page call these functions. Take the Edge Function
 -- applicant-file down too (Dashboard, Edge Functions).
 -- What is lost for good: every vacancy, applicant, note, score and count, and papers of new starters that nobody checked yet.
 -- People who were hired, their invitations, contracts and checked documents stay.
 -- Files in the bucket applicant-files are queued by the trigger; run storage-purge before the bucket goes (Dashboard, Storage).
+
+-- 20270117055010 to 20270117055030 (independent review) changed functions that go below. Their own way back is the earlier definition in
+-- 20270117050300 and 20270117050500, but that opens the faults again. 20270117055050 is a line in private.hr_job_names, which goes below.
+
+-- 20270117055040_job_position_with_vacancies: the function reads private.hr_vacancies, which goes below
+do $$
+declare
+  d text := pg_catalog.pg_get_functiondef('public.job_position_delete(uuid)'::regprocedure);
+  o text := E'\n  if exists (select 1 from private.hr_vacancies where position_id = p_id) then\n    raise exception ''This job position has a vacancy. Archive it instead.'' using errcode = ''P0001'';\n  end if;';
+begin
+  if position(o in d) = 0 then raise exception 'job_position_delete is not the expected version; nothing changed.'; end if;
+  execute replace(d, o, '');
+end;
+$$;
 
 -- 20270117050500_hr_hired
 do $$
