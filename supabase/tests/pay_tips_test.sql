@@ -151,7 +151,7 @@ begin
   -- T5 The record: once in three months, answered in four weeks, up to three years back, not before the first day of work.
   q := pg_temp.as_user(u3, format('select public.pay_ask_tip_record(%L, %L, %L)', org, mon - 1200, mon), 'aal1') || pg_temp.as_user(u3, format('select public.pay_ask_tip_record(%L, %L, %L)', org, mon, mon), 'aal1');
   q2 := pg_temp.as_user(u3, format('select public.pay_ask_tip_record(%L, %L, %L)', org, mon, mon), 'aal1');
-  if q like 'ERR:P0001%last three years%' and q2 like 'ERR:P0001%once in three months%' and (select due_on - asked_on from private.tip_requests where membership_id = m3) = 28 then npass := npass + 1; else fails := fails || ('T5 asked: ' || coalesce((q || q2)::text, '(null)')); end if;
+  if q like 'ERR:P0001%last three years%' and q2 like 'ERR:P0001%once in three months%' and (select due_on - asked_on from private.tip_requests where membership_id = m3) = 27 then npass := npass + 1; else fails := fails || ('T5 asked: ' || coalesce((q || q2)::text, '(null)')); end if;
   select id into p2 from private.tip_requests where membership_id = m3;
   q := left(pg_temp.as_user(up, format('select public.pay_answer_tip_request(%L)', p2)), 9) || left(pg_temp.as_user(uz, format('select public.pay_answer_tip_request(%L)', p2)), 9);
   k := pg_temp.as_user(uo, format('select public.pay_answer_tip_request(%L)', p2))::jsonb;

@@ -296,7 +296,7 @@ q "insert into public.employee_assignments (organisation_id, membership_id, loca
    insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status, break_minutes_override)
      values ('$org', '$loc', '$mp', '2026-03-02 09:00Z', '2026-03-02 14:00Z', 'manager', 'approved', 0)" >/dev/null
 bonus() { q "insert into private.pay_requests (organisation_id, membership_id, kind, pay_type, pence, from_on, reason, state) values ('$org', '$mp', '$1', $2, 5000, '2026-03-05', 'Race test', '$3') returning id"; }
-make() { echo "select public.pay_make_run('$org', '2026-03-01', '$1', null, null)"; }
+make() { echo "select public.pay_make_run('$org', '2026-03-01', '$1', null, null, true)"; }
 got="select (select count(*) from private.pay_runs where organisation_id = '$org' and state = 'made') || ' ' || (select coalesce(sum(pence), 0) from private.pay_run_items where organisation_id = '$org' and live)"
 b1="$(bonus bonus null approved)"
 race "R25 two people make one payroll file" "$o1" "$(make 2026-03-31)" "$o2" "$(make 2026-03-31)" "$got" "1 5000"
