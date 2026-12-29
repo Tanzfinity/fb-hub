@@ -16,6 +16,7 @@ import { colourForm } from "@/core/business-colours/choice";
 import { copiedPermissions } from "@/core/role-access";
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
+import { listMyProperties } from "@/core/properties";
 import { isWidgetKey, LISTED_WIDGETS, mergeWidgetSelection } from "@/core/widgets";
 import {
   getAssignableRoles,
@@ -949,17 +950,25 @@ export async function saveDepartmentModules(_: ActionResult, fd: FormData) {
     if (!parsed.success) invalid(t);
     const { departmentId, modules, applySameName } = parsed.data;
 
-    const [{ data: catalogue, error: catalogueError }, { data: departments, error: deptError }] =
-      await Promise.all([
-        supabase.from("modules").select("key, status, department_scoped"),
-        supabase
-          .from("departments")
-          .select("id, name")
-          .eq("organisation_id", ws.organisation.id)
-          .is("archived_at", null),
-      ]);
+    const [
+      { data: catalogue, error: catalogueError },
+      { data: allDepartments, error: deptError },
+      properties,
+    ] = await Promise.all([
+      supabase.from("modules").select("key, status, department_scoped"),
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null),
+      listMyProperties(ws),
+    ]);
     if (catalogueError) dbError(t, catalogueError);
     if (deptError) dbError(t, deptError);
+    // "The same name everywhere" means at the properties this person works at, as the database checks.
+    const departments = (allDepartments ?? []).filter((d) =>
+      properties.some((p) => p.id === d.location_id),
+    );
     const offered = (catalogue ?? [])
       .filter(
         (m) =>
@@ -969,11 +978,11 @@ export async function saveDepartmentModules(_: ActionResult, fd: FormData) {
     const toSave = departmentModulesToSave(modules, offered);
     if (toSave === null) throw new ActionError(t("moduleDepartments.pickOne"));
 
-    const department = (departments ?? []).find((d) => d.id === departmentId);
+    const department = departments.find((d) => d.id === departmentId);
     if (!department) invalid(t);
     const name = department.name.trim().toLowerCase();
     const targets = applySameName
-      ? (departments ?? []).filter((d) => d.name.trim().toLowerCase() === name).map((d) => d.id)
+      ? departments.filter((d) => d.name.trim().toLowerCase() === name).map((d) => d.id)
       : [departmentId];
 
     // One call: every department changes, or none does.
