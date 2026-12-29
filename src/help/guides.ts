@@ -238,13 +238,14 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "set-up-properties-and-modules",
-    routes: ["settings", "settings/locations", "settings/modules"],
+    routes: ["settings", "settings/colours", "settings/locations", "settings/modules"],
     section: "setup",
     audience: "owners",
     device: "desktop",
     minutes: 7,
     steps: [
       { key: "organisation", shot: "settings-organisation" },
+      { key: "colours" },
       { key: "property", shot: "settings-properties" },
       { key: "departments", shot: "settings-departments" },
       { key: "modules", shot: "settings-modules" },

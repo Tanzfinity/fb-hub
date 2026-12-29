@@ -1,10 +1,12 @@
 import "@/app/raised.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { NoticeProvider } from "@/components/forms/notices";
 import { getWorkspace } from "@/core/tenancy";
+import { readBusinessColours } from "@/core/business-colours/choice";
+import { businessStyle } from "@/core/business-colours/style";
 import { getPropertyScope } from "@/core/properties";
 import { hasAcceptedAcceptableUseIn } from "@/core/legal";
 import { REQUESTED_PATH_HEADER, workspacePathOr } from "@/lib/requested-path";
@@ -15,6 +17,22 @@ export async function generateMetadata({
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
   return { title: workspace.organisation.name, robots: { index: false, follow: false } };
+}
+
+/** The browser's bar in the business's colours; without a choice, the app's own (root layout). */
+export async function generateViewport({
+  params,
+}: LayoutProps<"/app/[orgSlug]">): Promise<Viewport> {
+  const { orgSlug } = await params;
+  const { organisation } = await getWorkspace(orgSlug);
+  const style = businessStyle(readBusinessColours(organisation.app_colours));
+  if (!style) return {};
+  return {
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: style.bar.light },
+      { media: "(prefers-color-scheme: dark)", color: style.bar.dark },
+    ],
+  };
 }
 
 export default async function WorkspaceLayout({ children, params }: LayoutProps<"/app/[orgSlug]">) {
@@ -33,9 +51,17 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
     redirect(`/account/terms?next=${encodeURIComponent(next)}`);
   }
 
+  // The business's own colours, from the row that is already here: no extra call, and in the page
+  // itself, so nothing flashes. Only values our own function worked out, never stored text.
+  const colours = businessStyle(readBusinessColours(workspace.organisation.app_colours));
   return (
     // The marker switches the signed-in app to the Sunrise look (globals.css, end).
-    <div data-look="sunrise" className="flex min-h-full flex-1 flex-col">
+    <div
+      data-look="sunrise"
+      {...(colours ? { "data-colours": "" } : {})}
+      className="flex min-h-full flex-1 flex-col"
+    >
+      {colours ? <style dangerouslySetInnerHTML={{ __html: colours.css }} /> : null}
       <AppShell
         workspace={workspace}
         organisations={workspace.organisations}

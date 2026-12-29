@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, isPermissionKey, type PermissionKey } from "@/core/permissions";
+import { colourForm } from "@/core/business-colours/choice";
 import { copiedPermissions } from "@/core/role-access";
 import { MODULE_KEYS, type ModuleKey } from "@/core/modules";
 import { departmentModulesToSave } from "@/core/department-modules";
@@ -135,6 +136,27 @@ export async function updateOrganisation(_: ActionResult, fd: FormData) {
       .update({ name: parsed.data.name, business_types: parsed.data.businessTypes })
       .eq("id", ws.organisation.id);
     if (error) dbError(t, error);
+  });
+}
+
+/** Settings, Colours: a palette, the business's own colours, or back to Sunrise (nothing stored). */
+export async function updateBusinessColours(_: ActionResult, fd: FormData) {
+  return run(fd, ["org.manage"], async ({ ws, supabase, t }) => {
+    // Visitors share a demo, so nobody's choice is kept there. The database refuses it as well.
+    if (ws.organisation.is_demo) throw new ActionError(t("colours.demoRefused"));
+    const parsed = colourForm.safeParse({
+      choice: str(fd, "choice"),
+      main: str(fd, "main"),
+      support: str(fd, "support"),
+      page: str(fd, "page"),
+    });
+    if (!parsed.success) throw new ActionError(t("colours.invalid"));
+    const { error } = await supabase
+      .from("organisations")
+      .update({ app_colours: parsed.data })
+      .eq("id", ws.organisation.id);
+    if (error) dbError(t, error);
+    return { message: t(parsed.data ? "colours.saved" : "colours.savedSunrise") };
   });
 }
 

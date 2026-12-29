@@ -1309,6 +1309,7 @@
     "remove": "Remove",
     "nav": {
       "organisation": "Organisation",
+      "colours": "Colours",
       "locations": "Properties",
       "people": "People",
       "roles": "Roles",
@@ -1334,6 +1335,73 @@
       "name": "Business or group name",
       "address": "Workspace address",
       "businessTypes": "Business types"
+    },
+    "colours": {
+      "description": "Choose the colours that everyone in your business sees when they are signed in. Only the colours change.",
+      "palettesTitle": "Colour palettes",
+      "sunrise": "Sunrise",
+      "sunriseHint": "Taventra Hub's own colours",
+      "palettes": {
+        "wine-peach": "Wine and Peach",
+        "pearl-winter": "Pearl Winter",
+        "mulled-wine": "Mulled Wine",
+        "ocean-breeze": "Ocean Breeze",
+        "pearl-mauve": "Pearl Mauve",
+        "eucalyptus-glow": "Eucalyptus Glow",
+        "dreamy-periwinkle": "Dreamy Periwinkle",
+        "mint-lagoon": "Mint Lagoon",
+        "elite-blue": "Elite Blue",
+        "bordo": "Bordo",
+        "dutch-white": "Dutch White",
+        "deep-green": "Deep Green",
+        "mushroom-brown": "Mushroom Brown",
+        "dark-merlot": "Dark Merlot",
+        "smoky-grey": "Smoky Grey",
+        "cocoa-brown": "Cocoa Brown",
+        "golden-amber": "Golden Amber"
+      },
+      "own": {
+        "title": "Your own colours",
+        "description": "Pick a main and a supporting colour. Words and buttons are made light or dark enough to read.",
+        "use": "Use my own colours",
+        "main": "Main colour",
+        "support": "Supporting colour",
+        "page": "Page tint (optional)",
+        "pageHint": "Leave it empty for a light tint of your supporting colour.",
+        "pick": "Pick: {name}",
+        "notAColour": "Write a colour as six letters or digits, such as #0f5c6e.",
+        "darker": "White words are hard to read on this main colour, so buttons use a different shade of it."
+      },
+      "preview": {
+        "title": "Preview: {name}",
+        "description": "Red, amber and green, allergens, department colours and the logo stay the same.",
+        "tabs": "Preview in light or dark",
+        "light": "Light",
+        "dark": "Dark",
+        "picture": "{name} in {mode, select, Light {light} other {dark}} mode: a page with figures, checks, a chart, a link and a button.",
+        "greeting": "Good morning",
+        "onShiftFigure": "6 of 8",
+        "onShift": "On shift now",
+        "coversFigure": "81",
+        "covers": "Covers forecast",
+        "checks": "Checks",
+        "opening": "Opening checks",
+        "done": "Done",
+        "fridge": "Fridge reading",
+        "urgent": "Urgent",
+        "figures": "Figures missing",
+        "missing": "5 missing",
+        "sales": "Sales this week",
+        "link": "Open the report",
+        "button": "Save changes"
+      },
+      "save": "Use these colours",
+      "back": "Go back to Sunrise",
+      "saved": "Colours saved. Everyone sees them the next time they open a page.",
+      "savedSunrise": "Back to Sunrise.",
+      "invalid": "Choose a palette, or write your main and supporting colours as six letters or digits, such as #0f5c6e.",
+      "demo": "This is a shared demo. Try the colours in the preview; they can't be saved here.",
+      "demoRefused": "This is a shared demo, so its colours can't be changed."
     },
     "dashboard": {
       "title": "Dashboard",
@@ -8303,6 +8371,10 @@
             "title": "Check your business details",
             "body": "Select <b>All pages</b>, then <b>Settings & permissions</b>. On <b>Organisation</b>, check the name of your business <m>1</m> and what kind of business it is <m>2</m>, then select <b>Save changes</b> <m>3</m>.",
             "alt": "Settings, Organisation, with the business name, business types and Save changes highlighted."
+          },
+          "colours": {
+            "title": "Choose your colours",
+            "body": "Open the <b>Colours</b> tab. Pick one of the <b>Colour palettes</b>, or choose <b>Use my own colours</b> and write your main and supporting colours. Look at the preview in <b>Light</b> and <b>Dark</b>, then select <b>Use these colours</b>. Everyone in your business sees them; <b>Go back to Sunrise</b> brings back Taventra Hub's own colours."
           },
           "property": {
             "title": "Add a property",

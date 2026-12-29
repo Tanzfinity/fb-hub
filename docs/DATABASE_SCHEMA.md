@@ -796,6 +796,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270113100160_fin_held_last_fixes` | 29/12/2026 (live) | `private.fin_audit_day()`; `fin_held_moves()` and `fin_held_written()` are told whether the reader may see the cash flow; gap `vouchers_everywhere`; `fin_save_held()` and `fin_save_cash_settings()` refuse a closed month. Suite: `fin_money_held_test.sql` 34/34 |
 | `20270113100170_fin_day_last_fixes` | 29/12/2026 (live) | No sales in a refusal, no wages from the till, old and new value of the close settings in the audit, `fin_set_closed_day()` refuses handed-in, signed and locked days, deposits in "What the daily close took". Suite: `fin_day_fixes_test.sql` 21/21 |
 | `20270113100180_fin_company_tips` | 29/12/2026 (live) | `private.fin_company_tips` (company, day, amount), filled from `fin_cash_settings.tips_owed_pence` and `tips_on`, which are dropped; `fin_held_company_tips()` and `fin_held_written()` read every amount; pay that was paid from the till stays hidden when its bill is voided. Suites: `fin_money_held_test.sql` 34/34, `fin_day_fixes_test.sql` 21/21; races R23 and R24 |
+| `20270114100010_business_colours` | 29/12/2026 (not live yet) | `organisations.app_colours jsonb`: null (Sunrise), a palette's name, or `main`, `support` and optional `page` as `#rrggbb`; checked by `organisations_app_colours_valid`, and `organisations_app_colours_not_demo` keeps demos without. `grant update (app_colours)`; the row rule (`org.manage`), the audit trigger and `workspace_context()` are unchanged. Suite: `business_colours_test.sql` 11/11 |
 | `20270104100000_people_manage_own_places` | 25/12/2026 (live) | The UPDATE policy on `memberships` also needs the person to be in `private.rls_manageable_members('people.manage')`. |
 | `20270104100010_role_reassign_own_people` | 25/12/2026 (live) | `role_reassign_members` refuses when somebody on the role is outside the caller's reach. |
 | `20270104100020_invitations_own_places` | 25/12/2026 (live) | The INSERT, SELECT and UPDATE policies on `invitations` follow the assignment rule: `locations.access_all`, or a whole property, or the person's own department there. |
@@ -843,6 +844,9 @@ Tests (self-rolling-back): `rls_core_test.sql` — **18/18**, `rls_phase2_test.s
 - Insert: `people.manage` + inviter holds every permission of the role + can access the location.
 - `get_invitation(token)` (anon + authenticated): organisation name, role name, email, status — only for a valid-format token that matches.
 - `accept_invitation(token)` (authenticated): requires a **confirmed** email matching the invitation; creates the membership (or keeps an existing one), adds the location assignment, marks accepted. Single use.
+
+### organisations.app_colours
+The colours of a business's app, or null for Sunrise. Only the choice is stored, never CSS: `src/core/business-colours` works out every colour. Editable with `org.manage`; never set on a demo.
 
 ### organisations.dashboard_widgets
 Ordered `text[]` validated against the widget catalogue (CHECK). Seeded from `business_templates` at creation; editable with `org.manage`.

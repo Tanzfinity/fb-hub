@@ -1389,6 +1389,9 @@ html:has([data-bottom-bar]) {
  *  - .phone-star: Manager Assistant.
  */
 :root {
+  /* The phone's sheet and the help panel: their shadow and the dimmed page behind them. */
+  --sheet-shadow: rgb(63 36 52 / 0.25);
+  --sheet-backdrop: rgb(63 36 52 / 0.45);
   --phone-glow-1: #d8bfd8;
   --phone-glow-2: #ffd3b6;
   --phone-glow-3: #fff4e3;

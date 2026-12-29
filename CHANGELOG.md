@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Each business chooses its own colours (29/12/2026, not live yet)
+
+- **Settings, Colours** (new tab after Organisation): 17 palettes from the owner, or the business's own main and supporting colours and a page tint, with a preview in light and dark before saving. "Go back to Sunrise" undoes it. Only people with `org.manage` see it; every change is in the audit log.
+- **Who sees the colours:** everyone in that business when signed in, on computers and phones. Sign-in, account pages, help, the clock-in tablet, guest pages, emails, files and printing keep Taventra's look.
+- **Readable by itself:** where words would be hard to read on a colour, the app uses a lighter or darker shade of it. Status, department and allergen colours, the logo and the layout never change. The 3D symbols on phones turn silver when a palette is chosen.
+- **Nothing changes for a business that does not choose:** it keeps Sunrise.
+- **The shared demo** shows the preview and saves nothing: the screen, the server and the database refuse it.
+- Migration `20270114100010_business_colours` (one column on `organisations`), not applied live yet. It goes first, then the code.
+
 ## Menus and modules put in order (29/12/2026, not live yet)
 
 No page, permission or record changes, and no migration.

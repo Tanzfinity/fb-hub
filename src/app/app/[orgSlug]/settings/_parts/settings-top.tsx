@@ -22,6 +22,7 @@ export async function SettingsTop({
   const t = await getTranslations("settings");
   const items = settingsPages(ws, {
     organisation: t("nav.organisation"),
+    colours: t("nav.colours"),
     locations: t("nav.locations"),
     people: t("nav.people"),
     roles: t("nav.roles"),

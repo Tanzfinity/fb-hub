@@ -107,6 +107,7 @@ describe("guideForPath (Phase A5: help on every page)", () => {
       "/rota/notice": "attendance-absence-and-shift-notice",
       "/rota/week-plan": "set-staffing-levels-and-budgets",
       "/settings": "set-up-properties-and-modules",
+      "/settings/colours": "set-up-properties-and-modules",
       "/settings/people/import": "invite-your-team",
       "/settings/roles/abc": "roles-and-job-positions",
       "/sops/abc": "procedures-your-team-must-read",

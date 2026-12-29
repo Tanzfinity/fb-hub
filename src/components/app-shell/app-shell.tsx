@@ -107,6 +107,7 @@ export async function AppShell({
     canSeeSettings(workspace)
       ? settingsPages(workspace, {
           organisation: ts("nav.organisation"),
+          colours: ts("nav.colours"),
           locations: ts("nav.locations"),
           people: ts("nav.people"),
           roles: ts("nav.roles"),

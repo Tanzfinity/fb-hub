@@ -3,7 +3,7 @@ import { can, type Workspace } from "./tenancy";
 export type SettingsPage = { href: string; label: string; exact?: boolean };
 
 type Labels = Record<
-  "organisation" | "locations" | "people" | "roles" | "modules" | "integrations",
+  "organisation" | "colours" | "locations" | "people" | "roles" | "modules" | "integrations",
   string
 >;
 
@@ -14,6 +14,7 @@ type Labels = Record<
 export function settingsPages(ws: Workspace, labels: Labels): SettingsPage[] {
   const base = `/app/${ws.organisation.slug}/settings`;
   const items: SettingsPage[] = [{ href: base, label: labels.organisation, exact: true }];
+  if (can(ws, "org.manage")) items.push({ href: `${base}/colours`, label: labels.colours });
   if (can(ws, "locations.manage") || can(ws, "org.manage")) {
     items.push({ href: `${base}/locations`, label: labels.locations });
   }

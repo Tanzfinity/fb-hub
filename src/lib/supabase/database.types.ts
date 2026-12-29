@@ -577,6 +577,7 @@ export type Database = {
       };
       organisations: {
         Row: {
+          app_colours: Json | null;
           archived_at: string | null;
           business_types: string[];
           country_code: string;
@@ -598,6 +599,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          app_colours?: Json | null;
           archived_at?: string | null;
           business_types?: string[];
           country_code?: string;
@@ -617,6 +619,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          app_colours?: Json | null;
           archived_at?: string | null;
           business_types?: string[];
           country_code?: string;

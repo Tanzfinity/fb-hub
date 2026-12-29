@@ -51,7 +51,7 @@ export function PageHelp({ guide: slug }: { guide?: string }) {
           // A click on the dimmed page (the dialog box itself, outside the panel) closes it.
           if (e.target === e.currentTarget) setOpen(false);
         }}
-        className="bg-surface text-foreground fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md overflow-y-auto overscroll-contain p-0 shadow-[-12px_0_40px_rgb(63_36_52/0.25)] backdrop:bg-[rgb(63_36_52/0.45)]"
+        className="bg-surface text-foreground fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-md overflow-y-auto overscroll-contain p-0 shadow-[-12px_0_40px_var(--sheet-shadow)] backdrop:bg-[var(--sheet-backdrop,rgb(63_36_52/0.45))]"
       >
         <div className="flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">

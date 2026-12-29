@@ -47,6 +47,14 @@ These rules win over every older section below, inside `/app/[orgSlug]` and the 
 - **`CardTitle as="h1"`** when the card is the whole page; `OpenRow openLabel` when "Open" does not say what happens.
 - **Checking a page:** `scripts/redesign/page-snapshot.mjs` lists every button, field and sentence before and after a change and says what was lost.
 
+### Colours a business chooses (owner, 29/12/2026)
+
+- **What changes:** colour tokens only, inside `/app/[orgSlug]`, when a business has chosen in Settings, Colours. `src/core/business-colours/theme.ts` writes them; without a choice nothing is written and the page is plain Sunrise.
+- **What never changes:** status, department, allergen, leave, meal, weather and spa diary colours, covers in charts, the logo, sizes, corners and layout. `theme.test.ts` holds the list. A new Sunrise colour token must be added to `themeTokens()` or to that list, or the test fails.
+- **Use tokens, never a colour of your own** (`rgb(63 36 52 / …)` in a class would stay plum in every business). For the shadow and the dimmed page behind a sheet or panel: `--sheet-shadow` and `--sheet-backdrop`.
+- **Contrast is worked out, not picked by eye:** words 4.5:1, control edges and bars 3:1, buttons, links and bars at least 25 (colour difference) from danger red. A pale button (Golden Amber) gets a darker line round it through `--rim-shadow`.
+- **Phones:** the 3D symbols turn silver; their plum and copper parts belong to Sunrise.
+
 ## A00. Landing style in the app (plan 2026-12-13, owner approved stage by stage L1–L9, 13–15/12/2026)
 
 The app pages follow the landing page: boards APP0–APP5 and G1 on canvas version 76. Spec: `docs/superpowers/specs/2026-12-13-app-landing-style-design.md`. Plan: `docs/superpowers/plans/2026-12-13-app-landing-style.md`. These rules win over older sections below.
