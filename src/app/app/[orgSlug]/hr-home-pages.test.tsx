@@ -82,7 +82,14 @@ vi.mock("@/core/people", () => ({
   listPeople: async () => [],
   displayName: () => "Rhys Lewis",
   listTeam: async () => [
-    { membershipId: P1, name: "Anna Nowak", roleName: "Chef", inReach: true, locationIds: ["l1"] },
+    {
+      membershipId: P1,
+      name: "Anna Nowak",
+      roleName: "Chef",
+      inReach: true,
+      inHrReach: true,
+      locationIds: ["l1"],
+    },
   ],
 }));
 vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => null }));

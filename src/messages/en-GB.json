@@ -8587,7 +8587,7 @@
           },
           "approve": {
             "title": "Approve or decline requests",
-            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. The person gets a notification. Before you approve, the request says how much holiday is left afterwards. If the person is on the rota, choose to keep those shifts or make them open shifts.",
+            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. <b>Decline</b> asks you to confirm, and you can give a reason that the person sees. The person gets a notification. Before you approve, the request says how much holiday is left afterwards. If the person is on the rota, choose to keep those shifts or make them open shifts.",
             "alt": "Leave requests, with the To decide tab, Open the rota and Add a note or ask a question highlighted."
           }
         }
@@ -8626,8 +8626,8 @@
           },
           "timesheets": {
             "title": "Check and approve the week",
-            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
-            "tip": "Nobody can approve their own timesheet.",
+            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
+            "tip": "Nobody can approve their own timesheet. Someone who manages pay can reopen approved time, with a reason. The person is told.",
             "alt": "Timesheets, with the next week link, the Approve all button, the Correct panel and Download (CSV) highlighted."
           }
         }
