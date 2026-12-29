@@ -38,7 +38,8 @@ export function faultOf(msg: string, fields: LogFields): Fault | null {
     text(error.code) ??
     text(error.name) ??
     "none";
-  if (digest.startsWith("NEXT_")) return null; // a redirect or "not found", not a fault
+  // A redirect, "not found" or "You don't have access" (FORBIDDEN_DIGEST): the app worked.
+  if (digest.startsWith("NEXT_") || digest === "FORBIDDEN") return null;
   const kind = text(fields.kind);
   return {
     kind: kind && KINDS.has(kind) ? (kind as FaultKind) : fields.module ? "action" : "part",

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { ListRow } from "@/components/ui/list-row";
@@ -16,7 +15,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { addRecipe } from "@/modules/allergens/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,7 +33,7 @@ export default async function AllergenDishesPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const canManage = can(ws, "allergens.manage");
-  if (!canManage && !can(ws, "allergens.approve")) notFound();
+  if (!canManage) requirePermission(ws, "allergens.approve");
   const [t, tc] = await Promise.all([getTranslations("allergens"), getTranslations("common")]);
   const base = `/app/${ws.organisation.slug}/allergens`;
   const adding = canManage && sp.new === "dish";

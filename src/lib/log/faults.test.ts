@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ForbiddenError } from "@/core/permissions";
 import { faultOf, forgetFaults, reportFault, toSend } from "./faults";
 
 const page = { kind: "page" as const, route: "/app/[orgSlug]/rota", digest: "42" };
@@ -49,7 +50,8 @@ describe("faults", () => {
     });
   });
 
-  it("leaves out redirects and visitors who left", () => {
+  it("leaves out redirects, refusals and visitors who left", () => {
+    expect(faultOf("x", { error: new ForbiddenError("rota.manage") })).toBeNull();
     expect(faultOf("x", { error: { digest: "NEXT_REDIRECT;/x" } })).toBeNull();
     expect(faultOf("x", { error: new DOMException("gone", "AbortError") })).toBeNull();
   });
