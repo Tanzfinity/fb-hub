@@ -1,9 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
+import { downloadHref } from "@/lib/report-file/download-href";
 import { REPORT_FORMATS } from "@/lib/report-file/model";
 import { cn } from "@/lib/utils";
 
-/** A page of Finance as Excel, CSV or PDF. `href` ends in a query. */
+/** A page of Finance as Excel, CSV or PDF. `href` is the file's address, with or without a query. */
 export async function DownloadMenu({
   href,
   name,
@@ -30,7 +31,7 @@ export async function DownloadMenu({
           (f) => (
             <li key={f}>
               <a
-                href={`${href}&format=${f}`}
+                href={downloadHref(href, f)}
                 download
                 aria-label={t("downloadAs", { name, format: t(`formats.${f}`) })}
                 className="hover:bg-surface-muted flex min-h-11 items-center justify-between gap-3 rounded-md px-3 text-base"
