@@ -428,7 +428,7 @@ export const helpGuides: HelpGuide[] = [
   },
   {
     slug: "pay-and-personal-details",
-    routes: ["staff/pay", "staff/hr-log", "staff/documents"],
+    routes: ["staff/pay", "staff/hr-log", "staff/documents", "staff/surveys"],
     section: "people",
     audience: "managers",
     device: "desktop",

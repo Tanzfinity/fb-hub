@@ -537,6 +537,12 @@ Each point was first shown to fail in a test, then fixed.
 - A payroll file is written, replaced and taken back under one lock for the business. Taking back a downloaded file needs a tick that nobody was paid from it.
 - Somebody with `hr.approve` sees the current rate of a person when they decide a pay change.
 
+## 1bc. Surveys and questions to HR (29/12/2026; not live yet)
+
+- An answer exists only as totals; no row links it to a person. Who answered is kept until the survey ends, the list 14 days more. Results open the day after the last day, from 5 answers.
+- What is not prevented is written on the survey page and in `docs/legal/hr-dpia-surveys.md`: people's own words can identify them, everybody may give the same answer, and whoever runs the database or keeps its backups could compare before and after.
+- The HR access log says that a question to HR was opened, not whose.
+
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
 
 - **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.

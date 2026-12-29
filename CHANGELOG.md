@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: listening (29/12/2026, not live yet)
+
+- **Surveys without names:** only totals are stored. Fewer than 5 answers are deleted unread, and small groups are shown together as "Other teams".
+- **Thank-yous, activities, a well-being page and Ask HR.** Everything starts off; each business switches on what it wants in HR set-up.
+- **Briefings** can take answers, read only by the publisher and the writer.
+- Migrations `20270117060100` to `20270117060400`.
+
 ## HR: pay (29/12/2026, not live yet)
 
 - **Payroll files are kept:** they can be made again or taken back, and downloaded in the business's own columns. A bonus or a tip share is in one live file at most, so nobody is paid twice.

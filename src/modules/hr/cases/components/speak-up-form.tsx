@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { orLost } from "../lost";
+import { carriedWords, carryWords } from "../carry";
 import {
   REPORT_KINDS,
   firstName,
@@ -53,7 +54,9 @@ export function SpeakUpForm({
   const [answer, setAnswer] = useState(first);
   const [pick, setPick] = useState<string | null>(null);
   const [kind, setKind] = useState<(typeof REPORT_KINDS)[number]>("harassment");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(carriedWords);
+  const [carried] = useState(() => carriedWords() !== "");
+  useEffect(() => carryWords(""), []);
   const [nameless, setNameless] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ code?: string; reader: string; note?: string } | null>(null);
@@ -155,6 +158,11 @@ export function SpeakUpForm({
         send();
       }}
     >
+      {carried ? (
+        <Alert tone="info" live={false}>
+          {t("carried")}
+        </Alert>
+      ) : null}
       <TintBox heading="h2" tone="peach" title={t("about.title")}>
         <BoxBody>
           <p>{t("about.promise")}</p>

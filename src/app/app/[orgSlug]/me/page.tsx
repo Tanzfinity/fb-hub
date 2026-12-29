@@ -27,6 +27,7 @@ import { getWorkspace } from "@/core/tenancy";
 import type { ModuleKey } from "@/core/modules";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, formatLongDate } from "@/core/time";
+import type { Mine } from "@/modules/hr/listening/shared";
 import { MyRecord } from "./my-record";
 import { MyFirst90Days } from "./my-first-90-days";
 
@@ -45,27 +46,35 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
   const supabase = await createClient();
   const tr = await getTranslations("me.shiftReminders");
   const rota = ws.enabledModules.has("rota");
-  const [items, menus, { properties }, { data: birthday }, { data: notices }, { data: hrPages }] =
-    await Promise.all([
-      buildNavItems(ws),
-      loadMenus(ws),
-      getCurrentProperty(ws),
-      loaded(
-        supabase
-          .from("birthdays")
-          .select("birth_day, birth_month")
-          .eq("membership_id", ws.membershipId)
-          .maybeSingle(),
-      ),
-      loaded(
-        supabase
-          .from("member_notification_settings")
-          .select("shift_reminders, push_off, quiet_from, quiet_to")
-          .eq("membership_id", ws.membershipId)
-          .maybeSingle(),
-      ),
-      loaded(supabase.rpc("hr_my_pages", { p_org: ws.organisation.id })),
-    ]);
+  const [
+    items,
+    menus,
+    { properties },
+    { data: birthday },
+    { data: notices },
+    { data: hrPages },
+    { data: listening },
+  ] = await Promise.all([
+    buildNavItems(ws),
+    loadMenus(ws),
+    getCurrentProperty(ws),
+    loaded(
+      supabase
+        .from("birthdays")
+        .select("birth_day, birth_month")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("member_notification_settings")
+        .select("shift_reminders, push_off, quiet_from, quiet_to")
+        .eq("membership_id", ws.membershipId)
+        .maybeSingle(),
+    ),
+    loaded(supabase.rpc("hr_my_pages", { p_org: ws.organisation.id })),
+    loaded(supabase.rpc("hr_listening_mine", { p_org: ws.organisation.id })),
+  ]);
   const tns = await getTranslations("me.notifications");
   const tm = await getTranslations("app.menus");
   const looks = phoneLooks({ ...menus, raw: tm.raw });
@@ -90,8 +99,30 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
     accidents: { id: string; happened_on: string; place: string }[];
   } | null;
 
+  const mine = listening as unknown as Mine | null;
+  const own = (key: "ask-hr" | "well-being", title: string, meta: string) => (
+    <ListRow
+      key={key}
+      href={`/app/${ws.organisation.slug}/me/${key}`}
+      linkProps={{ prefetch: false }}
+      title={title}
+      meta={meta}
+      fullTitle
+    />
+  );
+
   // Your own staff record (with Workforce on) and two-step sign-in (not for guest sessions).
   const accountRows = [
+    ...(mine?.surveys ?? []).map((s) => (
+      <ListRow
+        key={s.id}
+        href={`/app/${ws.organisation.slug}/me/survey/${s.id}`}
+        linkProps={{ prefetch: false }}
+        title={s.title}
+        meta={t("surveyHint", { date: formatDate(s.ends_on) })}
+        fullTitle
+      />
+    )),
     ws.enabledModules.has("staff") ? (
       <ListRow
         key="record"
@@ -130,6 +161,8 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
           />
         ))
       : []),
+    mine?.ask_hr ? own("ask-hr", t("askHr"), t("askHrHint")) : null,
+    mine?.well_being ? own("well-being", t("wellBeing"), t("wellBeingHint")) : null,
     ws.user.isAnonymous ? null : (
       <ListRow
         key="security"
