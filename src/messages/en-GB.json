@@ -9139,6 +9139,8 @@
       "whoHint": "No real company can be connected yet. Each one must first agree with Taventra. Files work today.",
       "tryPractice": "Try practice",
       "practiceOff": "Practice connections are switched off in Taventra Hub at the moment.",
+      "connected": "Connected",
+      "connectedHint": "Open one to choose what is sent, to send, or to stop.",
       "practiceName": "Practice {kind}",
       "realName": "{kind}",
       "practiceHint": "Made-up people only. Nobody real is sent, and nothing leaves Taventra Hub.",

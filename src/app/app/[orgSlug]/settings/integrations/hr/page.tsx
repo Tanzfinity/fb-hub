@@ -252,6 +252,7 @@ export default async function HrConnectionsPage({
                       <OpenRow
                         key={c.id}
                         phoneFit
+                        open={!c.ready}
                         title={name}
                         meta={[c.location, t(`about.${c.kind}`)].filter(Boolean).join(" · ")}
                         word={t(
@@ -262,7 +263,7 @@ export default async function HrConnectionsPage({
                             : "off",
                         )}
                       >
-                        <div className="-mx-5 -my-5">
+                        <div className="-mx-5 -mt-4 -mb-5">
                           <BoxBody>
                             <p>{t(c.practice ? "practiceHint" : "realHint")}</p>
                           </BoxBody>

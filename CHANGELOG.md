@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: connections to other companies (29/12/2026, not live yet)
+
+- **HR connections** (Settings, Integrations): the business chooses, one by one, which details may go to a payroll, pension, job advert, applicant or health cover company. Values are read at the moment of sending, there is no bank field, and nothing that comes in changes anything until a person accepts it.
+- Files both ways in one layout (CSV and JSON), a history of counts and results only, and five practice companies with made-up people. No real company is connected, chosen or contacted.
+- Migrations `20270117080100` to `20270117080400`. Rollback: `docs/rollback/2027-01-17-hr-connections.sql`.
+
 ## HR: hiring (29/12/2026, not live yet)
 
 - **Hiring:** vacancies with approval, a public job page with a form, a board of applicants, interviews with score sheets, offers, "Hired" with an invitation link, and a new starter's first papers.

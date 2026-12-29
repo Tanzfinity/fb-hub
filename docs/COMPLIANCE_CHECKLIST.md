@@ -466,6 +466,12 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Money held, gross profit and the daily close are for managing. VAT on deposits, on vouchers and on vouchers that run out, service charges, the way stock is valued, and staff meals are for the customer's accountant. An accountant should read this part before the first real business relies on it. [A]
 - [ ] A till, a reference of a banking or something that was paid out can carry a person's name. Say so in the privacy notice. [A]
 
+### HR connections (29/12/2026, not live yet)
+
+- [ ] Before any real HR partner: processing agreement, sub-processor list, privacy notice, DPIA and a security review (`docs/ACTIVATION.md` §17). [A]
+- [ ] For a solicitor: the wording "What they already hold is theirs to delete: ask them", and the keeping times (lines 12 months, history 6 years, answered items 3 months, waiting items 6 months). [A]
+- [ ] For a payroll professional: pension files give pay, holiday pay and bonuses separately, with no total. [A]
+
 ### Hiring (29/12/2026, not live yet)
 
 - [x] **DPIA gate.** Hiring can't be switched on until the business records the date of its own DPIA. Template: `docs/legal/hr-dpia-hiring.md`. [V] `hr_vacancies_test.sql`. The DPIA itself is the business's duty.

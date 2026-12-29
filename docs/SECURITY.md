@@ -550,6 +550,12 @@ Each point was first shown to fail in a test, then fixed.
 - **Out-of-date saves** of allergens and controlled documents are refused in the database, not only on the page.
 - **Same answer:** a person or staff document of another business is "not found", in the same words as one that does not exist (`same_answer_test.sql`).
 
+## 1be. HR connections (29/12/2026; not live yet)
+
+- What leaves is read at the moment of sending, through `hr_partner_pick`: only fields in the layout and allowed at that moment. The outbox holds no values, so a detail taken back between queue and send doesn't leave. `pickAllowed` in TypeScript is a second lock. There is no bank field and a database check refuses one.
+- `hr_partner_batch`, `hr_partner_answers` and `hr_partner_come_in` are for the service role only. Errors, logs and history hold codes and counts.
+- A file with a National Insurance number, address or birth date needs `hr.view` for everybody in it, after two-step sign-in.
+
 ## 1bd. Hiring and the job page (29/12/2026; not live yet)
 
 - **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.
