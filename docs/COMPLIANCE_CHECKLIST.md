@@ -74,6 +74,8 @@ _Started 02/12/2026. A living list of everything Taventra Hub must follow, so we
 | 3.16 | **Trade union statement:** existing staff by 05/04/2027, new staff with their contract. Great Britain only. A person must compare the words with GOV.UK; a solicitor must confirm that giving it in the app counts. | ☐ | **[V]** GOV.UK statement of 16/11/2026 (read 29/12/2026). Built, not live yet. |
 | 3.17 | **HR keeping times:** right-to-work copies 2 years after leaving; contracts and signed letters 6 years by default, chosen by each business. | ☐ | **[V]** Home Office guide for the first; **[A]** for the second: solicitor. |
 | 3.18 | **HR letters, questions, signatures, statement records and hold reasons** are new personal data: add to the HR DPIA and the privacy notice. The 11 policy drafts need a solicitor. | ☐ | Built 29/12/2026, not live yet. |
+| 3.19 | **Cases and Speak up:** each business signs its own DPIA first (template `docs/legal/hr-dpia-cases.md`); the staff privacy notice must name them. A solicitor must check the promises on the page, data requests that touch a case, the Acas step order, the keeping time and the next-day delay. | ☐ | Built 29/12/2026, not live yet. Keeping time **[A]**. |
+| 3.20 | **Accident record:** reportable accidents kept at least 3 years; each business signs its own DPIA (template `docs/legal/hr-dpia-accidents.md`). A solicitor must check the reporting prompts, visitors and children. | ☐ | **[V]** RIDDOR 2013 for the 3 years. Built, not live yet. |
 
 ## 4. Food safety and allergens (Phase 5)
 

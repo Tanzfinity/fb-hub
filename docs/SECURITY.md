@@ -512,6 +512,14 @@ Each point was first shown to fail in a test, then fixed.
 - A sent letter's text cannot change; it has a fingerprint, and the typed name, time and fingerprint are stored at signing. Signing needs a sign-in within the last 10 minutes, checked in the database. The password goes from the browser to Supabase on a separate session, never through our server.
 - Notices and Action Centre rows say only that there is a letter.
 
+## 1az. Cases, Speak up and accidents (29/12/2026; not live yet)
+
+- **One gate for each case** (`private.hr_can_open_case`): listed as a handler, still has `hr.cases`, two-step sign-in and the property, and not named in the case. "No such case" and "not for you" are the same answer. Nothing goes to the audit log or the HR access log; each case keeps its own.
+- **Reports without a name** store no user, device or time. Only the hash of the code is kept. The hosting company's technical logs can still show that an account used Speak up and when; the page says so.
+- **Notices** say only "Something new for you to read".
+- **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
+- A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
+
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
 
 - **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.

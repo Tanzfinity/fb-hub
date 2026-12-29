@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: safe to speak (29/12/2026, not live yet)
+
+- **Speak up** (under Me, for all staff): report harassment, bullying or anything wrong, with or without a name. People named are never offered as readers. A report without a name keeps no user, device or time, gives a code to read the answer, and reaches its reader the next day.
+- **Cases:** only the people handling a case can open it. Nobody named in it can, whatever their role, and the app gives them no sign that it exists.
+- **Accident record** behind Report an issue: the issue holds what needs making safe, HR holds the injury and a date to decide by. The app sends nothing to HSE.
+- **HR set-up** decides who reads reports, whether reports without a name are allowed, and how long both are kept. Each part stays off until the business records the date of its own DPIA (templates in `docs/legal`).
+- Migrations `20270117020100` to `20270117020400`. Rollback: `docs/rollback/2027-01-17-hr-speak.sql`.
+
+## Fixes from the whole-app check: everyday screens (29/12/2026, not live yet)
+
+- Cash flow downloads work again for a business with one company.
+- The Attendance report opens for department managers, with their own departments, and says so.
+- Rota menus open above the unsaved bar. An empty week says what to do first, and Publish says why it is grey.
+- A stocktake is submitted with one press. A guest complaint is saved with one press, and a refused save keeps the words.
+- Spa times that have passed are not offered and are refused (staff may still record a guest who started up to an hour ago).
+- Getting started and Recipe costing say that a Head Chef is needed.
+- Links that led to "Page not found" are gone from the Kitchen page (staff), function sheets and the spa consultation log.
+- Migrations `20270115220010` to `20270115220030`. Rollback: `docs/rollback/2026-12-29-spa-past-times.sql`.
+
 ## HR: letters, contracts and set-up (29/12/2026, not live yet)
 
 - **HR set-up** (HR & Payroll, Pay and plans): how long right-to-work copies and contracts are kept, and holds that stop deletion for one person. A shorter time needs a tick, because older records are deleted that night.

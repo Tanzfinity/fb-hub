@@ -812,6 +812,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270115210030_app_faults` | not live yet | `private.app_faults`, `record_app_fault()`, `admin_faults()`, `health()`, cron `purge-app-faults`. Suite: `app_faults_test.sql` 10/10 |
 | `20270115210031_backup_device_missing` | not live yet | Says whether an owner has only one two-step device. Suite: `backup_device_test.sql` 4/4 |
 | `20270115210040_same_answer_other_business` | not live yet | Another business's person gets the same answer as nobody; the four staff document functions do so in `20270115200090` and `20270116200030`. Suite: `same_answer_test.sql` 8/8 |
+| `20270115220010` to `20270115220030` (spa past times) | not live yet | Free times start from now; `private.spa_require_start()` and `private.spa_require_move()` refuse new bookings and moves into the past. Suite: `spa_past_times_test.sql` 6/6 |
 | `20270116200010_minimum_wage_april_2027` | not live yet | Four rates in `private.minimum_wage_rates` from 01/04/2027. Suite: `minimum_wage_test.sql` 14/14 |
 | `20270116200020_reg_tips_code_2027` | not live yet | `private.reg_replace_document()`: a newer candidate takes the place of a Library document, or closes its candidate if it was never approved; the revised tips code uses it. Suite: `reg_superseded_test.sql` 4/4 |
 | `20270116200030_right_to_work_checks` | not live yet | `private.staff_documents.checked_on`, `check_method`, `checked_by` (all or none, right to work only); `hr_add_document()` needs them for right to work; `hr_documents_list()` returns them. Suites: `staff_documents_test.sql` 16/16, `hr_documents_overview_test.sql` 8/8 |
@@ -822,6 +823,9 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270117010400_hr_letters` | not live yet | `private.hr_letters`, `hr_letter_notes`, `hr_letter_templates`; `letter_to_sign` in the Action Centre; signed contracts count in the HR documents list; the nightly deletion covers letters. Suite: `hr_letters_test.sql` 11/11 |
 | `20270117010500_hr_statements` | not live yet | `private.hr_statements`, `hr_statement_editions`, `hr_statement_given`. Suite: `hr_statements_test.sql` 8/8 |
 | `20270117010600_hr_policy_pack` | not live yet | `sop_documents.starter_key`, `sop_add_starters()`, audit category `people`. Suite: `hr_policy_pack_test.sql` 4/4 |
+| `20270117020100_hr_cases`, `20270117020200_hr_case_files` | not live yet | The closed store `private.hr_case_*` with one gate, `private.hr_can_open_case()`; private bucket `hr-case-files`. Suites: `hr_cases_test.sql` 13/13, `hr_cases_silence_test.sql` 4/4 |
+| `20270117020300_hr_speak_up` | not live yet | Reports with and without a name; cron `hr-case-morning`. Suite: `hr_speak_up_test.sql` 10/10 |
+| `20270117020400_hr_accidents` | not live yet | The accident record behind an issue. Suite: `hr_accidents_test.sql` 8/8 |
 | `20270104100000_people_manage_own_places` | 25/12/2026 (live) | The UPDATE policy on `memberships` also needs the person to be in `private.rls_manageable_members('people.manage')`. |
 | `20270104100010_role_reassign_own_people` | 25/12/2026 (live) | `role_reassign_members` refuses when somebody on the role is outside the caller's reach. |
 | `20270104100020_invitations_own_places` | 25/12/2026 (live) | The INSERT, SELECT and UPDATE policies on `invitations` follow the assignment rule: `locations.access_all`, or a whole property, or the person's own department there. |
