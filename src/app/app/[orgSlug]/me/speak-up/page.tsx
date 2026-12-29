@@ -6,7 +6,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
-import { getWorkspace } from "@/core/tenancy";
+import { getWorkspace, isShowcase } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 import { HelpLines } from "@/modules/hr/cases/components/help-lines";
 import { LeavePage } from "@/modules/hr/cases/components/leave-page";
@@ -54,6 +54,13 @@ export default async function SpeakUpPage({ params }: PageProps<"/app/[orgSlug]/
         description={t("description")}
         actions={<LeavePage href={`/app/${slug}${ws.enabledModules.has("rota") ? "/rota" : ""}`} />}
       />
+      {isShowcase(ws) ? (
+        <div data-demo-banner>
+          <Alert tone="info" live={false}>
+            {t("demoNote")}
+          </Alert>
+        </div>
+      ) : null}
       <p>{t("notAskHr")}</p>
       {readers.error || mine.error ? <Alert tone="danger">{t("failed")}</Alert> : null}
       {answer?.on && place ? (

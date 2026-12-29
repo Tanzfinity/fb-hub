@@ -180,6 +180,11 @@ export function requireModule(workspace: Workspace, module: ModuleKey): void {
   if (!workspace.enabledModules.has(module)) notFound();
 }
 
+/** The example business that visitors share through one sign-in (a visitor's own demo has an end). */
+export function isShowcase({ organisation }: Workspace): boolean {
+  return organisation.is_demo && !organisation.demo_expires_at;
+}
+
 /** Whether the user may open any part of Settings. */
 export function canSeeSettings(workspace: Workspace): boolean {
   return (

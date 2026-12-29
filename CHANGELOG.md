@@ -21,6 +21,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The app shows the consultation days and their official source. It never says a dismissal can go ahead.
 - Migrations `20270117070100` to `20270117070300`. Rollback: `docs/rollback/2027-01-17-hr-plan.sql`.
 
+## HR: help guides and example records (29/12/2026, not live yet)
+
+- 19 new help guides with pictures, for managers and staff. The ? on each HR page opens its own guide.
+- The demo has made-up records for every HR part except connections and plans for changes. HR set-up says that its data protection dates are made up.
+- The public can't open a job page of the shared demo.
+- Migrations `20270117090210` to `20270117090230`. Rollbacks: `docs/rollback/2027-01-17-hr-demo-plan.sql`, then `2027-01-17-hr-demo.sql`, and `2027-01-17-hr-demo-job-page.sql`.
+
 ## HR: connections to other companies (29/12/2026, not live yet)
 
 - **HR connections** (Settings, Integrations): the business chooses, one by one, which details may go to a payroll, pension, job advert, applicant or health cover company. Values are read at the moment of sending, there is no bank field, and nothing that comes in changes anything until a person accepts it.

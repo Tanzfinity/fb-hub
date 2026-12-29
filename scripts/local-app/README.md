@@ -67,6 +67,8 @@ Browsers share cookies between ports of `localhost`, so open two copies in separ
 | `no-department`        | Department Manager | nothing: no property or department        | staff           |
 | `staff`                | Team member        | Restaurant                                | staff           |
 | `spa-therapist`        | Team member        | Spa                                       | staff           |
+| `new-starter`          | Team member        | Oakmere House, started in the last 90 days | staff           |
+| `hr`                   | HR & Payroll       | both properties                           | management      |
 | `other-business-owner` | Owner              | Harbour Inn, another business             | management      |
 
 `private.workspace_level()` gives "department" only to someone who runs a department, so "a department-level person with no managed department" cannot exist: `no-department` is the nearest case, and the app treats them as staff.
@@ -108,5 +110,5 @@ node scripts/local-app/ctl.mjs clear
 - **Storage is a stand-in** (`storage.mjs`): RLS decides, bucket size and type limits apply, and seeded photos with no file are served as a grey placeholder. No image resizing, copy, move or replace.
 - **No Edge Functions, Realtime, scheduled jobs, push or email.** The clock-tablet photo upload fails here.
 - **The app's server can reach only this machine.** `preload.mjs` blocks every other address, and `.env.local` is overridden, so the weather and AI services never answer. The build itself may fetch the Google fonts. The browser is not blocked, but the app's Content-Security-Policy limits it to the app and the stand-in.
-- **The business is marked as a demo**: the demo banner shows and HR & Pay is off, as in the live showcase.
+- **The business is marked as a demo**: the demo banner shows. HR & Pay is on with example records; its management pages ask for two-step sign-in, which works here with any authenticator app.
 - **Times are not live times.** The database is local, small and has fsync off, there is no network between the parts, and no Nano-size limits. Use counts, and before-and-after on the same machine; do not quote milliseconds as live speed.

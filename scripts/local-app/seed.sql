@@ -87,7 +87,8 @@ from (values
     ('supervisor', 'supervisor', 'Restaurant', 'Assistant Restaurant Manager', 'Restaurant'),
     ('events-manager', 'team_member', 'Events', 'Events Manager', 'Events'),
     ('spa-therapist', 'team_member', 'Spa', 'Spa Therapist', 'Spa (staff)'),
-    ('staff', 'team_member', 'Restaurant', null, 'Restaurant (staff)')
+    ('staff', 'team_member', 'Restaurant', null, 'Restaurant (staff)'),
+    ('hr', 'hr_payroll', null, 'HR Manager', 'both properties')
   ) x(key, role, department, title, about)
 cross join lateral (
   select m.user_id from public.memberships m
@@ -102,7 +103,7 @@ cross join lateral (
   order by u.email limit 1) m;
 
 do $$ begin
-  if (select count(*) from people) <> 14 then
+  if (select count(*) from people) <> 15 then
     raise exception 'local seed: the demo no longer has everyone expected (found %)',
       (select string_agg(key, ', ') from people);
   end if;
@@ -122,6 +123,11 @@ insert into people (key, email, about, user_id) values
    pg_temp.add_manager('two-departments@team.oakmere-demo.test', 'Felix Osei', 'Food and Beverage Manager', '{Restaurant,Bar}')),
   ('no-department', 'no-department@team.oakmere-demo.test', 'no department or property',
    pg_temp.add_manager('no-department@team.oakmere-demo.test', 'Robin Hale', 'Department Manager', '{}'));
+-- Started less than 90 days ago, so "Your first papers" is open to them.
+insert into people (key, email, about, user_id)
+select 'new-starter', 'new-starter@team.oakmere-demo.test', 'Oakmere House (staff, new)', m.user_id
+from public.memberships m join public.profiles p on p.id = m.user_id
+where m.organisation_id = (select organisation_id from private.showcase_demo) and p.full_name = 'Owen Brennan';
 insert into people (key, email, about, user_id)
 select 'owner', 'owner@oakmere-demo.test', 'the whole business', login_user_id from private.showcase_demo;
 
