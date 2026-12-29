@@ -36,7 +36,13 @@ declare
     'hr_send_letter', 'public.hr_send_letter(%4$L, %7$L)',
     'hr_take_back_letter', '(select ''x'' from public.hr_take_back_letter(%5$L))',
     'hr_letter_say', '(select ''x'' from public.hr_letter_say(%5$L, ''An answer''))',
-    'hr_give_statement', 'public.hr_give_statement(%3$L, array[%1$L]::uuid[], ''paper'', current_date)');
+    'hr_give_statement', 'public.hr_give_statement(%3$L, array[%1$L]::uuid[], ''paper'', current_date)',
+    -- Pay (20270117040300-0500): %8 a pay request that waits, %9 a request for the tips record, %10 a benefit
+    'pay_ask', 'public.pay_ask(%1$L, ''bonus'', 5000, current_date, ''Summer season'')',
+    'pay_change_request', '(select ''x'' from public.pay_change_request(%8$L, 1, 6000, current_date, ''Summer season''))',
+    'pay_withdraw', '(select ''x'' from public.pay_withdraw(%8$L, 1))',
+    'pay_answer_tip_request', 'public.pay_answer_tip_request(%9$L)',
+    'hr_set_benefit_member', '(select ''x'' from public.hr_set_benefit_member(%10$L, %1$L, ''{"state": "joined", "on_date": "2027-01-05"}''))');
   -- Lists: only the people the caller covers.
   lists jsonb := jsonb_build_object(
     'pay_current', 'public.pay_current(%1$L)',
@@ -48,17 +54,28 @@ declare
     'hr_letters_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_letters_list(%1$L)) x)',
     'hr_unsigned', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_unsigned(%1$L)) x)',
     'hr_holds_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_holds_list(%1$L)) x)',
-    'hr_statement_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_statement_list(%1$L) -> ''people'') x)');
+    'hr_statement_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_statement_list(%1$L) -> ''people'') x)',
+    'pay_requests', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.pay_requests(%1$L)) x)',
+    'pay_tips', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.pay_tips(%1$L) -> ''requests'') x)',
+    'hr_benefits', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_path_query(public.hr_benefits(%1$L), ''$.benefits[*].members[*]'') x)');
   -- Only the person's own (L17): %1 the business, %2 a letter sent to somebody else.
   own jsonb := jsonb_build_object(
     'hr_my_letters', 'public.hr_my_letters(%1$L)', 'hr_my_statement', 'public.hr_my_statement(%1$L)', 'hr_my_letter', 'public.hr_my_letter(%2$L)',
-    'hr_sign_letter', '(select ''x'' from public.hr_sign_letter(%2$L, ''x'', ''A Name''))', 'hr_refuse_letter', '(select ''x'' from public.hr_refuse_letter(%2$L))');
+    'hr_sign_letter', '(select ''x'' from public.hr_sign_letter(%2$L, ''x'', ''A Name''))', 'hr_refuse_letter', '(select ''x'' from public.hr_refuse_letter(%2$L))',
+    'hr_my_benefits', 'public.hr_my_benefits(%1$L)', 'pay_my_tips', 'public.pay_my_tips(%1$L)', 'pay_my_bonuses', 'public.pay_my_bonuses(%1$L)');
   -- About the whole business, nobody's record (L18): saving needs every property; templates and choices are open to HR.
   whole jsonb := jsonb_build_object(
     'hr_save_setup', 'public.hr_save_setup(%1$L, 0, ''{"service_reminder": true}'')',
     'hr_save_union_details', 'public.hr_save_union_details(%1$L, 1, ''Hotel A Ltd'', ''[]'', ''[]'')',
     'hr_setup', 'public.hr_setup(%1$L)', 'hr_letter_templates', 'public.hr_letter_templates(%1$L)',
-    'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))');
+    'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))',
+    'pay_file_layout', 'public.pay_file_layout(%1$L)', 'pay_save_file_layout', '(select ''x'' from public.pay_save_file_layout(%1$L, null, ''[]''))',
+    'pay_save_tip_policy', 'public.pay_save_tip_policy(%1$L, ''Tips'', null, current_date - 9, current_date - 5, ''Most people chose hours.'', current_date, current_date + 900)',
+    'hr_save_benefit', 'public.hr_save_benefit(%1$L, null, null, ''{"kind": "meals", "name": "Meals on shift"}'')');
+  -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
+  -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6).
+  elsewhere text[] := '{pay_make_run,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request}';
+  ben uuid;
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -124,6 +141,11 @@ begin
     insert into private.hr_letters (organisation_id, membership_id, kind, content) values (org, m, 'contract', '{"title": "Draft"}');
     insert into private.hr_letters (organisation_id, membership_id, kind, content, fingerprint, state, sent_at, signed_for_by) values (org, m, 'contract', '{"title": "Sent"}', 'x', 'sent', now(), 'HR');
     insert into private.hr_holds (organisation_id, membership_id, reason, released_at) values (org, m, 'Ended', now());
+    insert into private.pay_requests (organisation_id, membership_id, kind, pence, from_on, reason) values (org, m, 'bonus', 4000, d, 'Summer season');
+    insert into private.tip_requests (organisation_id, membership_id, from_month, to_month, asked_on) values (org, m, date_trunc('month', d), date_trunc('month', d), d);
+    insert into private.hr_benefits (organisation_id, kind, name) select org, 'meals', 'Meals' where ben is null returning id into q;
+    ben := coalesce(ben, q::uuid);
+    insert into private.hr_benefit_members (organisation_id, benefit_id, membership_id, kind, state, on_date) values (org, ben, m, 'meals', 'offered', d);
   end loop;
   perform pg_temp.as_user(uo, format('select public.hr_save_union_details(%L, 0, ''Hotel A'', ''[]'', ''[]'')', org));
   select id into mh from public.memberships where organisation_id = org and user_id = uh;
@@ -144,7 +166,7 @@ begin
 
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname;
+  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname and p.proname <> all (elsewhere);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -161,9 +183,11 @@ begin
       foreach m in array who.people loop
         q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org,
           (select id from private.hr_letters where membership_id = m and state = 'draft'), (select id from private.hr_letters where membership_id = m and state = 'sent'),
-          (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft')) || ')::text', who.aal);
-        -- The four staff document functions tell another business the same as for nobody (same_answer_test).
-        if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document')
+          (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft'),
+          (select id from private.pay_requests where membership_id = m), (select id from private.tip_requests where membership_id = m), ben) || ')::text', who.aal);
+        -- These tell another business the same as for nobody (same_answer_test).
+        if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document',
+                       'pay_ask', 'pay_change_request', 'pay_withdraw', 'pay_answer_tip_request', 'hr_set_benefit_member')
                      then 'ERR:P0002' else who.expected end) then v := v || ' ' || f.key || '=' || q; end if;
       end loop;
     end loop;
@@ -244,7 +268,7 @@ begin
   for f in select c.key, c.value from jsonb_each_text(whole) c loop
     q := pg_temp.try_as(uh, 'select (' || format(f.value, org) || ')::text') || pg_temp.try_as(uo, 'select (' || format(f.value, org) || ')::text')
       || pg_temp.try_as(uz, 'select (' || format(f.value, org) || ')::text');
-    if q <> (case when f.key in ('hr_save_setup', 'hr_save_union_details') then 'ERR:42501' else 'ok' end) || 'okERR:42501' then v := v || ' ' || f.key || '=' || q; end if;
+    if q <> (case when f.key in ('hr_save_setup', 'hr_save_union_details', 'pay_save_file_layout', 'pay_save_tip_policy', 'hr_save_benefit') then 'ERR:42501' else 'ok' end) || 'okERR:42501' then v := v || ' ' || f.key || '=' || q; end if;
   end loop;
   q := pg_temp.as_user(uh, format('select (s -> ''people'')::text || (s -> ''readers'')::text from public.hr_setup(%L) s', org));
   if v = '' and q = '[][]' then npass := npass + 1; else fails := fails || ('L18 whole business:' || v || ' ' || q); end if;
