@@ -36,7 +36,24 @@ declare
     'hr_send_letter', 'public.hr_send_letter(%4$L, %7$L)',
     'hr_take_back_letter', '(select ''x'' from public.hr_take_back_letter(%5$L))',
     'hr_letter_say', '(select ''x'' from public.hr_letter_say(%5$L, ''An answer''))',
-    'hr_give_statement', 'public.hr_give_statement(%3$L, array[%1$L]::uuid[], ''paper'', current_date)');
+    'hr_give_statement', 'public.hr_give_statement(%3$L, array[%1$L]::uuid[], ''paper'', current_date)',
+    -- Goals and reviews (20270117): %8 a goal, %9 a planned one-to-one, %10 a step of the person, %12 a successor row; %11 a position, %13 the hotel
+    'hr_growing', 'public.hr_growing(%1$L)',
+    'hr_add_goal', 'public.hr_add_goal(%3$L, ''person'', %1$L, null, null, ''A goal'', null)',
+    'hr_update_goal', '(select ''x'' from public.hr_update_goal(%8$L, ''done'', null, null))',
+    'hr_plan_meeting', 'public.hr_plan_meeting(%1$L, ''one_to_one'', now() + interval ''1 day'')',
+    'hr_move_meeting', '(select ''x'' from public.hr_move_meeting(%9$L, null))',
+    'hr_write_up', 'public.hr_write_up(%1$L, %9$L, null, current_date - 1, ''Some words'')',
+    'hr_start_improvement', 'public.hr_start_improvement(%1$L, ''Some words'', array[''A goal''], ''Some help'', current_date + 30)',
+    'hr_change_improvement', '(select ''x'' from public.hr_change_improvement(public.hr_start_improvement(%1$L, ''Some words'', array[''A goal''], ''Some help'', current_date + 30), current_date + 20, ''Some words''))',
+    'hr_meeting_say', '(select ''x'' from public.hr_meeting_say(%9$L, ''Some words''))',
+    'hr_say_feedback', '(select ''x'' from public.hr_say_feedback(%1$L, ''Some words''))',
+    'hr_take_back', '(select ''x'' from public.hr_take_back(''goal'', %8$L))',
+    'hr_add_step', 'public.hr_add_step(%1$L, ''A step'', null, null)',
+    'hr_change_step', '(select ''x'' from public.hr_change_step(%10$L, ''done''))',
+    'hr_save_successor', 'public.hr_save_successor(%3$L, null, %11$L, %13$L, %1$L, null)',
+    'hr_remove_successor', '(select ''x'' from public.hr_remove_successor(%12$L))');
+  -- (A plan can only run once, so changing one is tried on a new one; hr_meetings_test G5 tries it on somebody else's.)
   -- Lists: only the people the caller covers.
   lists jsonb := jsonb_build_object(
     'pay_current', 'public.pay_current(%1$L)',
@@ -48,17 +65,22 @@ declare
     'hr_letters_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_letters_list(%1$L)) x)',
     'hr_unsigned', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_unsigned(%1$L)) x)',
     'hr_holds_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_holds_list(%1$L)) x)',
-    'hr_statement_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_statement_list(%1$L) -> ''people'') x)');
-  -- Only the person's own (L17): %1 the business, %2 a letter sent to somebody else.
+    'hr_statement_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_statement_list(%1$L) -> ''people'') x)',
+    'hr_growing_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_growing_list(%1$L) -> ''people'') x)',
+    'hr_successors', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_successors(%1$L) -> ''rows'') x)');
+  -- Only the person's own (L17): %1 the business, %2 a letter sent to somebody else, %3 somebody else.
   own jsonb := jsonb_build_object(
     'hr_my_letters', 'public.hr_my_letters(%1$L)', 'hr_my_statement', 'public.hr_my_statement(%1$L)', 'hr_my_letter', 'public.hr_my_letter(%2$L)',
-    'hr_sign_letter', '(select ''x'' from public.hr_sign_letter(%2$L, ''x'', ''A Name''))', 'hr_refuse_letter', '(select ''x'' from public.hr_refuse_letter(%2$L))');
+    'hr_sign_letter', '(select ''x'' from public.hr_sign_letter(%2$L, ''x'', ''A Name''))', 'hr_refuse_letter', '(select ''x'' from public.hr_refuse_letter(%2$L))',
+    'hr_save_wish', '(select ''x'' from public.hr_save_wish(%3$L, null))');
   -- About the whole business, nobody's record (L18): saving needs every property; templates and choices are open to HR.
   whole jsonb := jsonb_build_object(
     'hr_save_setup', 'public.hr_save_setup(%1$L, 0, ''{"service_reminder": true}'')',
     'hr_save_union_details', 'public.hr_save_union_details(%1$L, 1, ''Hotel A Ltd'', ''[]'', ''[]'')',
     'hr_setup', 'public.hr_setup(%1$L)', 'hr_letter_templates', 'public.hr_letter_templates(%1$L)',
-    'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))');
+    'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))',
+    'hr_paths', 'public.hr_paths(%1$L)', 'hr_save_position', '(select ''x'' from public.hr_save_position(%1$L, (public.hr_paths(%1$L) -> ''positions'' -> 0 ->> ''id'')::uuid, ''{}'', ''{}''))');
+  p1 uuid; p2 uuid;
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -105,7 +127,9 @@ begin
   where x.status = 'available' and o.slug in ('hl-a-' || sfx, 'hl-b-' || sfx) on conflict do nothing;
   insert into public.roles (organisation_id, key, name) values (org, 'hl_hr', 'HR, some properties') returning id into r_hr;
   insert into public.role_permissions (organisation_id, role_id, permission_key)
-  select org, r_hr, k from unnest(array['hr.view', 'pay.manage', 'people.view', 'audit.view', 'staff.view', 'rota.view', 'rota.manage', 'departments.access_all']) k;
+  select org, r_hr, k from unnest(array['hr.view', 'staff.reviews', 'pay.manage', 'people.view', 'audit.view', 'staff.view', 'rota.view', 'rota.manage', 'departments.access_all']) k;
+  insert into public.job_positions (organisation_id, name) values (org, 'First post') returning id into p1;
+  insert into public.job_positions (organisation_id, name) values (org, 'Second post') returning id into p2;
   for who in select * from (values (uh, 'hl_hr', array[loc]), (un, 'hl_hr', '{}'::uuid[]), (u1, 'team_member', array[loc]),
                                    (u2, 'team_member', array[loc2]), (u12, 'team_member', array[loc, loc2]),
                                    (u0, 'team_member', '{}'::uuid[]), (ul, 'team_member', array[loc2])) x(u, k, l)
@@ -124,6 +148,11 @@ begin
     insert into private.hr_letters (organisation_id, membership_id, kind, content) values (org, m, 'contract', '{"title": "Draft"}');
     insert into private.hr_letters (organisation_id, membership_id, kind, content, fingerprint, state, sent_at, signed_for_by) values (org, m, 'contract', '{"title": "Sent"}', 'x', 'sent', now(), 'HR');
     insert into private.hr_holds (organisation_id, membership_id, reason, released_at) values (org, m, 'Ended', now());
+    -- a goal written by each of the two who may take it back, a planned one-to-one, a plan, a step and a successor row
+    insert into private.hr_goals (organisation_id, level, membership_id, title, by_user, by_name) values (org, 'person', m, 'A goal', uh, 'HR'), (org, 'person', m, 'A goal', uo, 'Owner');
+    insert into private.hr_meetings (organisation_id, membership_id, kind, planned_at, by_name) values (org, m, 'one_to_one', now() + interval '1 day', 'HR');
+    insert into private.hr_development_steps (organisation_id, membership_id, title, from_person, by_name) values (org, m, 'A step', false, 'HR');
+    insert into private.hr_successors (organisation_id, position_id, position_name, location_id, membership_id, by_name) values (org, p1, 'First', loc, m, 'HR');
   end loop;
   perform pg_temp.as_user(uo, format('select public.hr_save_union_details(%L, 0, ''Hotel A'', ''[]'', ''[]'')', org));
   select id into mh from public.memberships where organisation_id = org and user_id = uh;
@@ -161,7 +190,10 @@ begin
       foreach m in array who.people loop
         q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org,
           (select id from private.hr_letters where membership_id = m and state = 'draft'), (select id from private.hr_letters where membership_id = m and state = 'sent'),
-          (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft')) || ')::text', who.aal);
+          (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft'),
+          (select id from private.hr_goals where membership_id = m order by by_user = who.u desc limit 1), (select id from private.hr_meetings where membership_id = m and kind = 'one_to_one'),
+          (select id from private.hr_development_steps where membership_id = m), p2,
+          (select id from private.hr_successors where membership_id = m), loc) || ')::text', who.aal);
         if q <> who.expected then v := v || ' ' || f.key || '=' || q; end if;
       end loop;
     end loop;
@@ -230,9 +262,9 @@ begin
   v := '';
   for f in select c.key, c.value from jsonb_each_text(own) c loop
     foreach m in array array[m1, m2] loop
-      q := (case when f.value like '%2$L%' then 'ERR:42501' else 'ok' end);
-      if pg_temp.try_as(uh, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent')) || ')::text') <> q
-         or pg_temp.try_as(uo, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent')) || ')::text') <> q then v := v || ' ' || f.key; end if;
+      q := (case when f.value ~ '%[23][$]L' then 'ERR:42501' else 'ok' end);
+      if pg_temp.try_as(uh, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent'), m) || ')::text') <> q
+         or pg_temp.try_as(uo, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent'), m) || ')::text') <> q then v := v || ' ' || f.key; end if;
     end loop;
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L17 own only:' || v); end if;
@@ -242,7 +274,7 @@ begin
   for f in select c.key, c.value from jsonb_each_text(whole) c loop
     q := pg_temp.try_as(uh, 'select (' || format(f.value, org) || ')::text') || pg_temp.try_as(uo, 'select (' || format(f.value, org) || ')::text')
       || pg_temp.try_as(uz, 'select (' || format(f.value, org) || ')::text');
-    if q <> (case when f.key in ('hr_save_setup', 'hr_save_union_details') then 'ERR:42501' else 'ok' end) || 'okERR:42501' then v := v || ' ' || f.key || '=' || q; end if;
+    if q <> (case when f.key in ('hr_save_setup', 'hr_save_union_details', 'hr_save_position') then 'ERR:42501' else 'ok' end) || 'okERR:42501' then v := v || ' ' || f.key || '=' || q; end if;
   end loop;
   q := pg_temp.as_user(uh, format('select (s -> ''people'')::text || (s -> ''readers'')::text from public.hr_setup(%L) s', org));
   if v = '' and q = '[][]' then npass := npass + 1; else fails := fails || ('L18 whole business:' || v || ' ' || q); end if;
