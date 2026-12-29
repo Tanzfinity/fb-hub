@@ -303,6 +303,18 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
       {
         key: "growing",
         pages: [
+          {
+            key: "goals",
+            path: "/staff/goals",
+            show: (g) =>
+              g.modules.has("staff") &&
+              g.modules.has("hr_pay") &&
+              (g.can("staff.reviews") || g.can("hr.view")),
+            inside: [
+              { key: "careerPaths", path: "/staff/goals/paths" },
+              { key: "successors", path: "/staff/goals/successors" },
+            ],
+          },
           { key: "skills", path: "/staff/skills", show: (g) => g.modules.has("staff") },
           {
             key: "qualifications",

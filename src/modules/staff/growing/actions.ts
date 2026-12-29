@@ -61,7 +61,7 @@ export async function addGoal(_: ActionResult, fd: FormData) {
 }
 
 export async function updateGoal(_: ActionResult, fd: FormData) {
-  return runAction(fd, MODULE, async ({ supabase, t }) => {
+  return runAction(fd, MODULE, async ({ supabase }) => {
     const parsed = z
       .object({
         goalId: z.uuid(),

@@ -33,6 +33,8 @@ const TEAM: ReadonlySet<string> = new Set([
   "qualification_missing",
   "qualification_expired",
   "new_starter_checkin",
+  "six_months_soon",
+  "one_to_one_due",
   "clock_in_missing",
   "open_shift_soon",
 ]);

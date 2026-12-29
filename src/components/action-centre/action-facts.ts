@@ -77,6 +77,8 @@ const WHEN: Record<string, { say: WhenKey; day?: true } | null> = {
   stocktake_approval: { say: "sent" },
   handover_unacknowledged: { say: "sent" },
   letter_to_sign: { say: "sent" },
+  six_months_soon: null,
+  one_to_one_due: null,
   checklist_countersign: { say: "completed" },
   sop_acknowledgement: { say: "published" },
   briefing_unread: { say: "published" },

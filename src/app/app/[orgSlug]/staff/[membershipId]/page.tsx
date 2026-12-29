@@ -32,6 +32,7 @@ import {
   sortAssignedQualifications,
 } from "@/modules/staff/certificates";
 import { EMPLOYMENT_TYPES, SKILL_LEVELS } from "@/modules/staff/constants";
+import { GrowingSection } from "@/modules/staff/growing/components/growing-section";
 import { listTeam } from "@/core/people";
 import { staffEmails } from "@/core/staff-emails";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
@@ -154,10 +155,16 @@ export default async function StaffMemberPage({
   const seesHr =
     ws.enabledModules.has("hr_pay") &&
     (membershipId === ws.membershipId || can(ws, "hr.view") || can(ws, "pay.manage"));
+  // Goals and one-to-ones: managers and HR here; the person has them under "For me".
+  const seesGrowing =
+    ws.enabledModules.has("hr_pay") &&
+    membershipId !== ws.membershipId &&
+    (can(ws, "staff.reviews") || can(ws, "hr.view"));
   const tabs = [
     ["details", t("profileTabs.details")],
     ["onboarding", t("profileTabs.onboarding")],
     ["qualifications", t("profileTabs.qualifications")],
+    ...(seesGrowing ? [["growing", t("profileTabs.growing")]] : []),
     ...(seesHr ? [["pay", t("profileTabs.pay")]] : []),
   ] as [string, string][];
   const tab = tabs.find(([k]) => k === sp.tab)?.[0] ?? "details";
@@ -762,6 +769,14 @@ export default async function StaffMemberPage({
             </CardContent>
           </Card>
         </>
+      ) : null}
+
+      {tab === "growing" ? (
+        <GrowingSection
+          ws={ws}
+          person={membershipId}
+          next={`/app/${slug}/staff/${membershipId}?tab=growing`}
+        />
       ) : null}
 
       {tab === "pay" ? (

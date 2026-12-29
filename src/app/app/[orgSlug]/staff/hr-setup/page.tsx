@@ -15,6 +15,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
 import { KeepForm } from "@/modules/hr/setup/components/keep-form";
+import {
+  GrowingChoicesBox,
+  type GrowingChoices,
+} from "@/modules/staff/growing/components/choices-form";
 import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-type Setup = { version: number; can_edit: boolean; retention: KeepRule[] };
+type Setup = {
+  version: number;
+  can_edit: boolean;
+  retention: KeepRule[];
+  settings: GrowingChoices;
+  positions: { id: string; name: string }[];
+};
 type Hold = {
   id: string;
   name: string;
@@ -87,6 +97,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           />
         </BoxBody>
       </TintBox>
+      <GrowingChoicesBox
+        key={`growing-${s.version}`}
+        slug={slug}
+        version={s.version}
+        canEdit={s.can_edit}
+        choices={s.settings}
+        positions={s.positions}
+      />
       <TintBox
         heading="h2"
         tone="mauve"
