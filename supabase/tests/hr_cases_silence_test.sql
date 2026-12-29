@@ -235,9 +235,11 @@ begin
   passed := passed + 1;
 
   -- Q3 the Manager Assistant has no tool that reads them, and nothing else in the database does
+  -- (private.demo_hr writes one made-up case into the example business. It is left out only while it gives nothing back and nobody who signs in can run it)
   select string_agg(p.oid::regprocedure::text, ', ') into v from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~ 'hr_case|hr_can_open_case|hr_speak'
-    and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure;
+    and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure
+    and not (p.oid = 'private.demo_hr(uuid, uuid)'::regprocedure and p.prorettype = 'void'::regtype and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute'));
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
   if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
   if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_case' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
