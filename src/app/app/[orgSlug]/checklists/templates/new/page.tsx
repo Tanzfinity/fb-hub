@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { TemplateBuilder } from "@/modules/daily-operations/components/template-builder";
@@ -28,12 +29,14 @@ export default async function NewTemplatePage({
     await Promise.all([
       propertyLimits(ws),
       getCurrentProperty(ws),
-      supabase
-        .from("locations")
-        .select("id, name")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("name"),
+      loaded(
+        supabase
+          .from("locations")
+          .select("id, name")
+          .eq("organisation_id", ws.organisation.id)
+          .is("archived_at", null)
+          .order("name"),
+      ),
       supabase
         .from("departments")
         .select("id, name, location_id, archived_at")
@@ -60,6 +63,7 @@ export default async function NewTemplatePage({
         departments={(departments ?? []).filter((d) => canOpenDepartment(ws, d))}
         initial={{
           templateId: null,
+          seen: null,
           locationId: limits.wholeBusiness ? null : (current?.id ?? null),
           departmentId: null,
           name: "",

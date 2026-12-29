@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import type { ActionResult } from "@/core/action-result";
 import {
   ActionError,
@@ -55,6 +56,7 @@ export async function saveChecklistTemplate(_: ActionResult, fd: FormData) {
         p_due_time: d.frequency === "on_demand" ? null : d.dueTime,
         p_items: d.items,
         p_department_id: d.departmentId,
+        p_seen: d.seen,
       });
       if (error) await throwDbError(error);
       destination = `${base}/checklists/templates?saved=${templateId}`;
@@ -104,25 +106,29 @@ export async function startRun(_: ActionResult, fd: FormData) {
       const today = londonToday();
 
       if (scheduled) {
-        const { data: existing } = await supabase
-          .from("checklist_runs")
-          .select("id")
-          .eq("template_id", templateId.data)
-          .eq("location_id", locationId.data)
-          .eq("run_date", today)
-          .eq("is_scheduled", true)
-          .maybeSingle();
+        const { data: existing } = await loaded(
+          supabase
+            .from("checklist_runs")
+            .select("id")
+            .eq("template_id", templateId.data)
+            .eq("location_id", locationId.data)
+            .eq("run_date", today)
+            .eq("is_scheduled", true)
+            .maybeSingle(),
+        );
         if (existing) {
           destination = `${base}/checklists/runs/${existing.id}`;
           return;
         }
       }
 
-      const { data: template } = await supabase
-        .from("checklist_templates")
-        .select("current_version_id, archived_at")
-        .eq("id", templateId.data)
-        .maybeSingle();
+      const { data: template } = await loaded(
+        supabase
+          .from("checklist_templates")
+          .select("current_version_id, archived_at")
+          .eq("id", templateId.data)
+          .maybeSingle(),
+      );
       if (!template?.current_version_id || template.archived_at) return invalidInput();
 
       const { data: run, error } = await supabase
@@ -139,14 +145,16 @@ export async function startRun(_: ActionResult, fd: FormData) {
         .single();
       if (error?.code === "23505" && scheduled) {
         // Someone else started today's run at the same moment: open theirs.
-        const { data: existing } = await supabase
-          .from("checklist_runs")
-          .select("id")
-          .eq("template_id", templateId.data)
-          .eq("location_id", locationId.data)
-          .eq("run_date", today)
-          .eq("is_scheduled", true)
-          .maybeSingle();
+        const { data: existing } = await loaded(
+          supabase
+            .from("checklist_runs")
+            .select("id")
+            .eq("template_id", templateId.data)
+            .eq("location_id", locationId.data)
+            .eq("run_date", today)
+            .eq("is_scheduled", true)
+            .maybeSingle(),
+        );
         if (existing) {
           destination = `${base}/checklists/runs/${existing.id}`;
           return;
@@ -197,12 +205,14 @@ export async function recordResponse(input: ResponseInput): Promise<RecordResult
     if (error) {
       // Already received (offline retry): report the stored answer's range check.
       if (error.code === "23505") {
-        const { data: stored } = await supabase
-          .from("checklist_responses")
-          .select("is_out_of_range")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("client_id", r.clientId)
-          .maybeSingle();
+        const { data: stored } = await loaded(
+          supabase
+            .from("checklist_responses")
+            .select("is_out_of_range")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("client_id", r.clientId)
+            .maybeSingle(),
+        );
         return { ok: true, outOfRange: stored?.is_out_of_range ?? false };
       }
       if (error.code === "P0001") return { ok: false, error: error.message };

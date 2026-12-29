@@ -23,6 +23,8 @@ type Row = QuestionDraft & { key: string; isNew?: boolean };
 
 export type TemplateDraft = {
   templateId: string | null;
+  /** When the template was last saved, as the page showed it: a save from an older page is refused. */
+  seen: string | null;
   locationId: string | null;
   name: string;
   description: string;
@@ -46,6 +48,8 @@ export function TemplateEditor({
 }) {
   const t = useTranslations("audits.templates");
   const ta = useTranslations("audits");
+  // The page may be refreshed underneath: this stays with the fields as they were filled in.
+  const [seen] = useState(initial.seen);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [category, setCategory] = useState<AuditCategory>(initial.category);
@@ -93,6 +97,7 @@ export function TemplateEditor({
       const result = await saveTemplate({
         orgSlug,
         templateId: initial.templateId,
+        seen,
         locationId: locationId || null,
         name,
         description,

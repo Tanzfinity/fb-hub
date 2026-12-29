@@ -5,7 +5,9 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { SeenField } from "@/components/forms/seen-field";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { saveSopDraft } from "@/modules/sops/actions";
@@ -29,18 +31,22 @@ export default async function EditSopPage({
 
   const supabase = await createClient();
   const [{ data: doc }, { data: version }, options] = await Promise.all([
-    supabase
-      .from("sop_documents")
-      .select("id, title, category_id")
-      .eq("id", docId)
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle(),
-    supabase
-      .from("sop_versions")
-      .select("*")
-      .eq("document_id", docId)
-      .in("status", ["draft", "rejected"])
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("sop_documents")
+        .select("id, title, category_id")
+        .eq("id", docId)
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("sop_versions")
+        .select("*")
+        .eq("document_id", docId)
+        .in("status", ["draft", "rejected"])
+        .maybeSingle(),
+    ),
     getSopEditorOptions(ws),
   ]);
   if (!doc) notFound();
@@ -61,6 +67,7 @@ export default async function EditSopPage({
       <ActionForm action={saveSopDraft} className="gap-6">
         <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
         <input type="hidden" name="versionId" value={version.id} />
+        <SeenField value={version.updated_at} />
         <SopEditorFields
           values={{
             // A draft of a live procedure keeps its proposed title until approval.

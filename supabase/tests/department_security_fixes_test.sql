@@ -207,8 +207,8 @@ begin
   insert into chk select 'C1', p.w || ': ' || w.n, p.u, w.sql, p.n
   from (values ('owner', uo, 'ok'), ('general manager', ug, 'ok'), ('kitchen manager', uk, 'ok'), ('head chef', uc, 'ok'),
       ('restaurant manager', um, 'no'), ('housekeeping manager', uh, 'no'), ('inn manager', u2, 'no'), ('waiter', ut, 'no')) p(w, u, n),
-    (values ('new version', format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, %L)', org, c_k, loc, wk, items, d_kt)),
-      ('untag', format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, null)', org, c_k, loc, wk, items)),
+    (values ('new version', format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, c_k, loc, wk, items, d_kt, c_k)),
+      ('untag', format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, null, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, c_k, loc, wk, items, c_k)),
       ('untag directly', format('with u as (update public.checklist_templates set department_id = null where id = %L returning 1) select 1/count(*) from u', c_k)),
       ('archive', format('with u as (update public.checklist_templates set archived_at = now() where id = %L returning 1) select 1/count(*) from u', c_k)),
       ('version directly', format('insert into public.checklist_template_versions (organisation_id, template_id, version_no) values (%L, %L, 9)', org, c_k)),
@@ -217,10 +217,10 @@ begin
       ('tag', format('with u as (update public.checklist_templates set department_id = %L where id = %L returning 1) select 1/count(*) from u', d_kt, c_u))) w(n, sql);
   -- Without a department: the rule from before. Into their own department: allowed. Out to another's: not.
   insert into chk select 'C2', p.w || ': ' || w.n, p.u, w.sql, 'ok' from (values ('restaurant manager', um, d_rs), ('housekeeping manager', uh, d_hk)) p(w, u, d),
-    lateral (values ('edit', format('select public.save_checklist_template(%L, %L, %L, ''Hotel round'', null, ''opening'', ''daily'', %L, null, %L, null)', org, c_u, loc, wk, items)),
+    lateral (values ('edit', format('select public.save_checklist_template(%L, %L, %L, ''Hotel round'', null, ''opening'', ''daily'', %L, null, %L, null, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, c_u, loc, wk, items, c_u)),
       ('archive', format('with u as (update public.checklist_templates set archived_at = now() where id = %L returning 1) select 1/count(*) from u', c_u)),
-      ('tag as own', format('select public.save_checklist_template(%L, %L, %L, ''Hotel round'', null, ''opening'', ''daily'', %L, null, %L, %L)', org, c_u, loc, wk, items, p.d))) w(n, sql);
-  insert into chk values ('C2', 'kitchen manager gives it to the bar', uk, format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, %L)', org, c_k, loc, wk, items, d_br), 'no');
+      ('tag as own', format('select public.save_checklist_template(%L, %L, %L, ''Hotel round'', null, ''opening'', ''daily'', %L, null, %L, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, c_u, loc, wk, items, p.d, c_u))) w(n, sql);
+  insert into chk values ('C2', 'kitchen manager gives it to the bar', uk, format('select public.save_checklist_template(%L, %L, %L, ''Kitchen open'', null, ''opening'', ''daily'', %L, null, %L, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, c_k, loc, wk, items, d_br, c_k), 'no');
   -- Reading and completing stay open to the property
   insert into chk select 'C3', p.w || ': ' || w.n, p.u, w.sql, 'ok' from (values ('waiter', ut), ('restaurant manager', um), ('cleaner', ul)) p(w, u),
     (values ('read', format('select 1/count(*) from public.checklist_templates where id = %L', c_k)),

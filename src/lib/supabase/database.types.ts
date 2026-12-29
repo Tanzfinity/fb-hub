@@ -1737,7 +1737,7 @@ export type Database = {
         status: "draft" | "published" | "superseded"; scope: string; team_member_ids: string[];
         guide: "sfbb" | "cooksafe" | "safe_catering" | "none"; prerequisites: Json;
         review_due_on: string | null; published_by: string | null; published_at: string | null;
-        created_by: string | null; created_at: string;
+        created_by: string | null; created_at: string; saved_at: string;
       }>;
       fs_haccp_steps: Tbl<{
         id: string; organisation_id: string; location_id: string; version_id: string; position: number;
@@ -2465,6 +2465,7 @@ export type Database = {
           p_pass_mark: number;
           p_frequency: string;
           p_questions: Json;
+          p_seen?: string | null;
         };
         Returns: string;
       };
@@ -3866,9 +3867,12 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_nation: string; p_draft: Json };
         Returns: string;
       };
-      fs_haccp_save_draft: { Args: { p_org: string; p_version: string; p_draft: Json }; Returns: undefined };
+      fs_haccp_save_draft: {
+        Args: { p_org: string; p_version: string; p_draft: Json; p_seen?: string | null };
+        Returns: string;
+      };
       fs_haccp_publish: {
-        Args: { p_org: string; p_version: string; p_review_due_on?: string | null };
+        Args: { p_org: string; p_version: string; p_review_due_on?: string | null; p_seen?: string | null };
         Returns: undefined;
       };
       fs_haccp_new_draft: { Args: { p_org: string; p_plan: string }; Returns: string };
@@ -3944,6 +3948,15 @@ export type Database = {
           p_name: string; p_description: string | null; p_category: string; p_frequency: string;
           p_weekdays: number[]; p_due_time: string | null; p_items: Json;
           p_department_id?: string | null;
+          p_seen?: string | null;
+        };
+        Returns: string;
+      };
+      sop_save_draft: {
+        Args: {
+          p_org: string; p_version: string; p_seen: string | null; p_title: string; p_category: string | null;
+          p_body: string; p_change_summary: string | null; p_requires_acknowledgement: boolean;
+          p_target_roles: string[]; p_target_locations: string[]; p_submit?: boolean;
         };
         Returns: string;
       };

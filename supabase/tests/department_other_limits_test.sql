@@ -225,13 +225,13 @@ begin
 
   -- ===== Business-wide checklists =====
   insert into chk select 'C1', p.w || ': ' || w.n, p.u, w.sql, p.n from (values ('owner', uo, 'ok'), ('general manager of one of two', ug, 'no'), ('restaurant manager', um, 'no'), ('inn manager', u2, 'no')) p(w, u, n),
-    (values ('change', format('select public.save_checklist_template(%L, %L, null, ''Mine'', null, ''opening'', ''daily'', ''{1}'', null, %L)', org, tw, items)),
+    (values ('change', format('select public.save_checklist_template(%L, %L, null, ''Mine'', null, ''opening'', ''daily'', ''{1}'', null, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, tw, items, tw)),
       ('archive', format('with c as (update public.checklist_templates set archived_at = now() where id = %L returning 1) select 1 / count(*) from c', tw)),
       ('new version', format('insert into public.checklist_template_versions (organisation_id, template_id, version_no) values (%L, %L, 9) returning id', org, tw)),
       ('add one for everywhere', format('select public.save_checklist_template(%L, null, null, ''New'', null, ''opening'', ''daily'', ''{1}'', null, %L)', org, items)),
-      ('take it for one property', format('select public.save_checklist_template(%L, %L, %L, ''Mine'', null, ''opening'', ''daily'', ''{1}'', null, %L)', org, tw, loc, items))) w(n, sql);
+      ('take it for one property', format('select public.save_checklist_template(%L, %L, %L, ''Mine'', null, ''opening'', ''daily'', ''{1}'', null, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', org, tw, loc, items, tw))) w(n, sql);
   insert into chk select 'C2', p.w, p.u, w.sql, 'ok' from (values ('general manager of a one-site business', uy, org_b, tb, null::uuid), ('restaurant manager, own property', um, org, tp, loc)) p(w, u, o, t, l),
-    lateral (values (format('select public.save_checklist_template(%L, %L, %L, ''Changed'', null, ''opening'', ''daily'', ''{1}'', null, %L)', p.o, p.t, p.l, items)),
+    lateral (values (format('select public.save_checklist_template(%L, %L, %L, ''Changed'', null, ''opening'', ''daily'', ''{1}'', null, %L, p_seen => (select updated_at from public.checklist_templates where id = %L))', p.o, p.t, p.l, items, p.t)),
       (format('with c as (update public.checklist_templates set archived_at = now() where id = %L returning 1) select 1 / count(*) from c', p.t))) w(sql);
   insert into chk select 'C2', p.w || ' still sees it', p.u, format('select count(*) from public.checklist_templates where id = %L', tw), '1' from (values ('waiter', ut), ('restaurant manager', um)) p(w, u);
 

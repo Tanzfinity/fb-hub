@@ -36,6 +36,8 @@ export const checklistItemSchema = z
 
 export const checklistTemplateSchema = z.object({
   templateId: z.uuid().nullable(),
+  // Missing on a page opened before this check: the database says it is out of date.
+  seen: z.iso.datetime({ offset: true }).nullable().default(null),
   locationId: z.uuid().nullable(),
   // Optional, so a page opened before an update can still save.
   departmentId: z.uuid().nullable().default(null),

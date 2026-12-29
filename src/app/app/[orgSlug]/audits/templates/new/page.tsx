@@ -32,6 +32,7 @@ export default async function NewAuditTemplatePage({
   const initial: TemplateDraft = ex
     ? {
         templateId: null,
+        seen: null,
         locationId: null,
         name: ex.name,
         description: ex.description,
@@ -42,6 +43,7 @@ export default async function NewAuditTemplatePage({
       }
     : {
         templateId: null,
+        seen: null,
         locationId: null,
         name: "",
         description: "",
