@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -16,27 +17,26 @@ export function UnavailabilityForm({
   orgSlug,
   today,
   needsApproval,
+  closeHref,
 }: {
   orgSlug: string;
   today: string;
   needsApproval: boolean;
+  /** The page without the form: where a sent request goes, so the form closes. */
+  closeHref: string;
 }) {
   const t = useTranslations("requests.unavailabilityForm");
   const tw = useTranslations("rota.weekdays");
+  const router = useRouter();
   const [repeat, setRepeat] = useState<"once" | "weekly">("once");
   const [span, setSpan] = useState<"all" | "times">("all");
   const [from, setFrom] = useState("");
-  const [round, setRound] = useState(0);
 
   return (
     <ActionForm
-      key={round}
       action={requestUnavailability}
       className="grid gap-4 sm:grid-cols-2"
-      onSuccess={() => {
-        setRound((n) => n + 1);
-        setFrom("");
-      }}
+      onSuccess={() => router.replace(closeHref, { scroll: false })}
     >
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="allDay" value={span === "all" ? "on" : ""} />

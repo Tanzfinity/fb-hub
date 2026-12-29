@@ -137,6 +137,19 @@ begin
   end if;
   npass := npass + 1;
 
-  raise exception 'LEGAL ACCEPTANCE TESTS PASSED (%/8)', npass;
+  -- L9 Two people who accepted the same version can both be erased: the acceptances stay, without a name
+  insert into public.legal_acceptances (user_id, document, version) values (us, 'acceptable-use-policy', '9.9'), (ua, 'acceptable-use-policy', '9.9');
+  ok := false;
+  begin
+    delete from public.memberships where user_id = us;
+    delete from auth.users where id in (us, ua);
+    ok := true;
+  exception when unique_violation then null; end;
+  if not ok then raise exception 'LEGAL TEST FAILED: L9 a second erased person is refused'; end if;
+  select count(*) into n from public.legal_acceptances where version = '9.9' and user_id is null;
+  if n <> 2 then raise exception 'LEGAL TEST FAILED: L9 expected 2 nameless rows, got %', n; end if;
+  npass := npass + 1;
+
+  raise exception 'LEGAL ACCEPTANCE TESTS PASSED (%/9)', npass;
 end
 $t$;

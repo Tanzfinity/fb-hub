@@ -6,6 +6,7 @@ import {
   linesToDrafts,
   move,
   nextLineKey,
+  seenLines,
   toPence,
   toWhole,
   type LineDraft,
@@ -136,6 +137,15 @@ describe("lock and keys", () => {
     expect(drafts[0]).toMatchObject({ key: 1, id: "a", price: "12.50", quantity: "2" });
     expect(nextLineKey(drafts)).toBe(2);
     expect(nextLineKey([])).toBe(1);
+  });
+});
+
+describe("seenLines", () => {
+  it("says what each saved line showed, for the save to be compared with", () => {
+    const line = { id: "a", section: "food" as const, at_time: "19:00", description: "Pudding" };
+    expect(
+      JSON.parse(seenLines([{ ...line, quantity: 2, unit_price_pence: 950, notes: "No nuts" }])),
+    ).toEqual({ a: ["food", "19:00", "Pudding", 2, "No nuts", 950] });
   });
 });
 

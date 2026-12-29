@@ -33,6 +33,7 @@ const pages = {
   menus: () => import("./menus/page"),
   ingredients: () => import("./ingredients/page"),
   suppliers: () => import("./suppliers/page"),
+  "one ingredient": () => import("./ingredients/[ingredientId]/page"),
 };
 
 describe("allergen pages for managers", () => {
@@ -41,7 +42,10 @@ describe("allergen pages for managers", () => {
     await expect(
       (async () =>
         Page({
-          params: Promise.resolve({ orgSlug: "oak" }),
+          params: Promise.resolve({
+            orgSlug: "oak",
+            ingredientId: "2b0d7b3d-8c7a-4d6d-9d57-6f0f7f3b9a11",
+          }),
           searchParams: Promise.resolve({}),
         }))(),
     ).rejects.toBeInstanceOf(ForbiddenError);

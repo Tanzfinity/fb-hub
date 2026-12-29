@@ -149,6 +149,7 @@ export default async function MyRequestsPage({
               orgSlug={slug}
               today={data.today}
               needsApproval={data.availabilityNeedsApproval}
+              closeHref={base}
             />
             {cancel}
           </div>

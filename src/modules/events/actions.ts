@@ -431,12 +431,18 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
         lines: z.array(lineSchema).max(MAX_SHEET_ROWS),
         dietary: z.array(dietarySchema).max(MAX_SHEET_ROWS),
         seen: z.array(z.uuid()).max(MAX_SHEET_ROWS),
+        // What those lines said (see seenLines); the database compares it with what is stored.
+        linesSeen: z.record(
+          z.uuid(),
+          z.array(z.union([z.string(), z.number(), z.null()])).length(6),
+        ),
       })
       .safeParse({
         eventId: fd.get("eventId"),
         lines: parseJson(fd.get("lines")),
         dietary: parseJson(fd.get("dietary")),
         seen: parseJson(fd.get("seen")),
+        linesSeen: parseJson(fd.get("linesSeen")),
       });
     if (!parsed.success) throw new ActionError(t("errors.sheet"));
     const { error } = await supabase.rpc("ev_save_sheet", {
@@ -446,6 +452,7 @@ export async function saveSheet(_: ActionResult, fd: FormData) {
       p_dietary: parsed.data.dietary,
       p_seen: parsed.data.seen,
       p_dietary_seen: readSeen(fd, "dietarySeen"),
+      p_lines_seen: parsed.data.linesSeen,
     });
     if (error) await throwRefused(error);
     return { status: "success", message: t("sheet.savedDraft") };

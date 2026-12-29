@@ -64,7 +64,7 @@ begin
     'dpia', jsonb_build_object('cases', d, 'accidents', d), 'parts', '{"cases": true, "accidents": true}'::jsonb,
     'report_readers', jsonb_build_array(mh, mj), 'outside_name', 'Ruth Bell', 'outside_phone', '01632 960112')));
   if v like 'ERR%' then raise exception 'HR ACCIDENTS TEST FAILED: set-up %', v; end if;
-  r := jsonb_build_object('happened_on', d - 2, 'happened_at', '14:30', 'place', 'Cellar steps', 'what_happened', 'Zebra slipped on a wet step', 'at_work', true,
+  r := jsonb_build_object('happened_on', d - 2, 'happened_at', '14:30', 'place', 'Quagga steps', 'what_happened', 'Zebra slipped on a wet step', 'at_work', true,
        'person', jsonb_build_object('user_id', ut), 'person_job', 'Porter', 'injury', 'Zebra wrist', 'injury_kinds', '["fracture"]'::jsonb, 'to_hospital', true, 'first_aid', 'Cold pack');
   v2 := jsonb_build_object('location_id', loc, 'severity', 'high', 'make_safe', 'The step is wet')::text;
 
@@ -87,7 +87,7 @@ begin
   -- A2 the issue, its log, its notices and events hold no name or injury; managers, and the person who wrote it, can't read the record
   if (select title || ' ' || description from public.incident_reports where id = c) <> 'An accident happened The step is wet' then raise exception 'HR ACCIDENTS TEST FAILED: A2 issue'; end if;
   for k in select cl.oid::regclass::text t from pg_class cl where cl.relnamespace in ('public'::regnamespace, 'private'::regnamespace, 'net'::regnamespace) and cl.relkind = 'r' and cl.relname <> 'hr_accidents' loop
-    execute format('select count(*) from %s x where x::text ilike ''%%zebra%%'' or x::text like ''%%Cellar%%''', k.t) into n;
+    execute format('select count(*) from %s x where x::text ilike ''%%zebra%%'' or x::text like ''%%Quagga%%''', k.t) into n;
     if n > 0 then raise exception 'HR ACCIDENTS TEST FAILED: A2 % holds details', k.t; end if;
   end loop;
   foreach v in array array[s1, m2, b2, l2, h1] loop

@@ -282,12 +282,17 @@ export default async function PayPage({
                   <p className="text-muted-foreground text-sm">{t("checks.notLegalAdvice")}</p>
                 ) : null}
                 <p className="text-muted-foreground text-sm">
-                  <Link
-                    href={`/app/${ws.organisation.slug}/rota/timesheets`}
-                    className="text-accent-text font-semibold hover:underline"
-                  >
-                    {t("checks.fixLink")}
-                  </Link>
+                  {/* Timesheets needs time.manage, which pay access does not include. */}
+                  {can(ws, "time.manage") ? (
+                    <Link
+                      href={`/app/${ws.organisation.slug}/rota/timesheets`}
+                      className="text-accent-text font-semibold hover:underline"
+                    >
+                      {t("checks.fixLink")}
+                    </Link>
+                  ) : (
+                    t("checks.fixByOthers")
+                  )}
                 </p>
               </section>
             ) : null}

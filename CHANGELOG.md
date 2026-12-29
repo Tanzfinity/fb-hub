@@ -7,6 +7,14 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Colleagues' email addresses, second release:** the database no longer gives the address column to signed-in people at all; addresses come only from the functions that check who asks. Migration `20270115100010`. Rollback: `docs/rollback/2026-12-29-staff-emails-release-2.sql`.
 - **Takings** no longer has a "Back to the rota" link, as the page is in Finance.
 
+## Independent check of the launch fixes (29/12/2026, not live yet)
+
+- An older function sheet page no longer writes over a colleague's line. Timesheets from the rota can't be made twice by two people pressing at once.
+- A correction, a break or an approval of time is refused when a colleague changed the entry after the page was opened. A time that didn't exist on the night the clocks go forward is refused instead of moved by an hour.
+- Payroll checks link to Timesheets only for people who may open it. The unavailability form closes after sending. One ingredient's page says "You don't have access" instead of "not found".
+- **Erasing deleted people:** the nightly job stopped as soon as two erased people had accepted the same legal document. Both are now erased, and the acceptances stay without a name.
+- Migrations `20270118010110` to `20270118010130` and `20270118020100`. Rollback: `docs/rollback/2026-12-29-launch-review.sql`.
+
 ## HR: connections to other companies (29/12/2026, not live yet)
 
 - **HR connections** (Settings, Integrations): the business chooses, one by one, which details may go to a payroll, pension, job advert, applicant or health cover company. Values are read at the moment of sending, there is no bank field, and nothing that comes in changes anything until a person accepts it.

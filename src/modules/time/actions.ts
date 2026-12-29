@@ -10,11 +10,17 @@ import {
   throwDbError,
   type Supabase,
 } from "@/core/server-action";
-import { formatDate, londonLocalToIso, londonLocalToIsoKeeping } from "@/core/time";
+import {
+  formatDate,
+  isoToLondonLocal,
+  londonLocalToIso,
+  londonLocalToIsoKeeping,
+} from "@/core/time";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { weekBounds } from "@/modules/rota/week";
 import { breakMinutes } from "./attendance";
 import { breakEdit } from "./break-edit";
+import { seenEntry } from "./seen-entry";
 
 /**
  * Time and attendance actions. Clock events go through database functions that
@@ -212,7 +218,7 @@ async function readEntry(supabase: Supabase, org: string, id: string) {
     supabase
       .from("time_entries")
       .select(
-        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, status, no_clock_out",
+        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, manager_note, status, no_clock_out",
       )
       .eq("id", id)
       .eq("organisation_id", org)
@@ -247,6 +253,57 @@ async function readEntry(supabase: Supabase, org: string, id: string) {
   return { ...e, breaksTaken };
 }
 
+type EntryNow = NonNullable<Awaited<ReturnType<typeof readEntry>>>;
+
+/** The page showed the entry as it is now; otherwise a colleague changed it and nothing is saved. */
+function shownAsNow(fd: FormData, now: EntryNow): boolean {
+  return (
+    fd.get("seen") ===
+    seenEntry({
+      clockInAt: now.clock_in_at,
+      clockOutAt: now.clock_out_at,
+      breakMinutesOverride: now.break_minutes_override,
+      managerNote: now.manager_note,
+    })
+  );
+}
+
+/**
+ * Changes the entry only while it is still as it was read, so of two saves at the same moment the
+ * second finds no row. Gives false then.
+ */
+async function updateAsRead(
+  supabase: Supabase,
+  org: string,
+  now: EntryNow,
+  values: {
+    clock_in_at?: string;
+    clock_out_at?: string;
+    break_minutes_override?: number | null;
+    manager_note?: string | null;
+    status?: "approved";
+  },
+): Promise<boolean> {
+  let q = supabase
+    .from("time_entries")
+    .update(values)
+    .eq("id", now.id)
+    .eq("organisation_id", org)
+    .eq("status", now.status)
+    .eq("clock_in_at", now.clock_in_at);
+  q =
+    now.clock_out_at === null ? q.is("clock_out_at", null) : q.eq("clock_out_at", now.clock_out_at);
+  q =
+    now.break_minutes_override === null
+      ? q.is("break_minutes_override", null)
+      : q.eq("break_minutes_override", now.break_minutes_override);
+  q =
+    now.manager_note === null ? q.is("manager_note", null) : q.eq("manager_note", now.manager_note);
+  const { data, error } = await q.select("id");
+  if (error) await throwDbError(error);
+  return Boolean(data?.length);
+}
+
 export async function correctEntry(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const parsed = z
@@ -268,25 +325,23 @@ export async function correctEntry(_: ActionResult, fd: FormData) {
     const d = parsed.data;
     const now = await readEntry(supabase, ws.organisation.id, d.entryId);
     if (!now) return invalidInput();
+    if (!shownAsNow(fd, now)) throw new ActionError(t("errors.changedSince"));
     // What was not changed stays exactly as it was clocked.
     const clockIn = londonLocalToIsoKeeping(d.clockIn, now.clock_in_at);
     const clockOut = londonLocalToIsoKeeping(d.clockOut, now.clock_out_at);
     if (!clockIn || !clockOut || Date.parse(clockOut) <= Date.parse(clockIn))
       throw new ActionError(t("errors.times"));
+    // 01:00 to 01:59 doesn't exist on the night the clocks go forward.
+    if (isoToLondonLocal(clockIn) !== d.clockIn || isoToLondonLocal(clockOut) !== d.clockOut)
+      throw new ActionError(t("errors.noSuchTime"));
     const sameBreak = now.clock_out_at !== null && d.breakMinutes === now.breaksTaken;
-    const { data, error } = await supabase
-      .from("time_entries")
-      .update({
-        clock_in_at: clockIn,
-        clock_out_at: clockOut,
-        break_minutes_override: sameBreak ? now.break_minutes_override : d.breakMinutes,
-        manager_note: d.note || null,
-      })
-      .eq("id", d.entryId)
-      .eq("organisation_id", ws.organisation.id)
-      .select("id");
-    if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
+    const saved = await updateAsRead(supabase, ws.organisation.id, now, {
+      clock_in_at: clockIn,
+      clock_out_at: clockOut,
+      break_minutes_override: sameBreak ? now.break_minutes_override : d.breakMinutes,
+      manager_note: d.note || null,
+    });
+    if (!saved) throw new ActionError(t("errors.changedSince"));
     return { message: t("entrySaved") };
   });
 }
@@ -314,21 +369,15 @@ export async function setBreak(_: ActionResult, fd: FormData) {
     const e = await readEntry(supabase, org, d.entryId);
     if (!e || e.status !== "completed" || e.membership_id === ws.membershipId)
       return invalidInput();
+    if (!shownAsNow(fd, e)) throw new ActionError(t("errors.changedSince"));
     const current = e.breaksTaken;
     const edit = breakEdit({ current, next: d.minutes, spanMinutes: 0, young: false });
     if (edit.needsNote && d.note.length < 3) throw new ActionError(t("errors.breakNote"));
-    const { data, error } = await supabase
-      .from("time_entries")
-      .update({
-        break_minutes_override: edit.next,
-        ...(d.note ? { manager_note: d.note } : {}),
-      })
-      .eq("id", d.entryId)
-      .eq("organisation_id", org)
-      .eq("status", "completed")
-      .select("id");
-    if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
+    const saved = await updateAsRead(supabase, org, e, {
+      break_minutes_override: edit.next,
+      ...(d.note ? { manager_note: d.note } : {}),
+    });
+    if (!saved) throw new ActionError(t("errors.changedSince"));
     return { message: t("breakSaved") };
   });
 }
@@ -337,15 +386,11 @@ export async function approveEntry(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const id = z.uuid().safeParse(fd.get("entryId"));
     if (!id.success) return invalidInput();
-    const { data, error } = await supabase
-      .from("time_entries")
-      .update({ status: "approved" })
-      .eq("id", id.data)
-      .eq("organisation_id", ws.organisation.id)
-      .eq("status", "completed")
-      .select("id");
-    if (error) await throwDbError(error);
-    if (!data?.length) return invalidInput();
+    const now = await readEntry(supabase, ws.organisation.id, id.data);
+    if (!now || now.status !== "completed") return invalidInput();
+    if (!shownAsNow(fd, now)) throw new ActionError(t("errors.changedSince"));
+    const saved = await updateAsRead(supabase, ws.organisation.id, now, { status: "approved" });
+    if (!saved) throw new ActionError(t("errors.changedSince"));
     return { message: t("entryApproved") };
   });
 }

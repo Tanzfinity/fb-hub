@@ -430,7 +430,7 @@ describe("Timesheets", () => {
     expect(behind).toMatch(/^id="correct-n1"[^>]* hidden/);
     for (const label of ["No break taken", "5 minutes less break", "5 minutes more break"])
       expect(behind).toContain(label);
-    expect(names(behind, 'name="minutes"')).toEqual(["entryId", "minutes", "orgSlug"]);
+    expect(names(behind, 'name="minutes"')).toEqual(["entryId", "minutes", "orgSlug", "seen"]);
     expect(names(behind, 'name="clockIn"')).toEqual([
       "breakMinutes",
       "clockIn",
@@ -438,6 +438,7 @@ describe("Timesheets", () => {
       "entryId",
       "note",
       "orgSlug",
+      "seen",
     ]);
   });
 
@@ -729,6 +730,17 @@ describe("Payroll and workforce reports", () => {
         "to",
       ]);
     expect(h.reads).not.toContain("pay_current");
+  });
+
+  it("the payroll checks lead to Timesheets only for someone who may open them", async () => {
+    h.aal = "aal2";
+    h.db = { payroll_checks: { data: [] }, payroll_export: { data: [] } };
+    const sp = { run: "1", from: "2026-12-01", to: "2026-12-20" };
+    expect(await page(import("./staff/pay/page"), sp)).toContain('href="/app/x/rota/timesheets"');
+    h.perms = ["staff.view", "pay.manage"];
+    const without = await page(import("./staff/pay/page"), sp);
+    expect(without).not.toContain("rota/timesheets");
+    expect(words(without)).toContain(messages.hr.checks.fixByOthers);
   });
 
   it("one report at a time from a list of only what the person may open", async () => {

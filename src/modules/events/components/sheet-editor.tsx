@@ -21,6 +21,7 @@ import {
   draftsToPayload,
   linesToDrafts,
   seenDietary,
+  seenLines,
   toWhole,
   type LineDraft,
 } from "../sheet-lines";
@@ -197,6 +198,7 @@ export function SheetEditor({
         <input type="hidden" name="lines" value={JSON.stringify(payloadLines)} />
         <input type="hidden" name="seen" value={JSON.stringify(initialLines.map((l) => l.id))} />
         <input type="hidden" name="dietary" value={JSON.stringify(payloadDietary)} />
+        <SeenField name="linesSeen" value={seenLines(initialLines)} />
         <SeenField name="dietarySeen" value={seenDietary(initialDietary)} />
 
         {fields.length > 0 ? (
