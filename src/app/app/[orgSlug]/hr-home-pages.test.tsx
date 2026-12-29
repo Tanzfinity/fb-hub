@@ -82,7 +82,14 @@ vi.mock("@/core/people", () => ({
   listPeople: async () => [],
   displayName: () => "Rhys Lewis",
   listTeam: async () => [
-    { membershipId: P1, name: "Anna Nowak", roleName: "Chef", inReach: true, locationIds: ["l1"] },
+    {
+      membershipId: P1,
+      name: "Anna Nowak",
+      roleName: "Chef",
+      inReach: true,
+      inHrReach: true,
+      locationIds: ["l1"],
+    },
   ],
 }));
 vi.mock("@/components/app-shell/needs-from-page", () => ({ NeedsFromPage: () => null }));
@@ -279,7 +286,9 @@ describe("Approvals", () => {
     const html = await approvals();
     const row = outside(html);
     expect(names(row, 'value="l1"')).toEqual(["decision", "kind", "orgSlug", "requestId"]);
-    expect(row).toMatch(/value="decline"/);
+    // Decline asks "are you sure" first, so the row itself cannot decline.
+    expect(row).toMatch(/type="button"[^>]*aria-expanded="false"[^>]*><span>Decline/);
+    expect(row).not.toContain('value="decline"');
     expect(row).toMatch(/value="approve"/);
     expect(row).not.toContain('name="note"');
     expect(row).not.toContain("A private reason");

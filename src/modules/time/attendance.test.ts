@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   breakMinutes,
   entryFlags,
+  noShowActions,
   noShows,
   paidMinutes,
   scheduledMinutes,
@@ -43,6 +44,24 @@ describe("paid time", () => {
   it("uses a manager's break figure when set, and counts open entries up to now", () => {
     expect(paidMinutes(entry({ breakMinutesOverride: 60 }), [], now)).toBe(7 * 60);
     expect(paidMinutes(entry({ clockOutAt: null }), [], "2026-12-07T10:30:00Z")).toBe(90);
+  });
+
+  it("pays nothing for time that nobody clocked out of", () => {
+    const open = entry({ clockOutAt: null });
+    const brk = [
+      { entryId: "e1", startedAt: "2026-12-07T11:00:00Z", endedAt: "2026-12-07T11:20:00Z" },
+      { entryId: "e1", startedAt: "2026-12-07T14:00:00Z", endedAt: null },
+    ];
+    // More than 24 hours open, or left behind when they clocked in again.
+    expect(paidMinutes(open, brk, "2026-12-08T09:01:00Z")).toBe(0);
+    expect(paidMinutes({ ...open, noClockOut: true }, brk, now)).toBe(0);
+    // Only the break that ended is known.
+    expect(breakMinutes({ ...open, noClockOut: true }, brk, now)).toBe(20);
+    expect(entryFlags({ ...open, noClockOut: true }, brk, shift, now)).toContainEqual({
+      kind: "not_clocked_out",
+    });
+    // Once a manager adds the finish time it is paid like any other.
+    expect(paidMinutes(entry({ noClockOut: true }), [], now)).toBe(8 * 60);
   });
 
   it("works out scheduled minutes", () => {
@@ -127,5 +146,39 @@ describe("no-shows", () => {
         (s) => s.id,
       ),
     ).toEqual(["s3"]);
+  });
+});
+
+describe("what a manager is offered for a shift nobody clocked in for", () => {
+  const who = {
+    nowIso: now,
+    me: "boss",
+    canAdd: new Set(["s1"]),
+    canRecordFor: new Set(["p1"]),
+  };
+
+  it("both actions once the shift is over and the person is theirs", () => {
+    expect(noShowActions(shift, who)).toEqual({ worked: true, absence: true });
+  });
+  it("nothing while the shift is still on", () => {
+    expect(noShowActions(shift, { ...who, nowIso: "2026-12-07T12:00:00Z" })).toEqual({
+      worked: false,
+      absence: false,
+    });
+  });
+  it("nothing for somebody they do not manage", () => {
+    expect(noShowActions(shift, { ...who, canAdd: new Set(), canRecordFor: new Set() })).toEqual({
+      worked: false,
+      absence: false,
+    });
+  });
+  it("only the time for a person lent to them, whose absence belongs to their own manager", () => {
+    expect(noShowActions(shift, { ...who, canRecordFor: new Set() })).toEqual({
+      worked: true,
+      absence: false,
+    });
+  });
+  it("nothing for their own shift", () => {
+    expect(noShowActions(shift, { ...who, me: "p1" })).toEqual({ worked: false, absence: false });
   });
 });

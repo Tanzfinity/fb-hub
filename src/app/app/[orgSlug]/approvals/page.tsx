@@ -248,7 +248,7 @@ export default async function ApprovalsPage({
               <details className="px-5 pb-3">
                 <summary className={SUMMARY}>{named(tin("noteOrQuestion"), name)}</summary>
                 <div className="flex flex-col gap-3 pt-1 pb-2">
-                  <LeaveDecision orgSlug={slug} request={l} check={checks.get(l.id)} />
+                  <LeaveDecision orgSlug={slug} request={l} name={name} check={checks.get(l.id)} />
                 </div>
               </details>
             }
@@ -449,7 +449,12 @@ export default async function ApprovalsPage({
                       })}
                     </p>
                   </div>
-                  <LeaveDecision orgSlug={slug} request={l} check={checks.get(l.id)} />
+                  <LeaveDecision
+                    orgSlug={slug}
+                    request={l}
+                    name={someone(l.membershipId)}
+                    check={checks.get(l.id)}
+                  />
                 </>
               ),
             }))}

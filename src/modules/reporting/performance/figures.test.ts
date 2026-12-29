@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cardMeasures,
   figureStates,
+  openFigures,
   summariseBusiness,
   toSiteFigures,
   type SiteFigures,
@@ -107,10 +108,42 @@ describe("which figures a person sees", () => {
     });
 
   it("asks for two-step sign-in before showing pay figures", () => {
-    const s = states(["pay.manage", "takings.manage"], ["rota", "time_attendance"], false);
+    const s = states(
+      ["pay.manage", "takings.manage"],
+      ["rota", "time_attendance", "hr_pay"],
+      false,
+    );
     expect(s.labour).toBe("verify");
     expect(s.labourPct).toBe("verify");
     expect(s.sicknessCost).toBe("verify");
+  });
+
+  it("says pay figures are not switched on when HR & Pay is off, never to sign in again", () => {
+    for (const aal2 of [true, false]) {
+      const s = states(["pay.manage", "takings.manage"], ["rota", "time_attendance"], aal2);
+      expect([s.labour, s.labourPct, s.sicknessCost]).toEqual(["off", "off", "off"]);
+    }
+  });
+
+  it("links only to pages this person can open", () => {
+    const all = ["pay.manage", "takings.manage", "rota.manage", "stock.manage"];
+    const mods = ["rota", "time_attendance", "stock", "incidents", "daily_operations", "staff"];
+    const without = states(all, mods);
+    expect([...openFigures(without, (k) => mods.includes(k))].sort()).toEqual([
+      "checksMissed",
+      "complaints",
+      "waste",
+    ]);
+    const on = [...mods, "hr_pay"];
+    expect(openFigures(states(all, on), (k) => on.includes(k)).size).toBe(7);
+    // Sick days are a rota figure, but its page is a pay page.
+    const rota = openFigures(states(["rota.manage"], on), (k) => on.includes(k));
+    expect(rota.has("sickDays")).toBe(false);
+    // Without the Staff module the sickness page does not open.
+    const noStaff = on.filter((k) => k !== "staff");
+    expect(openFigures(states(all, noStaff), (k) => noStaff.includes(k)).has("sicknessCost")).toBe(
+      false,
+    );
   });
 
   it("hides pay figures without pay access and notes modules that are off", () => {
@@ -126,7 +159,7 @@ describe("which figures a person sees", () => {
   it("shows everything to an owner with two-step sign-in", () => {
     const s = states(
       ["pay.manage", "takings.manage", "rota.manage", "stock.manage"],
-      ["rota", "time_attendance", "stock", "incidents", "daily_operations"],
+      ["rota", "time_attendance", "hr_pay", "stock", "incidents", "daily_operations"],
     );
     expect(Object.values(s).every((v) => v === "shown")).toBe(true);
   });

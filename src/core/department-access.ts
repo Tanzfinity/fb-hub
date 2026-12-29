@@ -54,6 +54,22 @@ export function reachesPerson(
   return sharesPlace(who, myLocationIds, own.length > 0 ? own : theirs);
 }
 
+/**
+ * Whether the person is in the caller's HR and pay reach (given the permission): they work at one of
+ * the caller's properties, whatever the department. Mirrors private.rls_hr_people(). A place added by
+ * another property's manager does not count while the person has a place of their own.
+ */
+export function hrCovers(
+  who: DepartmentAccessSubject,
+  myLocationIds: Iterable<string>,
+  theirs: readonly PlaceOfWork[],
+): boolean {
+  if (who.permissions.has("locations.access_all")) return true;
+  const mine = new Set(myLocationIds);
+  const own = theirs.filter((a) => !a.added_from_elsewhere);
+  return (own.length > 0 ? own : theirs).some((a) => mine.has(a.location_id));
+}
+
 /** Whether the person works somewhere the caller runs, whoever added them (name and work there only). */
 export function sharesPlace(
   who: DepartmentAccessSubject,

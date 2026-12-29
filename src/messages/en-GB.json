@@ -3788,6 +3788,13 @@
     }
   },
   "requests": {
+    "decline": {
+      "ask": "Decline this request?",
+      "reason": "Reason (optional)",
+      "hint": "They see this. Please do not include health or other private details.",
+      "confirm": "Yes, decline",
+      "cancel": "Go back"
+    },
     "title": "My requests",
     "description": "Holiday, other leave and times you cannot work.",
     "backToMyShifts": "My shifts",
@@ -3861,6 +3868,7 @@
     "row": {
       "yourNote": "Your note: {note}",
       "managerNote": "Manager's note: {note}",
+      "declineReason": "Reason from your manager: {note}",
       "recorded": "Recorded by a manager.",
       "question": "Question:",
       "answer": "Your answer",
@@ -3936,7 +3944,7 @@
       "hours": "{n, plural, one {# hour} other {# hours}}",
       "left": "{amount} of holiday left after this leave.",
       "below": "This leave goes over their holiday allowance by {amount}.",
-      "nextYear": "This leave is in the next leave year, so it does not use this year's allowance.",
+      "nextYear": "This leave is in a later leave year, so it counts towards that year's holiday, not this year's.",
       "allowanceFailed": "Their holiday allowance could not be checked. Open the page again.",
       "shiftsFailed": "Their shifts could not be checked. Look at the rota before you approve.",
       "shifts": "{n, plural, one {On the rota for # shift then} other {On the rota for # shifts then}}",
@@ -4486,6 +4494,8 @@
       "hint": "Your clocked time for the last two weeks. Your manager checks and approves it.",
       "none": "No clocked time yet.",
       "stillIn": "still in",
+      "missed": "You didn't clock out. Your manager will add the time you finished; it is paid once they have.",
+      "noClockOut": "No clock-out",
       "paid": "{h} h {m} min paid",
       "status": {
         "open": "Clocked in",
@@ -5603,13 +5613,17 @@
       "settings": "Check the method, the location (both numbers or neither) and the distance (25–2,000 m).",
       "times": "Check the clock-in and clock-out times: the finish must be after the start.",
       "wholeProperty": "Only people who run the whole property can change how staff clock in there.",
-      "breakNote": "Say why the break is shorter (at least 3 characters)."
+      "breakNote": "Say why the break is shorter (at least 3 characters).",
+      "reopenReason": "Say why it is reopened (3 to 300 characters).",
+      "reopenTwoStep": "Sign in with two-step sign-in first, then reopen it."
     },
     "settingsSaved": "Clocking settings saved.",
     "qrRotated": "New QR code made. Print the new poster: the old one no longer works.",
     "kioskCreated": "Tablet link made.",
     "entrySaved": "Timesheet corrected. The original times are kept.",
     "entryApproved": "Approved.",
+    "entryReopened": "Reopened. Correct it, then approve it again.",
+    "entryReopenedExported": "Reopened. This time was already in the payroll download of {date}, so tell whoever runs payroll once it is corrected.",
     "weekApproved": "{count, plural, =0 {Nothing to approve.} one {# entry approved.} other {# entries approved.}}",
     "entryAdded": "Time added.",
     "clock": {
@@ -5627,6 +5641,7 @@
       "stateOut": "You're not clocked in",
       "stateIn": "Clocked in since {since}",
       "stateBreak": "You're on a break",
+      "missed": "You didn't clock out on {date}. Clock in as normal: your manager will add the time you finished.",
       "myTime": "See my time",
       "in": "Clock in",
       "out": "Clock out",
@@ -5661,6 +5676,7 @@
         "break": "On a break since {time}",
         "out": "Not clocked in"
       },
+      "missed": "You didn't clock out on {date}. Clock in as normal: your manager will add the time you finished.",
       "in": "Clock in",
       "out": "Clock out",
       "breakStart": "Start break",
@@ -5774,6 +5790,22 @@
       "approve": "Approve",
       "ownEntry": "Someone else approves your own time.",
       "correct": "Correct",
+      "addFinish": "Add finish time",
+      "addFinishHint": "They didn't clock out, so this time isn't paid until you add when they finished. Ask them if you're not sure.",
+      "saveFinish": "Save finish time",
+      "noClockOut": "No clock-out",
+      "finishAdded": "no clock-out; finish time added by a manager",
+      "reopen": "Reopen",
+      "reopenHint": "Takes back the approval so the time can be corrected and approved again. What was approved is kept, and the person is told the reason.",
+      "reopenReason": "Why does it need to change?",
+      "reopenPlaceholder": "For example: the break was not taken",
+      "reopenSubmit": "Reopen this time",
+      "reopenExported": "This time is already in the payroll download of {date}. After correcting it, tell whoever runs payroll.",
+      "reopenTwoStep": "Reopening approved time needs two-step sign-in.",
+      "reopenTwoStepLink": "Go to two-step sign-in",
+      "reopenExportsFailed": "We could not check whether approved time is already in a payroll download. Refresh the page to try again.",
+      "reopened": "Reopened {date}: {reason} (approved before as {was}, break {brk} min)",
+      "reopenedExported": "Reopened {date}: {reason} (approved before as {was}, break {brk} min, in the payroll download of {exported})",
       "clockIn": "Clock in",
       "clockOut": "Clock out",
       "breakMinutes": "Break (minutes)",
@@ -6801,6 +6833,7 @@
       "no_rate": "no pay rate from {date}",
       "variance": "{minutes} min against the rota on {date}",
       "not_on_rota": "worked without a shift on {date}",
+      "overlap": "{n} min on {date} are in two timesheet entries, so they would be paid twice",
       "short_break": "{n} min break after more than 6 hours on {date}",
       "no_timesheet": "a shift on {date} with no time and no leave",
       "below_minimum": "paid below the minimum wage for their age ({minimum} an hour) from {date}",
@@ -7452,6 +7485,7 @@
     "leave": {
       "title": "Leave balances",
       "description": "Holiday for the leave year {from} to {to}, in hours (and days where the normal day is known). Left = entitlement less approved leave.",
+      "nextYear": "{n, number} h next leave year",
       "entitlement": "Entitlement",
       "booked": "Approved",
       "pending": "Waiting",
@@ -9457,7 +9491,7 @@
           },
           "approve": {
             "title": "Approve or decline requests",
-            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. The person gets a notification. Before you approve, the request says how much holiday is left afterwards. If the person is on the rota, choose to keep those shifts or make them open shifts.",
+            "body": "Requests from your team are in <b>My work</b>, under <b>To approve</b>. For the full page, open <b>Approvals</b>, then <b>Leave requests</b>. <b>To decide</b> <m>1</m> lists what is waiting. Select <b>Open the rota</b> <m>2</m> to check the week first. Open <b>Add a note or ask a question</b> <m>3</m> if you like, then select <b>Approve</b> or <b>Decline</b>. <b>Decline</b> asks you to confirm, and you can give a reason that the person sees. The person gets a notification. Before you approve, the request says how much holiday is left afterwards. If the person is on the rota, choose to keep those shifts or make them open shifts.",
             "alt": "Leave requests, with the To decide tab, Open the rota and Add a note or ask a question highlighted."
           }
         }
@@ -9496,8 +9530,8 @@
           },
           "timesheets": {
             "title": "Check and approve the week",
-            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
-            "tip": "Nobody can approve their own timesheet.",
+            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
+            "tip": "Nobody can approve their own timesheet. Someone who manages pay can reopen approved time, with a reason. The person is told.",
             "alt": "Timesheets, with the next week link, the Approve all button, the Correct panel and Download (CSV) highlighted."
           }
         }
@@ -15056,6 +15090,14 @@
     "manual": "Your manager has set this allowance.",
     "irregular": "Built up at 12.07% of your approved hours ({worked, number} hours so far), rounded up to the next hour at half an hour or more.",
     "fixed": "5.6 weeks pro rata to your normal week, up to 28 days. Only your normal working days are counted.",
+    "nextYear": "Next leave year, from {from}:",
+    "nextBooked": "{amount} booked",
+    "nextPending": "{amount} requested",
+    "nextYearHint": "This counts towards next year's holiday, not this year's.",
+    "countsIn": {
+      "all": "Counts towards the leave year that starts on {from}.",
+      "some": "The days from {from} count towards the next leave year."
+    },
     "accuracy": "Calculated by Taventra; check with your payroll provider. Unavailability never uses your allowance."
   },
   "absence": {

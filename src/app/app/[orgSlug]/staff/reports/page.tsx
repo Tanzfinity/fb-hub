@@ -715,9 +715,19 @@ export default async function WorkforceReportsPage({
                           </TableCell>
                           <TableCell className="text-right">
                             {t("leave.hours", { n: b.bookedHours })}
+                            {b.nextYear?.bookedHours ? (
+                              <span className="text-muted-foreground block text-sm">
+                                {t("leave.nextYear", { n: b.nextYear.bookedHours })}
+                              </span>
+                            ) : null}
                           </TableCell>
                           <TableCell className="text-right">
                             {t("leave.hours", { n: b.pendingHours })}
+                            {b.nextYear?.pendingHours ? (
+                              <span className="text-muted-foreground block text-sm">
+                                {t("leave.nextYear", { n: b.nextYear.pendingHours })}
+                              </span>
+                            ) : null}
                           </TableCell>
                           <TableCell className="text-right font-semibold">
                             {b.leftHours < 0 ? (

@@ -49,7 +49,7 @@ _Started 02/12/2026. A living list of everything Taventra Hub must follow, so we
 | 2.7 | **Leaked-password protection** in Supabase Auth (the advisor recommends it). | ☐ | Owner setting in Supabase. |
 | 2.8 | **Multi-factor authentication** for owners, admins and anyone who can see HR or pay data (Stage I). | ◐ | Built 02/12/2026: TOTP two-step sign-in, required (in the database) for anyone viewing other people's HR or pay data. Not yet required for all owners/admins. SECURITY.md §1o. |
 | 2.9 | Dependency and security review before launch; penetration test before scale. | ☐ | A pen test is paid, so it needs budget approval. |
-| 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. |
+| 2.10 | Audit log of changes on key tables; approved records immutable. | ☑ | `audit_row_change` triggers; approved timesheets are locked. The one way back is Reopen: only someone who manages pay, with two-step sign-in and never for their own time, with a reason; the times and break as approved are kept in `time_entry_reopenings`, which nobody can change, the person is told, and time already in a payroll download is named as such (`time_corrections_test.sql`). |
 | 2.11 | Taventra Hub staff (platform admins) see business **metadata only**, never customer records; every admin action is logged; suspension blocks access without deleting data. | ☑ | `platform_admin_test.sql` 6/6; SECURITY.md §1n. Describe this access in the customer DPA (7.3). |
 
 ## 3. Employment and workforce rules (UK)

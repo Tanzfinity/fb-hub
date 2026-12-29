@@ -1,5 +1,5 @@
 -- Taventra Hub · HR documents: one list of who has what (owner, 29/12/2026).
--- hr_documents_overview(): everybody still employed whom the caller may manage, with the kinds and dates of
+-- hr_documents_overview(): everybody still employed at the caller's properties (private.rls_hr_people), with the kinds and dates of
 -- their documents. No titles, file names or files: those stay on the person's profile, where each look is
 -- logged for that person. Same rule as there: hr.view and two-step sign-in (private.hr_can), and only people
 -- in the caller's reach. Each call writes one line to the HR access log (view_document_list, no person).
@@ -40,7 +40,7 @@ begin
   ) d on true
   where m.organisation_id = p_org and m.deleted_at is null
     and (m.ends_on is null or m.ends_on >= private.org_today(p_org))
-    and m.id in (select private.rls_manageable_members('hr.view'));
+    and m.id in (select private.rls_hr_people('hr.view'));
   perform private.hr_log(p_org, null, 'view_document_list', jsonb_build_object('people', jsonb_array_length(v_out)));
   return v_out;
 end;

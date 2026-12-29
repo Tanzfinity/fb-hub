@@ -233,6 +233,8 @@ export type EntitlementFacts = {
   /** Approved timesheet minutes per day in the leave year (irregular hours only). */
   workedDays: { date: string; minutes: number }[];
   requests: TakenRequest[];
+  /** Holiday asked for or booked in the next leave year: counted there, never in this one. */
+  laterRequests?: TakenRequest[];
 };
 
 export type HolidayBalance =
@@ -264,7 +266,28 @@ export type HolidayBalance =
       workedHours: number | null;
       /** Rolled-up holiday pay is on today; this is the balance built up before it. */
       rolledUp: boolean;
+      /** Holiday already asked for or booked in the next leave year; null when there is none. */
+      nextYear: NextYearLeave | null;
     };
+
+export type NextYearLeave = {
+  from: string;
+  to: string;
+  bookedHours: number;
+  pendingHours: number;
+  bookedDays: number | null;
+  pendingDays: number | null;
+};
+
+/** Which later leave year a request counts towards: all of it, or only its last days. */
+export function leaveYearNote(
+  r: { startsOn: string; endsOn: string },
+  year: { from: string; to: string },
+): { part: "all" | "some"; from: string } | null {
+  if (r.endsOn <= year.to) return null;
+  if (r.startsOn <= year.to) return { part: "some", from: addDays(year.to, 1) };
+  return { part: "all", from: leaveYear(r.startsOn, Number(year.from.slice(5, 7))).from };
+}
 
 /** Whether rolled-up holiday pay applies on a date (the latest change on or before it). */
 export function rolledUpOn(changes: { from: string; on: boolean }[], date: string): boolean {
@@ -353,16 +376,20 @@ export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalan
 
   const knownDay = basis === "fixed" || Boolean(now.contractedHours && now.contractedHours > 0);
   const dayHours = dayOf(now);
-  const taken = leaveTaken({
-    year: { from, to },
-    workingDays: now.workingDays,
-    dayHours,
-    requests: f.requests,
-    contractOn: (d) => {
-      const c = contractAt(d);
-      return { workingDays: c.workingDays, dayHours: dayOf(c) };
-    },
-  });
+  const takenIn = (year: { from: string; to: string }, requests: TakenRequest[]) =>
+    leaveTaken({
+      year,
+      workingDays: now.workingDays,
+      dayHours,
+      requests,
+      contractOn: (d) => {
+        const c = contractAt(d);
+        return { workingDays: c.workingDays, dayHours: dayOf(c) };
+      },
+    });
+  const taken = takenIn({ from, to }, f.requests);
+  const next = leaveYear(addDays(to, 1), f.leaveYearStartMonth);
+  const later = takenIn(next, f.laterRequests ?? []);
   // Days come from the exact hours, never from already-rounded ones (rounding twice made
   // "days left" differ from the allowance by 0.01).
   const leftExact = entitlementHours - taken.bookedHours;
@@ -389,5 +416,14 @@ export function holidayBalance(f: EntitlementFacts, today: string): HolidayBalan
         ? round2(inYear.reduce((n, d) => n + d.minutes, 0) / 60)
         : null,
     rolledUp,
+    nextYear:
+      later.bookedHours || later.pendingHours
+        ? {
+            ...next,
+            ...later,
+            bookedDays: asDays(later.bookedHours),
+            pendingDays: asDays(later.pendingHours),
+          }
+        : null,
   };
 }
