@@ -3,7 +3,7 @@
 --    so pressing the button twice adds nothing, not even after the document was renamed or archived. Approval, versions and read
 --    lists work as for any other SOP: nothing is ever published here.
 --  * Audits get a type "People and HR" (people). Only the lists of allowed types change.
--- Previous au_save_template: 20270115210024 (with p_seen); only its list of types is patched.
+-- Previous au_save_template: 20270115210024 (it takes p_seen); only its list of types is patched.
 -- Test: supabase/tests/hr_policy_pack_test.sql.
 alter table public.sop_documents add column starter_key text check (starter_key ~ '^[a-z][a-z_]{2,39}$');
 create unique index sop_documents_starter_key_idx on public.sop_documents (organisation_id, starter_key) where starter_key is not null;
