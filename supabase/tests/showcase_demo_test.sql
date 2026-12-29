@@ -117,6 +117,9 @@ begin
      (select sum(q.pence) from private.fin_day_other q join public.locations l on l.id = q.location_id where q.organisation_id = v_org and q.kind = 'tips' and l.name = 'Oakmere Brasserie'
         and q.day >= date_trunc('month', private.org_today(v_org)) - interval '1 month' and q.day < date_trunc('month', private.org_today(v_org))) then v := v || ' tips and Finance differ'; end if;
   if not exists (select 1 from private.hr_surveys s where s.organisation_id = v_org and s.finished and s.counted = 12) then v := v || ' no survey result'; end if;
+  select string_agg(p.full_name, ', ') into r from public.memberships m join public.profiles p on p.id = m.user_id
+  where m.organisation_id = v_org and m.status = 'suspended' and m.deleted_at is null and not exists (select 1 from private.pay_rates x where x.membership_id = m.id);
+  if r.string_agg is not null then v := v || ' no pay rate, so no payroll file: ' || r.string_agg; end if;
   if v = '' then npass := npass + 1; else fails := fails || ('S13' || v); end if;
 
   -- S14 strangers share the sign-in. Without two-step nothing of HR's own side opens. With it, the case still does not, no report reaches this sign-in,

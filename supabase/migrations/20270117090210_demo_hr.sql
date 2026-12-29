@@ -108,7 +108,7 @@ begin
   select x.adult_pence into strict v_wage from private.minimum_wage_on(null, false, null, v_today + 120) x;
   n := 0;
   for r in select m.id, s.job_title, s.employment_type, m.user_id from public.memberships m join public.staff_profiles s on s.membership_id = m.id
-           where m.organisation_id = o and m.status = 'active' and m.deleted_at is null and m.id not in (m_hr, m_login) order by m.starts_on, m.id loop
+           where m.organisation_id = o and m.status in ('active', 'suspended') and m.deleted_at is null and m.id not in (m_hr, m_login) order by m.status = 'suspended', m.starts_on, m.id loop
     n := n + 1;
     perform public.hr_save_personal(r.id, jsonb_build_object('payroll_id', 'OAK' || lpad(n::text, 3, '0')), null);
     if r.job_title ~ '(Manager|Head Chef|Head Housekeeper)$' and r.job_title !~ '^Assistant' then perform public.pay_set_rate(r.id, 'salary', 3200000 + (n % 5) * 50000, m0, null);
