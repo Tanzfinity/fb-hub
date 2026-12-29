@@ -45,6 +45,24 @@ describe("paid time", () => {
     expect(paidMinutes(entry({ clockOutAt: null }), [], "2026-12-07T10:30:00Z")).toBe(90);
   });
 
+  it("pays nothing for time that nobody clocked out of", () => {
+    const open = entry({ clockOutAt: null });
+    const brk = [
+      { entryId: "e1", startedAt: "2026-12-07T11:00:00Z", endedAt: "2026-12-07T11:20:00Z" },
+      { entryId: "e1", startedAt: "2026-12-07T14:00:00Z", endedAt: null },
+    ];
+    // More than 24 hours open, or left behind when they clocked in again.
+    expect(paidMinutes(open, brk, "2026-12-08T09:01:00Z")).toBe(0);
+    expect(paidMinutes({ ...open, noClockOut: true }, brk, now)).toBe(0);
+    // Only the break that ended is known.
+    expect(breakMinutes({ ...open, noClockOut: true }, brk, now)).toBe(20);
+    expect(entryFlags({ ...open, noClockOut: true }, brk, shift, now)).toContainEqual({
+      kind: "not_clocked_out",
+    });
+    // Once a manager adds the finish time it is paid like any other.
+    expect(paidMinutes(entry({ noClockOut: true }), [], now)).toBe(8 * 60);
+  });
+
   it("works out scheduled minutes", () => {
     expect(scheduledMinutes(shift)).toBe(450);
   });

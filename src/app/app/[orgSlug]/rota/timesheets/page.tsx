@@ -18,7 +18,7 @@ import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/cor
 import { formatPence } from "@/core/money";
 import { createClient } from "@/lib/supabase/server";
 import { parseWeek, weekBounds } from "@/modules/rota/week";
-import { hm, type Flag } from "@/modules/time/attendance";
+import { hm, missedClockOut, type Flag } from "@/modules/time/attendance";
 import {
   addEntry,
   addTimeForShift,
@@ -26,6 +26,7 @@ import {
   approveWeek,
   correctEntry,
   createTimesheetsFromRota,
+  reopenEntry,
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
 import { loadClockPhotos } from "@/modules/time/photo-data";
@@ -90,7 +91,10 @@ export default async function TimesheetsPage({
     p_to: addDays(monday, 6),
   };
   const week = weekBounds(monday);
-  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos] = await Promise.all([
+  // Taking back an approval needs pay access; the database asks for two-step sign-in as well.
+  const mayReopen = can(ws, "pay.manage");
+  const canReopen = mayReopen && ws.user.aal === "aal2";
+  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes] = await Promise.all([
     loadTimesheetWeek(ws, current.id, monday),
     showCost ? supabase.rpc("labour_cost", costArgs) : null,
     showCost ? supabase.rpc("labour_cost_actual", costArgs) : null,
@@ -109,7 +113,16 @@ export default async function TimesheetsPage({
         }),
     // Tablet photos (or "No photo") for each clock event.
     loadClockPhotos(ws.organisation.id, current.id, week.startIso, week.endIso),
+    // Approved time that is already in a payroll download, to say so before it is reopened.
+    canReopen
+      ? supabase.rpc("timesheet_exports", {
+          p_location: current.id,
+          p_from: monday,
+          p_to: addDays(monday, 6),
+        })
+      : null,
   ]);
+  const exportedAt = new Map((exportsRes?.data ?? []).map((x) => [x.entry_id, x.exported_at]));
   const youngOn = (membershipId: string, day: string) =>
     (bandsRes.data ?? []).some(
       (b) => b.membership_id === membershipId && b.from_date <= day && day <= b.to_date,
@@ -216,6 +229,8 @@ export default async function TimesheetsPage({
       {didFail(bandsRes.error) ? <Alert tone="danger">{t("youngLoadFailed")}</Alert> : null}
 
       {photos ? null : <Alert tone="warning">{t("photosLoadFailed")}</Alert>}
+
+      {exportsRes?.error ? <Alert tone="warning">{t("reopenExportsFailed")}</Alert> : null}
 
       {costFailed ? <Alert tone="danger">{t("cost.loadFailed")}</Alert> : null}
 
@@ -427,11 +442,17 @@ export default async function TimesheetsPage({
                     spanMinutes,
                     young,
                   }).noBreakWarning;
+                const missed = missedClockOut(e, nowIso);
                 const who = `${p.name || tr("someone")} ${formatDate(day)}`;
-                const status = e.autoApproved ? t("autoApproved") : t(`status.${e.status}`);
+                const status = missed
+                  ? t("noClockOut")
+                  : e.autoApproved
+                    ? t("autoApproved")
+                    : t(`status.${e.status}`);
                 const quiet = [
                   r.variance !== null ? t("variance", { value: signed(r.variance) }) : null,
                   t(`method.${e.method}`),
+                  e.noClockOut && e.clockOutAt ? t("finishAdded") : null,
                   e.inDistanceM !== null && !e.inOutside ? t("near", { m: e.inDistanceM }) : null,
                   e.originalClockInAt || e.originalClockOutAt
                     ? t("edited", {
@@ -460,7 +481,8 @@ export default async function TimesheetsPage({
                           <span className="text-muted-foreground text-sm font-normal">
                             {t("actual")}{" "}
                           </span>
-                          {hhmm(e.clockInAt)}–{e.clockOutAt ? hhmm(e.clockOutAt) : t("stillIn")}
+                          {hhmm(e.clockInAt)}–
+                          {e.clockOutAt ? hhmm(e.clockOutAt) : missed ? "" : t("stillIn")}
                         </span>
                         <span>
                           {t("breakPaid", { brk: r.breakMinutes, paid: dur(r.paidMinutes) })}
@@ -485,6 +507,24 @@ export default async function TimesheetsPage({
                         {quiet.join(" · ")}
                       </p>
                       {e.managerNote ? <p className="text-sm">{e.managerNote}</p> : null}
+                      {r.reopened.map((x) => {
+                        const said = {
+                          date: formatDate(x.at),
+                          reason: x.reason,
+                          was: `${hhmm(x.clockInAt)}–${hhmm(x.clockOutAt)}`,
+                          brk: x.breakMinutes,
+                        };
+                        return (
+                          <p key={x.at} className="text-muted-foreground text-sm">
+                            {x.exportedAt
+                              ? t("reopenedExported", {
+                                  ...said,
+                                  exported: formatDate(x.exportedAt),
+                                })
+                              : t("reopened", said)}
+                          </p>
+                        );
+                      })}
                       {photos?.get(e.id) ? (
                         <ClockPhotoStrip photos={photos.get(e.id) ?? []} name={p.name} />
                       ) : null}
@@ -493,20 +533,27 @@ export default async function TimesheetsPage({
                       ) : null}
                     </div>
                     <span className="font-bold">{status}</span>
-                    {e.status === "completed" && !mine ? (
+                    {(e.status === "completed" || missed) && !mine ? (
                       <>
-                        <ActionForm action={approveEntry}>
-                          <input type="hidden" name="orgSlug" value={slug} />
-                          <input type="hidden" name="entryId" value={e.id} />
-                          <SubmitButton size="md" variant="secondary">
-                            <span>
-                              {t("approve")}
-                              <span className="sr-only">, {who}</span>
-                            </span>
-                          </SubmitButton>
-                        </ActionForm>
-                        <RowPanel id={`correct-${e.id}`} label={t("correct")} name={who}>
+                        {missed ? null : (
+                          <ActionForm action={approveEntry}>
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="entryId" value={e.id} />
+                            <SubmitButton size="md" variant="secondary">
+                              <span>
+                                {t("approve")}
+                                <span className="sr-only">, {who}</span>
+                              </span>
+                            </SubmitButton>
+                          </ActionForm>
+                        )}
+                        <RowPanel
+                          id={`correct-${e.id}`}
+                          label={missed ? t("addFinish") : t("correct")}
+                          name={who}
+                        >
                           <div className="flex flex-col gap-5 pt-2 pb-3">
+                            {missed ? <p className="text-sm">{t("addFinishHint")}</p> : null}
                             {spanMinutes !== null ? (
                               <BreakStepper
                                 orgSlug={slug}
@@ -551,7 +598,8 @@ export default async function TimesheetsPage({
                                   type="number"
                                   min={0}
                                   max={600}
-                                  defaultValue={r.breakMinutes}
+                                  // (Left empty when nothing is known: the break may not have ended.)
+                                  defaultValue={missed ? r.breakMinutes || "" : r.breakMinutes}
                                 />
                               </div>
                               <div className="flex flex-col gap-1">
@@ -564,12 +612,55 @@ export default async function TimesheetsPage({
                                 />
                               </div>
                               <SubmitButton variant="secondary" className="sm:justify-self-start">
-                                {t("saveCorrection")}
+                                {missed ? t("saveFinish") : t("saveCorrection")}
                               </SubmitButton>
                             </ActionForm>
                           </div>
                         </RowPanel>
                       </>
+                    ) : null}
+                    {e.status === "approved" && !mine && mayReopen ? (
+                      <RowPanel id={`reopen-${e.id}`} label={t("reopen")} name={who}>
+                        {canReopen ? (
+                          <ActionForm
+                            action={reopenEntry}
+                            className="flex flex-col gap-3 pt-2 pb-3"
+                          >
+                            <input type="hidden" name="orgSlug" value={slug} />
+                            <input type="hidden" name="entryId" value={e.id} />
+                            <p className="text-sm">{t("reopenHint")}</p>
+                            {exportedAt.has(e.id) ? (
+                              <Alert tone="warning" live={false}>
+                                {t("reopenExported", { date: formatDate(exportedAt.get(e.id)) })}
+                              </Alert>
+                            ) : null}
+                            <div className="flex flex-col gap-1">
+                              <Label htmlFor={`reason-${e.id}`}>{t("reopenReason")}</Label>
+                              <Input
+                                id={`reason-${e.id}`}
+                                name="reason"
+                                required
+                                minLength={3}
+                                maxLength={300}
+                                placeholder={t("reopenPlaceholder")}
+                              />
+                            </div>
+                            <SubmitButton variant="secondary" className="self-start">
+                              {t("reopenSubmit")}
+                            </SubmitButton>
+                          </ActionForm>
+                        ) : (
+                          <p className="pt-2 pb-3 text-sm">
+                            {t("reopenTwoStep")}{" "}
+                            <Link
+                              href={`/verify?next=${encodeURIComponent(weekHref())}`}
+                              className="text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline"
+                            >
+                              {t("reopenTwoStepLink")}
+                            </Link>
+                          </p>
+                        )}
+                      </RowPanel>
                     ) : null}
                   </li>
                 );

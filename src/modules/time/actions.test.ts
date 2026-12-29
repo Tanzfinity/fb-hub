@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   permissions: new Set<string>(["time.manage"]),
   entry: null as Record<string, unknown> | null,
   update: vi.fn(),
+  rpc: vi.fn(),
+  aal: "aal2",
 }));
 
 vi.mock("server-only", () => ({}));
@@ -30,6 +32,7 @@ vi.mock("@/core/tenancy", async () => {
     getWorkspace: async () => ({
       organisation: { id: "org-1", slug: "acme" },
       membershipId: "me",
+      user: { aal: state.aal },
       permissions: state.permissions,
       enabledModules: new Set(["time_attendance"]),
     }),
@@ -56,10 +59,10 @@ function query(table: string) {
   return q;
 }
 vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({ from: (table: string) => query(table) }),
+  createClient: async () => ({ from: (table: string) => query(table), rpc: state.rpc }),
 }));
 
-const { setBreak } = await import("./actions");
+const { correctEntry, reopenEntry, setBreak } = await import("./actions");
 const ENTRY = "11111111-1111-4111-8111-111111111111";
 
 function form(values: Record<string, string>) {
@@ -73,6 +76,8 @@ function form(values: Record<string, string>) {
 beforeEach(() => {
   state.permissions = new Set(["time.manage"]);
   state.update.mockReset();
+  state.rpc.mockReset();
+  state.aal = "aal2";
   state.entry = {
     id: ENTRY,
     membership_id: "someone",
@@ -118,5 +123,81 @@ describe("setBreak", () => {
     const result = await setBreak({}, form({ minutes: "45", note: "" }));
     expect(result).toMatchObject({ status: "error", message: messages.actions.forbidden });
     expect(state.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("correctEntry", () => {
+  const times = { clockIn: "2026-10-25T01:10", clockOut: "2026-10-25T07:00", note: "Checked" };
+
+  it("leaves the times that were not changed exactly as they were clocked", async () => {
+    // Clocked in at 01:10 before the clocks went back; the form shows 01:10 for both passes.
+    state.entry = {
+      ...state.entry!,
+      clock_in_at: "2026-10-25T00:10:42.5+00:00",
+      clock_out_at: "2026-10-25T07:00:09+00:00",
+      break_minutes_override: null,
+    };
+    const result = await correctEntry({}, form({ ...times, breakMinutes: "0" }));
+    expect(result).toMatchObject({ status: "success" });
+    expect(state.update).toHaveBeenCalledWith("time_entries", {
+      clock_in_at: "2026-10-25T00:10:42.5+00:00",
+      clock_out_at: "2026-10-25T07:00:09+00:00",
+      break_minutes_override: null,
+      manager_note: "Checked",
+    });
+  });
+
+  it("saves what was changed", async () => {
+    await correctEntry(
+      {},
+      form({
+        ...times,
+        clockIn: "2026-12-15T08:00",
+        clockOut: "2026-12-15T16:00",
+        breakMinutes: "45",
+      }),
+    );
+    expect(state.update).toHaveBeenCalledWith("time_entries", {
+      clock_in_at: "2026-12-15T08:00:00.000Z",
+      clock_out_at: "2026-12-15T16:00:00.000Z",
+      break_minutes_override: 45,
+      manager_note: "Checked",
+    });
+  });
+});
+
+describe("reopenEntry", () => {
+  beforeEach(() => {
+    state.permissions = new Set(["time.manage", "pay.manage"]);
+  });
+
+  it("needs pay access, two-step sign-in and a reason", async () => {
+    expect(await reopenEntry({}, form({ reason: "no" }))).toMatchObject({
+      message: messages.time.errors.reopenReason,
+    });
+    state.aal = "aal1";
+    expect(await reopenEntry({}, form({ reason: "Wrong break" }))).toMatchObject({
+      message: messages.time.errors.reopenTwoStep,
+    });
+    state.permissions = new Set(["time.manage"]);
+    expect(await reopenEntry({}, form({ reason: "Wrong break" }))).toMatchObject({
+      message: messages.actions.forbidden,
+    });
+    expect(state.rpc).not.toHaveBeenCalled();
+  });
+
+  it("says when the time was already in a payroll download", async () => {
+    state.rpc.mockResolvedValue({ data: "2026-12-28T10:00:00Z", error: null });
+    const result = await reopenEntry({}, form({ reason: " Wrong break " }));
+    expect(state.rpc).toHaveBeenCalledWith("reopen_timesheet_entry", {
+      p_entry: ENTRY,
+      p_reason: "Wrong break",
+    });
+    expect(result).toMatchObject({ status: "success" });
+    expect(result.message).toContain("28/12/2026");
+    state.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await reopenEntry({}, form({ reason: "Wrong break" }))).toMatchObject({
+      message: messages.time.entryReopened,
+    });
   });
 });

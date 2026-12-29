@@ -3,8 +3,14 @@
 import { siteOrigin } from "@/lib/site-origin";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { londonLocalToIso } from "@/core/time";
+import {
+  ActionError,
+  invalidInput,
+  runAction,
+  throwDbError,
+  type Supabase,
+} from "@/core/server-action";
+import { formatDate, londonLocalToIso, londonLocalToIsoKeeping } from "@/core/time";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { weekBounds } from "@/modules/rota/week";
 import { breakMinutes } from "./attendance";
@@ -200,6 +206,47 @@ export async function createKioskLink(_: ActionResult, fd: FormData) {
 
 // Timesheets ----------------------------------------------------------------------------
 
+/** One entry as it is now, with the break minutes the timesheet shows for it. */
+async function readEntry(supabase: Supabase, org: string, id: string) {
+  const [entryRes, breaksRes] = await Promise.all([
+    supabase
+      .from("time_entries")
+      .select(
+        "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, status, no_clock_out",
+      )
+      .eq("id", id)
+      .eq("organisation_id", org)
+      .maybeSingle(),
+    supabase.from("time_breaks").select("entry_id, started_at, ended_at").eq("entry_id", id),
+  ]);
+  if (entryRes.error) await throwDbError(entryRes.error);
+  if (breaksRes.error) await throwDbError(breaksRes.error);
+  const e = entryRes.data;
+  if (!e) return null;
+  const breaksTaken = breakMinutes(
+    {
+      id: e.id,
+      membershipId: e.membership_id,
+      shiftId: e.shift_id,
+      clockInAt: e.clock_in_at,
+      clockOutAt: e.clock_out_at,
+      breakMinutesOverride: e.break_minutes_override,
+      inOutside: false,
+      outOutside: false,
+      inDistanceM: null,
+      status: e.status,
+      noClockOut: e.no_clock_out,
+    },
+    (breaksRes.data ?? []).map((b) => ({
+      entryId: b.entry_id,
+      startedAt: b.started_at,
+      endedAt: b.ended_at,
+    })),
+    new Date().toISOString(),
+  );
+  return { ...e, breaksTaken };
+}
+
 export async function correctEntry(_: ActionResult, fd: FormData) {
   return runAction(fd, MANAGE, async ({ ws, supabase, t }) => {
     const parsed = z
@@ -219,15 +266,20 @@ export async function correctEntry(_: ActionResult, fd: FormData) {
       });
     if (!parsed.success) throw new ActionError(t("errors.times"));
     const d = parsed.data;
-    const clockIn = londonLocalToIso(d.clockIn);
-    const clockOut = londonLocalToIso(d.clockOut);
-    if (!clockIn || !clockOut || clockOut <= clockIn) throw new ActionError(t("errors.times"));
+    const now = await readEntry(supabase, ws.organisation.id, d.entryId);
+    if (!now) return invalidInput();
+    // What was not changed stays exactly as it was clocked.
+    const clockIn = londonLocalToIsoKeeping(d.clockIn, now.clock_in_at);
+    const clockOut = londonLocalToIsoKeeping(d.clockOut, now.clock_out_at);
+    if (!clockIn || !clockOut || Date.parse(clockOut) <= Date.parse(clockIn))
+      throw new ActionError(t("errors.times"));
+    const sameBreak = now.clock_out_at !== null && d.breakMinutes === now.breaksTaken;
     const { data, error } = await supabase
       .from("time_entries")
       .update({
         clock_in_at: clockIn,
         clock_out_at: clockOut,
-        break_minutes_override: d.breakMinutes,
+        break_minutes_override: sameBreak ? now.break_minutes_override : d.breakMinutes,
         manager_note: d.note || null,
       })
       .eq("id", d.entryId)
@@ -259,45 +311,10 @@ export async function setBreak(_: ActionResult, fd: FormData) {
     if (!parsed.success) return invalidInput();
     const d = parsed.data;
     const org = ws.organisation.id;
-    const [entryRes, breaksRes] = await Promise.all([
-      supabase
-        .from("time_entries")
-        .select(
-          "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, status",
-        )
-        .eq("id", d.entryId)
-        .eq("organisation_id", org)
-        .maybeSingle(),
-      supabase
-        .from("time_breaks")
-        .select("entry_id, started_at, ended_at")
-        .eq("entry_id", d.entryId),
-    ]);
-    if (entryRes.error) await throwDbError(entryRes.error);
-    if (breaksRes.error) await throwDbError(breaksRes.error);
-    const e = entryRes.data;
+    const e = await readEntry(supabase, org, d.entryId);
     if (!e || e.status !== "completed" || e.membership_id === ws.membershipId)
       return invalidInput();
-    const current = breakMinutes(
-      {
-        id: e.id,
-        membershipId: e.membership_id,
-        shiftId: e.shift_id,
-        clockInAt: e.clock_in_at,
-        clockOutAt: e.clock_out_at,
-        breakMinutesOverride: e.break_minutes_override,
-        inOutside: false,
-        outOutside: false,
-        inDistanceM: null,
-        status: e.status,
-      },
-      (breaksRes.data ?? []).map((b) => ({
-        entryId: b.entry_id,
-        startedAt: b.started_at,
-        endedAt: b.ended_at,
-      })),
-      new Date().toISOString(),
-    );
+    const current = e.breaksTaken;
     const edit = breakEdit({ current, next: d.minutes, spanMinutes: 0, young: false });
     if (edit.needsNote && d.note.length < 3) throw new ActionError(t("errors.breakNote"));
     const { data, error } = await supabase
@@ -331,6 +348,32 @@ export async function approveEntry(_: ActionResult, fd: FormData) {
     if (!data?.length) return invalidInput();
     return { message: t("entryApproved") };
   });
+}
+
+/**
+ * Takes back an approval so that the time can be corrected and approved again (pay access with
+ * two-step sign-in; never your own). What was approved, and why it was reopened, stays on record.
+ */
+export async function reopenEntry(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { ...MANAGE, permissions: ["pay.manage" as const] },
+    async ({ ws, supabase, t }) => {
+      const id = z.uuid().safeParse(fd.get("entryId"));
+      if (!id.success) return invalidInput();
+      if (ws.user.aal !== "aal2") throw new ActionError(t("errors.reopenTwoStep"));
+      const reason = z.string().trim().min(3).max(300).safeParse(fd.get("reason"));
+      if (!reason.success) throw new ActionError(t("errors.reopenReason"));
+      const { data, error } = await supabase.rpc("reopen_timesheet_entry", {
+        p_entry: id.data,
+        p_reason: reason.data,
+      });
+      if (error) await throwDbError(error);
+      return {
+        message: data ? t("entryReopenedExported", { date: formatDate(data) }) : t("entryReopened"),
+      };
+    },
+  );
 }
 
 /** Approves every finished entry of the week at a property (other than your own). */
