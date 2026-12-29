@@ -4,7 +4,8 @@
 --    changes a level there.
 --  * A person's plan: what they would like to be (only they say so), and steps with a date that both sides agree.
 --  * Successors: who could take over a position. HR only (hr.view, two-step), about the people they cover, never about the reader.
---    The notes go the night after the person leaves. No other function mentions them.
+--    The notes go the night after the person leaves. No other function mentions them, and the HR access log, which more people
+--    read, never says who was named.
 -- Test: supabase/tests/hr_development_test.sql.
 insert into private.hr_log_actions (action) values ('view_successors'), ('save_successors') on conflict do nothing;
 
@@ -307,7 +308,7 @@ begin
     values (p_org, p_position, v_name, p_location, p_membership, v_note, (select auth.uid()), private.my_name()) on conflict do nothing returning id into v_id;
     if v_id is null then raise exception 'This person is named for this position already.' using errcode = 'P0001'; end if;
   end if;
-  perform private.hr_log(p_org, p_membership, 'save_successors', null);
+  perform private.hr_log(p_org, null, 'save_successors', null);
   return v_id;
 end;
 $$;
@@ -323,7 +324,7 @@ begin
   end if;
   if private.hr_held(x.organisation_id, 'contracts', null, x.membership_id) then raise exception 'This person''s records are being kept, so this can''t be removed now.' using errcode = 'P0001'; end if;
   delete from private.hr_successors where id = x.id;
-  perform private.hr_log(x.organisation_id, x.membership_id, 'save_successors', null);
+  perform private.hr_log(x.organisation_id, null, 'save_successors', null);
 end;
 $$;
 
