@@ -425,9 +425,9 @@ begin
   -- Invitations by the second manager (a direct call: the screen refuses people who already work here).
   perform pg_temp.op_as(ub);
   set local role authenticated;
-  perform public.create_invitation(org, (select email::text from public.profiles where id = ui), r_gm, lb, encode(sha256(convert_to(tok || 'i', 'UTF8')), 'hex'), array[bar, kit]);
+  perform public.create_invitation(org, 'op-' || substr(ui::text, 1, 8) || '-' || sfx || '@example.test', r_gm, lb, encode(sha256(convert_to(tok || 'i', 'UTF8')), 'hex'), array[bar, kit]);
   perform public.invite_import(org, jsonb_build_array(
-    jsonb_build_object('email', (select email from public.profiles where id = uj), 'role_id', r_team, 'location_id', lb, 'token_hash', encode(sha256(convert_to(tok || 'j', 'UTF8')), 'hex')),
+    jsonb_build_object('email', 'op-' || substr(uj::text, 1, 8) || '-' || sfx || '@example.test', 'role_id', r_team, 'location_id', lb, 'token_hash', encode(sha256(convert_to(tok || 'j', 'UTF8')), 'hex')),
     jsonb_build_object('email', 'op-' || substr(uk::text, 1, 8) || '-' || sfx || '@example.test', 'role_id', r_team, 'location_id', lb, 'token_hash', encode(sha256(convert_to(tok || 'k', 'UTF8')), 'hex'))));
   reset role;
   for x in select * from (values (ui, 'i'), (uj, 'j'), (uk, 'k')) v(u, k) loop
