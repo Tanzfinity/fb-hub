@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (21/21)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (23/23)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -89,6 +89,11 @@ declare
   by_writer text[] := '{hr_my_pages,hr_my_reports,hr_report_by_code,hr_report_choose_reader,hr_report_reply,hr_speak_up,hr_speak_up_readers}';
   -- Where the accident happened, as guests have no property (L20). Any member may write one down (hr_accidents_test).
   by_place text[] := '{hr_accident,hr_accident_prompts,hr_accidents_list,hr_add_accident,hr_my_accidents,hr_report_accident,hr_save_accident}';
+  -- Surveys, thank-yous, activities and questions to HR (20270117060100 to …0300): the property of the survey or activity, the
+  -- person who asked, or the caller's own pages (L22, L23; every function: hr_surveys_test, hr_listening_test).
+  by_listening text[] := '{hr_send_survey,hr_survey,hr_survey_answer,hr_surveys,hr_survey_results,hr_end_survey,hr_take_back_survey,hr_listening,hr_save_listening,
+    hr_listening_mine,hr_send_thanks,hr_thanks,hr_change_thanks,hr_post_activity,hr_activities,hr_join_activity,hr_cancel_activity,hr_well_being,
+    hr_ask,hr_my_questions,hr_questions,hr_question,hr_question_say,hr_delete_question}';
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -182,7 +187,7 @@ begin
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
-    and p.proname <> all (by_case || by_writer || by_place);
+    and p.proname <> all (by_case || by_writer || by_place || by_listening);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -329,9 +334,37 @@ begin
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L21 same answer:' || v); end if;
 
+  -- L22 Listening: a survey, an activity and a question of the hotel, of the inn, and of the whole business.
+  v := '';
+  insert into private.hr_listening (organisation_id, parts_on) values (org, '{thanks,activities,well_being,ask_hr}') on conflict (organisation_id) do update set parts_on = excluded.parts_on;
+  for who in select * from (values (loc, m1, 'okokokok'), (loc2, m2, 'ERR:P0002ERR:P0002ERR:P0002ERR:P0002'), (null, m0, 'ERR:P0002ERR:P0002ERR:P0002ERR:P0002')) x(l, asks, expected) loop
+    m := gen_random_uuid();
+    insert into private.hr_surveys (id, organisation_id, title, questions, location_id, whole, sent_on, ends_on, min_answers, asked) values (m, org, 'A survey', '[{"text": "All well?", "kind": "choice"}]', who.l, who.l is null, d, d + 5, 5, 5);
+    insert into private.hr_activities (id, organisation_id, location_id, whole, title, happens_on) values (m, org, who.l, who.l is null, 'A walk', d + 1);
+    insert into private.hr_questions (id, organisation_id, membership_id) values (m, org, who.asks);
+    q := pg_temp.try_as(uh, format('select public.hr_end_survey(%L)', m)) || pg_temp.try_as(uh, format('select public.hr_take_back_survey(%L)', m)) || pg_temp.try_as(uh, format('select public.hr_cancel_activity(%L)', m)) || pg_temp.try_as(uh, format('select public.hr_question(%L)', m));
+    if q <> who.expected or (pg_temp.as_user(uh, format('select public.hr_surveys(%1$L)::text || public.hr_questions(%1$L)::text', org)) like '%' || m || '%') <> (who.expected like 'ok%')
+       or pg_temp.as_user(uo, format('select public.hr_surveys(%1$L)::text || public.hr_questions(%1$L)::text', org)) not like '%' || m || '%' then v := v || ' ' || q; end if;
+  end loop;
+  -- the places a survey can go to are their own too
+  q := pg_temp.as_user(uh, format('select string_agg(distinct x ->> ''location_id'', '','') from jsonb_array_elements(public.hr_surveys(%L) -> ''places'') x', org));
+  if v = '' and q = loc::text then npass := npass + 1; else fails := fails || ('L22 listening:' || v || ' ' || q); end if;
+
+  -- L23 Another business: word for word as something that doesn't exist (m is a survey, an activity and a question of the whole business).
+  insert into private.hr_thanks (id, organisation_id, from_name, membership_id, words, sent_on, team) values (m, org, 'A person', m1, 'Thank you', d, false);
+  v := '';
+  foreach q in array array['hr_survey(%1$L)', 'hr_survey_answer(%1$L, ''[1]'')', 'hr_survey_results(%1$L)', 'hr_end_survey(%1$L)', 'hr_take_back_survey(%1$L)', 'hr_change_thanks(%1$L, ''delete'')',
+      'hr_join_activity(%1$L, true)', 'hr_cancel_activity(%1$L)', 'hr_question(%1$L)', 'hr_question_say(%1$L, ''Hello'')', 'hr_delete_question(%1$L)', 'hr_send_thanks(%2$L, %3$L, ''Hello'', gen_random_uuid())'] loop
+    if pg_temp.as_user(uz, 'select public.' || format(q, m, org, m1) || '::text') <> 'ERR:P0002 This was not found.'
+       or pg_temp.as_user(uz, 'select public.' || format(q, gen_random_uuid(), gen_random_uuid(), gen_random_uuid()) || '::text') <> 'ERR:P0002 This was not found.' then
+      v := v || ' ' || q || '=' || pg_temp.as_user(uz, 'select public.' || format(q, m, org, m1) || '::text');
+    end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L23 same answer:' || v); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/21)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/23)', npass;
 end
 $t$;

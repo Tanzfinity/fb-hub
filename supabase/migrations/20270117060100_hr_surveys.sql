@@ -78,7 +78,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- HR with two-step sign-in, for a property of theirs; a survey of the whole business needs every property.
-create function private.hr_place_reach(p_org uuid, p_location uuid, p_whole boolean)
+create function private.can_reach_hr_place(p_org uuid, p_location uuid, p_whole boolean)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(private.hr_can(p_org, 'hr.view')
@@ -91,7 +91,7 @@ language plpgsql security definer set search_path = '' as $$
 declare s private.hr_surveys;
 begin
   select * into s from private.hr_surveys where id = p_survey;
-  if s.id is null or not private.hr_place_reach(s.organisation_id, s.location_id, s.whole) then raise exception 'This was not found.' using errcode = 'P0002'; end if;
+  if s.id is null or not private.can_reach_hr_place(s.organisation_id, s.location_id, s.whole) then raise exception 'This was not found.' using errcode = 'P0002'; end if;
   return s;
 end;
 $$;
@@ -150,7 +150,7 @@ declare
   v_today date := private.org_today(p_org); v_ends date; v_title text := btrim(coalesce(p_payload ->> 'title', ''));
   v_place text; v_q jsonb := '[]'; x jsonb; v_least int; v_n int; v_wait date; v_by text; v_groups jsonb := '{}'; v_zero jsonb; s private.hr_settings;
 begin
-  if p_org is null or not private.hr_place_reach(p_org, v_loc, p_payload ->> 'location_id' is null) then raise exception 'You cannot do this.' using errcode = '42501'; end if;
+  if p_org is null or not private.can_reach_hr_place(p_org, v_loc, p_payload ->> 'location_id' is null) then raise exception 'You cannot do this.' using errcode = '42501'; end if;
   if not private.hr_part_on(p_org, 'surveys') then raise exception 'Surveys are off. Switch them on in HR set-up, with the date of your DPIA.' using errcode = 'P0001'; end if;
   if p_client_id is null or p_payload is null or pg_column_size(p_payload) > 20000 or v_dep is null and p_payload ->> 'department_id' is not null or v_dep is not null and v_loc is null
      or jsonb_typeof(p_payload -> 'questions') is distinct from 'array' then raise exception '%', c_check using errcode = 'P0001'; end if;
@@ -290,7 +290,7 @@ begin
     'on', private.hr_part_on(p_org, 'surveys'), 'written', s.survey_written, 'least', greatest(s.survey_min_answers, 5),
     'surveys', (select coalesce(jsonb_agg(jsonb_build_object('id', z.id, 'title', z.title, 'place', z.place, 'sent_on', z.sent_on, 'ends_on', z.ends_on, 'asked', z.asked,
                   'answered', z.counted, 'finished', z.finished, 'enough', z.counted >= z.min_answers) order by z.finished, z.ends_on desc, z.id), '[]')
-                from private.hr_surveys z where z.organisation_id = p_org and private.hr_place_reach(p_org, z.location_id, z.whole)),
+                from private.hr_surveys z where z.organisation_id = p_org and private.can_reach_hr_place(p_org, z.location_id, z.whole)),
     'places', (
       with people as materialized (select * from private.hr_survey_people(p_org, null, null)), reach as materialized (
         select l.id, l.name from public.locations l where l.organisation_id = p_org and l.archived_at is null and private.can_access_location(p_org, l.id))
@@ -381,7 +381,7 @@ end;
 $$;
 update private.hr_retention_kinds set purge_fn = 'hr_purge_surveys' where kind = 'surveys';
 
-revoke all on function private.hr_survey_people(uuid, uuid, uuid), private.hr_place_reach(uuid, uuid, boolean), private.require_survey(uuid), private.hr_survey_merge(jsonb, text, text),
+revoke all on function private.hr_survey_people(uuid, uuid, uuid), private.can_reach_hr_place(uuid, uuid, boolean), private.require_survey(uuid), private.hr_survey_merge(jsonb, text, text),
   private.hr_survey_finish(uuid), private.hr_survey_night(date), private.hr_purge_surveys(date, integer) from public, anon, authenticated;
 revoke all on function public.hr_send_survey(uuid, jsonb, uuid), public.hr_survey(uuid), public.hr_survey_answer(uuid, jsonb), public.hr_surveys(uuid), public.hr_survey_results(uuid),
   public.hr_end_survey(uuid), public.hr_take_back_survey(uuid) from public, anon;
