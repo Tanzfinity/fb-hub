@@ -190,7 +190,7 @@ Device key: **C** = computer, **P** = phone, **T** = tablet.
 
 ### 6.9 HR and pay (HR)
 
-Apart from HR-01, these tests need the Owner's two-step sign-in (CORE-04). HR & Pay is switched off in the demo, so use the test business.
+Apart from HR-01, these tests need the Owner's two-step sign-in (CORE-04). Use the test business: turning on two-step sign-in for the demo's shared sign-in would lock everybody else out.
 
 | ID    | Role                 | Device | Steps                                                                                                                                                                                                   | Expected result                                                                                                                                                                                    | Result | Notes |
 | ----- | -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----- |

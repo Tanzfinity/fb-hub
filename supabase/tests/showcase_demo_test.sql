@@ -2,12 +2,12 @@
 -- catch an error, warn "… skipped" and carry on, so a new access rule could empty part of the demo
 -- unnoticed. Here every such warning is made an error (inside this rolled-back transaction).
 -- Not tied to the time of day: it checks which records exist, never "today's" ones.
--- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 9 s); never run it on live.
--- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (12/12)".
+-- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 45 s for two builds); never run it on live.
+-- Self-rolling-back. success → "SHOWCASE DEMO TESTS PASSED (15/15)".
 do $t$
 declare
   r record; v_def text; v_login uuid := gen_random_uuid(); v_org uuid; v text; v_stock text; n int; v_day date; v_b uuid; fails text[] := '{}'; npass int := 0;
-  -- S9 to S12: a real business beside the demo
+  -- S9 to S15: a real business beside the demo
   v_other uuid := gen_random_uuid(); v_real uuid; v_role uuid; v_demo2 uuid; v_token text := repeat('a', 40); v_slug text; r2 record;
 begin
   if exists (select 1 from private.showcase_demo s join auth.users u on u.id = s.login_user_id where u.email not like '%.test') then
@@ -40,7 +40,7 @@ begin
     select organisation_id into v_org from private.showcase_demo;
   exception when others then
     get stacked diagnostics v = pg_exception_context;
-    raise exception E'SHOWCASE DEMO TESTS FAILED (%/12):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
+    raise exception E'SHOWCASE DEMO TESTS FAILED (%/15):\n  S2 a step failed: % [%]%', npass, sqlerrm, split_part(v, E'\n', 1),
       coalesce(E'\n  ' || nullif(array_to_string(fails, E'\n  '), ''), '');
   end;
   if v_org is not null and n > 0 then npass := npass + 1; else fails := fails || 'S2 no business, or no warnings to watch'::text; end if;
@@ -105,6 +105,50 @@ begin
   if exists (select 1 from public.spa_vouchers w where w.organisation_id = v_org and w.paid_pence is null) or (select count(*) from public.spa_vouchers w where w.organisation_id = v_org) < 4 then v := v || ' vouchers'; end if;
   if (select string_agg(distinct d.colour, ',') from public.departments d where d.organisation_id = v_org and d.name = 'Spa') is distinct from 'pink' then v := v || ' the Spa''s colour'; end if;
   if v = '' then npass := npass + 1; else fails := fails || ('S7' || v); end if;
+
+  -- S13 HR & Payroll: every part has something to look at, the tips agree with Finance, and the HR people decide nothing about themselves
+  v := '';
+  for r in select x.t, x.least from (values ('hr_letters', 3), ('hr_goals', 4), ('hr_meetings', 2), ('hr_feedback', 1), ('hr_development', 1), ('hr_successors', 1), ('hr_surveys', 2), ('hr_activities', 2), ('hr_thanks', 2),
+      ('hr_questions', 2), ('hr_accidents', 1), ('hr_cases', 1), ('hr_benefits', 3), ('hr_vacancies', 3), ('hr_applicants', 14), ('hr_interviews', 3), ('hr_statement_editions', 1), ('pay_rates', 40), ('pay_bands', 4), ('pay_requests', 3)) x(t, least) loop
+    execute format('select count(*) from private.%I where organisation_id = %L', r.t, v_org) into n;
+    if n < r.least then v := v || format(' %s %s', r.t, n); end if;
+  end loop;
+  if (select t.pence from private.tip_periods t where t.organisation_id = v_org) is distinct from
+     (select sum(q.pence) from private.fin_day_other q join public.locations l on l.id = q.location_id where q.organisation_id = v_org and q.kind = 'tips' and l.name = 'Oakmere Brasserie'
+        and q.day >= date_trunc('month', private.org_today(v_org)) - interval '1 month' and q.day < date_trunc('month', private.org_today(v_org))) then v := v || ' tips and Finance differ'; end if;
+  if not exists (select 1 from private.hr_surveys s where s.organisation_id = v_org and s.finished and s.counted = 12) then v := v || ' no survey result'; end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S13' || v); end if;
+
+  -- S14 strangers share the sign-in. Without two-step nothing of HR's own side opens. With it, the case still does not, no report reaches this sign-in,
+  -- nobody added here can sign in or be written to, and nothing leads outside: no job page, no connection, no file, no bank account or National Insurance number
+  v := '';
+  perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  if private.hr_can(v_org, 'hr.view') or private.hr_can(v_org, 'pay.manage') or private.hr_can(v_org, 'hr.cases') or private.hr_can(v_org, 'hr.hire') then v := v || ' opens without two-step'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  begin
+    perform private.hr_case_get((select c.id from private.hr_cases c where c.organisation_id = v_org), false);
+    v := v || ' the case opens';
+  exception when others then
+    if sqlstate not in ('42501', 'P0002', 'P0001') then v := v || ' ' || sqlerrm; end if;
+  end;
+  perform set_config('request.jwt.claims', '', true);
+  if (select m.id from public.memberships m where m.organisation_id = v_org and m.user_id = v_login) = any ((private.hr_settings_of(v_org)).report_readers) then v := v || ' receives reports'; end if;
+  if exists (select 1 from private.hr_case_handlers h where h.organisation_id = v_org and h.user_id = v_login) then v := v || ' handles a case'; end if;
+  if exists (select 1 from public.memberships m join auth.users u on u.id = m.user_id where m.organisation_id = v_org and u.id <> v_login and (u.encrypted_password <> '' or u.email not like '%.test')) then v := v || ' somebody can sign in or be written to'; end if;
+  if exists (select 1 from private.hr_applications a where a.organisation_id = v_org and (a.email not like '%.example' or a.phone not like '01632 960%')) then v := v || ' an applicant could be real'; end if;
+  if exists (select 1 from private.hr_job_pages g where g.organisation_id = v_org) or exists (select 1 from private.hr_vacancies x where x.organisation_id = v_org and x.on_page) then v := v || ' a job page'; end if;
+  if exists (select 1 from public.integration_connections c where c.organisation_id = v_org and c.kind in (select s.kind from private.hr_partner_shape s)) then v := v || ' a connection'; end if;
+  if exists (select 1 from private.hr_case_files f where f.organisation_id = v_org) or exists (select 1 from private.staff_personal p where p.organisation_id = v_org and p.ni_number_enc is not null) then v := v || ' a file or an NI number'; end if;
+  -- a visitor who switches the job page on still shows the public nothing
+  begin
+    update private.hr_settings t set job_page = coalesce(t.job_page, '{}') || '{"on": true}' where t.organisation_id = v_org;
+    insert into private.hr_job_names (slug, organisation_id) values ('example-jobs-s14', v_org);
+    insert into private.hr_job_pages (organisation_id, slug, phone, privacy_url) values (v_org, 'example-jobs-s14', '01632 960199', 'https://example.test/privacy');
+    if not private.hr_part_on(v_org, 'job_page') then v := v || ' the job page test did not switch the page on'; end if;
+    if private.hr_job_org('example-jobs-s14') is not null then v := v || ' the public can open a job page'; end if;
+    raise exception using errcode = 'ZZ999';
+  exception when sqlstate 'ZZ999' then null; end;
+  if v = '' then npass := npass + 1; else fails := fails || ('S14' || v); end if;
 
   -- S8 nobody who signs in can run any step of the builder
   select string_agg(p.proname, ', ') into v from pg_proc p join pg_namespace s on s.oid = p.pronamespace
@@ -206,6 +250,10 @@ begin
   update public.organisations set demo_expires_at = now() - interval '1 hour' where id in (v_real, v_demo2);
   drop table if exists pg_temp.demo_people; -- the first build of this transaction left them
   analyze; -- else the plans of the second build are made for the empty tables of before the first
+  -- (for S15 the last part of the HR step fails in this build, and it only warns again)
+  execute replace(pg_get_functiondef('private.build_showcase_demo()'::regprocedure), 'raise exception ''demo HR step skipped', 'raise warning ''demo HR step skipped');
+  v_def := pg_get_functiondef('public.hr_make_offer(uuid,integer,integer,text,date)'::regprocedure);
+  execute regexp_replace(v_def, '\mbegin\M', E'begin\n  raise exception ''broken on purpose'';', 'i');
   begin
     perform private.build_showcase_demo();
     if exists (select 1 from public.organisations g where g.id in (v_org, v_demo2)) then v := v || ' an old demo is left'; end if;
@@ -216,6 +264,13 @@ begin
   if not exists (select 1 from public.organisations g where g.id = v_real) or not exists (select 1 from public.memberships m where m.organisation_id = v_real and m.user_id = v_other) then v := v || ' the real business is gone'; end if;
   if v = '' then npass := npass + 1; else fails := fails || ('S12' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/12):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'SHOWCASE DEMO TESTS PASSED (%/12)', npass;
+  -- S15 when the HR step fails, all of it is undone and the rest is there
+  v := ''; select d.organisation_id into v_org from private.showcase_demo d;
+  if exists (select 1 from private.hr_letters x where x.organisation_id = v_org) or exists (select 1 from private.hr_vacancies x where x.organisation_id = v_org) or exists (select 1 from private.pay_rates x where x.organisation_id = v_org)
+     or exists (select 1 from auth.users u where u.email like 'hr1@%') then v := v || ' half of it is left'; end if;
+  if not exists (select 1 from public.shifts x where x.organisation_id = v_org) or not exists (select 1 from private.fin_days x where x.organisation_id = v_org) then v := v || ' the rest is missing'; end if;
+  if v = '' then npass := npass + 1; else fails := fails || ('S15' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'SHOWCASE DEMO TESTS FAILED (%/15):\n  %', npass, array_to_string(fails, E'\n  '); end if;
+  raise exception 'SHOWCASE DEMO TESTS PASSED (%/15)', npass;
 end $t$;
