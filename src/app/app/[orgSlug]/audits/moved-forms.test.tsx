@@ -266,6 +266,7 @@ describe("templates", () => {
         "/app/x/audits/templates/new?example=bar_cellar",
         "/app/x/audits/templates/new?example=food_hygiene",
         "/app/x/audits/templates/new?example=front_of_house",
+        "/app/x/audits/templates/new?example=people",
       ]
     `);
     expect(words(html)).toContain("80%");

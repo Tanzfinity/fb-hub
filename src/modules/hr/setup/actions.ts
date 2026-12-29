@@ -1,0 +1,64 @@
+"use server";
+
+import { z } from "zod";
+import type { ActionResult } from "@/core/action-result";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { KEEP_BUILT } from "./keep";
+
+/** HR set-up. hr.view here; the database also asks for two-step sign-in and, to change a choice, the whole business. */
+const OPTIONS = {
+  namespace: "hr.setup",
+  module: "hr_pay" as const,
+  permissions: ["hr.view" as const],
+};
+
+export async function saveKeepingTimes(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const parsed = z
+      .object({
+        seen: z.coerce.number().int().min(0),
+        months: z.partialRecord(z.enum(KEEP_BUILT), z.coerce.number().int().min(1).max(120)),
+        now: z.partialRecord(z.enum(KEEP_BUILT), z.coerce.number().int()),
+      })
+      .safeParse({
+        seen: fd.get("seen"),
+        months: Object.fromEntries(KEEP_BUILT.map((k) => [k, fd.get(`months_${k}`)])),
+        now: Object.fromEntries(KEEP_BUILT.map((k) => [k, fd.get(`now_${k}`)])),
+      });
+    if (!parsed.success) return invalidInput();
+    const { seen, months, now } = parsed.data;
+    const shorter = KEEP_BUILT.some((k) => (months[k] ?? 0) < (now[k] ?? 0));
+    if (shorter && fd.get("understood") !== "on") throw new ActionError(t("errors.shorter"));
+    const { error } = await supabase.rpc("hr_save_setup", {
+      p_org: ws.organisation.id,
+      p_seen: seen,
+      p_payload: { retention: months },
+    });
+    if (error) await throwDbError(error);
+  });
+}
+
+export async function holdRecords(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ supabase, t }) => {
+    const parsed = z
+      .object({ person: z.uuid(), reason: z.string().trim().min(3).max(300) })
+      .safeParse({ person: fd.get("person"), reason: fd.get("reason") });
+    if (!parsed.success) throw new ActionError(t("errors.hold"));
+    const { error } = await supabase.rpc("hr_hold_records", {
+      p_membership: parsed.data.person,
+      p_reason: parsed.data.reason,
+    });
+    if (error) await throwDbError(error);
+    return { message: t("held") };
+  });
+}
+
+export async function releaseHold(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ supabase, t }) => {
+    const parsed = z.uuid().safeParse(fd.get("holdId"));
+    if (!parsed.success) return invalidInput();
+    const { error } = await supabase.rpc("hr_release_hold", { p_id: parsed.data });
+    if (error) await throwDbError(error);
+    return { message: t("released") };
+  });
+}

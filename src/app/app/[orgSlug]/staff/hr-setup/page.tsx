@@ -1,0 +1,150 @@
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { ActionForm } from "@/components/forms/action-form";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { MfaRequired } from "@/components/mfa/mfa-required";
+import { Alert } from "@/components/ui/feedback";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import { ActionRow, BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { byName } from "@/core/people-search";
+import { listTeam } from "@/core/people";
+import { formatDate } from "@/core/time";
+import { createClient } from "@/lib/supabase/server";
+import { getHrWorkspace } from "@/modules/hr/access";
+import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
+import { KeepForm } from "@/modules/hr/setup/components/keep-form";
+import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("hr.setup");
+  return { title: t("title") };
+}
+
+type Setup = { version: number; can_edit: boolean; retention: KeepRule[] };
+type Hold = {
+  id: string;
+  name: string;
+  reason: string;
+  held_at: string;
+  held_by_name: string | null;
+};
+
+/**
+ * What each business chooses for HR. `hr_setup()` already holds the choices of every stage of the
+ * plan; a stage shows its own box here when its part is built.
+ */
+export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/staff/hr-setup">) {
+  const { orgSlug } = await params;
+  const ws = await getHrWorkspace(orgSlug);
+  const t = await getTranslations("hr.setup");
+  const slug = ws.organisation.slug;
+  const header = <PageHeader title={t("title")} description={t("description")} />;
+  if (ws.user.aal !== "aal2")
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <MfaRequired next={`/app/${slug}/staff/hr-setup`} />
+      </div>
+    );
+  const supabase = await createClient();
+  const [setup, holdRows, team] = await Promise.all([
+    supabase.rpc("hr_setup", { p_org: ws.organisation.id }),
+    supabase.rpc("hr_holds_list", { p_org: ws.organisation.id }),
+    listTeam(ws),
+  ]);
+  if (setup.error || holdRows.error || !setup.data)
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <Alert tone="danger">{t("failed")}</Alert>
+      </div>
+    );
+  const s = setup.data as unknown as Setup;
+  const holds = (holdRows.data ?? []) as unknown as Hold[];
+  const rules = s.retention.filter((r): r is KeepRule & { kind: KeepKind } =>
+    (KEEP_BUILT as readonly string[]).includes(r.kind),
+  );
+  const people = team.filter((p) => p.inReach && p.membershipId).sort(byName);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {header}
+      {s.can_edit ? null : (
+        <Alert tone="info" live={false}>
+          {t("readOnly")}
+        </Alert>
+      )}
+      <TintBox heading="h2" tone="peach" title={t("keep")} description={t("keepHint")}>
+        <BoxBody>
+          <KeepForm
+            key={s.version}
+            orgSlug={slug}
+            version={s.version}
+            rules={rules}
+            canEdit={s.can_edit}
+          />
+        </BoxBody>
+      </TintBox>
+      <TintBox
+        heading="h2"
+        tone="mauve"
+        title={t("holds")}
+        count={holds.length}
+        description={t("holdsHint")}
+      >
+        {holds.length ? (
+          <div className="divide-border border-border divide-y border-t">
+            {holds.map((h) => (
+              <ActionRow
+                key={h.id}
+                title={h.name}
+                meta={[
+                  h.reason,
+                  h.held_by_name
+                    ? t("heldBy", { name: h.held_by_name, date: formatDate(h.held_at) })
+                    : t("heldOn", { date: formatDate(h.held_at) }),
+                ].join(" · ")}
+              >
+                <ActionForm action={releaseHold}>
+                  <input type="hidden" name="orgSlug" value={slug} />
+                  <input type="hidden" name="holdId" value={h.id} />
+                  <SubmitButton size="md" variant="secondary">
+                    <span>
+                      {t("release")}
+                      <span className="sr-only">, {h.name}</span>
+                    </span>
+                  </SubmitButton>
+                </ActionForm>
+              </ActionRow>
+            ))}
+          </div>
+        ) : null}
+        <BoxBody>
+          <ActionForm action={holdRecords} className="md:max-w-3xl">
+            <input type="hidden" name="orgSlug" value={slug} />
+            <div className="grid gap-4 md:grid-cols-2">
+              <Field id="hold-person" label={t("person")}>
+                <Select name="person" required defaultValue="">
+                  <option value="">{t("choose")}</option>
+                  {people.map((p) => (
+                    <option key={p.membershipId} value={p.membershipId}>
+                      {p.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field id="hold-reason" label={t("reason")} hint={t("reasonHint")}>
+                <Input name="reason" required minLength={3} maxLength={300} />
+              </Field>
+            </div>
+            <SubmitButton size="md" variant="secondary" className="self-start">
+              {t("hold")}
+            </SubmitButton>
+          </ActionForm>
+        </BoxBody>
+      </TintBox>
+    </div>
+  );
+}

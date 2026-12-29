@@ -44,6 +44,7 @@ export function ListRow({
   meta,
   trailing,
   status,
+  word,
   fullTitle = false,
   phoneFit = false,
   linkProps,
@@ -63,6 +64,8 @@ export function ListRow({
   trailing?: React.ReactNode;
   /** The status in words, on the right. */
   status?: RowStatus;
+  /** "Open" or "Edit" at the end of a linked row, as on `OpenRow`. Decorative: the title names the link. */
+  word?: string;
   className?: string;
 }) {
   const body = (
@@ -87,6 +90,11 @@ export function ListRow({
         <Badge data-slot="row-status" tone={status.tone}>
           {status.label}
         </Badge>
+      ) : null}
+      {word ? (
+        <span aria-hidden className="text-accent-text shrink-0 font-bold print:hidden">
+          {word}
+        </span>
       ) : null}
     </>
   );

@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (16/16)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (18/18)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -26,7 +26,17 @@ declare
     'hr_remove_document', 'public.hr_remove_document(%2$L)',
     'pay_history', '(select count(*) from public.pay_history(%1$L))',
     'pay_rate_minimum', '(select count(*) from public.pay_rate_minimum(%1$L, 1300, current_date))',
-    'pay_set_rate', 'public.pay_set_rate(%1$L, ''hourly'', 1400, current_date + 1)');
+    'pay_set_rate', 'public.pay_set_rate(%1$L, ''hourly'', 1400, current_date + 1)',
+    -- HR papers (20270117): %4 a draft letter of the person, %5 a sent one, %6 a hold, %7 the code of the draft
+    'hr_hold_records', 'public.hr_hold_records(%1$L, ''A claim is open'')',
+    'hr_release_hold', '(select ''x'' from public.hr_release_hold(%6$L))',
+    'hr_save_letter', 'public.hr_save_letter(null, %1$L, ''contract'', ''{"title": "Contract", "employer": "Hotel A"}'', null)',
+    'hr_delete_draft', '(select ''x'' from public.hr_delete_draft(%4$L))',
+    'hr_letter', 'public.hr_letter(%4$L)',
+    'hr_send_letter', 'public.hr_send_letter(%4$L, %7$L)',
+    'hr_take_back_letter', '(select ''x'' from public.hr_take_back_letter(%5$L))',
+    'hr_letter_say', '(select ''x'' from public.hr_letter_say(%5$L, ''An answer''))',
+    'hr_give_statement', 'public.hr_give_statement(%3$L, array[%1$L]::uuid[], ''paper'', current_date)');
   -- Lists: only the people the caller covers.
   lists jsonb := jsonb_build_object(
     'pay_current', 'public.pay_current(%1$L)',
@@ -34,7 +44,21 @@ declare
     'payroll_export', 'public.payroll_export(%1$L, current_date - 20, current_date, null)',
     'hr_documents_overview', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_documents_overview(%1$L)) x)',
     'payroll_checks', 'public.payroll_checks(%1$L, current_date - 20, current_date, null)',
-    'hr_access_log_list', '(select l.member_name as membership_id from public.hr_access_log_list(%1$L, 500) l where l.member_name <> '''')');
+    'hr_access_log_list', '(select l.member_name as membership_id from public.hr_access_log_list(%1$L, 500) l where l.member_name <> '''')',
+    'hr_letters_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_letters_list(%1$L)) x)',
+    'hr_unsigned', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_unsigned(%1$L)) x)',
+    'hr_holds_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_holds_list(%1$L)) x)',
+    'hr_statement_list', '(select (x ->> ''membership_id'')::uuid as membership_id from jsonb_array_elements(public.hr_statement_list(%1$L) -> ''people'') x)');
+  -- Only the person's own (L17): %1 the business, %2 a letter sent to somebody else.
+  own jsonb := jsonb_build_object(
+    'hr_my_letters', 'public.hr_my_letters(%1$L)', 'hr_my_statement', 'public.hr_my_statement(%1$L)', 'hr_my_letter', 'public.hr_my_letter(%2$L)',
+    'hr_sign_letter', '(select ''x'' from public.hr_sign_letter(%2$L, ''x'', ''A Name''))', 'hr_refuse_letter', '(select ''x'' from public.hr_refuse_letter(%2$L))');
+  -- About the whole business, nobody's record (L18): saving needs every property; templates and choices are open to HR.
+  whole jsonb := jsonb_build_object(
+    'hr_save_setup', 'public.hr_save_setup(%1$L, 0, ''{"service_reminder": true}'')',
+    'hr_save_union_details', 'public.hr_save_union_details(%1$L, 1, ''Hotel A Ltd'', ''[]'', ''[]'')',
+    'hr_setup', 'public.hr_setup(%1$L)', 'hr_letter_templates', 'public.hr_letter_templates(%1$L)',
+    'hr_save_letter_template', '(select ''x'' from public.hr_save_letter_template(%1$L, ''A template'', ''contract'', ''{"title": "Contract", "employer": "Hotel A"}''))');
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -86,17 +110,22 @@ begin
                                    (u2, 'team_member', array[loc2]), (u12, 'team_member', array[loc, loc2]),
                                    (u0, 'team_member', '{}'::uuid[]), (ul, 'team_member', array[loc2])) x(u, k, l)
   loop
-    insert into public.memberships (organisation_id, user_id, role_id)
-    select org, who.u, r.id from public.roles r where r.organisation_id = org and r.key = who.k returning id into m;
+    -- A first day from 01/01/2027: the union statement can be given on any day the suite runs.
+    insert into public.memberships (organisation_id, user_id, role_id, starts_on)
+    select org, who.u, r.id, date '2027-01-01' from public.roles r where r.organisation_id = org and r.key = who.k returning id into m;
     insert into public.employee_assignments (organisation_id, membership_id, location_id) select org, m, x from unnest(who.l) x;
     -- The access log gives names, not ids: here the name is the id.
     update public.profiles set full_name = m::text where id = who.u;
     perform pg_temp.as_user(uo, format('select public.pay_set_rate(%L, ''hourly'', 1300, %L)', m, d - 30));
     insert into private.staff_documents (organisation_id, membership_id, kind, title, path, mime)
-    values (org, m, 'contract', 'Contract', org || '/' || m || '/' || gen_random_uuid() || '.pdf', 'application/pdf');
+    values (org, m, 'other', 'Contract', org || '/' || m || '/' || gen_random_uuid() || '.pdf', 'application/pdf');
     insert into storage.objects (bucket_id, name) select 'staff-docs', path from private.staff_documents where membership_id = m;
     insert into storage.objects (bucket_id, name) values ('staff-docs', org || '/' || m || '/' || gen_random_uuid() || '.pdf');
+    insert into private.hr_letters (organisation_id, membership_id, kind, content) values (org, m, 'contract', '{"title": "Draft"}');
+    insert into private.hr_letters (organisation_id, membership_id, kind, content, fingerprint, state, sent_at, signed_for_by) values (org, m, 'contract', '{"title": "Sent"}', 'x', 'sent', now(), 'HR');
+    insert into private.hr_holds (organisation_id, membership_id, reason, released_at) values (org, m, 'Ended', now());
   end loop;
+  perform pg_temp.as_user(uo, format('select public.hr_save_union_details(%L, 0, ''Hotel A'', ''[]'', ''[]'')', org));
   select id into mh from public.memberships where organisation_id = org and user_id = uh;
   select id into mn from public.memberships where organisation_id = org and user_id = un;
   select id into m1 from public.memberships where organisation_id = org and user_id = u1;
@@ -115,7 +144,7 @@ begin
 
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls ? p.proname and not lists ? p.proname;
+  where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname;
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -130,7 +159,9 @@ begin
     v := '';
     for f in select c.key, c.value from jsonb_each_text(calls) c loop
       foreach m in array who.people loop
-        q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org) || ')::text', who.aal);
+        q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org,
+          (select id from private.hr_letters where membership_id = m and state = 'draft'), (select id from private.hr_letters where membership_id = m and state = 'sent'),
+          (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft')) || ')::text', who.aal);
         -- The four staff document functions tell another business the same as for nobody (same_answer_test).
         if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document')
                      then 'ERR:P0002' else who.expected end) then v := v || ' ' || f.key || '=' || q; end if;
@@ -146,6 +177,7 @@ begin
   end loop;
   if v = repeat('ok', 6) then npass := npass + 1; else fails := fails || ('L8 own record ' || v); end if;
 
+  insert into private.hr_holds (organisation_id, membership_id, reason) select org, x.id, 'A claim' from public.memberships x where x.organisation_id = org;
   -- L9-L11 The lists.
   v := '';
   for f in select c.key, c.value from jsonb_each_text(lists) c loop
@@ -196,9 +228,30 @@ begin
      and not has_function_privilege('anon', 'private.rls_hr_people(text)', 'execute') then npass := npass + 1;
   else fails := fails || 'L16 helper grants'::text; end if;
 
+  -- L17 A person's own pages never open somebody else's letter, not even for HR of their property or an owner.
+  v := '';
+  for f in select c.key, c.value from jsonb_each_text(own) c loop
+    foreach m in array array[m1, m2] loop
+      q := (case when f.value like '%2$L%' then 'ERR:42501' else 'ok' end);
+      if pg_temp.try_as(uh, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent')) || ')::text') <> q
+         or pg_temp.try_as(uo, 'select (' || format(f.value, org, (select id from private.hr_letters where membership_id = m and state = 'sent')) || ')::text') <> q then v := v || ' ' || f.key; end if;
+    end loop;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L17 own only:' || v); end if;
+
+  -- L18 Choices for the whole business are saved only by somebody with every property. HR set-up names nobody to the others.
+  v := '';
+  for f in select c.key, c.value from jsonb_each_text(whole) c loop
+    q := pg_temp.try_as(uh, 'select (' || format(f.value, org) || ')::text') || pg_temp.try_as(uo, 'select (' || format(f.value, org) || ')::text')
+      || pg_temp.try_as(uz, 'select (' || format(f.value, org) || ')::text');
+    if q <> (case when f.key in ('hr_save_setup', 'hr_save_union_details') then 'ERR:42501' else 'ok' end) || 'okERR:42501' then v := v || ' ' || f.key || '=' || q; end if;
+  end loop;
+  q := pg_temp.as_user(uh, format('select (s -> ''people'')::text || (s -> ''readers'')::text from public.hr_setup(%L) s', org));
+  if v = '' and q = '[][]' then npass := npass + 1; else fails := fails || ('L18 whole business:' || v || ' ' || q); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/16)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/18)', npass;
 end
 $t$;
