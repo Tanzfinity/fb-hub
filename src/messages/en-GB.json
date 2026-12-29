@@ -11066,7 +11066,7 @@
       "finish": "Finish the count",
       "finishHint": "Items you have not counted keep their current stock. Counting the same item again replaces the earlier count.",
       "note": "Note",
-      "submit": "{count, plural, one {Submit # count} other {Submit # counts}}",
+      "submit": "{count, plural, =0 {Submit counts} one {Submit # count} other {Submit # counts}}",
       "unsaved": "Some counts are not saved yet. Wait a moment or try the ones marked again.",
       "unsavedList": "{count, plural, one {# count needs saving again.} other {# counts need saving again.}}",
       "nothing": "Count at least one item before you submit.",
