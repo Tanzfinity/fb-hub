@@ -442,7 +442,7 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] A bank account, a purchase or a supplier can carry a person's name (a sole trader). Say so in the privacy notice and the record of processing. [A]
 - [ ] **Until `20270112100090` is live:** somebody whose access was stopped can still get notifications on a phone where they had allowed them, with their titles. Apply it before the first real business, and look at whether it has to be mentioned in the DPIA. [V]
 
-### Daily close, gross profit and money held (28/12/2026, not live yet)
+### Daily close, gross profit and money held (28/12/2026, live 29/12/2026)
 
 - [x] **Who sees a cash difference:** the person's own count is all that somebody with "Count a till" sees, without a second step at sign-in. The difference of a till, its reason and the name of whoever counted open only for people with Finance at that property and two-step sign-in. The notices have no amount and no name, and there is no download of the daily close. What was paid out of a till for somebody's pay is shown only to people who can see pay. Evidence: `fin_till_counts_test.sql` 8/8, `fin_days_test.sql` 15/15, `fin_day_fixes_test.sql` 21/21. [V]
 - [x] **A count is not a judgement of a person.** There is no list of differences by person, no score, no ranking, and nothing about pay. The help says that a difference shows that something does not agree, not who is at fault. [V]

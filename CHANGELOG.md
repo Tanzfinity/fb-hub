@@ -2,9 +2,9 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Finance: daily close, gross profit and money held (28/12/2026, not live yet)
+## Finance: daily close, gross profit and money held (28/12/2026, live 29/12/2026)
 
-Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…180`, which have to be applied before the code goes live. `…150` (the example demo) stands on its own and can go live before the others.
+Part 3 of Finance. Nothing changes for a business until its property switches daily close on, counts its stock or writes something down. Migrations `20270113100010` to `…180`, applied live 29/12/2026 before the code.
 
 - **Count a till** (phone): notes, coins, the card slip and what was paid out of the till. The page shows no sales. A count is kept on the phone without a signal and sent later. Counting again keeps the first count.
 - **Daily close:** what the day should add up to beside how it was paid, the difference of each till, a reason where one is needed, and a second person who signs. The signed copy never changes; opening the day again needs a reason and makes a new version. What went to the bank, and what has not.
