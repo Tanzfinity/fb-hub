@@ -28,7 +28,9 @@ describe("landing page copy", () => {
     const status = (name: string) => items.find((i) => i.name === name)?.status;
     expect(status("Manager Assistant")).toBe("early");
     expect(status("Marketing and guest feedback")).toBe("road");
-    expect(status("Finance and commercial")).toBe("road");
+    // Finance has been live since 27/12/2026. No hotel's own system is linked yet, so nothing may say so.
+    expect(status("Finance")).toBe("live");
+    expect(JSON.stringify(landing)).not.toMatch(/(from|in from) your hotel system/i);
     // Spa & Wellness v0 is live (roadmap, 16/12/2026).
     expect(status("Spa and leisure")).toBe("live");
     expect(landing.ai.chip).toBe("Early access");
@@ -51,7 +53,7 @@ describe("landing page copy", () => {
       "HACCP and suppliers",
       "Staff documents",
       "Clock-in tablet",
-      "Hotel system link",
+      "Hotel figures (practice)",
     ]);
   });
 

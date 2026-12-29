@@ -16522,7 +16522,7 @@
         ]
       },
       "arrivals": {
-        "title": "Arrivals today",
+        "title": "Arrivals today · practice figures",
         "bars": [
           {
             "label": "Rooms occupied tonight · 41 of 48",
@@ -16657,12 +16657,12 @@
       "body": "Every team gets the tools for its own job, and the whole venue shares one picture of the day.",
       "front-desk": {
         "title": "Front desk and reception",
-        "lead": "Know how busy tonight is before you plan the shift.",
-        "body": "Occupancy and arrivals come in from your hotel system, so the rota follows the house, and nothing gets lost between shifts.",
+        "lead": "Desk checks and handovers in one place, so nothing gets lost between shifts.",
+        "body": "The next shift starts with what the last one left. Live links to hotel systems come one supplier at a time; until yours is ready, you can try occupancy and arrivals beside the rota with practice figures.",
         "points": [
-          "Occupancy and arrivals from your hotel system",
           "Desk opening and closing checks",
-          "Guest notes handed to the next shift"
+          "Guest notes handed to the next shift",
+          "Occupancy and arrivals to try with practice figures"
         ]
       },
       "kitchen": {
@@ -16722,7 +16722,7 @@
               "icon": "desk",
               "name": "Front desk and reception",
               "status": "live",
-              "body": "Occupancy and arrivals from your hotel system, so the rota follows how busy you are."
+              "body": "Desk checks and shift handovers. Links to hotel systems come one supplier at a time; until then, occupancy and arrivals are practice figures."
             },
             {
               "icon": "rooms",
@@ -16814,9 +16814,9 @@
             },
             {
               "icon": "finance",
-              "name": "Finance and commercial",
-              "status": "road",
-              "body": "Sales, costs and margins next to your labour figures."
+              "name": "Finance",
+              "status": "live",
+              "body": "Type or upload your sales and costs to see profit and loss, budgets, gross profit and cash flow beside your wages."
             }
           ]
         }
@@ -16837,7 +16837,7 @@
         "HACCP and suppliers",
         "Staff documents",
         "Clock-in tablet",
-        "Hotel system link"
+        "Hotel figures (practice)"
       ]
     },
     "phone": {
