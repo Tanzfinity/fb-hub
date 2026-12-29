@@ -2,6 +2,38 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: letters, contracts and set-up (29/12/2026, not live yet)
+
+- **HR set-up** (HR & Payroll, Pay and plans): how long right-to-work copies and contracts are kept, and holds that stop deletion for one person. A shorter time needs a tick, because older records are deleted that night.
+- **Letters and contracts** (tab of HR documents): write a contract or letter from a template, send it, see who has signed, answer questions, take back, print. It lists the items of a written statement that are still empty and stops nobody. Staff read and sign on their phone under Me, My letters; a phone not signed in within the last 10 minutes asks for the password again.
+- **Trade union statement** (tab of HR documents): the government's published words with the business's own union details; who still needs it, who was given it, and whether it was opened. It goes with every contract sent.
+- **HR policy drafts**: "Add to our SOPs" adds 11 short drafts, each with its sources. Drafts for a solicitor to check.
+- **HR check**: an audit example to run every 3 months.
+- The HR & Payroll menu has four columns; long tab rows wrap from 768 px instead of being cut off; rows on Joiners and leavers and HR documents say "Edit" or "Open".
+- Migrations `20270117010100` to `20270117010600`. Rollback: `docs/rollback/2027-01-17-hr-papers.sql`.
+
+## Fixes from the whole-app check: time, pay and leave (29/12/2026, not live yet)
+
+- Department managers can add, correct and approve time for their own departments again.
+- A forgotten clock-out no longer stops anyone clocking in. The manager is told and adds the finish time.
+- Timesheet corrections refuse overlapping time, time in the future and breaks as long as the shift; payroll checks warn about overlaps.
+- Someone who manages pay can reopen approved time, with a reason. What was approved is kept and the person is told.
+- HR and pay follow property limits for people limited to certain properties.
+- Payroll export, Labour cost, Performance and Sickness cost are much faster for large teams, with the same figures.
+- Declining leave asks first and takes a reason the person sees. Leave in the next leave year is shown as counting there. The leave form closes after sending.
+- Timesheets offer only the actions the manager may take. The Performance summary has no dead links when HR & Pay is off.
+- Migrations `20270115200010` to `20270115200120`; apply them with the code.
+
+## Fixes from the whole-app check: safety, access and faults (29/12/2026, not live yet)
+
+- A save from an out-of-date page is refused, naming who changed it: allergens, event sheets, checklists, audit templates, procedures, HACCP drafts.
+- A failed read says so instead of showing "nothing here".
+- Faults in the Taventra Console, with a notice; `/api/health`.
+- Two-step sign-in: up to three named devices, with a prompt for owners who have one.
+- Modules by department and action names follow the property. Another business's person gets the same answer as nobody.
+- Landing page: hotel links are practice figures; Finance is available. robots.txt, sitemap, last-resort error page.
+- Migrations `20270115210010` to `20270115210040`; apply them with the code. Rollback: `docs/rollback/2026-12-29-launch-fixes-safety.sql`.
+
 ## HR: pages in the menu, and small additions (29/12/2026, not live yet)
 
 - **In the HR & Payroll menu now:** Onboarding steps, Contracts and hours (the old "Working Time settings"), HR documents, Joiners and leavers, and Shift notice. The addresses and permissions of the old pages have not changed. The last column is "Pay and records" and holds the HR access log too.
