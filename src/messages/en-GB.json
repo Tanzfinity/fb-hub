@@ -6937,7 +6937,7 @@
         "promise": "They will not be told by the app and can never open it.",
         "name": "Name",
         "another": "Another name",
-        "hint": "Choose from the list if they work here. Leave it empty if you don't know.",
+        "hint": "Choose from the list if they work here: a name you type can miss them if it is a nickname or spelled differently. Leave it empty if you don't know.",
         "add": "Add somebody else",
         "remove": "Remove"
       },
@@ -7021,7 +7021,8 @@
         "reader": "This person can't read this report. Nothing was sent. Choose somebody else.",
         "limit": "Too many were sent today. Nothing was sent. Try tomorrow, or call one of the numbers on this page.",
         "not_found": "This isn't here any more.",
-        "closed": "This can't be changed any more."
+        "closed": "This can't be changed any more.",
+        "already": "Your first try did arrive, with your name on it and before your last change. You find it on this page under What you sent. To send something else, open this page again."
       }
     },
     "cases": {

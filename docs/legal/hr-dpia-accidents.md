@@ -46,7 +46,7 @@ Why a DPIA: the record says how somebody was hurt. That is health data.
 
 ## 5. How long it is kept
 
-The number of months in HR set-up, never less than 3 years after the entry [V]. A nightly job deletes it, unless the person's records are being kept for a claim [V]. Your period and reason: **Business to complete**. A child's claim can come much later: take advice [A].
+The number of months in HR set-up, never less than 3 years after the entry [V]. A nightly job deletes it, unless a colleague's records are being kept for a claim [V]. The app can't keep a guest's or visitor's record longer in this way: export it in time [V]. Your period and reason: **Business to complete**. A child's claim can come much later: take advice [A].
 
 ## 6. Risks and controls
 

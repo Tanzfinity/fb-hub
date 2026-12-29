@@ -31,7 +31,7 @@ const reportSchema = z.object({
 export type ReportInput = z.infer<typeof reportSchema>;
 
 type Sent = { sent: boolean; code?: string; why?: string };
-const WHY = ["off", "nameless", "reader", "limit", "not_found", "closed"] as const;
+const WHY = ["off", "nameless", "reader", "limit", "not_found", "closed", "already"] as const;
 
 const refused = (why: string | undefined) =>
   `why.${(WHY as readonly string[]).includes(why ?? "") ? why : "limit"}`;
