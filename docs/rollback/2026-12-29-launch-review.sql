@@ -1,7 +1,44 @@
--- Undo of 20270118010110 to 20270118020100 (independent check of the launch fixes). Run as the migrations' owner, app of
+-- Undo of 20270118010110 to 20270118020210 (independent check of the launch fixes). Run as the migrations' owner, app of
 -- before first: it does not send p_lines_seen. After this two managers can again make the same timesheets at one moment,
 -- and an old function sheet page can again write over a colleague's line.
 -- 20270118020100: only possible while no two nameless rows are the same; if it stops here, leave this part as it is.
+-- 20270118020210
+drop trigger hr_case_handler_gone on private.hr_case_handlers;
+drop function private.tg_hr_case_handler_gone();
+-- 20270118020200
+CREATE OR REPLACE FUNCTION private.purge_deleted_members()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  r record;
+  n integer := 0;
+begin
+  for r in
+    select d.id, d.membership_id, d.user_id
+    from public.deleted_members d
+    join public.memberships m on m.id = d.membership_id
+    where d.retain_until <= (now() at time zone 'Europe/London')::date
+      and d.restored_at is null and m.deleted_at is not null
+      -- a person whose records are kept for a claim stays until the hold ends
+      and not exists (select 1 from private.hr_holds h where h.membership_id = m.id and h.released_at is null)
+  loop
+    delete from public.memberships where id = r.membership_id; -- cascades to the archive row
+    n := n + 1;
+    if not exists (select 1 from public.memberships where user_id = r.user_id)
+       and not exists (select 1 from private.platform_admins where user_id = r.user_id) then
+      delete from auth.users where id = r.user_id;
+    end if;
+  end loop;
+  -- Archive rows of people who came back are history only; drop them on the same clock.
+  delete from public.deleted_members
+  where restored_at is not null and retain_until <= (now() at time zone 'Europe/London')::date;
+  return n;
+end;
+$function$;
+
 drop index if exists public.legal_acceptances_once;
 alter table public.legal_acceptances add constraint legal_acceptances_once
   unique nulls not distinct (user_id, organisation_id, document, version);

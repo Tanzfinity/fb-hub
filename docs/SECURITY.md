@@ -564,6 +564,11 @@ Each point was first shown to fail in a test, then fixed.
 - **Not prevented:** two months with the same people still show the change of one person's pay, rounded to £100; three months put together; somebody listed telling others; direct database access. Whoever has `pay.manage` can read the pay of people at their properties anyway.
 - A new function that returns people, counts or logs must stay in `hr_cases_silence_test.sql`.
 
+## 1bg. Erasing people and closed records (29/12/2026; not live yet)
+
+- A closed record lets one change through: the name of somebody who no longer exists becomes empty (`private.only_person_gone`). With the person still there the change is refused, so nobody can use it to take a name out.
+- A new table that points to a person and whose trigger refuses changes needs the same line, and a row in `erase_everywhere_test.sql`.
+
 ## 1bd. Hiring and the job page (29/12/2026; not live yet)
 
 - **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.

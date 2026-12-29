@@ -1,4 +1,4 @@
--- Rollback of the HR plan: 20270117070300, 20270117070200 and 20270117070100. Plans for changes are deleted for good, with their notes and logs:
+-- Rollback of the HR plan: 20270117075010, 20270117070300, 20270117070200 and 20270117070100. Plans for changes are deleted for good, with their notes and logs:
 -- ask the people who wrote them first. HR's goals become ordinary goals of the business; the headcount plan is deleted. A budget keeps the
 -- wages it took from the plan. Run in one transaction, after the app no longer shows the pages.
 drop trigger memberships_hr_changes_left on public.memberships;
@@ -14,7 +14,7 @@ delete from private.hr_holds where kind = 'changes';
 delete from private.hr_retention where kind = 'changes';
 delete from private.hr_retention_kinds where kind = 'changes';
 drop table private.hr_changes_people, private.hr_changes_handlers, private.hr_changes_steps, private.hr_changes_notes, private.hr_changes_log, private.hr_changes_rules, private.hr_changes;
-drop function private.tg_hr_changes_reopened();
+drop function private.tg_hr_changes_reopened(), private.tg_hr_changes_handler_gone();
 drop function public.hr_headcount(uuid, date), public.hr_save_headcount(uuid, uuid, uuid, date, integer, numeric, text, uuid, text), public.hr_headcount_to_budget(uuid, uuid, boolean, text),
   public.hr_plan(uuid), public.hr_plan_cost(uuid), public.hr_add_hr_goal(uuid, text, date), private.hr_headcount_months(uuid, date, uuid), private.hr_headcount_print(uuid, uuid);
 drop table private.hr_headcount_budgets, private.hr_headcount;

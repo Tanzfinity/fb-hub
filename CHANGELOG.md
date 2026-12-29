@@ -21,6 +21,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The app shows the consultation days and their official source. It never says a dismissal can go ahead.
 - Migrations `20270117070100` to `20270117070300`. Rollback: `docs/rollback/2027-01-17-hr-plan.sql`.
 
+## Last check of HR as a whole (29/12/2026, not live yet)
+
+- **Erasing deleted people:** a person due after ten years is erased even when their name is on a closed record, such as a shift in a locked week, approved hours or a decided request. One person who can't be erased no longer stops the others; it shows under Faults.
+- HR connections ask before the same pay is sent twice in every case. Two rows about one person that disagree are refused. A manager of one property no longer sees another property's old files.
+- An unread notice goes when somebody is taken off a case or a plan for a change.
+- Migrations `20270117075010`, `20270117085010` to `20270117085040`, `20270118020200` and `20270118020210`. Rollbacks: `docs/rollback/2026-12-29-launch-review.sql`, `2027-01-17-erasing-never-stops.sql`, and the files of the HR plan and of HR connections.
+
 ## HR: help guides and example records (29/12/2026, not live yet)
 
 - 19 new help guides with pictures, for managers and staff. The ? on each HR page opens its own guide.
