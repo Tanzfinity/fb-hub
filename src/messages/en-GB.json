@@ -6651,8 +6651,8 @@
         "dpiaHint": "Your own data protection check. Without its date this part stays off.",
         "parts": { "cases": "Cases", "accidents": "Accident record" },
         "partsHint": {
-          "cases": "Switched off, nobody can send a report or open a new case",
-          "accidents": "Switched off, no new accidents are recorded here"
+          "cases": "While this is off, nobody can send a report or open a new case",
+          "accidents": "While this is off, no new accidents are recorded here"
         },
         "save": "Save",
         "saved": "Saved."
