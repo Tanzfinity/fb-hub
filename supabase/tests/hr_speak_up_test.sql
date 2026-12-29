@@ -143,7 +143,7 @@ begin
   if r -> 'messages' -> 0 ->> 'text' <> 'He keeps making remarks' or r -> 'raised_by' <> '[]' or r::text ilike '%leah%' then raise exception 'HR SPEAK UP TEST FAILED: R3b handler %', r; end if;
   passed := passed + 1;
 
-  -- R4 the code opens this report and no other, however it is typed; tries are limited; the person named gets "wrong code"
+  -- R4 the code opens this report and no other, however it is typed; wrong tries are counted and never block the right code; the person named gets "wrong code"
   r := pg_temp.r(s1, format('select public.hr_report_by_code(%L, %L)', org_a, ' ' || lower(replace(v2, '-', ' ')) || ' '))::jsonb;
   if r ->> 'found' <> 'true' or r ->> 'reader' <> 'Amelia Hart' or r ->> 'state' <> 'reading' or r -> 'id' <> 'null' then raise exception 'HR SPEAK UP TEST FAILED: R4 %', r; end if;
   if pg_temp.r(s1, format('select public.hr_my_reports(%L)', org_a)) like '%remarks%' then raise exception 'HR SPEAK UP TEST FAILED: R4 shown as mine'; end if;
@@ -152,7 +152,7 @@ begin
   if pg_temp.r(b2, format('select public.hr_report_by_code(%L, %L)', org_b, v2))::jsonb <> '{"found": false}' then raise exception 'HR SPEAK UP TEST FAILED: R4 other business'; end if;
   if (select t.wrong from private.hr_case_tries t where t.organisation_id = org_a) <> 2 or (select count(*) from information_schema.columns where table_schema = 'private' and table_name = 'hr_case_tries') <> 3 then raise exception 'HR SPEAK UP TEST FAILED: R4 tries'; end if;
   update private.hr_case_tries set wrong = 500 where organisation_id = org_a;
-  if pg_temp.r(s1, format('select public.hr_report_by_code(%L, %L)', org_a, v2)) like '%true%' then raise exception 'HR SPEAK UP TEST FAILED: R4 no limit'; end if;
+  if pg_temp.r(s1, format('select public.hr_report_by_code(%L, %L)', org_a, v2)) not like '%"found": true%' then raise exception 'HR SPEAK UP TEST FAILED: R4 blocked by others'; end if;
   update private.hr_case_tries set wrong = 1 where organisation_id = org_a;
   -- answers both ways
   v := pg_temp.r(h2, format('select public.hr_case_message(%L, ''Thank you for telling me'')', c));
