@@ -89,7 +89,7 @@ begin
     raise exception '%S4 who may save changed', k; end if;
   for v in select unnest(array['public.allergen_save_ingredient(uuid,jsonb,jsonb)', 'public.allergen_update_ingredient(uuid,jsonb,jsonb)',
       'public.allergen_update_recipe(uuid,jsonb,jsonb)', 'public.allergen_write_cross_contact(uuid,text,text[],text,jsonb,boolean)',
-      'public.allergen_menu_save(uuid,uuid,text,uuid[],jsonb)', 'public.ev_save_sheet(uuid,uuid,jsonb,jsonb,uuid[],jsonb)',
+      'public.allergen_menu_save(uuid,uuid,text,uuid[],jsonb)', 'public.ev_save_sheet(uuid,uuid,jsonb,jsonb,uuid[],jsonb,jsonb)',
       'private.changed_since_text(uuid,text,uuid,text[])', 'private.allergen_ingredient_seen(uuid)', 'private.ev_dietary_seen(uuid)']) loop
     if has_function_privilege('anon', v, 'execute') or has_function_privilege('authenticated', v, 'execute') <> (v like 'public.%') then
       raise exception '%S4 privileges on %', k, v; end if;
