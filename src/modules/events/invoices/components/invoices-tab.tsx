@@ -36,7 +36,7 @@ export async function InvoicesTab({
       {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       <ListRows
         tone="mauve"
-        title={t("title")}
+        title={t("tab.title")}
         count={invoices.length || undefined}
         description={t(full ? "tab.aboutFull" : "tab.aboutStatus")}
       >

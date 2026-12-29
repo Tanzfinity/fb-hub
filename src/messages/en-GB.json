@@ -6922,7 +6922,8 @@
       "itemRemoved": "Removed from the recipe.",
       "crossContactSaved": "Cross-contact saved.",
       "crossContactRemoved": "Cross-contact removed."
-    }
+    },
+    "dishFallback": "Allergens"
   },
   "foodSafety": {
     "title": "Food safety",
@@ -8640,7 +8641,7 @@
           },
           "deliveries": {
             "title": "Check in a delivery",
-            "body": "Under <b>Deliveries</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the temperature of chilled food <m>2</m>. Frozen temperatures are logged in the kitchen's own checks, under <b>Temperatures</b> or in a checklist. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
+            "body": "Under <b>Delivery checks</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the temperature of chilled food <m>2</m>. Frozen temperatures are logged in the kitchen's own checks, under <b>Temperatures</b> or in a checklist. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
             "tip": "Follow your own food safety procedures for what to accept. Taventra Hub keeps the record; it does not decide what is safe.",
             "alt": "The Record a delivery form, with the supplier, chilled temperature and Accepted with an issue highlighted."
           }
@@ -9417,7 +9418,7 @@
         "steps": {
           "ready": {
             "title": "Get the spa ready",
-            "body": "Guests are offered a time only when a therapist who gives the treatment is on a <b>published</b> shift, a room is free and the spa is open. Add opening hours and rooms in <b>Set-up</b>, give each treatment a price, and tick <b>Guests can book this online</b> on the ones you want to offer. The online booking page lists anything still missing."
+            "body": "Guests are offered a time only when a therapist who gives the treatment is on a <b>published</b> shift, a room is free and the spa is open. Add opening hours and rooms in <b>Spa settings</b>, give each treatment a price, and tick <b>Guests can book this online</b> on the ones you want to offer. The online booking page lists anything still missing."
           },
           "switchOn": {
             "title": "Switch it on",
@@ -9467,7 +9468,7 @@
           "setup": {
             "title": "Add rooms and equipment (managers)",
             "body": "Open <b>Spa</b>, <b>Spa settings</b>, then <b>Rooms and equipment</b> <m>1</m>. Select <b>Add a room</b> for each one. Open a room <m>2</m> to set how many guests it holds <m>3</m>: 2 for a couples room, more for a thermal suite. Lower down, add shared equipment and how many you have.",
-            "alt": "Spa set-up, with Rooms and equipment, the Rose Suite and its number of guests highlighted."
+            "alt": "Spa settings, with Rooms and equipment, the Rose Suite and its number of guests highlighted."
           },
           "hours": {
             "title": "Set opening hours (managers)",
@@ -12119,7 +12120,8 @@
           "interim": "One of the payments agreed before the event.",
           "final": "Everything that was agreed. Deposits and part payments are taken off for you."
         },
-        "finalStands": "The final invoice is issued. To invoice anything else, credit it in full first."
+        "finalStands": "The final invoice is issued. To invoice anything else, credit it in full first.",
+        "title": "Invoices"
       },
       "write": {
         "deposit": "Write a deposit invoice",
@@ -14121,7 +14123,7 @@
       "operations": "Operations summary",
       "dailyChecklists": "Checklists by day",
       "allergens": "Allergen chart",
-      "competency": "Qualification compliance",
+      "competency": "Qualifications",
       "rota": "Rota",
       "timesheets": "Timesheets",
       "payroll": "Payroll",
@@ -15676,7 +15678,7 @@
         "packPermissions": "You need permission to edit SOPs and manage checklists.",
         "packExists": "This site already has its procedures and drills."
       },
-      "card": "Martyn's Law readiness",
+      "card": "Martyn's Law",
       "footer": "A guide, not legal advice. Taventra Hub cannot guarantee compliance. Check GOV.UK and the SIA's guidance."
     },
     "categories": {
@@ -17059,12 +17061,12 @@
         "submit": "{count, plural, one {Save booking} other {Save # bookings}}",
         "done": "{count, plural, one {Booked: {refs}.} other {# bookings saved: {refs}.}}",
         "oneTitle": "{room} takes one guest at a time",
-        "oneManage": "To book several guests together, raise the room's number of guests at once in Spa set-up.",
-        "oneAsk": "To book several guests together, ask your spa manager to raise the room's number of guests at once in Spa set-up.",
-        "openSetup": "Open Spa set-up",
+        "oneManage": "To book several guests together, raise the room's number of guests at once in Spa settings.",
+        "oneAsk": "To book several guests together, ask your spa manager to raise the room's number of guests at once in Spa settings.",
+        "openSetup": "Open Spa settings",
         "openTreatments": "Open treatments",
         "noSessions": "There are no sessions that can be booked without a therapist yet. Add one under Treatments and mark it as needing no therapist.",
-        "noRooms": "There are no rooms here yet. Add one in Spa set-up first."
+        "noRooms": "There are no rooms here yet. Add one in Spa settings first."
       },
       "errors": {
         "targets": "Choose at least one room or therapist to block.",
@@ -17956,8 +17958,8 @@
       "isOff": "Online booking is off. Guests cannot see or book anything.",
       "blockersTitle": "Before guests can book",
       "blockers": {
-        "department": "Choose the spa department in Spa set-up.",
-        "hours": "Add the spa's opening hours in Spa set-up.",
+        "department": "Choose the spa department in Spa settings.",
+        "hours": "Add the spa's opening hours in Spa settings.",
         "shifts": "No published shift was found for anyone who gives treatments. Publish the rota.",
         "items": "Tick \"Guests can book this online\" on at least one treatment or package with a price.",
         "price": "{name} has no price, so it is not offered.",

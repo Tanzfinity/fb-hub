@@ -78,6 +78,20 @@ describe("the staff tiles", () => {
     ]);
   });
 
+  it("a page that joined or moved up in the menus takes no tile from one that was there", () => {
+    const nine = ["clock", "tasks", "briefings", "handovers", "requests", "allergyCheck"];
+    const more = ["sops", "issues", "eightySix", "maintenance", "equipment", "departments"];
+    expect(
+      tiles(only(...nine, ...more))
+        .slice(9)
+        .map((t) => t.key),
+    ).toEqual(["maintenance", "equipment", "departments"]);
+    expect(tiles(only("allergens", "refusals")).map((t) => t.key)).toEqual([
+      "allergens",
+      "refusals",
+    ]);
+  });
+
   it("more than twelve end with All pages", () => {
     expect(tiles()).toHaveLength(12);
     expect(tiles().at(-1)?.href).toBe("/app/x/more");

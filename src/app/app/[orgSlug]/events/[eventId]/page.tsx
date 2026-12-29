@@ -262,7 +262,7 @@ export default async function EventPage({
     ...(manager || invoicer
       ? [
           { key: "documents", label: t("documents.title") },
-          { key: "invoices", label: t("invoices.title") },
+          { key: "invoices", label: t("invoices.tab.title") },
         ]
       : []),
     { key: "tasks", label: t("tasks.title") },

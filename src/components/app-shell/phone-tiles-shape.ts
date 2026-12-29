@@ -79,6 +79,9 @@ const STAFF_ORDER = [
   "/eighty-six",
 ];
 
+/** Joined or moved up in the menus on 29/12/2026: last, so no older tile moves to All pages. */
+const STAFF_LAST = ["/departments", "/bar/refusals"];
+
 /**
  * The staff tiles: the pictures' nine that the person has, then any other page of theirs that is
  * not a tab. More than twelve: eleven and "All pages". `labels` gives the pictures' shorter names.
@@ -98,7 +101,9 @@ export function staffTiles(input: {
     .filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i)
     .filter((p) => !input.tabs.some((t) => p.href === t));
   const rank = (p: NavItem) => {
-    const at = STAFF_ORDER.indexOf(p.href.slice(base.length));
+    const path = p.href.slice(base.length);
+    if (STAFF_LAST.includes(path)) return STAFF_ORDER.length + 1;
+    const at = STAFF_ORDER.indexOf(path);
     return at < 0 ? STAFF_ORDER.length : at;
   };
   const tiles = [...pages]

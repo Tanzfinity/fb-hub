@@ -250,7 +250,7 @@ export default async function AllergenDishPage({
       <PageHeader
         title={recipe.name}
         description={[
-          recipe.is_sub_recipe ? t("status.subRecipe") : recipe.category || t("title"),
+          recipe.is_sub_recipe ? t("status.subRecipe") : recipe.category || t("dishFallback"),
           recipe.description,
         ]
           .filter(Boolean)
