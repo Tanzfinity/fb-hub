@@ -87,7 +87,6 @@ async function NeedsCard({ ctx }: { ctx: DashCtx }) {
       href={`${baseOf(ctx)}/inbox`}
       number={total || undefined}
       // Three digits need the drawing's room.
-      small={total > 99}
     >
       {total ? (
         WORK_GROUPS.map((g) => (

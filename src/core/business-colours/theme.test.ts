@@ -220,6 +220,14 @@ describe("Sunrise's values that are written a second time", () => {
     expect(used.filter((name) => !sizes.test(name) && !known.includes(name))).toEqual([]);
   });
 
+  it("draws the preview's pills in the app's own tints", () => {
+    for (const mode of MODES)
+      for (const s of ["success", "warning", "danger"])
+        expect(blocks[mode]).toContain(
+          `--${s}-tint: ${previewTokens({ palette: "bordo" }, mode)[`${s}-tint`]};`,
+        );
+  });
+
   it.each(MODES)("keep the pills of the preview readable in %s, whatever is chosen", (mode) => {
     for (const choice of [null, ...PALETTE_IDS.map((palette) => ({ palette }))]) {
       const t = previewTokens(choice, mode);

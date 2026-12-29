@@ -1,4 +1,3 @@
-import { mixOver } from "@/lib/contrast";
 import type { BusinessColours } from "./choice";
 import { STATUS } from "./status-colours";
 import { themeTokens, type Mode, type ThemeTokens } from "./theme";
@@ -47,12 +46,7 @@ export const SUNRISE = {
 /** Everything the preview needs, whatever the page round it is wearing. Null is Sunrise. */
 export function previewTokens(choice: BusinessColours | null, mode: Mode): ThemeTokens {
   const colours: ThemeTokens = choice ? themeTokens(choice, mode) : SUNRISE[mode];
-  const status: ThemeTokens = {};
-  for (const name of ["success", "warning", "danger"] as const) {
-    status[name] = STATUS[mode][name];
-    status[`${name}-tint`] = mixOver(STATUS[mode][name], colours.surface, 0.09);
-  }
-  return { ...colours, ...status };
+  return { ...colours, ...STATUS[mode] };
 }
 
 /** What the device's colour picker opens on before a colour is chosen. */

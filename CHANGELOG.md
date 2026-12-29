@@ -10,6 +10,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Nothing changes for a business that does not choose:** it keeps Sunrise.
 - **The shared demo** shows the preview and saves nothing: the screen, the server and the database refuse it.
 - Migration `20270114100010_business_colours` (one column on `organisations`), not applied live yet. It goes first, then the code.
+- **Phone cards:** a number of two digits or more is a little smaller, so the drawing no longer covers part of it ("Needs you 97").
+- **After the review:** the note under your own colours gives the real reason buttons change shade and says when a colour is missing; the "Practice" label on the rota's days is easier to read.
 
 ## Menus and modules put in order (29/12/2026, not live yet)
 

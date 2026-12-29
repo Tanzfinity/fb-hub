@@ -134,7 +134,9 @@ export function ColoursForm({
                   {field("support", support, setSupport)}
                   {field("page", page, setPage, true)}
                 </div>
-                {darker ? <p className="text-[15px]">{t("own.darker")}</p> : null}
+                <p role="status" className="text-[15px] empty:hidden">
+                  {pick === "own" && !chosen ? t("own.needsBoth") : darker ? t("own.darker") : null}
+                </p>
               </fieldset>
             </BoxBody>
           </TintBox>

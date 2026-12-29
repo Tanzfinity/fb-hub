@@ -33,7 +33,7 @@ export function PhoneCard({
   href,
   number,
   art,
-  small = false,
+  small = typeof number === "number" && number > 9,
   artClassName = small
     ? "top-[18px] -right-px h-[50px] w-[50px] min-[401px]:-right-[5px]"
     : "top-1.5 right-px h-[74px] w-[78px] min-[401px]:-right-px",
@@ -45,7 +45,7 @@ export function PhoneCard({
   title: ReactNode;
   href?: string;
   number?: ReactNode;
-  /** A smaller number and drawing, for a long number. */
+  /** A smaller number and drawing, so the two never meet: from two digits on. */
   small?: boolean;
   art: PhoneIconKey;
   artClassName?: string;

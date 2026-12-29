@@ -218,13 +218,7 @@ async function ToDoCard({ ws }: Props) {
   };
   const { total, checklists, tasks, href } = toDoCard(items, has, baseOf(ws));
   return (
-    <PhoneCard
-      {...TODO}
-      title={t("toDoTitle")}
-      href={href}
-      number={total || undefined}
-      small={total > 99}
-    >
+    <PhoneCard {...TODO} title={t("toDoTitle")} href={href} number={total || undefined}>
       {total ? (
         <>
           {checklists === null ? null : (

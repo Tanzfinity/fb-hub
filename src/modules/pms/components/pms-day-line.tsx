@@ -45,7 +45,7 @@ export function PmsDayLine({
       {practice ? (
         <span
           aria-hidden
-          className="bg-warning/12 text-warning ml-1 inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold"
+          className="bg-warning-tint text-warning ml-1 inline-flex items-center gap-0.5 rounded px-1 text-[10px] font-semibold"
         >
           <FlaskConical className="size-2.5" />
           {t("practiceShort")}
