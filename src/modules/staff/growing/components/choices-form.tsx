@@ -40,7 +40,7 @@ export async function GrowingChoicesBox({
         <input type="hidden" name="seen" value={version} />
         <fieldset disabled={!canEdit} className="min-w-0">
           <legend className="sr-only">{t("titles.goals")}</legend>
-          <div className="border-border grid gap-4 border-t px-5 pt-4 pb-5 md:max-w-3xl md:grid-cols-2">
+          <div className="border-border grid gap-4 border-t px-5 pt-4 pb-5 md:grid-cols-2 xl:grid-cols-3">
             <Field id="weeks" label={t("setup.weeks")} hint={t("setup.weeksHint")}>
               <Select name="weeks" defaultValue={c.one_to_one_every_weeks ?? 0}>
                 <option value={0}>{t("setup.off")}</option>
@@ -66,16 +66,12 @@ export async function GrowingChoicesBox({
               value="on"
               label={t("setup.reminder")}
               defaultChecked={c.service_reminder}
-              className="md:col-span-2"
+              className="md:col-span-2 xl:col-span-3"
             />
           </div>
           {positions.length ? (
-            <>
-              <div className="border-border border-t px-5 py-3">
-                <h3 className="font-bold">{t("setup.figures")}</h3>
-                <p className="text-muted-foreground text-sm">{t("setup.figuresHint")}</p>
-              </div>
-              <OpenRows className="rounded-none">
+            <OpenRows className="rounded-none">
+              <OpenRow title={t("setup.figures")} meta={t("setup.figuresHint")} flush>
                 {positions.map((p) => {
                   const chosen = c.key_figures[p.id] ?? [];
                   return (
@@ -104,8 +100,8 @@ export async function GrowingChoicesBox({
                     </OpenRow>
                   );
                 })}
-              </OpenRows>
-            </>
+              </OpenRow>
+            </OpenRows>
           ) : null}
         </fieldset>
         {canEdit ? (

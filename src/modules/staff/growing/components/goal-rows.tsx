@@ -25,7 +25,7 @@ export async function TakeBack({
       <input type="hidden" name="orgSlug" value={slug} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <SubmitButton size="sm" variant="ghost" className="self-start">
+      <SubmitButton size="sm" variant="ghost" className="-ms-4 self-start">
         {t("takeBack")}
       </SubmitButton>
     </ActionForm>

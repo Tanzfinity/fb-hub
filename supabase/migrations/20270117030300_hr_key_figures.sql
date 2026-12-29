@@ -99,7 +99,7 @@ begin
   s := private.hr_settings_of(p_org);
   if s.service_reminder then
     return query
-    select 'six_months_soon', 1, private.person_name(p.preferred_name, p.full_name) || ' reaches six months on ' || to_char(private.hr_six_months(m.starts_on), 'DD/MM/YYYY'),
+    select 'six_months_soon', 3, private.person_name(p.preferred_name, p.full_name) || ' reaches six months on ' || to_char(private.hr_six_months(m.starts_on), 'DD/MM/YYYY'),
            'Have you talked about how it is going?', private.hr_six_months(m.starts_on)::timestamp at time zone o.timezone, '/staff/' || m.id || '?tab=growing', m.id, null::uuid
     from public.memberships m join public.organisations o on o.id = m.organisation_id left join public.profiles p on p.id = m.user_id
     where m.organisation_id = p_org and m.status = 'active' and m.deleted_at is null and m.ends_on is null and m.id <> v_mid
@@ -110,7 +110,7 @@ begin
   end if;
   if s.one_to_one_every_weeks is not null then
     return query
-    select 'one_to_one_due', 1, 'It is time for a one-to-one with ' || count(*) || case when count(*) = 1 then ' person' else ' people' end, null::text, null::timestamptz, '/staff/goals', p_org, null::uuid
+    select 'one_to_one_due', 3, 'It is time for a one-to-one with ' || count(*) || case when count(*) = 1 then ' person' else ' people' end, null::text, null::timestamptz, '/staff/goals', p_org, null::uuid
     from public.memberships m
     left join lateral (select max(x.held_on) as last_on, bool_or(x.held_on is null and x.cancelled_at is null and x.planned_at > now()) as planned
                        from private.hr_meetings x where x.membership_id = m.id and x.kind <> 'improvement') t on true

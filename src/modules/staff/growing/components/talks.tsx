@@ -20,7 +20,18 @@ import { GoalRow, TakeBack } from "./goal-rows";
 
 type Props = { slug: string; person: string; growing: Growing };
 
-function Notes({ slug, notes, kind }: { slug: string; notes: Note[]; kind: "note" | "feedback" }) {
+/** `whole`: the talk itself can still be taken back, so its first words have no button of their own. */
+function Notes({
+  slug,
+  notes,
+  kind,
+  whole = false,
+}: {
+  slug: string;
+  notes: Note[];
+  kind: "note" | "feedback";
+  whole?: boolean;
+}) {
   if (!notes.length) return null;
   return (
     <ul className="flex flex-col gap-3">
@@ -30,7 +41,7 @@ function Notes({ slug, notes, kind }: { slug: string; notes: Note[]; kind: "note
             {n.by_name}, {formatDate(n.at)}
           </p>
           <p className="break-words whitespace-pre-line">{n.body}</p>
-          {n.mine ? <TakeBack slug={slug} kind={kind} id={n.id} /> : null}
+          {n.mine && !whole ? <TakeBack slug={slug} kind={kind} id={n.id} /> : null}
         </li>
       ))}
     </ul>
@@ -121,7 +132,7 @@ export async function TalksBox({ slug, person, growing: g }: Props) {
       phoneFit
     >
       <div className="flex flex-col gap-4">
-        <Notes slug={slug} notes={m.notes} kind="note" />
+        <Notes slug={slug} notes={m.notes} kind="note" whole={m.mine} />
         {m.cancelled || reader ? null : <Say slug={slug} meeting={m.id} label={t("yourWords")} />}
         {m.mine ? <TakeBack slug={slug} kind="meeting" id={m.id} /> : null}
       </div>
@@ -277,7 +288,7 @@ export async function PlansBox({
                 <h3 className="font-bold">{t("helpOffered")}</h3>
                 <p className="break-words whitespace-pre-line">{m.help}</p>
               </div>
-              <Notes slug={slug} notes={m.notes} kind="note" />
+              <Notes slug={slug} notes={m.notes} kind="note" whole={m.mine} />
               {m.mine ? <TakeBack slug={slug} kind="meeting" id={m.id} /> : null}
             </BoxBody>
             <OpenRows>

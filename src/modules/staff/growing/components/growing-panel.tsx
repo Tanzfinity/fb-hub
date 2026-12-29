@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
-import { formatDate, formatClock } from "@/core/time";
+import { formatClock, formatDate, londonToday } from "@/core/time";
 import type { Growing } from "../types";
 import { ownGoals, sortTalks } from "../words";
 import { DevelopmentBox } from "./development-box";
@@ -24,7 +24,8 @@ export async function GrowingPanel({
   const t = await getTranslations("hr.growing");
   const self = g.side === "self";
   const { open, shared, closed, needHelp } = ownGoals(g);
-  const { next } = sortTalks(g.meetings);
+  const { next, plans: written } = sortTalks(g.meetings);
+  const running = written.some((m) => (m.ends_on ?? "") >= londonToday());
   const owner = self ? t("myGoal") : t("theirGoal", { name: g.name });
   const props = { slug, person, growing: g };
   const plans = <PlansBox slug={slug} growing={g} owner={owner} />;
@@ -136,7 +137,7 @@ export async function GrowingPanel({
           ) : null}
         </div>
       </div>
-      {g.side === "manager" ? <StartImprovement slug={slug} person={person} /> : null}
+      {g.side === "manager" && !running ? <StartImprovement slug={slug} person={person} /> : null}
       <p className="text-muted-foreground max-w-3xl text-sm">
         {t(self ? "readersMe" : "readers", { months: g.keep_months })}
       </p>

@@ -46,6 +46,12 @@ const ACTIONS = [
   "save_setup",
   "hold_records",
   "release_hold",
+  "view_growing",
+  "save_growing",
+  "take_back_growing",
+  "purge_growing",
+  "view_successors",
+  "save_successors",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */
