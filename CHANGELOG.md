@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: hiring (29/12/2026, not live yet)
+
+- **Hiring:** vacancies with approval, a public job page with a form, a board of applicants, interviews with score sheets, offers, "Hired" with an invitation link, and a new starter's first papers.
+- Locked until the business records its own DPIA. The app never ranks, filters or refuses an applicant.
+- Migrations `20270117050100` to `20270117050500` and the Edge Function `applicant-file`. Rollback: `docs/rollback/2027-01-17-hr-hiring.sql`.
+
 ## HR: listening (29/12/2026, not live yet)
 
 - **Surveys without names:** only totals are stored. Fewer than 5 answers are deleted unread, and small groups are shown together as "Other teams".

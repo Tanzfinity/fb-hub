@@ -336,6 +336,14 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             show: (g) => g.modules.has("staff") && g.can("staff.view"),
           },
           {
+            key: "hiring",
+            path: "/staff/hiring",
+            show: (g) =>
+              g.modules.has("staff") &&
+              g.modules.has("hr_pay") &&
+              (g.can("hr.hire") || g.can("hr.approve")),
+          },
+          {
             // Every holder of hr.cases, whether or not there is a case: the menu gives nothing away.
             key: "cases",
             path: "/staff/cases",

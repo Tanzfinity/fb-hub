@@ -161,7 +161,7 @@ describe("the union statement", () => {
 describe("HR set-up", () => {
   const f = { seen: "3", months_right_to_work: "24", now_right_to_work: "36" };
   const same = Object.fromEntries(
-    ["contracts", "accidents", "cases", "surveys", "questions"].flatMap((k) => [
+    ["contracts", "accidents", "cases", "surveys", "questions", "applicants"].flatMap((k) => [
       [`months_${k}`, "72"],
       [`now_${k}`, "72"],
     ]),
@@ -182,6 +182,7 @@ describe("HR set-up", () => {
           cases: 72,
           surveys: 72,
           questions: 72,
+          applicants: 72,
         },
       },
     });

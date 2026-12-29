@@ -37,6 +37,7 @@ import { listTeam } from "@/core/people";
 import { staffEmails } from "@/core/staff-emails";
 import { HrPanel } from "@/modules/hr/components/hr-panel";
 import { StaffDocuments } from "@/modules/hr/components/staff-documents";
+import { StarterBox } from "@/modules/hr/starter/starter-box";
 import { NewStarterCard } from "@/modules/staff/components/new-starter-card";
 
 const ASSIGNED_TONE = { to_do: "neutral", overdue: "danger", done: "success" } as const;
@@ -781,6 +782,7 @@ export default async function StaffMemberPage({
 
       {tab === "pay" ? (
         <>
+          <StarterBox ws={ws} membershipId={membershipId} />
           <HrPanel ws={ws} membershipId={membershipId} />
           <StaffDocuments ws={ws} membershipId={membershipId} />
         </>

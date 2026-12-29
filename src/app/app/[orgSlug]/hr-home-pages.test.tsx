@@ -634,7 +634,10 @@ describe("A person's page", () => {
 
   it("after two-step sign-in the pay tab has the same forms; other tabs do not read HR data", async () => {
     h.aal = "aal2";
-    h.db = { hr_get_personal: { data: { legal_name: "Anna" } } };
+    h.db = {
+      hr_get_personal: { data: { legal_name: "Anna" } },
+      hr_starter: { data: { starter: false, list: [] } },
+    };
     const html = await person({ tab: "pay" });
     expect(names(html, 'name="legal_name"')).toEqual([
       "address_line1",

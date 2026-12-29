@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (23/23)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (24/24)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -102,6 +102,12 @@ declare
   by_writer text[] := '{hr_my_pages,hr_my_reports,hr_report_by_code,hr_report_choose_reader,hr_report_reply,hr_speak_up,hr_speak_up_readers}';
   -- Where the accident happened, as guests have no property (L20). Any member may write one down (hr_accidents_test).
   by_place text[] := '{hr_accident,hr_accident_prompts,hr_accidents_list,hr_add_accident,hr_my_accidents,hr_report_accident,hr_save_accident}';
+  -- Hiring (20270117050100 to …0500): the vacancy's property and department decide (L22), for every function in hr_vacancies_test,
+  -- hr_apply_test and hr_applicants_test (H1 also: one answer for another business's and none). A new starter's papers: hr_hired_test N5.
+  by_vacancy text[] := '{hr_add_applicant,hr_applicant,hr_applicant_works_here,hr_applicants_board,hr_ask_vacancy,hr_check_starter_paper,hr_decide_vacancy,hr_delete_applicant,hr_give_scores,
+    hr_hire,hr_hire_check,hr_hire_choices,hr_hire_finish,hr_hiring_results,hr_hold_applicant,hr_job_page,hr_make_offer,hr_move_applicant,hr_my_interview,hr_my_interviews,hr_my_starter,
+    hr_note_applicant,hr_open_applicant_file,hr_open_starter_paper,hr_save_interview,hr_save_job_page,hr_starter,hr_starter_paper_sent,hr_starter_paper_start,hr_take_back_offer,
+    hr_vacancies_list,hr_vacancy_switch}';
   -- Surveys, thank-yous, activities and questions to HR (20270117060100 to …0300): the property of the survey or activity, the
   -- person who asked, or the caller's own pages (L22, L23; every function: hr_surveys_test, hr_listening_test).
   by_listening text[] := '{hr_send_survey,hr_survey,hr_survey_answer,hr_surveys,hr_survey_results,hr_end_survey,hr_take_back_survey,hr_listening,hr_save_listening,
@@ -110,7 +116,7 @@ declare
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
   -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6).
   elsewhere text[] := '{pay_make_run,pay_file_overlap,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request}';
-  ben uuid;
+  ben uuid; mz2 uuid;
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text, p_aal text default 'aal2') returns text language plpgsql as $b$
@@ -211,7 +217,7 @@ begin
   -- L1 Every hr_, pay_ and payroll function is checked below.
   select string_agg(distinct p.proname, ', ') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname ~ '^(hr|pay|payroll)_' and not calls || lists || own || whole ? p.proname
-    and p.proname <> all (by_case || by_writer || by_place || by_listening || elsewhere);
+    and p.proname <> all (by_case || by_writer || by_place || by_vacancy || by_listening || elsewhere);
   if v is null then npass := npass + 1; else fails := fails || ('L1 not in this suite: ' || v); end if;
 
   -- L2-L7 One person's record, function by function.
@@ -388,9 +394,25 @@ begin
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L23 same answer:' || v); end if;
 
+  -- L24 Hiring: with hr.hire, vacancies and applicants of the hotel but not of the inn; a new starter's papers follow the person.
+  insert into private.hr_settings as h (organisation_id, parts_on, dpia) values (org, '{applicants}', jsonb_build_object('applicants', jsonb_build_object('on', d)))
+  on conflict (organisation_id) do update set parts_on = array_append(h.parts_on, 'applicants'), dpia = h.dpia || excluded.dpia;
+  insert into public.role_permissions (organisation_id, role_id, permission_key) values (org, r_hr, 'hr.hire') on conflict do nothing;
+  v := '';
+  for who in select * from (values (loc, 'okokok'), (loc2, 'ERR:P0002ERR:P0002ok')) x(l, expected) loop
+    insert into private.hr_vacancies (organisation_id, position_id, location_id, places, why, state, opened_on)
+    select org, j.id, who.l, 1, 'new', 'open', d from public.job_positions j where j.organisation_id = org order by j.id limit 1 returning id into m;
+    insert into private.hr_applicants (organisation_id, vacancy_id, name, phone, source, applied_on, keep_months, moved_on) values (org, m, 'A person', '01632 960100', 'other', d, 7, d) returning id into mz2;
+    q := pg_temp.try_as(uh, format('select public.hr_applicant(%L)', mz2)) || pg_temp.try_as(uh, format('select public.hr_vacancy_switch(%L, 1, ''hide'')', m)) || pg_temp.try_as(uo, format('select public.hr_applicant(%L)', mz2));
+    if q <> who.expected or (pg_temp.as_user(uh, format('select public.hr_applicants_board(%L)', org)) like '%' || mz2 || '%') <> (who.l = loc)
+       or (pg_temp.as_user(uh, format('select public.hr_vacancies_list(%L)', org)) like '%' || m || '%') <> (who.l = loc) then v := v || ' ' || q; end if;
+  end loop;
+  q := pg_temp.try_as(uh, format('select public.hr_starter(%L)', m1)) || pg_temp.try_as(uh, format('select public.hr_starter(%L)', m2)) || pg_temp.try_as(uz, format('select public.hr_starter(%L)', m1));
+  if v = '' and q = 'okERR:P0002ERR:P0002' then npass := npass + 1; else fails := fails || ('L24 hiring:' || v || ' ' || q); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/23)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/24)', npass;
 end
 $t$;

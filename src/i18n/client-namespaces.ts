@@ -40,6 +40,7 @@ export const CLIENT_NAMESPACES = [
   "spa",
   "spaOnline",
   "eventEnquiry",
+  "jobPage",
   "eventDocument",
   "copyText",
   "stock",

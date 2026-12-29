@@ -36,7 +36,9 @@ export function Breadcrumbs({ menus, label }: { menus: Menu[]; label: string }) 
   }, [pathname]);
 
   if (!trail.length) return null;
-  const current = here?.path === pathname ? here.title : null;
+  // A tab of a section has the section's own heading: it is not said twice.
+  const current =
+    here?.path === pathname && here.title !== trail[trail.length - 1].label ? here.title : null;
   return (
     <nav aria-label={label} data-trail className="mb-3 max-md:hidden print:hidden">
       <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">
