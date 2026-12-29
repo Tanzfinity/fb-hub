@@ -4,6 +4,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoDateDaysAgo } from "@/core/time";
 
@@ -24,14 +25,16 @@ export default async function HistoryPage({
   const since = isoDateDaysAgo(30);
 
   const supabase = await createClient();
-  const { data: runs } = await supabase
-    .from("checklist_runs")
-    .select("id, template_id, location_id, run_date, status, completed_at, completed_by")
-    .eq("organisation_id", ws.organisation.id)
-    .gte("run_date", since)
-    .order("run_date", { ascending: false })
-    .order("started_at", { ascending: false })
-    .limit(200);
+  const { data: runs } = await loaded(
+    supabase
+      .from("checklist_runs")
+      .select("id, template_id, location_id, run_date, status, completed_at, completed_by")
+      .eq("organisation_id", ws.organisation.id)
+      .gte("run_date", since)
+      .order("run_date", { ascending: false })
+      .order("started_at", { ascending: false })
+      .limit(200),
+  );
 
   const runIds = (runs ?? []).map((r) => r.id);
   const templateIds = [...new Set((runs ?? []).map((r) => r.template_id))];
@@ -45,29 +48,37 @@ export default async function HistoryPage({
     { data: people },
     { data: verified },
   ] = await Promise.all([
-    templateIds.length
-      ? supabase.from("checklist_templates").select("id, name").in("id", templateIds)
-      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
-    runIds.length
-      ? supabase
-          .from("checklist_responses")
-          .select("run_id")
-          .in("run_id", runIds)
-          .eq("is_out_of_range", true)
-      : Promise.resolve({ data: [] as { run_id: string }[] }),
-    userIds.length
-      ? supabase.from("profiles").select("id, full_name, preferred_name").in("id", userIds)
-      : Promise.resolve({
-          data: [] as {
-            id: string;
-            full_name: string | null;
-            preferred_name: string | null;
-          }[],
-        }),
-    runIds.length
-      ? supabase.from("checklist_verifications").select("run_id").in("run_id", runIds)
-      : Promise.resolve({ data: [] as { run_id: string }[] }),
+    loaded(
+      templateIds.length
+        ? supabase.from("checklist_templates").select("id, name").in("id", templateIds)
+        : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    ),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
+    loaded(
+      runIds.length
+        ? supabase
+            .from("checklist_responses")
+            .select("run_id")
+            .in("run_id", runIds)
+            .eq("is_out_of_range", true)
+        : Promise.resolve({ data: [] as { run_id: string }[] }),
+    ),
+    loaded(
+      userIds.length
+        ? supabase.from("profiles").select("id, full_name, preferred_name").in("id", userIds)
+        : Promise.resolve({
+            data: [] as {
+              id: string;
+              full_name: string | null;
+              preferred_name: string | null;
+            }[],
+          }),
+    ),
+    loaded(
+      runIds.length
+        ? supabase.from("checklist_verifications").select("run_id").in("run_id", runIds)
+        : Promise.resolve({ data: [] as { run_id: string }[] }),
+    ),
   ]);
   const countersigned = new Set((verified ?? []).map((v) => v.run_id));
   const name = new Map((templates ?? []).map((x) => [x.id, x.name]));

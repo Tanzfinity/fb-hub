@@ -3,7 +3,7 @@
 -- and two-step sign-in, reaches only the people who work there. Every public hr_, pay_ and payroll
 -- function is in the list below; L1 fails when a new one is missing, so that the rule is not forgotten.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (20/20)". Development database only.
+-- Self-rolling-back. success → "HR PROPERTY LIMITS TESTS PASSED (21/21)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -171,7 +171,9 @@ begin
         q := pg_temp.try_as(who.u, 'select (' || format(f.value, m, (select id from private.staff_documents where membership_id = m), org,
           (select id from private.hr_letters where membership_id = m and state = 'draft'), (select id from private.hr_letters where membership_id = m and state = 'sent'),
           (select id from private.hr_holds where membership_id = m), (select private.hr_letter_print(l) from private.hr_letters l where l.membership_id = m and l.state = 'draft')) || ')::text', who.aal);
-        if q <> who.expected then v := v || ' ' || f.key || '=' || q; end if;
+        -- The four staff document functions tell another business the same as for nobody (same_answer_test).
+        if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document')
+                     then 'ERR:P0002' else who.expected end) then v := v || ' ' || f.key || '=' || q; end if;
       end loop;
     end loop;
     if v = '' then npass := npass + 1; else fails := fails || (who.what || ':' || v); end if;
@@ -278,9 +280,24 @@ begin
   end loop;
   if v = '' then npass := npass + 1; else fails := fails || ('L20 accidents:' || v); end if;
 
+  -- L21 Another business: its case, accident and people answer word for word as ones that don't exist.
+  insert into private.hr_cases (organisation_id, location_id, kind, origin, opened_on) values (org, loc, 'grievance', 'handler', d) returning id into m;
+  select id into mh from private.hr_accidents where organisation_id = org limit 1;
+  v := '';
+  foreach q in array array['hr_case(%1$L)', 'hr_case_add_note(%1$L, ''A note'')', 'hr_case_add_handler(%1$L, %3$L, ''helps'')', 'hr_case_add_person(%1$L, ''{"role": "witness", "name": "A person"}'')',
+      'hr_case_message(%1$L, ''Hello'')', 'hr_case_hold(%1$L, ''A claim'')', 'hr_case_update(%1$L, ''{"state": "closed"}'')', 'hr_case_save_step(%1$L, null, ''{"title": "A step"}'')',
+      'hr_case_add_file(%1$L, ''A file'', ''x'')', 'hr_case_remove_handler(%1$L, %3$L)', 'hr_accident(%2$L)', 'hr_save_accident(%2$L, 1, ''{"place": "Cellar"}'')'] loop
+    if pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text') is distinct from
+       pg_temp.as_user(uz, 'select public.' || format(q, gen_random_uuid(), gen_random_uuid(), gen_random_uuid()) || '::text')
+       or pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text') not like 'ERR:P0002%' then
+      v := v || ' ' || q || '=' || pg_temp.as_user(uz, 'select public.' || format(q, m, mh, uh) || '::text');
+    end if;
+  end loop;
+  if v = '' then npass := npass + 1; else fails := fails || ('L21 same answer:' || v); end if;
+
   if cardinality(fails) > 0 then
     raise exception 'HR PROPERTY LIMITS TESTS FAILED (% passed): %', npass, array_to_string(fails, ' || ');
   end if;
-  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/20)', npass;
+  raise exception 'HR PROPERTY LIMITS TESTS PASSED (%/21)', npass;
 end
 $t$;

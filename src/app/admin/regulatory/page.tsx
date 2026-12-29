@@ -21,6 +21,7 @@ import {
   testSource,
 } from "./actions";
 import { liveAvailable } from "@/core/ai/flags";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin.regulatory");
@@ -47,7 +48,7 @@ export default async function AdminRegulatoryPage() {
       .order("created_at")
       .order("id")
       .limit(200),
-    supabase.rpc("reg_admin_ai_status"),
+    loaded(supabase.rpc("reg_admin_ai_status")),
   ]);
   const failed = queue.error || sources.error || candidates.error;
   const queueRows = queue.data ?? [];

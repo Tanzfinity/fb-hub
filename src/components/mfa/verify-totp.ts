@@ -20,3 +20,13 @@ export async function verifyTotp(
   }
   return last;
 }
+
+/** Checks a code against each of the person's devices, stopping when one accepts it or the check itself fails. */
+export async function verifyAnyTotp(supabase: SupabaseClient, factorIds: string[], code: string) {
+  let last: AuthError | null = null;
+  for (const id of factorIds) {
+    last = await verifyTotp(supabase, id, code);
+    if (last?.code !== "mfa_verification_failed") break;
+  }
+  return last;
+}

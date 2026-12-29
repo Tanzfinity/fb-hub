@@ -4,6 +4,7 @@ import { addDays } from "@/core/time";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { SUPPLIER_DOCS_BUCKET, SUPPLIER_DOC_LINK_SECONDS } from "./constants";
 import { rejectionRate, supplierAttention, type SupplierStatus } from "./rules";
+import { loaded } from "@/lib/supabase/loaded";
 
 export type SupplierListRow = {
   id: string;
@@ -155,9 +156,9 @@ export async function loadSupplier(supabase: Supabase, orgId: string, supplierId
 /** One-minute links to supplier files (storage policy: food_safety.manage only). */
 export async function signSupplierDocuments(supabase: Supabase, paths: string[]) {
   if (!paths.length) return new Map<string, string>();
-  const { data } = await supabase.storage
-    .from(SUPPLIER_DOCS_BUCKET)
-    .createSignedUrls(paths, SUPPLIER_DOC_LINK_SECONDS);
+  const { data } = await loaded(
+    supabase.storage.from(SUPPLIER_DOCS_BUCKET).createSignedUrls(paths, SUPPLIER_DOC_LINK_SECONDS),
+  );
   return new Map(
     (data ?? [])
       .filter((d) => d.path && d.signedUrl && !d.error)

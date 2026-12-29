@@ -28,6 +28,7 @@ function render(locationId: string | null, departmentId: string | null) {
         allLocations
         initial={{
           templateId: null,
+          seen: null,
           locationId,
           departmentId,
           name: "Opening",

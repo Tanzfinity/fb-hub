@@ -54,7 +54,7 @@ export default async function SpeakUpPage({ params }: PageProps<"/app/[orgSlug]/
         description={t("description")}
         actions={<LeavePage href={`/app/${slug}${ws.enabledModules.has("rota") ? "/rota" : ""}`} />}
       />
-      {readers.error ? <Alert tone="danger">{t("failed")}</Alert> : null}
+      {readers.error || mine.error ? <Alert tone="danger">{t("failed")}</Alert> : null}
       {answer?.on && place ? (
         <SpeakUpForm
           orgSlug={slug}

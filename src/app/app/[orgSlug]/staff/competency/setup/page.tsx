@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
   addQualificationRequirement,
@@ -53,33 +54,43 @@ export default async function CompetencySetupPage({
     locs,
     { data: mine },
   ] = await Promise.all([
-    supabase
-      .from("qualification_types")
-      .select("id, name, description, archived_at")
-      .eq("organisation_id", org)
-      .order("name"),
-    supabase
-      .from("qualification_requirements")
-      .select("id, qualification_type_id, role_id, department_id")
-      .eq("organisation_id", org)
-      .order("created_at"),
-    supabase
-      .from("roles")
-      .select("id, name")
-      .eq("organisation_id", org)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("departments")
-      .select("id, name, location_id")
-      .eq("organisation_id", org)
-      .is("archived_at", null)
-      .order("name"),
-    supabase.from("locations").select("id, name").eq("organisation_id", org),
-    supabase
-      .from("employee_assignments")
-      .select("location_id, department_id")
-      .eq("membership_id", ws.membershipId),
+    loaded(
+      supabase
+        .from("qualification_types")
+        .select("id, name, description, archived_at")
+        .eq("organisation_id", org)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("qualification_requirements")
+        .select("id, qualification_type_id, role_id, department_id")
+        .eq("organisation_id", org)
+        .order("created_at"),
+    ),
+    loaded(
+      supabase
+        .from("roles")
+        .select("id, name")
+        .eq("organisation_id", org)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", org)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", org)),
+    loaded(
+      supabase
+        .from("employee_assignments")
+        .select("location_id, department_id")
+        .eq("membership_id", ws.membershipId),
+    ),
   ]);
   // Which departments' requirements this person may change; the database checks again.
   const manageable = allDepartments ? null : manageableDepartmentIds(departments ?? [], mine ?? []);

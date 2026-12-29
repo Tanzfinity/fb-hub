@@ -58,9 +58,8 @@ describe("platform", () => {
     const t = text(platform);
     expect(t).toMatch(/Manager Assistant .*Early access/);
     expect(t).toMatch(/Spa and leisure .*Available now/);
-    for (const name of ["Marketing and guest feedback", "Finance and commercial"]) {
-      expect(t).toMatch(new RegExp(`${name} .*On our roadmap`));
-    }
+    expect(t).toMatch(/Finance .*Available now/);
+    expect(t).toMatch(/Marketing and guest feedback .*On our roadmap/);
   });
 
   it("has the More modules card with 11 pills", () => {

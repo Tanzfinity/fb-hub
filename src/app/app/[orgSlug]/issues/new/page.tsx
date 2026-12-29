@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
@@ -32,14 +33,16 @@ export default async function ReportIssuePage({
   const [{ current, properties }, { data: departments }, { data: pages }, team] = await Promise.all(
     [
       getCurrentProperty(ws),
-      supabase
-        .from("departments")
-        .select("id, name, location_id")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null)
-        .order("name"),
+      loaded(
+        supabase
+          .from("departments")
+          .select("id, name, location_id")
+          .eq("organisation_id", ws.organisation.id)
+          .is("archived_at", null)
+          .order("name"),
+      ),
       // Speak up and the accident record, when the business has switched them on.
-      supabase.rpc("hr_my_pages", { p_org: ws.organisation.id }),
+      loaded(supabase.rpc("hr_my_pages", { p_org: ws.organisation.id })),
       listTeam(ws),
     ],
   );

@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -30,12 +31,14 @@ export default async function EditTemplatePage({
   const t = await getTranslations("checklists");
 
   const supabase = await createClient();
-  const { data: tpl } = await supabase
-    .from("checklist_templates")
-    .select("*")
-    .eq("id", templateId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: tpl } = await loaded(
+    supabase
+      .from("checklist_templates")
+      .select("*")
+      .eq("id", templateId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!tpl) notFound();
   const limits = await propertyLimits(ws);
   const wrongProperty = tpl.location_id === null && !limits.wholeBusiness;
@@ -61,26 +64,32 @@ export default async function EditTemplatePage({
     { data: locations },
     { data: departments, error: departmentsError },
   ] = await Promise.all([
-    tpl.current_version_id
-      ? supabase
-          .from("checklist_items")
-          .select("kind, label, required, min_value, max_value, unit, guidance")
-          .eq("version_id", tpl.current_version_id)
-          .order("position")
-      : Promise.resolve({ data: [] as never[] }),
-    tpl.current_version_id
-      ? supabase
-          .from("checklist_template_versions")
-          .select("version_no")
-          .eq("id", tpl.current_version_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    supabase
-      .from("locations")
-      .select("id, name")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      tpl.current_version_id
+        ? supabase
+            .from("checklist_items")
+            .select("kind, label, required, min_value, max_value, unit, guidance")
+            .eq("version_id", tpl.current_version_id)
+            .order("position")
+        : Promise.resolve({ data: [] as never[] }),
+    ),
+    loaded(
+      tpl.current_version_id
+        ? supabase
+            .from("checklist_template_versions")
+            .select("version_no")
+            .eq("id", tpl.current_version_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    loaded(
+      supabase
+        .from("locations")
+        .select("id, name")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
     supabase
       .from("departments")
       .select("id, name, location_id, archived_at")
@@ -90,6 +99,7 @@ export default async function EditTemplatePage({
 
   const initial: TemplateBuilderInitial = {
     templateId: tpl.id,
+    seen: tpl.updated_at,
     locationId: tpl.location_id,
     departmentId: tpl.department_id,
     name: tpl.name,

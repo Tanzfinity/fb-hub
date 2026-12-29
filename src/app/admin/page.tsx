@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { requireAdmin } from "./guard";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -27,8 +28,8 @@ export default async function AdminOverviewPage() {
   const supabase = await requireAdmin("/admin");
   const t = await getTranslations("platformAdmin");
   const [{ data: overview }, { data: activity }] = await Promise.all([
-    supabase.rpc("admin_overview"),
-    supabase.rpc("admin_activity", { p_limit: 20 }),
+    loaded(supabase.rpc("admin_overview")),
+    loaded(supabase.rpc("admin_activity", { p_limit: 20 })),
   ]);
   const o = (overview ?? {}) as Partial<Overview>;
   const stats: [keyof Overview, string?][] = [

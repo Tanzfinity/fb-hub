@@ -1745,7 +1745,7 @@ export type Database = {
         status: "draft" | "published" | "superseded"; scope: string; team_member_ids: string[];
         guide: "sfbb" | "cooksafe" | "safe_catering" | "none"; prerequisites: Json;
         review_due_on: string | null; published_by: string | null; published_at: string | null;
-        created_by: string | null; created_at: string;
+        created_by: string | null; created_at: string; saved_at: string;
       }>;
       fs_haccp_steps: Tbl<{
         id: string; organisation_id: string; location_id: string; version_id: string; position: number;
@@ -2415,9 +2415,15 @@ export type Database = {
           kinds: string[]; sources: string[];
         }[];
       };
-      allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json }; Returns: undefined };
+      allergen_save_ingredient: { Args: { p_ingredient: string; p_items: Json; p_seen?: Json }; Returns: undefined };
+      allergen_update_ingredient: { Args: { p_ingredient: string; p_details: Json; p_seen?: Json }; Returns: undefined };
+      allergen_update_recipe: { Args: { p_recipe: string; p_details: Json; p_seen?: Json }; Returns: undefined };
+      allergen_write_cross_contact: {
+        Args: { p_recipe: string; p_allergen: string; p_kinds: string[] | null; p_note: string | null; p_seen?: Json; p_remove?: boolean };
+        Returns: undefined;
+      };
       allergen_menu_save: {
-        Args: { p_org: string; p_menu: string | null; p_name: string; p_recipes: string[] };
+        Args: { p_org: string; p_menu: string | null; p_name: string; p_recipes: string[]; p_seen?: Json };
         Returns: string;
       };
       allergen_menu_archive: { Args: { p_org: string; p_menu: string }; Returns: undefined };
@@ -2467,6 +2473,7 @@ export type Database = {
           p_pass_mark: number;
           p_frequency: string;
           p_questions: Json;
+          p_seen?: string | null;
         };
         Returns: string;
       };
@@ -3055,7 +3062,7 @@ export type Database = {
         Returns: undefined;
       };
       ev_save_sheet: {
-        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null };
+        Args: { p_organisation_id: string; p_event_id: string; p_lines: Json; p_dietary: Json; p_seen?: string[] | null; p_dietary_seen?: Json };
         Returns: undefined;
       };
       ev_issue_sheet: {
@@ -3884,9 +3891,12 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_nation: string; p_draft: Json };
         Returns: string;
       };
-      fs_haccp_save_draft: { Args: { p_org: string; p_version: string; p_draft: Json }; Returns: undefined };
+      fs_haccp_save_draft: {
+        Args: { p_org: string; p_version: string; p_draft: Json; p_seen?: string | null };
+        Returns: string;
+      };
       fs_haccp_publish: {
-        Args: { p_org: string; p_version: string; p_review_due_on?: string | null };
+        Args: { p_org: string; p_version: string; p_review_due_on?: string | null; p_seen?: string | null };
         Returns: undefined;
       };
       fs_haccp_new_draft: { Args: { p_org: string; p_plan: string }; Returns: string };
@@ -3962,6 +3972,15 @@ export type Database = {
           p_name: string; p_description: string | null; p_category: string; p_frequency: string;
           p_weekdays: number[]; p_due_time: string | null; p_items: Json;
           p_department_id?: string | null;
+          p_seen?: string | null;
+        };
+        Returns: string;
+      };
+      sop_save_draft: {
+        Args: {
+          p_org: string; p_version: string; p_seen: string | null; p_title: string; p_category: string | null;
+          p_body: string; p_change_summary: string | null; p_requires_acknowledgement: boolean;
+          p_target_roles: string[]; p_target_locations: string[]; p_submit?: boolean;
         };
         Returns: string;
       };
@@ -4037,6 +4056,15 @@ export type Database = {
         Returns: number;
       };
       admin_set_demo: { Args: { p_org: string; p_action: string }; Returns: undefined };
+      backup_device_missing: { Args: { p_org: string }; Returns: boolean };
+      health: { Args: Record<string, never>; Returns: boolean };
+      admin_faults: {
+        Args: Record<string, never>;
+        Returns: {
+          kind: "page" | "route" | "action" | "proxy" | "part"; route: string; digest: string; release: string;
+          seen: number; days: number; first_at: string; last_at: string;
+        }[];
+      };
       admin_activity: {
         Args: { p_limit: number };
         Returns: { action: string; organisation_name: string | null; detail: Json; admin_email: string | null; occurred_at: string }[];

@@ -10,6 +10,8 @@ import { Label, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -40,12 +42,14 @@ export default async function IssuePage({
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
-  const { data: issue } = await supabase
-    .from("incident_reports")
-    .select("*")
-    .eq("id", issueId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: issue } = await loaded(
+    supabase
+      .from("incident_reports")
+      .select("*")
+      .eq("id", issueId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!issue) notFound();
 
   const repairOn =
@@ -62,32 +66,38 @@ export default async function IssuePage({
     { data: repairJob },
     { data: recovery },
   ] = await Promise.all([
-    supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle(),
-    issue.department_id
-      ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(supabase.from("locations").select("name").eq("id", issue.location_id).maybeSingle()),
+    loaded(
+      issue.department_id
+        ? supabase.from("departments").select("name").eq("id", issue.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     listPeople(ws),
     issue.photo_path
       ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
       : Promise.resolve({ data: null }),
-    repairOn
-      ? supabase
-          .from("mt_jobs")
-          .select("id")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("source_type", "incident")
-          .eq("source_id", issue.id)
-          .limit(1)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
-    recoveryOn
-      ? supabase
-          .from("guest_recoveries")
-          .select("area, cause, recovery, cost_pence, outcome, handled_by, updated_at")
-          .eq("incident_id", issue.id)
-          .eq("organisation_id", ws.organisation.id)
-          .maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(
+      repairOn
+        ? supabase
+            .from("mt_jobs")
+            .select("id")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("source_type", "incident")
+            .eq("source_id", issue.id)
+            .limit(1)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    loaded(
+      recoveryOn
+        ? supabase
+            .from("guest_recoveries")
+            .select("area, cause, recovery, cost_pence, outcome, handled_by, updated_at")
+            .eq("incident_id", issue.id)
+            .eq("organisation_id", ws.organisation.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
   ]);
 
   const canUpdate = manager || issue.assigned_to === ws.user.id;
@@ -147,6 +157,8 @@ export default async function IssuePage({
                 className="border-border max-h-80 rounded-(--radius-box) border object-contain"
               />
             </a>
+          ) : issue.photo_path ? (
+            <LoadProblem part="photo" />
           ) : null}
         </BoxBody>
         <FactRows

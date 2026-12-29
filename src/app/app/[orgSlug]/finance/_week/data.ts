@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import { can, type Workspace } from "@/core/tenancy";
 import { addDays, isoToLondonLocal, londonLocalToIso } from "@/core/time";
@@ -30,7 +31,7 @@ async function read<T>(what: string, gate: boolean, load: () => Promise<T>): Pro
   try {
     return ok(await load());
   } catch (e) {
-    console.error(`finance week: ${what} failed`, e instanceof Error ? e.message : "");
+    partFailed(`finance week ${what}`, e);
     return { data: null, error: "failed" };
   }
 }

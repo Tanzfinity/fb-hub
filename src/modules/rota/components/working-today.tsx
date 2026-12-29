@@ -48,7 +48,7 @@ export async function WorkingToday({
   const timeOn = ws.enabledModules.has("time_attendance") && can(ws, "time.manage");
   // Reads what the page's other cards read, then keeps this property's rows.
   const places = within?.includes(current.id) ? within : [current.id];
-  const none = Promise.resolve({ data: [] as never[] });
+  const none = Promise.resolve({ data: [] as never[], error: null });
   const [allShifts, team, allClocked, breaks, leave, types] = await Promise.all([
     dayShifts(org, places, today),
     listTeam(ws),
@@ -57,6 +57,8 @@ export async function WorkingToday({
     leaveOn(org, today, can(ws, "rota.manage")),
     supabase.from("leave_types").select("id, name").eq("organisation_id", org),
   ]);
+  // Never "nobody is on" when the rota could not be read.
+  const failed = Boolean(allShifts.error || allClocked.error || breaks.error);
   const data = (allShifts.data ?? []).filter((s) => s.location_id === current.id);
   const clocked = (allClocked.data ?? []).filter((e) => e.location_id === current.id);
   const entryFor = (shiftId: string, membershipId: string | null) =>
@@ -153,8 +155,11 @@ export async function WorkingToday({
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {leave.error ? <Alert tone="warning">{t("leaveFailed")}</Alert> : null}
+        {failed ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
         {rows.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("none")}</p>
+          failed ? null : (
+            <p className="text-muted-foreground text-sm">{t("none")}</p>
+          )
         ) : (
           <>
             {legend.length ? (

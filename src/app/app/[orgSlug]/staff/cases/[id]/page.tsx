@@ -11,6 +11,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import {
   AddHandlerForm,
@@ -57,10 +58,12 @@ export default async function CasePage({ params }: PageProps<"/app/[orgSlug]/sta
   }
   if (!z.uuid().safeParse(id).success) notFound();
   const supabase = await createClient();
-  const [{ data }, team] = await Promise.all([
+  const [{ data, error }, team] = await Promise.all([
     supabase.rpc("hr_case", { p_case: id }),
     listTeam(ws),
   ]);
+  // P0002: not there, or not for this person. Anything else is a failed read and is said.
+  if (error && error.code !== "P0002") assertLoaded({ error });
   if (!data) notFound();
   const c = data as unknown as CaseFile;
   const at = { orgSlug: slug, caseId: c.id };

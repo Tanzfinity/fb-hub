@@ -10,6 +10,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getAssignableRoles, getWorkspace } from "@/core/tenancy";
 import { SettingsTop } from "../_parts/settings-top";
 import { createRole } from "../actions";
@@ -36,11 +37,13 @@ export default async function RolesPage({
   const supabase = await createClient();
   const [roles, { data: memberships }] = await Promise.all([
     getAssignableRoles(workspace),
-    supabase
-      .from("memberships")
-      .select("role_id")
-      .eq("organisation_id", workspace.organisation.id)
-      .eq("status", "active"),
+    loaded(
+      supabase
+        .from("memberships")
+        .select("role_id")
+        .eq("organisation_id", workspace.organisation.id)
+        .eq("status", "active"),
+    ),
   ]);
   const memberCount = new Map<string, number>();
   for (const m of memberships ?? [])

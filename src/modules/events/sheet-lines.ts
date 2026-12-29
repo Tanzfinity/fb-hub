@@ -1,5 +1,5 @@
 /** Function sheet line drafts: pure helpers shared by the sheet and template editors. */
-import type { SheetLine, SheetSection } from "./constants";
+import type { DietaryNeed, SheetLine, SheetSection } from "./constants";
 
 export type LineDraft = {
   key: number;
@@ -129,4 +129,9 @@ export function editorView(state: {
 }): "error" | "closed" | "editor" {
   if (state.loadFailed) return "error";
   return state.closed ? "closed" : "editor";
+}
+
+/** The dietary needs as the page showed them: a save is refused when a colleague changed them since. */
+export function seenDietary(needs: readonly DietaryNeed[]): string {
+  return JSON.stringify(needs.map((d) => [d.guest_label, d.guests, d.requirement, d.allergens]));
 }

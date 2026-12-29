@@ -8,6 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -63,7 +64,7 @@ export default async function IssuesPage({
   const [{ data: issues, error: issuesError }, people, { data: locations }] = await Promise.all([
     query,
     listPeople(ws),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const severityRank = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;

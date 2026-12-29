@@ -13,6 +13,7 @@ import {
   JOB_STATUSES,
   isOwnPhotoPath,
 } from "./constants";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "maintenance";
 
@@ -88,12 +89,14 @@ export async function reportJob(_: ActionResult, fd: FormData) {
         .single();
       if (error?.code === "23505" && d.clientId) {
         // Sent twice (a retry after a lost response): show the job already saved.
-        const { data: existing } = await supabase
-          .from("mt_jobs")
-          .select("id")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("client_id", d.clientId)
-          .maybeSingle();
+        const { data: existing } = await loaded(
+          supabase
+            .from("mt_jobs")
+            .select("id")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("client_id", d.clientId)
+            .maybeSingle(),
+        );
         if (existing) {
           destination = `${base}/maintenance/${existing.id}`;
           return;

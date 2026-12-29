@@ -65,9 +65,9 @@ begin
     where s.nspname = 'public' and c.relname = v and c.relrowsecurity;
     if n <> 1 then raise exception 'ALLERGEN MENU TEST FAILED: M1 RLS off on %', v; end if;
   end loop;
-  if has_function_privilege('anon', 'public.allergen_menu_save(uuid, uuid, text, uuid[])', 'execute')
+  if has_function_privilege('anon', 'public.allergen_menu_save(uuid, uuid, text, uuid[], jsonb)', 'execute')
      or has_function_privilege('anon', 'public.allergen_menu_archive(uuid, uuid)', 'execute')
-     or not has_function_privilege('authenticated', 'public.allergen_menu_save(uuid, uuid, text, uuid[])', 'execute') then
+     or not has_function_privilege('authenticated', 'public.allergen_menu_save(uuid, uuid, text, uuid[], jsonb)', 'execute') then
     raise exception 'ALLERGEN MENU TEST FAILED: M1 function privileges';
   end if;
   passed := passed + 1;
@@ -95,7 +95,8 @@ begin
   -- M3 Saving again replaces the dish list
   perform set_config('request.jwt.claims', c_k, true);
   set local role authenticated;
-  if public.allergen_menu_save(org_a, menu, 'Lunch menu', array[r_soup]) <> menu then
+  if public.allergen_menu_save(org_a, menu, 'Lunch menu', array[r_soup],
+      jsonb_build_object('name', 'Lunch', 'dishes', jsonb_build_array(r_pie, r_soup))) <> menu then
     reset role; raise exception 'ALLERGEN MENU TEST FAILED: M3 resave returned another id';
   end if;
   select string_agg(recipe_id::text, ',') into v from public.allergen_menu_dishes where menu_id = menu;

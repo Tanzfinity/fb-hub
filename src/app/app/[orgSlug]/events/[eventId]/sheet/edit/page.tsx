@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -45,19 +46,21 @@ export default async function EditSheetPage({
   const [
     { data: event },
     { lines, failed: linesFailed },
-    { data: dietary },
-    { data: allergens },
+    { data: dietary, error: dietaryError },
+    { data: allergens, error: allergensError },
     { fields },
     { answers, failed: answersFailed },
     { choices },
     cover,
   ] = await Promise.all([
-    supabase
-      .from("ev_events")
-      .select("id, location_id, title, status, sheet_version, sheet_changed_at")
-      .eq("id", eventId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("ev_events")
+        .select("id, location_id, title, status, sheet_version, sheet_changed_at")
+        .eq("id", eventId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
     // Prices come back only for events managers; writers get a "priced" flag instead.
     loadEditorLines(supabase, org, eventId),
     supabase
@@ -76,7 +79,8 @@ export default async function EditSheetPage({
   if (eventsWorkspace(ws, cover, event.location_id).limited)
     return <EventsLimitPage title={t("sheet.editTitle")} back={base} failed={cover.failed} />;
   const view = editorView({
-    loadFailed: linesFailed,
+    // Without the guests' needs, or the allergens to tick, saving would lose them.
+    loadFailed: linesFailed || Boolean(dietaryError || allergensError),
     closed: isClosed(event.status as "completed"),
   });
 

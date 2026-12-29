@@ -9,6 +9,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { CorrectForm, DecisionForm } from "@/modules/hr/accidents/components/accident-forms";
 import {
@@ -36,7 +37,8 @@ export default async function AccidentPage({
   const slug = ws.organisation.slug;
   const hr = can(ws, "hr.view") && ws.enabledModules.has("hr_pay");
   const supabase = await createClient();
-  const { data } = await supabase.rpc("hr_accident", { p_id: id });
+  const { data, error } = await supabase.rpc("hr_accident", { p_id: id });
+  if (error && error.code !== "P0002") assertLoaded({ error });
   if (!data) {
     if (!hr || ws.user.aal === "aal2") notFound();
     return (

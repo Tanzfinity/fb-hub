@@ -102,11 +102,12 @@ export async function setPayRate(_: ActionResult, fd: FormData) {
     if (error) await throwDbError(error);
     // Saved whatever the answer: a rate below the minimum wage is a warning, not a block.
     if (parsed.data.payType === "hourly") {
-      const { data: low } = await supabase.rpc("pay_rate_minimum", {
+      const { data: low, error: unchecked } = await supabase.rpc("pay_rate_minimum", {
         p_membership: parsed.data.membershipId,
         p_amount_pence: pence,
         p_effective_from: parsed.data.effectiveFrom,
       });
+      if (unchecked) return { message: t("paySaved"), warning: t("payWarnings.not_checked") };
       const warning = low as { check: PayWarning; minimum_pence: number } | null;
       if (warning)
         return {

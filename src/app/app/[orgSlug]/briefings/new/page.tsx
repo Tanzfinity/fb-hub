@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, londonToday } from "@/core/time";
@@ -26,12 +27,14 @@ export default async function NewBriefingPage({
   const supabase = await createClient();
   const [{ current, properties }, { data: departments }] = await Promise.all([
     getCurrentProperty(ws),
-    supabase
-      .from("departments")
-      .select("id, name, location_id")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, location_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
   ]);
   const today = londonToday();
   // Someone who runs one department publishes for it, not for the whole property (RLS agrees).

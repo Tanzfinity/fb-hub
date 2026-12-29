@@ -18,6 +18,7 @@ import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import {
   ChecklistRunner,
   type RunnerAnswer,
@@ -65,20 +66,24 @@ export default async function RoomPage({
 
   const supabase = await createClient();
   const [{ data: room }, { data: status }, { data: events }, team, cover] = await Promise.all([
-    supabase
-      .from("hk_rooms")
-      .select("id, location_id, department_id, room_type_id, number, floor, zone, archived_at")
-      .eq("id", roomId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
-    supabase.from("hk_room_status").select("*").eq("room_id", roomId).maybeSingle(),
-    supabase
-      .from("hk_room_events")
-      .select("id, kind, from_value, to_value, note, mt_job_id, actor_id, at")
-      .eq("room_id", roomId)
-      .order("at", { ascending: false })
-      .order("id")
-      .limit(30),
+    loaded(
+      supabase
+        .from("hk_rooms")
+        .select("id, location_id, department_id, room_type_id, number, floor, zone, archived_at")
+        .eq("id", roomId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
+    loaded(supabase.from("hk_room_status").select("*").eq("room_id", roomId).maybeSingle()),
+    loaded(
+      supabase
+        .from("hk_room_events")
+        .select("id, kind, from_value, to_value, note, mt_job_id, actor_id, at")
+        .eq("room_id", roomId)
+        .order("at", { ascending: false })
+        .order("id")
+        .limit(30),
+    ),
     listTeam(signedIn),
     departmentCover(signedIn),
   ]);
@@ -95,17 +100,21 @@ export default async function RoomPage({
       : null;
 
   const [{ data: type }, { data: settingsRows }, { data: assignees }, run] = await Promise.all([
-    supabase
-      .from("hk_room_types")
-      .select("name, inspect_template_id")
-      .eq("id", room.room_type_id)
-      .maybeSingle(),
-    supabase.rpc("hk_settings_for", { p_org: org, p_location_id: room.location_id }),
-    inspector
-      ? supabase.rpc("hk_assignees", { p_org: org, p_location_id: room.location_id })
-      : Promise.resolve({
-          data: [] as { membership_id: string; name: string; on_shift: boolean }[],
-        }),
+    loaded(
+      supabase
+        .from("hk_room_types")
+        .select("name, inspect_template_id")
+        .eq("id", room.room_type_id)
+        .maybeSingle(),
+    ),
+    loaded(supabase.rpc("hk_settings_for", { p_org: org, p_location_id: room.location_id })),
+    loaded(
+      inspector
+        ? supabase.rpc("hk_assignees", { p_org: org, p_location_id: room.location_id })
+        : Promise.resolve({
+            data: [] as { membership_id: string; name: string; on_shift: boolean }[],
+          }),
+    ),
     runId ? loadRun(supabase, runId) : Promise.resolve(null),
   ]);
   const settings = settingsRows?.[0]
@@ -486,23 +495,25 @@ export default async function RoomPage({
 
 /** The open checklist run for the room, with its checks and the latest answer to each. */
 async function loadRun(supabase: Awaited<ReturnType<typeof createClient>>, runId: string) {
-  const { data: run } = await supabase
-    .from("checklist_runs")
-    .select("id, status, version_id")
-    .eq("id", runId)
-    .maybeSingle();
+  const { data: run } = await loaded(
+    supabase.from("checklist_runs").select("id, status, version_id").eq("id", runId).maybeSingle(),
+  );
   if (!run) return null;
   const [{ data: items }, { data: responses }] = await Promise.all([
-    supabase
-      .from("checklist_items")
-      .select("id, kind, label, required, min_value, max_value, unit, guidance")
-      .eq("version_id", run.version_id)
-      .order("position"),
-    supabase
-      .from("checklist_responses")
-      .select("item_id, value_bool, value_text, value_number, photo_path, is_out_of_range")
-      .eq("run_id", run.id)
-      .order("responded_at", { ascending: false }),
+    loaded(
+      supabase
+        .from("checklist_items")
+        .select("id, kind, label, required, min_value, max_value, unit, guidance")
+        .eq("version_id", run.version_id)
+        .order("position"),
+    ),
+    loaded(
+      supabase
+        .from("checklist_responses")
+        .select("item_id, value_bool, value_text, value_number, photo_path, is_out_of_range")
+        .eq("run_id", run.id)
+        .order("responded_at", { ascending: false }),
+    ),
   ]);
   const answers: Record<string, RunnerAnswer> = {};
   for (const r of responses ?? []) {

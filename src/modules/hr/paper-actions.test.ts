@@ -67,6 +67,7 @@ describe("who may", () => {
     ["save a template", () => letters.saveLetterTemplate({}, form({ letterId: ID, name: "Chef" }))],
     ["give the statement", () => union.giveStatement({}, form({ person: ID, how: "app" }))],
     ["change keeping times", () => setup.saveKeepingTimes({}, form({ seen: "0" }))],
+    ["change who reads reports", () => setup.saveSafeToSpeak({}, form({ seen: "0" }))],
     ["keep records", () => setup.holdRecords({}, form({ person: ID, reason: "claim" }))],
     ["add the policies", () => addPolicyPack({}, form({}))],
   ])("%s: nobody without the permission, nobody with the module off", async (_, act) => {

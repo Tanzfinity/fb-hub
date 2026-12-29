@@ -100,7 +100,8 @@ begin
   set local role authenticated;
   tpl := public.au_save_template(org_a, null, loc, 'Weekly walk-round', null, 'brand_standards', 80, 'weekly', qs);
   select current_version_id into v1 from public.au_templates where id = tpl;
-  perform public.au_save_template(org_a, tpl, loc, 'Weekly walk-round', 'Same questions', 'brand_standards', 80, 'weekly', qs);
+  perform public.au_save_template(org_a, tpl, loc, 'Weekly walk-round', 'Same questions', 'brand_standards', 80, 'weekly', qs,
+    (select updated_at from public.au_templates where id = tpl));
   select count(*) into n from public.au_template_versions where template_id = tpl;
   if n <> 1 then reset role; raise exception 'AUDITS TEST FAILED: A2 unchanged save made a new version'; end if;
   ok := false;

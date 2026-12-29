@@ -19,6 +19,8 @@ declare
   c_s text := json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_b text := json_build_object('sub', ub, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
+  -- What an up-to-date page shows, which a save has to send.
+  execute 'create function pg_temp.seen(p uuid) returns jsonb language sql security definer as $s$ select private.allergen_ingredient_seen(p) $s$';
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
   select x, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
          'al-' || substr(x::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now()
@@ -90,18 +92,18 @@ begin
   set local role authenticated;
   items := (select jsonb_agg(jsonb_build_object('key', key, 'status', case when key = 'gluten' then 'contains' else 'not_present' end)) from public.allergens);
   ok := false;
-  begin perform public.allergen_save_ingredient(i_flour, items); exception when raise_exception then ok := true; end;
+  begin perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour)); exception when raise_exception then ok := true; end;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A2 gluten saved without naming the cereal'; end if;
   items := (select jsonb_agg(jsonb_build_object('key', key, 'status', case when key = 'eggs' then 'may_contain' else 'not_present' end)) from public.allergens);
   ok := false;
-  begin perform public.allergen_save_ingredient(i_flour, items); exception when raise_exception then ok := true; end;
+  begin perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour)); exception when raise_exception then ok := true; end;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A2 "may contain" saved without a reason'; end if;
   items := (select jsonb_agg(jsonb_build_object(
       'key', key,
       'status', case when key = 'gluten' then 'contains' when key = 'sesame' then 'may_contain' else 'not_present' end,
       'kinds', case when key = 'gluten' then '["wheat"]'::jsonb else '[]'::jsonb end,
       'note', case when key = 'sesame' then 'Supplier label: made in a factory that handles sesame' end)) from public.allergens);
-  perform public.allergen_save_ingredient(i_flour, items);
+  perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour));
   select checked_at is not null into ok from public.allergen_ingredients where id = i_flour;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A2 fully recorded ingredient not marked checked'; end if;
@@ -116,7 +118,7 @@ begin
   exception when insufficient_privilege then ok := true; end;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A3 team member added an ingredient'; end if;
   ok := false;
-  begin perform public.allergen_save_ingredient(i_flour, items); exception when insufficient_privilege then ok := true; end;
+  begin perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour)); exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok or n <> 2 then raise exception 'ALLERGEN TEST FAILED: A3 team member changed allergens or saw % ingredients', n; end if;
   perform set_config('request.jwt.claims', c_b, true);
@@ -128,7 +130,7 @@ begin
   exception when insufficient_privilege then ok := true; end;
   if ok then
     ok := false;
-    begin perform public.allergen_save_ingredient(i_flour, items); exception when raise_exception then ok := true; end;
+    begin perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour)); exception when raise_exception then ok := true; end;
   end if;
   reset role;
   if n <> 0 or not ok then raise exception 'ALLERGEN TEST FAILED: A3 another organisation reached org A (% rows)', n; end if;
@@ -145,10 +147,10 @@ begin
   insert into public.allergen_recipe_cross_contact (organisation_id, recipe_id, allergen_key, kinds, note)
   values (org_a, r_pie, 'tree_nuts', '{almond}', 'Almond frangipane made on the same bench');
   ok := false;
-  begin perform public.allergen_approve(r_pie, null); exception when raise_exception then ok := true; end;
+  begin perform public.allergen_approve(r_pie, null, public.allergen_fingerprint(r_pie)); exception when raise_exception then ok := true; end;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A4 approved with butter unchecked'; end if;
   items := (select jsonb_agg(jsonb_build_object('key', key, 'status', case when key = 'milk' then 'contains' else 'not_present' end)) from public.allergens);
-  perform public.allergen_save_ingredient(i_butter, items);
+  perform public.allergen_save_ingredient(i_butter, items, pg_temp.seen(i_butter));
   select * into rec from public.allergen_suggestion(r_pie) where allergen_key = 'gluten';
   ok := rec.status = 'contains' and rec.kinds = '{wheat}';
   select ok and status = 'contains' into ok from public.allergen_suggestion(r_pie) where allergen_key = 'milk';
@@ -163,24 +165,24 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   ok := false;
-  begin perform public.allergen_approve(r_pie, null); exception when insufficient_privilege then ok := true; end;
+  begin perform public.allergen_approve(r_pie, null, public.allergen_fingerprint(r_pie)); exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A5 owner approved a dish'; end if;
   perform set_config('request.jwt.claims', c_bar, true);
   set local role authenticated;
   ok := false;
-  begin perform public.allergen_approve(r_pie, null); exception when insufficient_privilege then ok := true; end;
+  begin perform public.allergen_approve(r_pie, null, public.allergen_fingerprint(r_pie)); exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A5 department manager approved a dish'; end if;
   perform set_config('request.jwt.claims', c_s, true);
   set local role authenticated;
   ok := false;
-  begin perform public.allergen_approve(r_pie, null); exception when insufficient_privilege then ok := true; end;
+  begin perform public.allergen_approve(r_pie, null, public.allergen_fingerprint(r_pie)); exception when insufficient_privilege then ok := true; end;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A5 team member approved a dish'; end if;
   perform set_config('request.jwt.claims', c_k, true);
   set local role authenticated;
-  n := public.allergen_approve(r_pie, 'First approval');
+  n := public.allergen_approve(r_pie, 'First approval', public.allergen_fingerprint(r_pie));
   select approved_version_id into v1 from public.allergen_recipes where id = r_pie;
   select jsonb_array_length(allergens) into n from public.allergen_dish_versions where id = v1;
   reset role;
@@ -214,7 +216,7 @@ begin
   set local role authenticated;
   items := (select jsonb_agg(jsonb_build_object('key', key,
       'status', case when key in ('milk', 'soybeans') then 'contains' else 'not_present' end)) from public.allergens);
-  perform public.allergen_save_ingredient(i_butter, items);
+  perform public.allergen_save_ingredient(i_butter, items, pg_temp.seen(i_butter));
   select review_since is not null and review_reason = 'ingredient_allergens' and approved_version_id = v1 into ok
   from public.allergen_recipes where id = r_pie;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A7 dish not flagged for review'; end if;
@@ -228,7 +230,7 @@ begin
   set local role authenticated;
   select count(*) into n from public.action_items(org_a) where kind = 'allergen_review';
   if n <> 1 then reset role; raise exception 'ALLERGEN TEST FAILED: A7 approver has % review items', n; end if;
-  perform public.allergen_approve(r_pie, 'Butter now contains soya');
+  perform public.allergen_approve(r_pie, 'Butter now contains soya', public.allergen_fingerprint(r_pie));
   select approved_version_id into v2 from public.allergen_recipes where id = r_pie;
   select review_since is null into ok from public.allergen_recipes where id = r_pie;
   reset role;
@@ -366,7 +368,7 @@ begin
   exception when insufficient_privilege then ok := true; end;
   if not ok or n <> 2 then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner added an ingredient or saw %', n; end if;
   ok := false;
-  begin perform public.allergen_save_ingredient(i_flour, items); exception when insufficient_privilege then ok := true; end;
+  begin perform public.allergen_save_ingredient(i_flour, items, pg_temp.seen(i_flour)); exception when insufficient_privilege then ok := true; end;
   if not ok then reset role; raise exception 'ALLERGEN TEST FAILED: A11 owner changed allergens'; end if;
   update public.allergen_recipes set name = 'Renamed by owner' where id = r_pie;
   get diagnostics n = row_count;
@@ -407,7 +409,7 @@ begin
   insert into public.allergen_recipes (organisation_id, name) values (org_a, 'Soup ' || sfx) returning id into v2;
   insert into public.allergen_recipe_items (organisation_id, recipe_id, sub_recipe_id) values (org_a, v2, custom);
   ok := false;
-  begin perform public.allergen_approve(v2, null); exception when raise_exception then ok := true; end;
+  begin perform public.allergen_approve(v2, null, public.allergen_fingerprint(v2)); exception when raise_exception then ok := true; end;
   reset role;
   if not ok then raise exception 'ALLERGEN TEST FAILED: A12 dish with no allergen data approved'; end if;
   passed := passed + 1;

@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { hasDepartmentMenu } from "./home-rule";
 import { can, type Workspace } from "./tenancy";
 import { resolveScope } from "./property-scope";
@@ -35,12 +36,14 @@ export const listMyProperties = cache(async (ws: Workspace): Promise<Property[]>
 
 async function queryLocations(organisationId: string): Promise<Property[] | null> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("locations")
-    .select("id, name, created_at")
-    .eq("organisation_id", organisationId)
-    .is("archived_at", null)
-    .order("name");
+  const { data } = await loaded(
+    supabase
+      .from("locations")
+      .select("id, name, created_at")
+      .eq("organisation_id", organisationId)
+      .is("archived_at", null)
+      .order("name"),
+  );
   return data;
 }
 

@@ -11,6 +11,7 @@ import { MaintenanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -72,8 +73,12 @@ export default async function MaintenancePage({
     await Promise.all([
       query,
       listPeople(ws),
-      supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
-      supabase.from("mt_assets").select("id, name").eq("organisation_id", ws.organisation.id),
+      loaded(
+        supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+      ),
+      loaded(
+        supabase.from("mt_assets").select("id, name").eq("organisation_id", ws.organisation.id),
+      ),
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const assetName = new Map((assets ?? []).map((a) => [a.id, a.name]));

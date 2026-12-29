@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
+import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
@@ -73,10 +74,12 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
     );
   }
   const supabase = await createClient();
-  const { data } = await supabase.rpc("hr_access_log_list", {
-    p_org: ws.organisation.id,
-    p_limit: 200,
-  });
+  const { data } = await loaded(
+    supabase.rpc("hr_access_log_list", {
+      p_org: ws.organisation.id,
+      p_limit: 200,
+    }),
+  );
   const rows = data ?? [];
   const label = (a: string) =>
     (ACTIONS as readonly string[]).includes(a) ? t(`actions.${a as (typeof ACTIONS)[number]}`) : a;

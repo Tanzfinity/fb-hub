@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
 import type { Workspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 
@@ -12,7 +13,8 @@ import { formatDate } from "@/core/time";
 export async function MyFirst90Days({ ws }: { ws: Workspace }) {
   if (!ws.enabledModules.has("staff")) return null;
   const supabase = await createClient();
-  const { data } = await supabase.rpc("ns_my_plan", { p_org: ws.organisation.id });
+  const { data, error } = await supabase.rpc("ns_my_plan", { p_org: ws.organisation.id });
+  if (error) return <LoadProblem part="part" />;
   if (!data?.length) return null;
   const t = await getTranslations("me.first90");
   const buddy = data[0]?.buddy_name;

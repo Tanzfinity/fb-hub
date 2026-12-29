@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
@@ -13,7 +12,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { addSupplier, archiveSupplier } from "@/modules/allergens/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,7 +29,7 @@ export default async function AllergenSuppliersPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const canManage = can(ws, "allergens.manage");
-  if (!canManage && !can(ws, "allergens.approve")) notFound();
+  if (!canManage) requirePermission(ws, "allergens.approve");
   const [t, tc] = await Promise.all([getTranslations("allergens"), getTranslations("common")]);
   const base = `/app/${ws.organisation.slug}/allergens/suppliers`;
   const adding = canManage && sp.new === "supplier";

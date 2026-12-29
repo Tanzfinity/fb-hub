@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Cake } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { LoadProblem } from "@/components/load-problem";
 import { upcomingBirthdays, withNames } from "@/core/birthdays";
 import { listTeam } from "@/core/people";
 import { formatDate, londonToday } from "@/core/time";
@@ -14,13 +15,14 @@ import type { Workspace } from "@/core/tenancy";
  */
 export async function BirthdaysCard({ ws }: { ws: Workspace }) {
   const supabase = await createClient();
-  const [{ data }, team] = await Promise.all([
+  const [{ data, error }, team] = await Promise.all([
     supabase
       .from("birthdays")
       .select("membership_id, birth_day, birth_month")
       .eq("organisation_id", ws.organisation.id),
     listTeam(ws),
   ]);
+  if (error) return <LoadProblem part="part" />;
   const today = londonToday();
   const soon = withNames(
     upcomingBirthdays(data ?? [], today, 14),

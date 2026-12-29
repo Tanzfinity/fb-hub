@@ -13,6 +13,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import {
   removeBirthday,
   saveNotificationSettings,
@@ -49,17 +50,21 @@ export default async function MePage({ params }: PageProps<"/app/[orgSlug]/me">)
       buildNavItems(ws),
       loadMenus(ws),
       getCurrentProperty(ws),
-      supabase
-        .from("birthdays")
-        .select("birth_day, birth_month")
-        .eq("membership_id", ws.membershipId)
-        .maybeSingle(),
-      supabase
-        .from("member_notification_settings")
-        .select("shift_reminders, push_off, quiet_from, quiet_to")
-        .eq("membership_id", ws.membershipId)
-        .maybeSingle(),
-      supabase.rpc("hr_my_pages", { p_org: ws.organisation.id }),
+      loaded(
+        supabase
+          .from("birthdays")
+          .select("birth_day, birth_month")
+          .eq("membership_id", ws.membershipId)
+          .maybeSingle(),
+      ),
+      loaded(
+        supabase
+          .from("member_notification_settings")
+          .select("shift_reminders, push_off, quiet_from, quiet_to")
+          .eq("membership_id", ws.membershipId)
+          .maybeSingle(),
+      ),
+      loaded(supabase.rpc("hr_my_pages", { p_org: ws.organisation.id })),
     ]);
   const tns = await getTranslations("me.notifications");
   const tm = await getTranslations("app.menus");

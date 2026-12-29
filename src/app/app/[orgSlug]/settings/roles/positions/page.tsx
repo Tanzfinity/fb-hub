@@ -11,6 +11,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { DEPARTMENT_KINDS } from "@/core/schemas";
 import { can, getWorkspace } from "@/core/tenancy";
@@ -53,19 +54,23 @@ export default async function JobPositionsPage({
 
   const supabase = await createClient();
   const [{ data: positions }, { data: uses }] = await Promise.all([
-    supabase
-      .from("job_positions")
-      .select("id, name, department_kind, archived_at")
-      .eq("organisation_id", orgId)
-      .order("name"),
-    fetchAll((a, b) =>
+    loaded(
       supabase
-        .from("employee_assignments")
-        .select("id, job_position_id")
+        .from("job_positions")
+        .select("id, name, department_kind, archived_at")
         .eq("organisation_id", orgId)
-        .not("job_position_id", "is", null)
-        .order("id")
-        .range(a, b),
+        .order("name"),
+    ),
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("employee_assignments")
+          .select("id, job_position_id")
+          .eq("organisation_id", orgId)
+          .not("job_position_id", "is", null)
+          .order("id")
+          .range(a, b),
+      ),
     ),
   ]);
   const useCount = new Map<string, number>();

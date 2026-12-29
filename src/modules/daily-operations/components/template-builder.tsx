@@ -29,6 +29,8 @@ type ItemDraft = {
 
 export type TemplateBuilderInitial = {
   templateId: string | null;
+  /** When the template was last saved, as the page showed it: a save from an older page is refused. */
+  seen: string | null;
   locationId: string | null;
   departmentId: string | null;
   name: string;
@@ -75,6 +77,8 @@ export function TemplateBuilder({
     formAction: action,
     formRef,
   } = useKeptForm<ActionResult>(saveChecklistTemplate, {});
+  // The page may be refreshed underneath: this stays with the fields as they were filled in.
+  const [seen] = useState(initial.seen);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [category, setCategory] = useState(initial.category);
@@ -139,6 +143,7 @@ export function TemplateBuilder({
 
   const payload = JSON.stringify({
     templateId: initial.templateId,
+    seen,
     locationId: locationId || null,
     departmentId: departmentId || null,
     name,
