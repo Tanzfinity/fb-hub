@@ -56,7 +56,7 @@ There is no row, number or time for one person's answers [V: `hr_surveys_test.sq
 | The order or time gives somebody away | No time is kept; written answers are mixed again with every answer | **Business to complete**: don't stand beside people while they answer |
 | Somebody is recognised by their words | Written answers start off; the page warns | Read them for what they say, not for who. **Business to complete** |
 | Made-up accounts are asked, so that only one real person is left | Creating people is logged | The app can't tell a made-up account from a real one. **Business to complete** (who may invite people) |
-| Somebody with database access compares copies while one or two people have answered | Few people have it; the survey page says so | [A] Taventra's hosting provider keeps backups: ask Taventra for how long |
+| Somebody who runs the database, or keeps its backups, compares it before and after an answer | Few people can; the app has no such page; the survey page says so | This can't be prevented by the app. [A] Ask Taventra who has this access and how long backups are kept |
 | Technical records of the hosting companies show who used the page, and when | Not shown to the employer in the app; the page says so | [A] |
 | People feel they have to answer | No reminders and no list of who hasn't | **Business to complete** (say it is a choice) |
 

@@ -14,7 +14,7 @@
 --  * Nobody is asked again within 14 days, so two surveys can't be taken from each other. Somebody who may read results is not
 --    asked, because they could take their own answers away.
 --  * Not prevented, and said on the page: the writer's own words; everybody answering the same; the hosting companies' technical
---    logs; somebody with direct access to the database while only one or two have answered.
+--    logs; somebody who runs the database, or keeps its backups, comparing it before and after an answer.
 --  * Errors are caught, so a refused row never puts an answer in the database's log.
 -- Test: supabase/tests/hr_surveys_test.sql. Rollback: docs/rollback/2027-01-17-hr-listening.sql.
 insert into private.hr_log_actions (action) values ('send_survey'), ('end_survey'), ('take_back_survey') on conflict do nothing;

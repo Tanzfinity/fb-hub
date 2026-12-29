@@ -6455,7 +6455,7 @@
           "not": "What we can't promise",
           "words": "What you write in your own words can show who you are.",
           "same": "If everybody gives the same answer, everybody's answer is known.",
-          "database": "The few people who can open the database itself could work out an answer while only one or two people have answered. Your managers can't.",
+          "database": "The few people who run the database, or keep its backups, could compare it before and after you answered. Your managers can't do that in the app.",
           "logs": "The companies that run the app's computers keep technical records for a time. They can show that your account or phone used this page, and when. Your employer doesn't see them in the app."
         }
       },
@@ -6513,7 +6513,7 @@
         "groupsHint": "A group with fewer than {least} answers is counted under Other teams.",
         "otherTeams": "Other teams",
         "answers": "{n, plural, one {# answer} other {# answers}}",
-        "careful": "Please don't try to find out who said what. People answered because nobody can."
+        "careful": "Please don't try to find out who said what. People were promised that their name is not kept."
       },
       "thanks": {
         "title": "Thank-yous for you",
@@ -6574,7 +6574,7 @@
         "back": "Me",
         "box": "Ask HR a question",
         "description": "Everyday questions: holiday, letters, pay dates, training.",
-        "notSpeakUp": "Not for complaints. For harassment, bullying or anything that feels wrong, use <a>Speak up</a>: you choose who reads it and can leave your name out.",
+        "notSpeakUp": "Not for complaints. For harassment, bullying or anything that feels wrong, use <a>Speak up</a>: you choose who reads it.",
         "notForComplaints": "Not for complaints about somebody: everybody in HR for your property can read a question.",
         "new": "New question",
         "question": "Your question",
