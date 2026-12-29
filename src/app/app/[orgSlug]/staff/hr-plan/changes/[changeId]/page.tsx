@@ -86,7 +86,7 @@ export default async function ChangePage({
           c.location ?? t("everywhere"),
         ]
           .filter(Boolean)
-          .join(", ")}
+          .join(" · ")}
       />
       {open ? null : (
         <Alert tone="info" live={false}>

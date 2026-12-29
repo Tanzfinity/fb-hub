@@ -8,7 +8,14 @@ import { ActionRow, BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
-import { gapOf, monthOn, spansOf, type Headcount, type HeadcountRow } from "../headcount";
+import {
+  gapOf,
+  monthOn,
+  spansOf,
+  startsLater,
+  type Headcount,
+  type HeadcountRow,
+} from "../headcount";
 import { saveHeadcount } from "../plan-actions";
 
 const WORDS = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -91,6 +98,7 @@ function PlanFields({ plan, row }: { plan: Headcount; row?: HeadcountRow }) {
 function Position({ slug, plan, row }: { slug: string; plan: Headcount; row: HeadcountRow }) {
   const t = useTranslations("hr.plan.headcount");
   const gap = gapOf(row);
+  const later = startsLater(row);
   const hidden = (
     <>
       <input type="hidden" name="orgSlug" value={slug} />
@@ -112,7 +120,13 @@ function Position({ slug, plan, row }: { slug: string; plan: Headcount; row: Hea
       ]
         .filter(Boolean)
         .join(" · ")}
-      word={row.now === null ? t("noPlan") : t("planned", { n: row.now })}
+      word={
+        later
+          ? t("fromMonth", { month: monthWords(later.from), n: later.places })
+          : row.now === null
+            ? t("noPlan")
+            : t("planned", { n: row.now })
+      }
       phoneFit
       flush
     >

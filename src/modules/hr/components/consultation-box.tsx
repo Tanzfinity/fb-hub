@@ -30,7 +30,7 @@ export function ConsultationBox({ plan }: { plan: ChangePlan }) {
               title={c.days ? t("days", { days: c.days }) : t("noDays")}
               meta={c.days ? t("daysHint", { n: c.days }) : t("noDaysHint", { least: rule.least })}
             />
-            {c.days ? <ActionRow title={t("rps", { days: c.days })} meta={t("rpsHint")} /> : null}
+            {c.days ? <ActionRow title={t("rps")} meta={t("rpsHint", { days: c.days })} /> : null}
             {c.earliest ? (
               <ActionRow
                 title={t("earliest", { date: formatDate(c.earliest) })}

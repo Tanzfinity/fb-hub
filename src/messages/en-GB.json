@@ -6486,8 +6486,8 @@
         "daysHint": "Before the first person leaves, with the union or elected staff representatives. This is the least: talks have to be real, and can take longer.",
         "noDays": "No set number of days",
         "noDaysHint": "Under {least} at one workplace the law sets no number. You still talk with each person before anything is decided.",
-        "rps": "Tell the Redundancy Payments Service at least {days} days before",
-        "rpsHint": "With form HR1, before the first person leaves. Not telling them can lead to an unlimited fine.",
+        "rps": "Tell the Redundancy Payments Service",
+        "rpsHint": "With form HR1, at least {days} days before the first person leaves. Not telling them can lead to an unlimited fine.",
         "earliest": "Not before {date}",
         "earliestHint": "{days} days after consultation starts. The first person can't leave earlier, and this date is no permission.",
         "wholeUnknown": "The whole business may count",
@@ -6685,6 +6685,7 @@
       "cost": {
         "title": "Wages",
         "hint": "Clocked hours, salaries, paid leave and sick pay, to the nearest £100. Without employer costs and agency staff.",
+        "noneAtAll": "No wages recorded in these months.",
         "soFar": "{month}, so far",
         "failed": "The wages didn't load. Load the page again.",
         "why": {

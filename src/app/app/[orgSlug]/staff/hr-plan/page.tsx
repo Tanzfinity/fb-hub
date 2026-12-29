@@ -238,6 +238,8 @@ async function Cost({ ws }: { ws: Workspace }) {
         <BoxBody>
           <Alert tone="danger">{t("failed")}</Alert>
         </BoxBody>
+      ) : months.every((m) => m.why === "none") ? (
+        <BoxBody className="text-muted-foreground">{t("noneAtAll")}</BoxBody>
       ) : (
         <>
           <FactRows

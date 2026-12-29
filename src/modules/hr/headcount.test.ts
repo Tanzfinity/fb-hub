@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gapOf, spansOf, weekOf, yearMonths } from "./headcount";
+import { gapOf, spansOf, startsLater, weekOf, yearMonths } from "./headcount";
 
 const post = { now: 7, in_post: 4, coming: 1, open: 1 };
 describe("gapOf", () => {
@@ -44,5 +44,14 @@ describe("weekOf", () => {
   });
   it("is nothing, not 0, when no hours were recorded", () => {
     expect(weekOf(null, "2026-02-01", "2026-12-29")).toBeNull();
+  });
+});
+
+describe("startsLater", () => {
+  const change = { from: "2027-01-01", places: 9 };
+  it("is the first change when there is no plan today", () => {
+    expect(startsLater({ now: null, changes: [change] })).toBe(change);
+    expect(startsLater({ now: null, changes: [] })).toBeNull();
+    expect(startsLater({ now: 0, changes: [change] })).toBeNull();
   });
 });

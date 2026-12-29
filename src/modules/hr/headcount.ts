@@ -92,6 +92,11 @@ export function gapOf(r: Pick<HeadcountRow, "now" | "in_post" | "coming" | "open
   return { kind: n > 0 ? "short" : n < 0 ? "over" : "even", n: Math.abs(n) } as const;
 }
 
+/** No plan today, but one that starts later: that one. */
+export function startsLater(r: Pick<HeadcountRow, "now" | "changes">) {
+  return r.now === null ? (r.changes[0] ?? null) : null;
+}
+
 /** The months of a year with the same plan, together. */
 export function spansOf(year: string, planned: Planned[]) {
   const list: { from: string; to: string; plan: Planned }[] = [];
