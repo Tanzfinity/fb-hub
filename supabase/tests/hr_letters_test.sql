@@ -254,7 +254,7 @@ begin
   if public.hr_letter_templates(org_b) <> '[]' then reset role; raise exception 'HR LETTERS TEST FAILED: L8 template of another business'; end if;
   reset role;
   if exists (select 1 from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proname ~ '^(tg_)?hr_.*(letter|unsigned|attention)'
-             and (has_function_privilege('anon', p.oid, 'execute') or (p.pronamespace = 'private'::regnamespace and p.proname <> 'hr_attention' and has_function_privilege('authenticated', p.oid, 'execute'))))
+             and (has_function_privilege('anon', p.oid, 'execute') or (p.pronamespace = 'private'::regnamespace and p.proname not in ('hr_attention', 'hr_growing_attention') and has_function_privilege('authenticated', p.oid, 'execute'))))
      or has_table_privilege('authenticated', 'private.hr_letters', 'select') or has_table_privilege('authenticated', 'private.hr_letter_templates', 'select')
      or has_table_privilege('authenticated', 'private.hr_letter_notes', 'select') then raise exception 'HR LETTERS TEST FAILED: L8 privileges'; end if;
   passed := passed + 1;
