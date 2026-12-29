@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { uuidSchema } from "@/core/schemas";
 import {
@@ -43,7 +43,7 @@ export default async function AllergenIngredientPage({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "allergens");
   const canManage = can(ws, "allergens.manage");
-  if (!canManage && !can(ws, "allergens.approve")) notFound();
+  if (!canManage) requirePermission(ws, "allergens.approve");
   const t = await getTranslations("allergens");
   const base = `/app/${ws.organisation.slug}/allergens`;
   const org = ws.organisation.id;
