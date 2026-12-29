@@ -10,6 +10,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { listTeam } from "@/core/people";
@@ -31,6 +32,7 @@ import {
 } from "@/modules/time/actions";
 import { loadTimesheetWeek } from "@/modules/time/data";
 import { loadClockPhotos } from "@/modules/time/photo-data";
+import { seenEntry } from "@/modules/time/seen-entry";
 import { ClockPhotoStrip } from "@/modules/time/components/clock-photo-strip";
 import { breakEdit } from "@/modules/time/break-edit";
 import { BreakStepper } from "@/modules/time/components/break-stepper";
@@ -565,12 +567,14 @@ export default async function TimesheetsPage({
                           label={missed ? t("addFinish") : t("correct")}
                           name={who}
                         >
-                          <div className="flex flex-col gap-5 pt-2 pb-3">
+                          {/* Starts again when the entry changed: after a save here, both forms show it. */}
+                          <div key={seenEntry(e)} className="flex flex-col gap-5 pt-2 pb-3">
                             {missed ? <p className="text-sm">{t("addFinishHint")}</p> : null}
                             {spanMinutes !== null ? (
                               <BreakStepper
                                 orgSlug={slug}
                                 entryId={e.id}
+                                seen={seenEntry(e)}
                                 current={r.breakMinutes}
                                 plannedBreak={r.shift?.breakMinutes ?? null}
                                 spanMinutes={spanMinutes}
@@ -583,6 +587,7 @@ export default async function TimesheetsPage({
                             >
                               <input type="hidden" name="orgSlug" value={slug} />
                               <input type="hidden" name="entryId" value={e.id} />
+                              <SeenField value={seenEntry(e)} />
                               <div className="flex flex-col gap-1">
                                 <Label htmlFor={`in-${e.id}`}>{t("clockIn")}</Label>
                                 <Input

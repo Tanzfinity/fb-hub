@@ -5693,6 +5693,7 @@
       "times": "Check the clock-in and clock-out times: the finish must be after the start.",
       "wholeProperty": "Only people who run the whole property can change how staff clock in there.",
       "breakNote": "Say why the break is shorter (at least 3 characters).",
+      "changedSince": "Someone changed this time after this page was opened. Nothing was saved, and what you entered is still here. Open this page again to see the change, then make yours.",
       "reopenReason": "Say why it is reopened (3 to 300 characters).",
       "reopenTwoStep": "Sign in with two-step sign-in first, then reopen it."
     },
@@ -7547,6 +7548,7 @@
       "blockingTitle": "{count, plural, one {# thing to fix before exporting} other {# things to fix before exporting}}",
       "warningsTitle": "{count, plural, one {# thing to check} other {# things to check}}",
       "fixLink": "Fix these on Timesheets",
+      "fixByOthers": "Clocked times are put right on Timesheets, by someone who manages time.",
       "blocked": "Export blocked",
       "blockedHint": "Fix the items above, then show the period again.",
       "not_clocked_out": "still clocked in from {date}",

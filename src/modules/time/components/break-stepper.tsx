@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Minus, Plus } from "lucide-react";
 import { ActionForm } from "@/components/forms/action-form";
+import { SeenField } from "@/components/forms/seen-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
@@ -18,6 +19,7 @@ import { BREAK_STEP, breakEdit } from "../break-edit";
 export function BreakStepper({
   orgSlug,
   entryId,
+  seen,
   current,
   plannedBreak,
   spanMinutes,
@@ -25,6 +27,8 @@ export function BreakStepper({
 }: {
   orgSlug: string;
   entryId: string;
+  /** The entry as the page showed it (seenEntry). */
+  seen: string;
   /** The break on the line now (minutes). */
   current: number;
   /** The rota shift's break, if any (restored when "No break taken" is unticked). */
@@ -50,6 +54,7 @@ export function BreakStepper({
     <ActionForm action={setBreak} className="gap-2">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="entryId" value={entryId} />
+      <SeenField value={seen} />
       <input type="hidden" name="minutes" value={edit.next} />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold" id={`${id}-label`}>

@@ -6,6 +6,9 @@ import messages from "@/messages/en-GB.json";
 const state = vi.hoisted(() => ({
   permissions: new Set<string>(["time.manage"]),
   entry: null as Record<string, unknown> | null,
+  /** Conditions put on the last query, and whether the update still finds the row. */
+  where: [] as unknown[][],
+  found: true,
   update: vi.fn(),
   rpc: vi.fn(),
   aal: "aal2",
@@ -47,14 +50,18 @@ vi.mock("@/core/tenancy", async () => {
 function query(table: string) {
   const q: Record<string, unknown> = {
     select: () => q,
-    eq: () => q,
+    eq: (...a: unknown[]) => (state.where.push(a), q),
+    is: (...a: unknown[]) => (state.where.push(a), q),
     maybeSingle: async () => ({ data: state.entry, error: null }),
     update: (values: unknown) => {
       state.update(table, values);
       return q;
     },
     then: (resolve: (v: unknown) => unknown) =>
-      resolve({ data: table === "time_entries" ? [{ id: "e1" }] : [], error: null }),
+      resolve({
+        data: table === "time_entries" && state.found ? [{ id: "e1" }] : [],
+        error: null,
+      }),
   };
   return q;
 }
@@ -62,6 +69,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ from: (table: string) => query(table), rpc: state.rpc }),
 }));
 
+const { seenEntry } = await import("./seen-entry");
 const { correctEntry, reopenEntry, setBreak } = await import("./actions");
 const ENTRY = "11111111-1111-4111-8111-111111111111";
 
@@ -69,6 +77,18 @@ function form(values: Record<string, string>) {
   const fd = new FormData();
   fd.set("orgSlug", "acme");
   fd.set("entryId", ENTRY);
+  // A page that shows the entry as it is now.
+  const e = state.entry;
+  if (e)
+    fd.set(
+      "seen",
+      seenEntry({
+        clockInAt: e.clock_in_at as string,
+        clockOutAt: e.clock_out_at as string | null,
+        breakMinutesOverride: e.break_minutes_override as number | null,
+        managerNote: e.manager_note as string | null,
+      }),
+    );
   for (const [k, v] of Object.entries(values)) fd.set(k, v);
   return fd;
 }
@@ -78,6 +98,8 @@ beforeEach(() => {
   state.update.mockReset();
   state.rpc.mockReset();
   state.aal = "aal2";
+  state.where = [];
+  state.found = true;
   state.entry = {
     id: ENTRY,
     membership_id: "someone",
@@ -85,6 +107,7 @@ beforeEach(() => {
     clock_in_at: "2026-12-15T09:00:00Z",
     clock_out_at: "2026-12-15T17:00:00Z",
     break_minutes_override: 30,
+    manager_note: null,
     status: "completed",
   };
 });
@@ -163,6 +186,48 @@ describe("correctEntry", () => {
       break_minutes_override: 45,
       manager_note: "Checked",
     });
+  });
+});
+
+describe("two managers with the same entry open", () => {
+  const correction = {
+    clockIn: "2026-12-15T09:00",
+    clockOut: "2026-12-15T17:00",
+    breakMinutes: "30",
+    note: "",
+  };
+  const changed = { status: "error", message: messages.time.errors.changedSince };
+
+  it.each([
+    ["the finish", { clock_out_at: "2026-12-15T20:00:00Z" }],
+    ["the break", { break_minutes_override: 0 }],
+    ["the note", { manager_note: "Stayed for the late party" }],
+  ])("a colleague's change of %s is not written over by an older page", async (_, theirs) => {
+    const old = form(correction);
+    const oldBreak = form({ minutes: "45", note: "" });
+    state.entry = { ...state.entry!, ...theirs };
+    expect(await correctEntry({}, old)).toMatchObject(changed);
+    expect(await setBreak({}, oldBreak)).toMatchObject(changed);
+    expect(state.update).not.toHaveBeenCalled();
+  });
+
+  it("a page that does not say what it showed is refused", async () => {
+    expect(await correctEntry({}, form({ ...correction, seen: "" }))).toMatchObject(changed);
+    expect(await setBreak({}, form({ minutes: "45", note: "", seen: "" }))).toMatchObject(changed);
+    expect(state.update).not.toHaveBeenCalled();
+  });
+
+  it("the save itself asks for the entry as it was, for two presses at the same moment", async () => {
+    state.found = false;
+    expect(await correctEntry({}, form({ ...correction, note: "Mine" }))).toMatchObject(changed);
+    expect(state.where).toEqual(
+      expect.arrayContaining([
+        ["clock_in_at", "2026-12-15T09:00:00Z"],
+        ["clock_out_at", "2026-12-15T17:00:00Z"],
+        ["break_minutes_override", 30],
+        ["manager_note", null],
+      ]),
+    );
   });
 });
 
