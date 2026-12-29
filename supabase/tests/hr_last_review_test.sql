@@ -155,6 +155,21 @@ begin
      and pg_temp.r(uo, format('select public.hr_changes_add_handler(%L, %L)', k0, u3)) like 'ERR P0001 A name in this plan can mean%' and pg_temp.r(uo, format('select public.hr_changes_plan(%L)', k0)) like '{%'
   then npass := npass + 1; else fails := fails || concat_ws(' | ', 'W2', left(q, 150), left(q2, 80), k1, left(pg_temp.r(uo, format('select public.hr_changes_add_handler(%L, %L)', k0, u3)), 100), left(pg_temp.r(uo, format('select public.hr_changes_plan(%L)', k0)), 60)); end if;
 
+  -- P1 Put on a plan and then named in it before they looked: the unread notice goes, or it would tell them that there was one. With another plan it stays.
+  delete from public.notifications where recipient_id = uh;
+  k0 := pg_temp.r(uo, format('select public.hr_changes_open(%L, ''{"kind": "redundancy"}'')', org))::uuid;
+  perform pg_temp.r(uo, format('select public.hr_changes_add_handler(%L, %L)', k0, uh));
+  q := (select string_agg(link, ',') from public.notifications where recipient_id = uh);
+  perform pg_temp.r(uo, format('select public.hr_changes_add_person(%L, %L)', k0, jsonb_build_object('user_id', uh)));
+  q2 := (select string_agg(link, ',') from public.notifications where recipient_id = uh);
+  k0 := pg_temp.r(uo, format('select public.hr_changes_open(%L, ''{"kind": "other"}'')', org))::uuid;
+  perform pg_temp.r(uo, format('select public.hr_changes_add_handler(%L, %L)', k0, uh));
+  k0 := pg_temp.r(uo, format('select public.hr_changes_open(%L, ''{"kind": "other"}'')', org))::uuid;
+  perform pg_temp.r(uo, format('select public.hr_changes_add_handler(%L, %L)', k0, uh));
+  perform pg_temp.r(uo, format('select public.hr_changes_remove_handler(%L, %L)', k0, uh));
+  if q like '%/staff/hr-plan/changes' and q2 is null and (select count(*) from public.notifications where recipient_id = uh) = 2 then npass := npass + 1;
+  else fails := fails || ('P1 ' || coalesce(q, '-') || ' ' || coalesce(q2, '-')); end if;
+
   -- W1 Somebody who is in every part of HR is erased after ten years like anybody else: nothing stops it.
   q := ''; pos := gen_random_uuid(); v1 := gen_random_uuid(); l1 := gen_random_uuid(); l2 := gen_random_uuid(); i1 := gen_random_uuid(); b := gen_random_uuid(); b2 := gen_random_uuid(); pen := gen_random_uuid(); health := gen_random_uuid();
   insert into public.job_positions (id, organisation_id, name) values (pos, org, 'Zither player');
@@ -219,6 +234,6 @@ begin
   if q = '1' and not exists (select 1 from auth.users where id = u1) and not exists (select 1 from public.memberships where id = m1) then npass := npass + 1; else fails := fails || ('W1 ' || q); end if;
 
   if cardinality(fails) > 0 then raise exception 'HR LAST REVIEW TESTS FAILED: % passed; %', npass, array_to_string(fails, E'\n'); end if;
-  raise exception 'HR LAST REVIEW TESTS PASSED (%/6)', npass;
+  raise exception 'HR LAST REVIEW TESTS PASSED (%/7)', npass;
 end;
 $t$;

@@ -250,7 +250,7 @@ begin
     and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure;
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
   if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|hr_changes|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
-  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_(case|changes)' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened', 'hr_changes_reopened')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
+  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_(case|changes)' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened', 'hr_changes_reopened', 'hr_changes_handler_gone')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
   passed := passed + 1;
 
   raise exception 'HR CASES SILENCE TESTS PASSED (%/4)', passed;

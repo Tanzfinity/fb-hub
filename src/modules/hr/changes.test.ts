@@ -52,6 +52,14 @@ describe("consultation, redundancies at one workplace within 90 days", () => {
       wholeUnknown: false,
     });
   });
+  it("counts whole days over 29 February and over the clocks changing", () => {
+    const earliest = (here: number, starts: string) =>
+      consultation(NOW, { here, whole: null, starts })?.earliest;
+    expect(earliest(20, "2028-01-30")).toBe("2028-02-29");
+    expect(earliest(20, "2027-01-30")).toBe("2027-03-01");
+    expect(earliest(99, "2027-03-01")).toBe("2027-03-31");
+    expect(earliest(100, "2026-10-01")).toBe("2026-11-15");
+  });
   it("no number yet, or no start: nothing made up", () => {
     expect(consultation(NOW, { here: null, whole: null, starts: "2027-01-10" })).toBeNull();
     expect(consultation(NOW, { here: 20, whole: null, starts: null })?.earliest).toBeNull();
