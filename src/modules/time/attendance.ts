@@ -25,6 +25,8 @@ export type Entry = {
   outOutside: boolean;
   inDistanceM: number | null;
   status: string;
+  /** They clocked in again without ever clocking out of this one (kept once it is finished). */
+  noClockOut?: boolean;
 };
 export type Break = { entryId: string; startedAt: string; endedAt: string | null };
 export type Shift = {
@@ -35,16 +37,32 @@ export type Shift = {
   breakMinutes: number;
 };
 
-/** Minutes of break taken for an entry (a manager's figure wins). Open breaks count up to `now`. */
+/** Nobody clocked out of it and nobody will: a manager has to add the finish time. Not paid until then. */
+export function missedClockOut(
+  entry: Pick<Entry, "clockInAt" | "clockOutAt" | "noClockOut">,
+  nowIso: string,
+): boolean {
+  return (
+    !entry.clockOutAt &&
+    (Boolean(entry.noClockOut) || minutesBetween(entry.clockInAt, nowIso) > 24 * 60)
+  );
+}
+
+/**
+ * Minutes of break taken for an entry (a manager's figure wins). Open breaks count up to `now`,
+ * unless the clock-out was missed: when that break ended is not known.
+ */
 export function breakMinutes(entry: Entry, breaks: Break[], nowIso: string): number {
   if (entry.breakMinutesOverride !== null) return entry.breakMinutesOverride;
+  const missed = missedClockOut(entry, nowIso);
   return breaks
-    .filter((b) => b.entryId === entry.id)
+    .filter((b) => b.entryId === entry.id && (b.endedAt || !missed))
     .reduce((sum, b) => sum + Math.max(0, minutesBetween(b.startedAt, b.endedAt ?? nowIso)), 0);
 }
 
-/** Paid minutes: clocked time minus breaks (an open entry counts up to `now`). */
+/** Paid minutes: clocked time minus breaks (a running entry counts up to `now`; a missed clock-out is 0). */
 export function paidMinutes(entry: Entry, breaks: Break[], nowIso: string): number {
+  if (missedClockOut(entry, nowIso)) return 0;
   const total = minutesBetween(entry.clockInAt, entry.clockOutAt ?? nowIso);
   return Math.max(0, total - breakMinutes(entry, breaks, nowIso));
 }
@@ -87,7 +105,7 @@ export function entryFlags(
     flags.push({ kind: "long_break", minutes: taken - shift.breakMinutes });
   if (entry.inOutside || entry.outOutside)
     flags.push({ kind: "outside", metres: entry.inDistanceM });
-  if (!entry.clockOutAt && minutesBetween(entry.clockInAt, nowIso) > 16 * 60)
+  if (!entry.clockOutAt && (entry.noClockOut || minutesBetween(entry.clockInAt, nowIso) > 16 * 60))
     flags.push({ kind: "not_clocked_out" });
   return flags;
 }
@@ -120,9 +138,31 @@ export function noShows(
         (e) =>
           e.membershipId === s.membershipId &&
           ms(e.clockInAt) < ms(s.endsAt) &&
-          ms(e.clockOutAt ?? nowIso) > ms(s.startsAt),
+          (missedClockOut(e, nowIso)
+            ? ms(e.clockInAt) >= ms(s.startsAt)
+            : ms(e.clockOutAt ?? nowIso) > ms(s.startsAt)),
       ),
   );
+}
+
+/**
+ * What a manager is offered for a shift nobody clocked in for: only what the database will accept.
+ * Nothing while the shift is still on, for the manager's own shift, or for somebody they do not
+ * manage. `canAdd`: finished shifts whose time they may add (rota_timesheet_candidates);
+ * `canRecordFor`: people whose absence they may record.
+ */
+export function noShowActions(
+  s: Shift,
+  who: {
+    nowIso: string;
+    me: string;
+    canAdd: ReadonlySet<string>;
+    canRecordFor: ReadonlySet<string>;
+  },
+): { worked: boolean; absence: boolean } {
+  if (!s.membershipId || s.membershipId === who.me || ms(s.endsAt) > ms(who.nowIso))
+    return { worked: false, absence: false };
+  return { worked: who.canAdd.has(s.id), absence: who.canRecordFor.has(s.membershipId) };
 }
 
 /** Scheduled paid minutes for a shift. */

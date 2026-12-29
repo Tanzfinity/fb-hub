@@ -30,6 +30,8 @@ export type KioskPerson = {
   state: KioskState;
   since: string | null;
   breakSince: string | null;
+  /** When they clocked in and never clocked out, more than 24 hours ago. */
+  missed: string | null;
 };
 
 export type KioskError = "wrong_pin" | "locked" | "not_here" | "no_kiosk" | "failed";
@@ -45,6 +47,7 @@ type Raw = {
   state?: KioskState;
   since?: string | null;
   break_since?: string | null;
+  missed?: string | null;
   photo_ticket?: string;
   outside?: boolean;
 };
@@ -62,6 +65,7 @@ function toReply(raw: Raw): KioskReply {
       state: raw.state ?? "out",
       since: raw.since ?? null,
       breakSince: raw.break_since ?? null,
+      missed: raw.missed ?? null,
     },
     ticket: raw.photo_ticket ?? null,
     outside: raw.outside === true,

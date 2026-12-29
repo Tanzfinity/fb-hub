@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CameraOff, Coffee, Delete, LogIn, LogOut, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/core/time";
 import {
   kioskClock,
   kioskIdentify,
@@ -414,6 +415,11 @@ export function Kiosk({
                       ? t("since.break", { time: londonTime(screen.person.breakSince) })
                       : t("since.out")}
                 </p>
+                {screen.person.missed ? (
+                  <p className="mt-2 text-lg">
+                    {t("missed", { date: formatDate(screen.person.missed) })}
+                  </p>
+                ) : null}
               </div>
               {kioskActions(screen.person.state).map((a, i) => {
                 const Icon = ACTION_ICON[a];

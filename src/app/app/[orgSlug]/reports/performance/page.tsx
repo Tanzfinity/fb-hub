@@ -13,6 +13,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { formatDate, londonToday } from "@/core/time";
 import {
   figureStates,
+  openFigures,
   performanceCan,
   type MeasureKey,
 } from "@/modules/reporting/performance/figures";
@@ -86,7 +87,7 @@ export default async function PerformanceSummaryPage({
   });
   const report = (key: string) =>
     `${base}/reports/${key}?period=custom&from=${current.from}&to=${current.to}`;
-  const links: Partial<Record<MeasureKey, string>> = {
+  const pages: Partial<Record<MeasureKey, string>> = {
     labour: report("labour-cost"),
     labourPct: report("labour-cost"),
     sickDays: `${base}/staff/pay/sickness`,
@@ -95,10 +96,11 @@ export default async function PerformanceSummaryPage({
     complaints: report("issues"),
     checksMissed: report("checklists"),
   };
-  if (!ws.permissions.has("pay.manage")) {
-    delete links.sickDays;
-    delete links.sicknessCost;
-  }
+  // Only links that open: never one to "Page not found".
+  const canOpen = openFigures(states, (k) => ws.enabledModules.has(k as never));
+  const links = Object.fromEntries(
+    Object.entries(pages).filter(([k]) => canOpen.has(k as MeasureKey)),
+  ) as typeof pages;
   const kinds: PeriodKind[] = ["week", "month", "year"];
   const prevYear = data.lastYear;
 

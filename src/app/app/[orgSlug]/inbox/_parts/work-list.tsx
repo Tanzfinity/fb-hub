@@ -146,6 +146,7 @@ async function Group({
                         <LeaveDecision
                           orgSlug={slug}
                           request={leave}
+                          name={line.title}
                           check={checks.get(leave.id)}
                         />
                       </div>
@@ -201,7 +202,12 @@ async function Several({ ws, rows }: { ws: Workspace; rows: Row<ActionItem>[] })
                   <p className="font-bold">{line.title}</p>
                   <p className="text-muted-foreground text-[15px]">{line.sub}</p>
                 </div>
-                <LeaveDecision orgSlug={slug} request={leave} check={checks.get(leave.id)} />
+                <LeaveDecision
+                  orgSlug={slug}
+                  request={leave}
+                  name={line.title}
+                  check={checks.get(leave.id)}
+                />
               </>
             ),
           },

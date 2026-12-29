@@ -26,7 +26,7 @@ import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import { HolidayBalanceLine, HolidayBalanceView } from "@/modules/rota/components/holiday-balance";
 import { offerShift, takeShift, withdrawOffer } from "@/modules/rota/planning-actions";
 import { listTeam } from "@/core/people";
-import { paidMinutes } from "@/modules/time/attendance";
+import { missedClockOut, paidMinutes } from "@/modules/time/attendance";
 import { ClockPinCard } from "@/modules/time/components/clock-pin-card";
 import { workedHours } from "@/modules/rota/working-time";
 import { asAnnounced, mineOrAnnouncedMine } from "@/modules/rota/announced";
@@ -97,7 +97,7 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
         ? supabase
             .from("time_entries")
             .select(
-              "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status",
+              "id, membership_id, shift_id, clock_in_at, clock_out_at, break_minutes_override, in_outside, out_outside, in_distance_m, status, no_clock_out",
             )
             .eq("organisation_id", org)
             .eq("membership_id", ws.membershipId)
@@ -435,7 +435,9 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                       outOutside: e.out_outside,
                       inDistanceM: e.in_distance_m,
                       status: e.status,
+                      noClockOut: e.no_clock_out,
                     };
+                    const missed = missedClockOut(entry, nowIso);
                     const paid = paidMinutes(entry, breakList, nowIso);
                     return (
                       <li
@@ -447,16 +449,18 @@ export default async function MyShiftsPage({ params }: PageProps<"/app/[orgSlug]
                         </span>
                         <span className="tabular-nums">
                           {hhmm(e.clock_in_at)}–
-                          {e.clock_out_at ? hhmm(e.clock_out_at) : t("time.stillIn")}
+                          {e.clock_out_at ? hhmm(e.clock_out_at) : missed ? "" : t("time.stillIn")}
                         </span>
                         <span className="text-muted-foreground">
-                          {t("time.paid", { h: Math.floor(paid / 60), m: paid % 60 })}
+                          {missed
+                            ? t("time.missed")
+                            : t("time.paid", { h: Math.floor(paid / 60), m: paid % 60 })}
                         </span>
                         <Badge
                           tone={e.status === "approved" ? "success" : "neutral"}
                           className="ml-auto"
                         >
-                          {t(`time.status.${e.status}`)}
+                          {missed ? t("time.noClockOut") : t(`time.status.${e.status}`)}
                         </Badge>
                       </li>
                     );

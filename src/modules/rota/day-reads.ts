@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { addDays, londonLocalToIso } from "@/core/time";
+import { addDays, londonLocalToIso, nowMs } from "@/core/time";
 import { awayBetween } from "./visitors-away";
 
 /**
@@ -75,7 +75,10 @@ const entriesRead = cache(async (org: string, places: string, day: string) => {
       // before (clocked in before midnight, still working).
       .gte("clock_in_at", since)
       .lt("clock_in_at", to)
-      .or(`clock_out_at.is.null,clock_out_at.gt.${from}`)
+      // (A clock-out forgotten more than 24 hours ago is not somebody at work.)
+      .or(
+        `clock_out_at.gt.${from},and(clock_out_at.is.null,no_clock_out.is.false,clock_in_at.gte.${new Date(nowMs() - 864e5).toISOString()})`,
+      )
       .order("clock_in_at")
       .order("id")
       .range(a, b),

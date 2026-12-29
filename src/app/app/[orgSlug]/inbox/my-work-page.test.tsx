@@ -151,13 +151,14 @@ describe("My work", () => {
     }
   });
 
-  it("leave has Decline and Approve that send what the Approvals page sends", async () => {
+  it("leave has Approve that sends what the Approvals page sends, and Decline that asks first", async () => {
     const html = box(await page(), "approve");
     const form = html.match(/<form[\s\S]*?<\/form>/)![0];
     expect(form).toContain('name="kind" value="leave"');
     expect(form).toContain('name="requestId" value="leave_pending-1"');
     expect(form).toContain('name="orgSlug" value="x"');
-    expect(form).toMatch(/name="decision"[^>]*value="decline"|value="decline"[^>]*name="decision"/);
+    expect(form).toMatch(/type="button"[^>]*aria-expanded="false"[^>]*><span>Decline/);
+    expect(form).not.toContain('value="decline"');
     expect(form).toMatch(/name="decision"[^>]*value="approve"|value="approve"[^>]*name="decision"/);
     expect(words(html)).toContain("time off in lieu");
   });

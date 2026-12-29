@@ -1000,6 +1000,13 @@ export type Database = {
         original_clock_in_at: string | null; original_clock_out_at: string | null;
         edited_by: string | null; edited_at: string | null; manager_note: string | null;
         approved_by: string | null; approved_at: string | null; created_at: string; auto_approved: boolean;
+        no_clock_out: boolean;
+      }>;
+      time_entry_reopenings: Tbl<{
+        id: string; organisation_id: string; entry_id: string; reason: string; reopened_by: string | null;
+        reopened_at: string; clock_in_at: string; clock_out_at: string; break_minutes: number;
+        manager_note: string | null; approved_by: string | null; approved_at: string | null;
+        auto_approved: boolean; exported_at: string | null;
       }>;
       time_breaks: Tbl<{
         id: string; organisation_id: string; entry_id: string; started_at: string; ended_at: string | null;
@@ -4428,6 +4435,11 @@ export type Database = {
       save_rota_template: {
         Args: { p_org: string; p_location: string; p_week: string; p_name: string };
         Returns: number;
+      };
+      reopen_timesheet_entry: { Args: { p_entry: string; p_reason: string }; Returns: string | null };
+      timesheet_exports: {
+        Args: { p_location: string; p_from: string; p_to: string };
+        Returns: { entry_id: string; exported_at: string }[];
       };
       rota_timesheet_candidates: {
         Args: { p_location: string; p_week: string };
