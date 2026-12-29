@@ -383,7 +383,11 @@ declare
   v_today date := private.org_today(c.organisation_id);
   v_out jsonb;
 begin
-  perform private.hr_case_write_log(c.id, c.organisation_id, 'opened');
+  -- The page is drawn again after every change: that isn't a new opening when this person's last line is under a minute old.
+  if not exists (select 1 from private.hr_case_log g where g.case_id = c.id and g.actor_id = (select auth.uid()) and g.at > clock_timestamp() - interval '1 minute')
+     or not exists (select 1 from private.hr_case_log g where g.case_id = c.id and g.actor_id = (select auth.uid()) and g.action = 'opened') then
+    perform private.hr_case_write_log(c.id, c.organisation_id, 'opened');
+  end if;
   select jsonb_build_object(
     'id', c.id, 'kind', c.kind, 'state', c.state, 'origin', c.origin, 'nameless', c.nameless, 'opened_on', c.opened_on, 'closed_on', c.closed_on,
     'location_id', c.location_id, 'location', (select l.name from public.locations l where l.id = c.location_id),

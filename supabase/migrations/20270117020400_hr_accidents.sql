@@ -252,6 +252,20 @@ begin
 end;
 $$;
 
+-- What the Me page links to: Speak up when it is on or something was sent, and records about the person.
+create function public.hr_my_pages(p_org uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_org is null or not private.is_org_member(p_org) or not private.module_enabled(p_org, 'hr_pay') then
+    return jsonb_build_object('speak_up', false, 'accidents', 0);
+  end if;
+  return jsonb_build_object(
+    'speak_up', private.hr_part_on(p_org, 'speak_up') or public.hr_my_reports(p_org) <> '[]'::jsonb,
+    'accidents', jsonb_array_length(public.hr_my_accidents(p_org)));
+end;
+$$;
+
 create function public.hr_save_accident(p_id uuid, p_seen integer, p_payload jsonb)
 returns integer
 language plpgsql security definer set search_path = '' as $$
@@ -303,7 +317,7 @@ begin
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;
   for f in select p.oid::regprocedure from pg_catalog.pg_proc p where p.pronamespace = 'public'::regnamespace
-           and p.proname in ('hr_accident', 'hr_accidents_list', 'hr_my_accidents', 'hr_add_accident', 'hr_report_accident', 'hr_save_accident', 'hr_accident_prompts') loop
+           and p.proname in ('hr_accident', 'hr_accidents_list', 'hr_my_accidents', 'hr_add_accident', 'hr_report_accident', 'hr_save_accident', 'hr_accident_prompts', 'hr_my_pages') loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

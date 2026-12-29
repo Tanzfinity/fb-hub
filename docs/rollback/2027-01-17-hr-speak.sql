@@ -6,7 +6,7 @@
 
 -- 20270117020400_hr_accidents
 update private.hr_retention_kinds set purge_fn = null where kind in ('accidents', 'cases');
-drop function public.hr_report_accident(uuid, jsonb, jsonb), public.hr_add_accident(uuid, jsonb), public.hr_accidents_list(uuid), public.hr_accident(uuid),
+drop function public.hr_my_pages(uuid), public.hr_report_accident(uuid, jsonb, jsonb), public.hr_add_accident(uuid, jsonb), public.hr_accidents_list(uuid), public.hr_accident(uuid),
   public.hr_my_accidents(uuid), public.hr_save_accident(uuid, integer, jsonb), private.hr_accident_json(private.hr_accidents), public.hr_accident_prompts(jsonb),
   private.hr_accident_put(private.hr_accidents, jsonb, text[]), private.hr_accident_reach(uuid, uuid), private.hr_accident_days(date, date), private.hr_purge_accidents(date, integer);
 drop table private.hr_accident_changes, private.hr_accidents;
