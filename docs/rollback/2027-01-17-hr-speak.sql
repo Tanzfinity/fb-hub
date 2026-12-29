@@ -1,8 +1,13 @@
--- Taventra Hub · Roll back of HR Stage B "Safe to speak" (20270117020100 to 20270117020400) and of its review (20270117025010 to 20270117025070).
+-- Taventra Hub · Roll back of HR Stage B "Safe to speak" (20270117020100 to 20270117020400) and of its review (20270117025010 to 20270117025080).
 -- Put the app back to its earlier version first: the new screens call these functions.
 -- What is lost for good: every case, report, message, case file record and accident record. Accident records must be kept
 -- 3 years by law, and a report of harassment may be needed in a claim: the business must export them first.
 -- Files in the bucket hr-case-files are queued by the trigger; run storage-purge before the bucket goes (Dashboard, Storage).
+
+-- 20270117025080_hr_cases_keep: after this a shorter time deletes older closed cases at once.
+drop trigger hr_retention_cases_keep on private.hr_retention;
+drop trigger hr_cases_reopened on private.hr_cases;
+drop function private.tg_hr_cases_keep(), private.tg_hr_case_reopened();
 
 -- 20270117025060_hr_own_letter (Papers stays: only the check on somebody's own letter goes)
 do $$

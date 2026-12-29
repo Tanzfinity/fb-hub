@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { KEEP_BUILT } from "./keep";
+import { deletesTonight, KEEP_BUILT } from "./keep";
 
 /** HR set-up. hr.view here; the database also asks for two-step sign-in and, to change a choice, the whole business. */
 const OPTIONS = {
@@ -29,7 +29,7 @@ export async function saveKeepingTimes(_: ActionResult, fd: FormData) {
       });
     if (!parsed.success) return invalidInput();
     const { seen, months, now } = parsed.data;
-    const shorter = kinds.some((k) => (months[k] ?? 0) < (now[k] ?? 0));
+    const shorter = kinds.some((k) => deletesTonight(k, now[k] ?? 0, months[k] ?? 0));
     if (shorter && fd.get("understood") !== "on") throw new ActionError(t("errors.shorter"));
     const { error } = await supabase.rpc("hr_save_setup", {
       p_org: ws.organisation.id,

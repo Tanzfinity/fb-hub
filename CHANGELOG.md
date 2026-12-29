@@ -21,6 +21,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## HR: safe to speak (29/12/2026, not live yet)
 
+- **Closed cases are never deleted early.** A shorter keeping time counts only for cases closed after the change. Migration `20270117025080`.
 - **Speak up** (under Me, for all staff): report harassment, bullying or anything wrong, with or without a name. People named are never offered as readers. A report without a name keeps no user, device or time, gives a code to read the answer, and reaches its reader the next day.
 - **Cases:** only the people handling a case can open it. Nobody named in it can, whatever their role, and the app gives them no sign that it exists.
 - **Accident record** behind Report an issue: the issue holds what needs making safe, HR holds the injury and a date to decide by. The app sends nothing to HSE.

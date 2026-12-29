@@ -519,6 +519,7 @@ Each point was first shown to fail in a test, then fixed.
 - **Names and senders** (independent review): a typed name is matched by words and blocks anybody it could mean; `sent_it`, not a role in the case, opens a report to its sender; case tables have no shared number sequence that could give away a time.
 - **Notices** say only "Something new for you to read".
 - **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
+- **Never deleted early:** a shorter keeping time counts only for cases closed after the change. Nobody can destroy an older case by shortening the time.
 - A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
 
 ## 1ba. Goals, one-to-ones and development (29/12/2026; not live yet)

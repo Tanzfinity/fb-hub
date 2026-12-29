@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keepChoices, keepWords } from "./keep";
+import { deletesTonight, keepChoices, keepWords } from "./keep";
 
 describe("keepChoices", () => {
   it("never offers less than the least or more than the most", () => {
@@ -19,4 +19,15 @@ it("keepWords says years when it is whole years", () => {
     { unit: "months", n: 18 },
     { unit: "years", n: 1 },
   ]);
+});
+
+describe("deletesTonight", () => {
+  it("is true when a time gets shorter", () => {
+    expect(deletesTonight("contracts", 72, 36)).toBe(true);
+    expect(deletesTonight("contracts", 72, 72)).toBe(false);
+    expect(deletesTonight("contracts", 36, 72)).toBe(false);
+  });
+  it("is never true for cases: those already closed keep their time", () => {
+    expect(deletesTonight("cases", 72, 6)).toBe(false);
+  });
 });

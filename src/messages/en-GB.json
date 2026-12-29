@@ -6887,6 +6887,7 @@
       },
       "least": "At least {time}",
       "shorter": "Older records than this are deleted tonight. They can't be brought back.",
+      "shorterCases": "Cases that are already closed keep the time they had. The shorter time counts for cases closed from now on.",
       "understood": "I understand that older records are deleted",
       "save": "Save",
       "safe": {
