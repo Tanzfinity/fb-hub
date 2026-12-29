@@ -128,6 +128,9 @@ begin
   if pg_temp.r(un, format('insert into storage.objects (bucket_id, name) values (''staff-docs'', %L) returning name', org || '/' || mn || '/' || gen_random_uuid() || '.jpg'), 'aal1') not like 'ERR 42501%'
      or pg_temp.r(us, format('insert into storage.objects (bucket_id, name) values (''staff-docs'', %L) returning name', r ->> 'path'), 'aal1') not like 'ERR 42501%'
      or pg_temp.r(un, format('select public.hr_starter_paper_sent(%L)', r ->> 'id'), 'aal1') not like 'ERR P0002%' then raise exception 'HR HIRED TEST FAILED: N5 other places'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', us, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  if exists (select 1 from private.rls_starter_paper_paths()) then raise exception 'HR HIRED TEST FAILED: N5 somebody else''s place'; end if;
+  perform set_config('request.jwt.claims', '', true);
   v := pg_temp.r(un, format('insert into storage.objects (bucket_id, name) values (''staff-docs'', %L) returning name', r ->> 'path'), 'aal1');
   if v like 'ERR%' then raise exception 'HR HIRED TEST FAILED: N5 upload %', v; end if;
   if pg_temp.r(us, format('select public.hr_starter_paper_sent(%L)', r ->> 'id'), 'aal1') not like 'ERR P0002%' or pg_temp.r(un, format('select public.hr_starter_paper_sent(%L)', r ->> 'id'), 'aal1') <> '' then raise exception 'HR HIRED TEST FAILED: N5 sent'; end if;

@@ -247,7 +247,7 @@ begin
   perform private.notify(s.organisation_id, m.user_id, 'hr.starter_paper', 'A new starter sent a paper to check', null, '/staff/' || s.membership_id)
   from public.memberships m where m.organisation_id = s.organisation_id and m.user_id <> (select auth.uid()) and m.user_id in (
     select p from public.employee_assignments ea cross join lateral private.hr_place_people(s.organisation_id, 'hr.view', ea.location_id, ea.department_id) p where ea.membership_id = s.membership_id)
-    and not exists (select 1 from public.notifications n where n.organisation_id = s.organisation_id and n.recipient_id = m.user_id and n.kind = 'hr.starter_paper' and n.link = '/staff/' || s.membership_id and n.created_at > now() - interval '12 hours');
+    and not exists (select 1 from public.notifications n where n.organisation_id = s.organisation_id and n.recipient_id = m.user_id and n.kind = 'hr.starter_paper' and n.link like '%/staff/' || s.membership_id and n.created_at > now() - interval '12 hours');
 end;
 $$;
 
