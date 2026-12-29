@@ -1161,7 +1161,7 @@ export type Database = {
       au_templates: Tbl<{
         id: string; organisation_id: string; location_id: string | null; name: string;
         description: string | null;
-        category: "brand_standards" | "food_hygiene" | "health_safety" | "bar_cellar" | "housekeeping" | "other";
+        category: "brand_standards" | "food_hygiene" | "health_safety" | "bar_cellar" | "housekeeping" | "people" | "other";
         pass_mark: number; frequency: "none" | "weekly" | "fortnightly" | "monthly" | "quarterly";
         current_version_id: string | null; archived_at: string | null; created_by: string | null;
         created_at: string; updated_at: string;
