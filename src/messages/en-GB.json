@@ -37,6 +37,7 @@
     "seeMoreCount": "See more ({count})",
     "showMoreCount": "Show more ({count})",
     "openRow": "Open",
+    "editRow": "Edit",
     "closeRow": "Close",
     "previous": "Previous",
     "next": "Next"
@@ -1013,10 +1014,10 @@
         "stock": "Stock",
         "spaDay": "Spa day",
         "spaSetup": "Spa set-up",
-        "rota": "Rota",
-        "time": "Time and leave",
+        "rota": "Rota and time",
+        "growing": "Growing and listening",
         "team": "Team",
-        "payroll": "Pay and records",
+        "payroll": "Pay and plans",
         "food": "Food safety",
         "audits": "Audits",
         "law": "Law and licences"
@@ -1117,6 +1118,9 @@
         "joinersLeavers": "Joiners and leavers",
         "contracts": "Contracts and hours",
         "hrDocuments": "HR documents",
+        "hrLetters": "Letters and contracts",
+        "unionStatement": "Trade union statement",
+        "hrSetup": "HR set-up",
         "cases": "Cases"
       },
       "integrations": "Integrations",
@@ -1216,6 +1220,9 @@
         "joinersLeavers": "Start dates and last days",
         "contracts": "Contracted hours, opt-outs and holiday",
         "hrDocuments": "What is missing or due a check",
+        "hrLetters": "Write, send and see who has signed",
+        "unionStatement": "Who has been given it, and when",
+        "hrSetup": "How long records are kept, and more",
         "cases": "The ones you handle"
       },
       "close": "Close menu",
@@ -2066,7 +2073,8 @@
       "spa_online_request": "Online spa booking to accept or decline",
       "qualification_missing": "Required qualification missing",
       "qualification_expired": "Required qualification expired",
-      "new_starter_checkin": "New starter check-in due"
+      "new_starter_checkin": "New starter check-in due",
+      "letter_to_sign": "Letter to read"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -3269,6 +3277,8 @@
     "properties": "Where you work",
     "record": "My staff record",
     "recordHint": "Your details, pay, certificates and skills",
+    "letters": "My letters",
+    "lettersHint": "Contracts and letters from your employer",
     "everything": "Everything else",
     "security": "Two-step sign-in",
     "securityHint": "Use an authenticator app to protect your account",
@@ -6266,6 +6276,308 @@
     }
   },
   "hr": {
+    "letters": {
+      "title": "Letters and contracts",
+      "one": "Letter",
+      "new": "New letter",
+      "description": "Write a contract or a letter, send it and see who has signed.",
+      "newHint": "You read it once more before it goes to anybody.",
+      "failed": "This couldn't be loaded. Try again.",
+      "startingPoint": "A starting point. Have a solicitor check it before you use it.",
+      "forPerson": "{kind} for {name}",
+      "backToLetter": "Back to the letter",
+      "write": "Write",
+      "kinds": {
+        "contract": "Contract",
+        "change": "Change to a contract",
+        "offer": "Job offer",
+        "other": "Other letter"
+      },
+      "states": {
+        "signed": "Signed",
+        "refused": "Said no",
+        "replaced": "Taken back or replaced"
+      },
+      "waiting": "Waiting for an answer",
+      "drafts": "Drafts",
+      "done": "Signed and closed",
+      "without": "No contract yet",
+      "withoutHint": "Nothing signed here and no contract on file. A contract signed on paper can be added to the person's profile.",
+      "withoutNone": "Everybody has a contract, or one is waiting for them.",
+      "startsOn": "First day {date}",
+      "noDate": "No first day recorded",
+      "sentOn": "Sent {date}",
+      "changedOn": "Changed {date}",
+      "signedOn": "Signed {date}",
+      "asked": "Has a question",
+      "opened": "Opened",
+      "notOpened": "Not opened yet",
+      "choose": {
+        "title": "Who is it for?",
+        "person": "Person",
+        "personPlaceholder": "Choose a person",
+        "kind": "What is it?",
+        "from": "Start from",
+        "fromHint": "A template brings its own kind of letter.",
+        "start": "Our starting words",
+        "next": "Continue"
+      },
+      "draftHint": "Draft. Only people who look after HR can see it.",
+      "empty": {
+        "title": "Still empty",
+        "main": "To give by the first day: {list}.",
+        "dayOne": "By the first day, here or in another document they can open: {list}.",
+        "twoMonths": "Within 2 months, here or in another document: {list}.",
+        "source": "What GOV.UK says a written statement needs"
+      },
+      "asTheySee": "This is what {name} will read:",
+      "yourOwn": "This is your own letter. Somebody else has to send it.",
+      "send": "Send to {name}",
+      "change": "Change it",
+      "print": "Print",
+      "replace": "Write a new one instead",
+      "takeBack": "Take back",
+      "takeBackHint": "They can't sign it any more. You both still see that it was sent.",
+      "takeBackYes": "Take it back",
+      "template": "Save as a template",
+      "templateName": "Name of the template",
+      "templateHint": "First day, earlier job and pay are left out. Take out anything else about one person first: everybody who writes letters can open templates.",
+      "templateSave": "Save the template",
+      "templateSaved": "Template saved.",
+      "deleteDraft": "Delete draft",
+      "deleteDraftHint": "The draft is gone for good. Nobody has seen it.",
+      "deleteDraftYes": "Delete it",
+      "draftDeleted": "Draft deleted.",
+      "sent": "Sent. They get a notice that there is a letter, not what is in it.",
+      "sentWithStatement": "Sent, with the trade union statement.",
+      "statementNotReady": "The trade union statement didn't go with it, because its details are not filled in. Fill them in under Union statement, then give it to this person.",
+      "takenBack": "Taken back.",
+      "noteSent": "Sent.",
+      "signedThanks": "Signed. You keep a copy here.",
+      "refusedDone": "Your answer was sent.",
+      "form": {
+        "top": "The letter",
+        "title": "Title",
+        "employer": "Employer",
+        "employerHint": "The full legal name of the business",
+        "address": "Employer's address",
+        "groups": {
+          "main": "Their terms",
+          "day_one": "Also by the first day",
+          "two_months": "Within 2 months",
+          "abroad": "Only for work abroad",
+          "short": "The job"
+        },
+        "parts": "The words",
+        "part": "Part {n}",
+        "heading": "Heading of part {n}",
+        "words": "Words of part {n}",
+        "addPart": "Add a part",
+        "partsHint": "Empty parts are left out.",
+        "save": "Save and read it"
+      },
+      "paper": {
+        "between": "{employer} and {person}",
+        "dated": "{date}",
+        "employerSigned": "For {employer}: {name}, {date}",
+        "personSigned": "Signed by {name}, {time}",
+        "code": "Code of this text: {code}"
+      },
+      "notes": {
+        "title": "Questions and answers",
+        "titleMine": "Ask a question",
+        "by": "{name}, {time}",
+        "ask": "Your question",
+        "askHint": "It goes to the person who sent the letter. You can sign later.",
+        "answer": "Your answer",
+        "answerHint": "They get a notice that there is an answer.",
+        "sendQuestion": "Send the question",
+        "sendAnswer": "Send the answer"
+      },
+      "my": {
+        "title": "My letters",
+        "one": "My letter",
+        "me": "Me",
+        "description": "Contracts and letters from your employer. You keep them here.",
+        "list": "Letters",
+        "none": "No letters yet.",
+        "toSign": "To sign",
+        "rights": "Your rights",
+        "readFirst": "Read it first. Take as long as you need.",
+        "box": "Sign",
+        "name": "Type your full name",
+        "password": "Your password",
+        "passwordHint": "To make sure it's you. We ask when you signed in more than 10 minutes ago.",
+        "agree": {
+          "contract": "I have read the contract and agree to it",
+          "change": "I have read the change and agree to it",
+          "offer": "I have read the offer and accept it",
+          "other": "I have read this letter and agree to it"
+        },
+        "sign": {
+          "contract": "Sign my contract",
+          "change": "Sign the change",
+          "offer": "Accept the offer",
+          "other": "Sign the letter"
+        },
+        "question": "Ask a question first",
+        "refuse": "I don't agree",
+        "refuseHint": "Your employer sees that you said no. If something isn't right, you can ask a question instead.",
+        "refuseYes": "Say no",
+        "signed": "You signed this on {time}. You keep a copy here.",
+        "refused": "You said no on {date}.",
+        "replaced": "Your employer took this letter back. There is nothing to sign.",
+        "with": "With your contract",
+        "union": "Your right to join a trade union",
+        "unionLine": "The government's statement"
+      },
+      "errors": {
+        "tooLong": "One of the parts is too long. Make it shorter.",
+        "templateName": "Give the template a name (2 to 80 characters).",
+        "note": "Write 2 to 1,000 characters.",
+        "sign": "Type your full name and tick the box to sign.",
+        "password": "Type your password to sign.",
+        "wrongPassword": "That password isn't right.",
+        "signFailed": "It couldn't be signed just now. Try again."
+      }
+    },
+    "union": {
+      "title": "Trade union statement",
+      "description": "The government's statement about joining a trade union: who has been given it, and who still needs it.",
+      "failed": "This couldn't be loaded. Try again.",
+      "first": "First, your business's details",
+      "firstHint": "The words are the government's. You add only your name and the unions you work with.",
+      "firstOther": "Somebody who looks after HR for the whole business has to fill in its details first.",
+      "needs": "Not given yet",
+      "needsNone": "Nobody needs it at the moment.",
+      "needsHint": "New people get it with their contract. People who worked here before 01/01/2027 get it by 05/04/2027, then everybody once a year.",
+      "fromJanuary": "You can give it to these people from 01/01/2027.",
+      "given": "Given",
+      "givenHint": "Given is not the same as read. For the app, you see whether it was opened.",
+      "givenOn": "{date} · {how}",
+      "opened": "Opened",
+      "notOpened": "Not opened yet",
+      "cantSee": "Not in the app",
+      "details": "Your details",
+      "recognisedFact": "Unions you recognise",
+      "accessFact": "Access agreements",
+      "checkedOn": "Last checked",
+      "none": "None",
+      "change": "Change the details",
+      "changeHint": "After a change to your unions, everybody is given it again within a month.",
+      "changeOpen": "Change",
+      "read": "Read the statement",
+      "readHint": "As your staff get it",
+      "official": "The words are <a>the statement published on GOV.UK</a> on {published}, read by us on {read}. They can't be changed here. For Great Britain only.",
+      "detailsSaved": "Details saved.",
+      "givenTo": "{n, plural, =0 {Nobody new: they have it already.} one {Recorded for # person.} other {Recorded for # people.}}",
+      "give": {
+        "before": "Last given {date}",
+        "never": "Never given",
+        "by": "By {date}",
+        "late": "Was due {date}",
+        "how": "How is it given?",
+        "on": "Given on",
+        "ways": {
+          "app": "In the app",
+          "paper": "On paper",
+          "post": "By post"
+        },
+        "hint": {
+          "app": "They get a notice and read it in the app.",
+          "paper": "Print it from “Read the statement”, hand it over, then record it here.",
+          "post": "Record it here once it has been posted."
+        },
+        "submit": "{n, plural, one {Give it to # person} other {Give it to # people}}",
+        "record": "{n, plural, one {Record it for # person} other {Record it for # people}}"
+      },
+      "form": {
+        "employer": "Name of the employer",
+        "employerHint": "The full legal name",
+        "recognised": "Do you recognise a trade union?",
+        "access": "Does a union have a statutory access agreement with you?",
+        "yes": "Yes",
+        "no": "No",
+        "union": "Union {n}",
+        "name": "Name of the union",
+        "covers": "Which staff and workplaces it covers",
+        "coversHint": "For example “Kitchen staff at both hotels”",
+        "email": "Email",
+        "phone": "Phone",
+        "address": "Address",
+        "contacts": "Give at least two ways to contact each union, or none if the union gave you none.",
+        "add": "Add another union",
+        "remove": "Remove union {n}",
+        "changedOn": "When did this change?",
+        "changedOnHint": "Leave empty for today",
+        "neverAsk": "Never ask or write down here who belongs to a union.",
+        "save": "Save the details"
+      },
+      "text": {
+        "email": "Email: {value}",
+        "phone": "Phone: {value}",
+        "address": "Address: {value}"
+      },
+      "my": {
+        "title": "Your right to join a trade union",
+        "given": "Given to you by {employer} on {date}",
+        "back": "My letters",
+        "print": "Print",
+        "failed": "This couldn't be loaded. Try again.",
+        "none": "You haven't been given it here yet",
+        "noneHint": "Your employer may give it to you on paper."
+      },
+      "errors": {
+        "details": "Check the name of the employer and the date.",
+        "noUnion": "Fill in the union, or choose No.",
+        "nobody": "Tick at least one person."
+      }
+    },
+    "setup": {
+      "title": "HR set-up",
+      "description": "What your business chooses for HR.",
+      "failed": "This couldn't be loaded. Try again.",
+      "readOnly": "You can look at this page. Changing it needs somebody who looks after the whole business.",
+      "keep": "How long records are kept",
+      "keepHint": "Counted from the day somebody leaves. After that they are deleted by themselves every night.",
+      "kinds": {
+        "right_to_work": "Copies for right-to-work checks",
+        "contracts": "Contracts, letters and other files"
+      },
+      "time": {
+        "months": "{n, plural, one {# month} other {# months}}",
+        "years": "{n, plural, one {# year} other {# years}}"
+      },
+      "least": "At least {time}",
+      "leastLaw": "At least {time}, as the Home Office guide says",
+      "shorter": "Older records than this are deleted tonight. They can't be brought back.",
+      "understood": "I understand that older records are deleted",
+      "save": "Save",
+      "holds": "Kept for longer",
+      "holdsHint": "Records of these people are not deleted, for example while a claim is open.",
+      "person": "Person",
+      "choose": "Choose a person",
+      "reason": "Reason",
+      "reasonHint": "A few words. No details about health or a complaint.",
+      "hold": "Keep their records",
+      "release": "Stop keeping",
+      "heldBy": "by {name}, {date}",
+      "heldOn": "{date}",
+      "held": "Their records are kept until you stop it.",
+      "released": "Their records follow the usual times again.",
+      "errors": {
+        "shorter": "Tick that you understand that older records are deleted.",
+        "hold": "Choose a person and give a reason (3 to 300 characters)."
+      }
+    },
+    "policies": {
+      "title": "HR policy drafts",
+      "hint": "{n} short drafts to start from. Nobody sees them until you approve them. Have a solicitor check them before you use them.",
+      "add": "Add to our SOPs",
+      "category": "HR policies",
+      "added": "{n, plural, one {# draft} other {# drafts}} added under Drafts and reviews.",
+      "nothing": "They are all here already."
+    },
     "detailsSaved": "Personal details saved.",
     "paySaved": "Pay rate saved.",
     "payWarnings": {
@@ -6460,7 +6772,20 @@
         "view_accidents": "Opened the accident records",
         "view_accident": "Opened an accident record",
         "change_accident": "Changed an accident record",
-        "view_document_list": "Viewed the HR documents list"
+        "view_document_list": "Viewed the HR documents list",
+        "save_letter": "Wrote or changed a letter",
+        "send_letter": "Sent a letter",
+        "view_letter": "Opened a letter",
+        "view_letter_list": "Viewed the list of letters",
+        "take_back_letter": "Took a letter back",
+        "delete_draft_letter": "Deleted a draft letter",
+        "purge_letter": "Letter deleted after its keeping time",
+        "save_union_details": "Changed the trade union statement's details",
+        "give_union_statement": "Gave the trade union statement",
+        "view_union_list": "Viewed who has the trade union statement",
+        "save_setup": "Changed HR set-up",
+        "hold_records": "Kept someone's records for longer",
+        "release_hold": "Stopped keeping someone's records for longer"
       }
     },
     "checks": {
@@ -6932,6 +7257,12 @@
       }
     },
     "documents": {
+      "tabs": {
+        "label": "HR documents",
+        "file": "On file",
+        "letters": "Letters and contracts",
+        "union": "Union statement"
+      },
       "title": "Documents",
       "hrHint": "Right-to-work copies, contracts and other HR documents. Only HR managers who have used two-step sign-in can see them, and every look is recorded in the HR access log.",
       "selfHint": "Documents your employer keeps about your employment. Ask your manager if something is missing or wrong.",
@@ -6949,7 +7280,7 @@
       "uploadedOn": "Added {date}",
       "checkAgain": "Check again by {date}",
       "checkDue": "Check due",
-      "retention": "Kept until 2 years after employment ends for right-to-work copies and 6 years for other documents, then deleted automatically.",
+      "retention": "Kept after employment ends for the time your business has chosen (at least 2 years for right-to-work copies), then deleted automatically.",
       "kinds": {
         "right_to_work": "Right to work",
         "contract": "Contract",
@@ -11180,6 +11511,7 @@
       "health_safety": "Health and safety",
       "bar_cellar": "Bar and cellar",
       "housekeeping": "Housekeeping",
+      "people": "People and HR",
       "other": "Other"
     },
     "frequencies": {
@@ -13816,7 +14148,8 @@
       "swap_pending": "A shift swap waiting",
       "availability_pending": "An availability change waiting",
       "timesheets_to_approve": "Timesheets to approve",
-      "new_starter_checkin": "A new starter check-in due"
+      "new_starter_checkin": "A new starter check-in due",
+      "letter_to_sign": "A letter to read"
     },
     "maskedIncidents": {
       "accident": "Accident report",

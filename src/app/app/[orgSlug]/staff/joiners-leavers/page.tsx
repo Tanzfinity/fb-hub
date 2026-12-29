@@ -42,6 +42,7 @@ export default async function JoinersLeaversPage({
   if (!can(ws, "people.manage")) notFound();
   const t = await getTranslations("staff.leaving");
   const tr = await getTranslations("settings.people.leavingReasons");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/staff/joiners-leavers`;
   const supabase = await createClient();
@@ -84,6 +85,7 @@ export default async function JoinersLeaversPage({
       title={p.full_name}
       meta={meta}
       fullTitle
+      word={tc("editRow")}
     />
   );
 

@@ -55,6 +55,12 @@ const FINANCE_SETUP = [
   { key: "financeSales", path: "/finance/sales" },
   { key: "financeImport", path: "/finance/import" },
 ];
+const hr = (g: MenuGate) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.view");
+/** Tabs of HR documents. */
+const HR_DOCUMENTS = [
+  { key: "hrLetters", path: "/staff/documents/letters" },
+  { key: "unionStatement", path: "/staff/documents/union" },
+];
 const planner = (g: MenuGate) => g.modules.has("rota") && g.can("rota.manage");
 
 const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
@@ -252,6 +258,8 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
   },
   {
     key: "people",
+    // The approved HR plan (29/12/2026): four columns, one click to each page. Tabs inside a page (letters, the union
+    // statement) are not entries here.
     columns: [
       {
         key: "rota",
@@ -260,11 +268,6 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
           { key: "weekPlan", path: "/rota/week-plan", show: planner },
           { key: "labour", path: "/rota/planning" },
           { key: "shiftNotice", path: "/rota/notice", show: planner },
-        ],
-      },
-      {
-        key: "time",
-        pages: [
           { key: "clock", path: "/clock" },
           { key: "requests", path: "/requests" },
           { key: "timesheets", path: "/rota/timesheets" },
@@ -288,27 +291,23 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/onboarding",
             show: (g) => g.modules.has("staff") && g.can("staff.manage"),
           },
+          { key: "contracts", path: "/rota/people", show: planner },
+          { key: "hrDocuments", path: "/staff/documents", show: hr, inside: HR_DOCUMENTS },
           {
             key: "joinersLeavers",
             path: "/staff/joiners-leavers",
             show: (g) => g.modules.has("staff") && g.can("people.manage"),
           },
+        ],
+      },
+      {
+        key: "growing",
+        pages: [
           { key: "skills", path: "/staff/skills", show: (g) => g.modules.has("staff") },
           {
             key: "qualifications",
             path: "/staff/competency",
             show: (g) => g.modules.has("staff") && g.can("staff.view"),
-          },
-        ],
-      },
-      {
-        key: "payroll",
-        pages: [
-          { key: "contracts", path: "/rota/people", show: planner },
-          {
-            key: "hrDocuments",
-            path: "/staff/documents",
-            show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.view"),
           },
           {
             // Every holder of hr.cases, whether or not there is a case: the menu gives nothing away.
@@ -316,6 +315,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/cases",
             show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("hr.cases"),
           },
+        ],
+      },
+      {
+        key: "payroll",
+        pages: [
           { key: "pay", path: "/staff/pay" },
           {
             key: "sicknessCost",
@@ -331,6 +335,7 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/staff/hr-log",
             show: (g) => g.modules.has("staff") && g.modules.has("hr_pay") && g.can("audit.view"),
           },
+          { key: "hrSetup", path: "/staff/hr-setup", show: hr },
         ],
       },
     ],

@@ -35,6 +35,19 @@ const ACTIONS = [
   "view_accident",
   "change_accident",
   "view_document_list",
+  "save_letter",
+  "send_letter",
+  "view_letter",
+  "view_letter_list",
+  "take_back_letter",
+  "delete_draft_letter",
+  "purge_letter",
+  "save_union_details",
+  "give_union_statement",
+  "view_union_list",
+  "save_setup",
+  "hold_records",
+  "release_hold",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

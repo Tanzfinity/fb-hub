@@ -35,6 +35,10 @@ describe("SectionTabList", () => {
     expect(link("Order")).toContain("focus-visible:outline-offset-[-3px]");
   });
 
+  it("goes on to a second line from 768 px instead of being cut off", () => {
+    expect(html).toMatch(/<ul class="[^"]*md:w-full md:flex-wrap/);
+  });
+
   it("keeps a 44px target on phones", () => {
     expect(link("Order")).toContain("h-[46px]");
   });

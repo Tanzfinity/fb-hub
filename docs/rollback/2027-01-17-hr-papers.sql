@@ -3,6 +3,59 @@
 -- Run from the top: the last migration comes off first.
 -- What is lost: HR set-up, keeping times and holds, letters and signatures, union statement records. Export them first.
 
+-- 20270117010600_hr_policy_pack: drafts made from the pack stay as ordinary SOPs. HR audits already saved stay too, under "Other".
+do $rb$
+declare d text := pg_get_functiondef('public.au_save_template(uuid,uuid,uuid,text,text,text,integer,text,jsonb)'::regprocedure);
+begin
+  if position($q$'housekeeping', 'people', 'other')$q$ in d) = 0 then raise exception 'au_save_template is not the expected version; nothing changed.'; end if;
+  execute replace(d, $q$'housekeeping', 'people', 'other')$q$, $q$'housekeeping', 'other')$q$);
+end
+$rb$;
+update public.au_templates set category = 'other' where category = 'people';
+alter table public.au_templates drop constraint au_templates_category_check, add constraint au_templates_category_check
+  check (category in ('brand_standards', 'food_hygiene', 'health_safety', 'bar_cellar', 'housekeeping', 'other'));
+drop function public.sop_add_starters(uuid, text, jsonb);
+alter table public.sop_documents drop column starter_key;
+
+-- 20270117010500_hr_statements: export private.hr_statement_given first, it is the proof that the statement was given.
+drop function public.hr_my_statement(uuid), public.hr_statement_list(uuid), public.hr_give_statement(uuid, uuid[], text, date),
+  public.hr_save_union_details(uuid, integer, text, jsonb, jsonb, date), private.hr_statement_with_contract(uuid, uuid),
+  private.hr_give_statement_to(uuid, uuid[], text, date, date), private.hr_statement_people(uuid, date),
+  private.hr_statement_text(integer, text, jsonb, jsonb), private.hr_union_rows(jsonb, boolean);
+drop table private.hr_statement_given, private.hr_statement_editions, private.hr_statements;
+drop function private.tg_hr_statement_kept();
+
+-- 20270117010400_hr_letters: export private.hr_letters first, it holds signed contracts.
+do $rb$
+declare d text; n text;
+begin
+  d := pg_get_functiondef('private.action_items_for(uuid,text[])'::regprocedure);
+  n := regexp_replace(d, '  -- HR: what waits for the person themselves \(letters to sign\)\..*?end if;\n\n', '');
+  if n = d or position('hr_attention' in n) > 0 then raise exception 'action_items_for is not the expected version; nothing changed.'; end if;
+  execute n;
+  d := pg_get_functiondef('private.action_kind_departments()'::regprocedure);
+  n := regexp_replace(d, $q$\n    \('letter_to_sign', +array\['mine'\]\),$q$, '');
+  if n = d then raise exception 'action_kind_departments is not the expected version; nothing changed.'; end if;
+  execute n;
+  d := pg_get_functiondef('public.hr_documents_overview(uuid)'::regprocedure);
+  n := regexp_replace(d, $q$from \(select s1\.id.*?l1\.state = 'signed'\) x where x\.membership_id = m\.id$q$, 'from private.staff_documents x where x.membership_id = m.id');
+  if n = d or position('hr_letters' in n) > 0 then raise exception 'hr_documents_overview is not the expected version; nothing changed.'; end if;
+  execute n;
+end
+$rb$;
+create or replace function private.hr_purge_contracts(p_today date, p_limit integer) returns integer
+language sql security definer set search_path = '' as $$ select private.hr_purge_documents('contracts', p_today, p_limit); $$;
+drop function public.hr_save_letter(uuid, uuid, text, jsonb, timestamptz, uuid), public.hr_delete_draft(uuid), public.hr_letter(uuid), public.hr_send_letter(uuid, text),
+  public.hr_take_back_letter(uuid), public.hr_letters_list(uuid), public.hr_unsigned(uuid), public.hr_my_letters(uuid), public.hr_my_letter(uuid),
+  public.hr_sign_letter(uuid, text, text), public.hr_refuse_letter(uuid), public.hr_letter_say(uuid, text), public.hr_save_letter_template(uuid, text, text, jsonb),
+  public.hr_letter_templates(uuid), private.hr_attention(uuid), private.my_hr_letter(uuid), private.hr_letter_sender_still(private.hr_letters),
+  private.hr_letter_json(private.hr_letters, boolean), private.hr_letter_print(private.hr_letters), private.require_hr_letters(uuid),
+  private.hr_letter_clean(jsonb), private.signed_in_lately(integer);
+drop table private.hr_letter_notes, private.hr_letters, private.hr_letter_templates;
+drop function private.tg_hr_letter_kept();
+-- Notices about letters and the statement open pages that are gone.
+delete from public.notifications where kind in ('hr.letter', 'hr.union');
+
 -- 20270117010300_hr_permissions: takes the four permissions away from every role that has them.
 delete from public.permissions where key in ('hr.approve', 'hr.hire', 'hr.cases', 'staff.reviews');
 

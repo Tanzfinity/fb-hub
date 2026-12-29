@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { PageHeader } from "@/components/app-shell/page-header";
-import { WorkforceTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ListRow, ListRows, type RowStatus } from "@/components/ui/list-row";
-import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { getHrWorkspace } from "@/modules/hr/access";
+import { HrDocumentsHeader } from "@/modules/hr/components/hr-documents-header";
 import {
   documentState,
   needsAttention,
@@ -37,17 +35,12 @@ export default async function HrDocumentsPage({
   params,
 }: PageProps<"/app/[orgSlug]/staff/documents">) {
   const { orgSlug } = await params;
-  const ws = await getWorkspace(orgSlug);
-  requireModule(ws, "staff");
-  requireModule(ws, "hr_pay");
-  if (!can(ws, "hr.view")) notFound();
+  const ws = await getHrWorkspace(orgSlug);
   const t = await getTranslations("hr.documents.page");
+  const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const header = (
-    <>
-      <PageHeader title={t("title")} description={t("description")} />
-      <WorkforceTabs ws={ws} />
-    </>
+    <HrDocumentsHeader ws={ws} page="file" title={t("title")} description={t("description")} />
   );
   if (ws.user.aal !== "aal2") {
     return (
@@ -118,6 +111,7 @@ export default async function HrDocumentsPage({
         title={p.name}
         meta={metaOf(p)}
         status={statusOf(p.state)}
+        word={tc("openRow")}
         fullTitle
         phoneFit
       />

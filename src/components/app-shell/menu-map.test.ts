@@ -116,10 +116,10 @@ describe("the menus", () => {
       ],
       [
         "HR & Payroll",
-        "Rota: Rota, Week plan, Rota set-up, Shift notice",
-        "Time and leave: Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
-        "Team: Staff, New starters, Onboarding steps, Joiners and leavers, Skills matrix, Qualifications",
-        "Pay and records: Contracts and hours, HR documents, Cases, Pay & payroll, Sickness cost, HR access log",
+        "Rota and time: Rota, Week plan, Rota set-up, Shift notice, Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
+        "Team: Staff, New starters, Onboarding steps, Contracts and hours, HR documents, Joiners and leavers",
+        "Growing and listening: Skills matrix, Qualifications, Cases",
+        "Pay and plans: Pay & payroll, Sickness cost, HR access log, HR set-up",
       ],
       [
         "Finance",

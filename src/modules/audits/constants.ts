@@ -4,6 +4,7 @@ export const AUDIT_CATEGORIES = [
   "health_safety",
   "bar_cellar",
   "housekeeping",
+  "people",
   "other",
 ] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
@@ -107,7 +108,7 @@ const q = (
  * practice written for this product, not an official inspection checklist.
  */
 export const EXAMPLE_TEMPLATES: Record<
-  "food_hygiene" | "front_of_house" | "bar_cellar",
+  "food_hygiene" | "front_of_house" | "bar_cellar" | "people",
   {
     name: string;
     description: string;
@@ -226,6 +227,183 @@ export const EXAMPLE_TEMPLATES: Record<
       q("Cellar", "Cellar temperature is recorded", 1),
       q("Cellar", "Gas cylinders are secured upright", 3, { critical: true, photo_on_fail: true }),
       q("Cellar", "Stock is rotated (first in, first out)", 1),
+    ],
+  },
+  people: {
+    name: "HR check",
+    description:
+      "Every 3 months: are the papers, pay, rest and policies for staff in order? General questions, not legal advice. Don't write anybody's name in the notes.",
+    category: "people",
+    passMark: 90,
+    frequency: "quarterly",
+    questions: [
+      q(
+        "Starting work",
+        "Everyone's right to work was checked before their first day, and the check is on file",
+        3,
+        {
+          critical: true,
+          guidance:
+            "Look at five people who started this year. Source: www.gov.uk/check-job-applicant-right-to-work",
+        },
+      ),
+      q(
+        "Starting work",
+        "Everyone has a written statement of their main terms, given on or before the first day",
+        3,
+        {
+          critical: true,
+          guidance:
+            "The rest of the statement can follow within 2 months. Source: www.gov.uk/employment-contracts-and-conditions",
+        },
+      ),
+      q(
+        "Starting work",
+        "Changes to pay, hours or place of work were confirmed in writing within one month",
+        2,
+        { guidance: "Source: www.gov.uk/employment-contracts-and-conditions" },
+      ),
+      q(
+        "Starting work",
+        "New workers got the statement of trade union rights with their written terms (from 01/01/2027)",
+        2,
+        {
+          guidance:
+            "Source: www.gov.uk/government/publications/informing-workers-of-their-right-to-join-a-union-guidance",
+        },
+      ),
+      q(
+        "Starting work",
+        "Everybody else got the statement of trade union rights this year, by 5 April",
+        2,
+        {
+          guidance:
+            "Source: www.gov.uk/government/publications/informing-workers-of-their-right-to-join-a-union-guidance",
+        },
+      ),
+      q(
+        "Pay",
+        "Every worker gets a payslip on or before payday, with the hours when pay depends on them",
+        2,
+        { guidance: "Source: www.gov.uk/payslips" },
+      ),
+      q(
+        "Pay",
+        "Nobody was paid below the minimum wage once unpaid time and deductions are counted",
+        3,
+        {
+          critical: true,
+          guidance:
+            "Look at uniforms, till shortages, training and staying late. Source: www.gov.uk/national-minimum-wage",
+        },
+      ),
+      q("Pay", "Staff who qualify are in a workplace pension", 2, {
+        guidance: "Source: www.gov.uk/workplace-pensions-employers",
+      }),
+      q("Tips", "Tips are paid in full by the end of the month after the customer paid", 3, {
+        critical: true,
+        guidance:
+          "Source: www.gov.uk/government/publications/fair-and-transparent-distribution-of-tips-revised-statutory-code-of-practice",
+      }),
+      q(
+        "Tips",
+        "There is a written tips policy, staff were asked about it, and it was looked at in the last 3 years",
+        2,
+        {
+          guidance:
+            "Source: www.gov.uk/government/publications/fair-and-transparent-distribution-of-tips-revised-statutory-code-of-practice",
+        },
+      ),
+      q("Tips", "The record of tips and shares goes back 3 years", 2, {
+        guidance:
+          "Source: www.gov.uk/government/publications/fair-and-transparent-distribution-of-tips-revised-statutory-code-of-practice",
+      }),
+      q(
+        "Time and rest",
+        "Nobody works more than 48 hours a week on average without agreeing to it in writing",
+        2,
+        {
+          guidance:
+            "The average is normally over 17 weeks. Source: www.gov.uk/maximum-weekly-working-hours",
+        },
+      ),
+      q("Time and rest", "People who work more than 6 hours get a 20-minute break", 2, {
+        guidance: "Source: www.gov.uk/rest-breaks-work",
+      }),
+      q(
+        "Time and rest",
+        "There are 11 hours between the end of one working day and the next start",
+        2,
+        {
+          guidance:
+            "Some exceptions exist, with other rest instead. Source: www.gov.uk/rest-breaks-work",
+        },
+      ),
+      q("Time and rest", "Under-18s work no more than 8 hours a day and 40 hours a week", 3, {
+        critical: true,
+        guidance: "Source: www.gov.uk/maximum-weekly-working-hours/young-workers-under-18",
+      }),
+      q(
+        "Holiday",
+        "Everyone gets at least 5.6 weeks' paid holiday a year, or their share of it",
+        2,
+        { guidance: "Source: www.gov.uk/holiday-entitlement-rights" },
+      ),
+      q("Holiday", "Holiday records are kept for 6 years", 2, {
+        guidance: "Source: www.legislation.gov.uk/uksi/1998/1833/regulation/16B",
+      }),
+      q(
+        "Fair treatment",
+        "We wrote down where sexual harassment could happen here, guests included, and what we do about it",
+        3,
+        {
+          critical: true,
+          guidance:
+            "Source: www.acas.org.uk/sexual-harassment/steps-for-employers-to-prevent-sexual-harassment",
+        },
+      ),
+      q(
+        "Fair treatment",
+        "Staff can name more than one person they could report harassment to",
+        2,
+        {
+          guidance:
+            "Ask three people. Don't ask whether anything happened to them. Source: www.acas.org.uk/sexual-harassment/steps-for-employers-to-prevent-sexual-harassment",
+        },
+      ),
+      q(
+        "Fair treatment",
+        "Written disciplinary and grievance rules exist, and staff know where to find them",
+        2,
+        {
+          guidance:
+            "Source: www.acas.org.uk/acas-code-of-practice-on-disciplinary-and-grievance-procedures",
+        },
+      ),
+      q("Fair treatment", "Managers know to ask about reasonable adjustments", 2, {
+        guidance: "Source: www.gov.uk/reasonable-adjustments-for-disabled-workers",
+      }),
+      q(
+        "Safety",
+        "The risks of the work are assessed, and written down where there are 5 or more employees",
+        3,
+        { critical: true, guidance: "Source: www.legislation.gov.uk/uksi/1999/3242/regulation/3" },
+      ),
+      q("Safety", "First aid equipment and trained or appointed people cover every shift", 2, {
+        guidance: "Source: www.legislation.gov.uk/uksi/1981/917/regulation/3",
+      }),
+      q("Safety", "Accident records are kept for at least 3 years", 2, {
+        guidance: "Source: www.legislation.gov.uk/uksi/2013/1471/regulation/12",
+      }),
+      q("Safety", "The employers' liability certificate is in date and staff can see it", 2, {
+        guidance: "Source: www.gov.uk/employers-liability-insurance",
+      }),
+      q(
+        "Staff information",
+        "Staff were told what is kept about them, and old records are removed",
+        2,
+        { guidance: "Source: www.gov.uk/personal-data-my-employer-can-keep-about-me" },
+      ),
     ],
   },
 };
