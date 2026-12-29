@@ -6,14 +6,21 @@ import { useTranslations } from "next-intl";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
+import { formatDate } from "@/core/time";
 import { checkPassword } from "@/lib/supabase/check-password";
 import { createClient } from "@/lib/supabase/client";
 import { verifyTotp } from "./verify-totp";
 
 export type FactorSummary = { id: string; name: string; createdAt: string };
 
+/** Sign-in tries a code against each device in turn, and Supabase limits the tries a minute. */
+const MAX_DEVICES = 3;
+/** Names given by the app before people could choose one: "Authenticator app 2026-12-01T10:00". */
+const GIVEN_NAME = /\s\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
 /**
- * Set up or remove an authenticator app (TOTP) for two-step sign-in.
+ * Add, name or remove the authenticator apps (TOTP) for two-step sign-in. A second one, on another
+ * device, is Supabase's own way back in after a lost phone.
  * Talks to Supabase Auth from the browser so the upgraded session is stored.
  */
 export function MfaManager({
@@ -33,6 +40,9 @@ export function MfaManager({
   const [enrol, setEnrol] = useState<{ id: string; qr: string; secret: string } | null>(null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
+  // Null until the person types: the suggested name follows the number of devices.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const name = typedName ?? t(factors.length ? "nameBackup" : "nameFirst");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -52,16 +62,22 @@ export function MfaManager({
     setPassword("");
     const supabase = createClient();
     // Remove any half-finished set-up first (unverified apps never protected anything).
-    const { data: list } = await supabase.auth.mfa.listFactors();
-    for (const f of list?.all ?? []) {
+    const { data: list, error: unread } = await supabase.auth.mfa.listFactors();
+    if (unread) {
+      setBusy(false);
+      return setError(t("startError"));
+    }
+    for (const f of list.all) {
       if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
     }
     const { data, error: failed } = await supabase.auth.mfa.enroll({
       factorType: "totp",
-      friendlyName: `${t("appName")} ${new Date().toISOString().slice(0, 16)}`,
+      friendlyName: name.trim(),
     });
     setBusy(false);
-    if (failed || !data) return setError(t("startError"));
+    if (failed || !data) {
+      return setError(t(failed?.code === "mfa_factor_name_conflict" ? "nameTaken" : "startError"));
+    }
     setEnrol({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
   }
 
@@ -76,12 +92,13 @@ export function MfaManager({
     if (err) return setError(t("wrongCode"));
     setEnrol(null);
     setCode("");
+    setTypedName(null);
     if (next) router.push(next);
     router.refresh();
   }
 
   async function remove(id: string) {
-    if (!window.confirm(t("removeConfirm"))) return;
+    if (!window.confirm(t(factors.length > 1 ? "removeOneConfirm" : "removeConfirm"))) return;
     setError(null);
     setBusy(true);
     const supabase = createClient();
@@ -100,7 +117,14 @@ export function MfaManager({
         <ul className="divide-border border-border divide-y rounded-md border">
           {factors.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-3 p-3">
-              <span className="flex-1 font-medium">{t("appName")}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-medium break-words">
+                  {f.name.replace(GIVEN_NAME, "") || t("appName")}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  {t("addedOn", { date: formatDate(f.createdAt) })}
+                </span>
+              </span>
               <Badge tone="success">{t("on")}</Badge>
               {verifiedThisSession ? (
                 <Button
@@ -109,6 +133,7 @@ export function MfaManager({
                   size="sm"
                   className="h-11 sm:h-9"
                   disabled={busy}
+                  aria-label={t("removeNamed", { name: f.name.replace(GIVEN_NAME, "") })}
                   onClick={() => remove(f.id)}
                 >
                   {t("remove")}
@@ -164,8 +189,23 @@ export function MfaManager({
             </Button>
           </div>
         </form>
-      ) : factors.length ? null : (
+      ) : factors.length >= MAX_DEVICES || (factors.length && !verifiedThisSession) ? null : (
         <form onSubmit={start} className="flex flex-col gap-4">
+          {factors.length ? (
+            <div className="flex flex-col gap-1">
+              <h2 className="font-semibold">{t("addTitle")}</h2>
+              <p className="text-muted-foreground text-sm">{t("addBody")}</p>
+            </div>
+          ) : null}
+          <Field id="mfa-name" label={t("nameLabel")} hint={t("nameHint")}>
+            <Input
+              name="deviceName"
+              required
+              maxLength={40}
+              value={name}
+              onChange={(e) => setTypedName(e.target.value)}
+            />
+          </Field>
           {email ? (
             <Field id="mfa-password" label={t("passwordLabel")} hint={t("passwordHint")}>
               <Input
@@ -179,7 +219,7 @@ export function MfaManager({
             </Field>
           ) : null}
           <Button type="submit" disabled={busy} className="self-start">
-            {t("start")}
+            {t(factors.length ? "addStart" : "start")}
           </Button>
         </form>
       )}

@@ -6,6 +6,7 @@ import {
   HEADER_BACKGROUND_COOKIE,
   HEADER_BACKGROUNDS,
 } from "@/components/brand/header-backgrounds";
+import { BackupDevicePrompt } from "@/components/mfa/backup-device-prompt";
 import { Alert, Skeleton } from "@/components/ui/feedback";
 import { CustomiseBoard, CustomiseEditor } from "@/components/workspace/customise-board";
 import { cardNames, customiseLabels } from "@/components/workspace/customise-labels";
@@ -111,6 +112,9 @@ export async function Home({ ctx }: { ctx: DashCtx }) {
               {td("propertyWide.body")}
             </Alert>
           ) : null}
+          <Suspense fallback={null}>
+            <BackupDevicePrompt ws={ws} />
+          </Suspense>
           <Suspense fallback={null}>
             <GettingStarted workspace={ws} />
           </Suspense>

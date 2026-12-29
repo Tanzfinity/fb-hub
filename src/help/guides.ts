@@ -233,7 +233,12 @@ export const helpGuides: HelpGuide[] = [
     audience: "everyone",
     device: "desktop",
     minutes: 3,
-    steps: [{ key: "open", shot: "mfa-security" }, { key: "scan" }, { key: "signIn" }],
+    steps: [
+      { key: "open", shot: "mfa-security" },
+      { key: "scan" },
+      { key: "backup" },
+      { key: "signIn" },
+    ],
     related: ["find-your-way-around"],
   },
   {
