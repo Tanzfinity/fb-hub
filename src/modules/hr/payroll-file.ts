@@ -1,5 +1,5 @@
 /** The columns of a payroll file, by figure. One place for the ordinary file and for the business's own columns. Pure. */
-import type { PayrollFigure } from "@/core/integrations/payroll/columns";
+import type { PayrollColumn, PayrollFigure } from "@/core/integrations/payroll/columns";
 import type { PayrollRow } from "./payroll-row";
 
 export type Cell = string | number | null;
@@ -62,7 +62,8 @@ export function payrollCells(
 ): Partial<Record<PayrollFigure, Cell>> {
   const m = (pence: number): Cell => (csv ? (pence / 100).toFixed(2) : pence);
   const none: Cell = csv ? "" : null;
-  const hourly = r.payType === "hourly";
+  // Pay that changed to or from a salary in the period: the hours before or after it are money too.
+  const byHour = (pence: number) => (r.payType === "hourly" || pence > 0 ? m(pence) : none);
   return {
     payroll_id: r.payrollId ?? "",
     name: r.name,
@@ -73,10 +74,10 @@ export function payrollCells(
     training_hours: hours(r.trainingMinutes),
     leave_hours: hours(r.leaveMinutes),
     rate: r.ratePence ? m(r.ratePence) : none,
-    worked_gross: hourly ? m(r.grossPence) : none,
-    training_gross: hourly ? m(r.trainingPence) : none,
-    leave_gross: hourly ? m(r.leavePence) : none,
-    gross: hourly ? m(r.grossPence + r.leavePence) : none,
+    worked_gross: byHour(r.grossPence),
+    training_gross: byHour(r.trainingPence),
+    leave_gross: byHour(r.leavePence),
+    gross: byHour(r.grossPence + r.leavePence),
     holiday_basis: basis(r.holidayBasis),
     rolled_up: r.rolledUpPence ? m(r.rolledUpPence) : none,
     sick_days: r.sickDays || none,
@@ -90,3 +91,21 @@ export function payrollCells(
     tips: r.tipsPence ? m(r.tipsPence) : none,
   };
 }
+
+/** Money in the file, and the columns that can carry it (hours too: the payroll product then prices them). */
+const CARRIES = [
+  ["worked", (r: PayrollRow) => r.grossPence, ["gross", "worked_gross", "paid_hours"]],
+  ["leave", (r: PayrollRow) => r.leavePence, ["gross", "leave_gross", "leave_hours"]],
+  ["salary", (r: PayrollRow) => r.salaryPeriodPence, ["salary"]],
+  ["ssp", (r: PayrollRow) => r.sspEstimatePence ?? 0, ["ssp"]],
+  ["holiday_pay", (r: PayrollRow) => r.holidayPence, ["holiday_pay"]],
+  ["rolled_up", (r: PayrollRow) => r.rolledUpPence, ["rolled_up"]],
+] as const;
+
+/** What the business's own columns leave out without a word. It can be meant so, so it is said and not refused. */
+export const unplacedFigures = (layout: readonly PayrollColumn[], rows: readonly PayrollRow[]) =>
+  CARRIES.filter(
+    ([, pence, keys]) =>
+      rows.some((r) => pence(r) > 0) &&
+      !layout.some((c) => (keys as readonly string[]).includes(c.key)),
+  ).map(([key]) => key);

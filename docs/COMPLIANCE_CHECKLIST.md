@@ -79,6 +79,7 @@ _Started 02/12/2026. A living list of everything Taventra Hub must follow, so we
 | 3.21 | **Performance records:** goals, one-to-ones, improvement plans, feedback, key figures and successor notes must be named in the staff privacy notice, and be included when somebody asks for their data (no export in the app: collected by hand). A solicitor must check the improvement plan wording and the keeping time. | ☐ | Built 29/12/2026, not live yet. Keeping time **[A]**. |
 | 3.22 | **Tips:** each business needs a written policy, has to consult its workers, keep records for 3 years and answer a request within 4 weeks. Somebody who knows employment law must read the wording in the app. | ☐ | **[V]** the revised statutory code on tips, read 29/12/2026. Built, not live yet. |
 | 3.23 | **Staff privacy notice:** bonuses, tips, pay requests and benefits must be named; copies for a person's data request are collected by hand. | ☐ | Built, not live yet. |
+| 3.24 | **Staff surveys:** each business signs its own DPIA (template `docs/legal/hr-dpia-surveys.md`). A solicitor checks the promise on the survey page, small groups and the keeping times. | ☐ | **[A]** Built, not live yet. |
 
 ## 4. Food safety and allergens (Phase 5)
 

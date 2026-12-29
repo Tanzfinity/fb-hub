@@ -47,8 +47,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const TONES = ["mauve", "cream", "peach"] as const;
-
 /**
  * HR connections: what may be sent to payroll, pension, job and health companies, by a connection or by a file. No
  * real company can be connected yet; practice ones get made-up people. Needs integrations.manage, HR or pay, and
@@ -235,63 +233,86 @@ export default async function HrConnectionsPage({
               </TintBox>
               {sentBox(batches.slice(0, 5), batches.length > 5)}
             </div>
-            <div className="flex min-w-0 flex-col gap-6">
-              {d.connections.map((c, i) => {
-                const name = t(c.practice ? "practiceName" : "realName", {
-                  kind: c.practice ? t(`kinds.${c.kind}`).toLowerCase() : t(`kinds.${c.kind}`),
-                });
-                const canEdit = d.whole || c.location_id !== null;
-                const on = c.status === "active" || c.status === "error";
-                return (
-                  <TintBox
-                    key={c.id}
-                    heading="h2"
-                    tone={TONES[i % TONES.length]}
-                    title={name}
-                    count={c.location ?? undefined}
-                    description={t(c.practice ? "practiceHint" : "realHint")}
-                  >
-                    <FieldRows
-                      slug={slug}
-                      kind={c.kind}
-                      connectionId={c.id}
-                      choices={c.choices}
-                      data={d}
-                      canEdit={canEdit}
-                    />
-                    {mayUse(d, c.kind) && c.ready ? (
-                      <BoxBody>
-                        {!d.platform_on || !on || !c.enabled ? (
-                          <p>{t("switchedOff")}</p>
-                        ) : (
-                          <SendForm
+            {d.connections.length === 0 ? null : (
+              <TintBox
+                heading="h2"
+                tone="mauve"
+                title={t("connected")}
+                count={d.connections.length}
+                description={t("connectedHint")}
+              >
+                <OpenRows>
+                  {d.connections.map((c) => {
+                    const name = t(c.practice ? "practiceName" : "realName", {
+                      kind: c.practice ? t(`kinds.${c.kind}`).toLowerCase() : t(`kinds.${c.kind}`),
+                    });
+                    const canEdit = d.whole || c.location_id !== null;
+                    const on = c.status === "active" || c.status === "error";
+                    return (
+                      <OpenRow
+                        key={c.id}
+                        phoneFit
+                        title={name}
+                        meta={[c.location, t(`about.${c.kind}`)].filter(Boolean).join(" · ")}
+                        word={t(
+                          on && c.enabled && d.platform_on
+                            ? c.practice
+                              ? "practice"
+                              : "on"
+                            : "off",
+                        )}
+                      >
+                        <div className="-mx-5 -my-5">
+                          <BoxBody>
+                            <p>{t(c.practice ? "practiceHint" : "realHint")}</p>
+                          </BoxBody>
+                          <FieldRows
                             slug={slug}
                             kind={c.kind}
                             connectionId={c.id}
-                            practice={c.practice}
-                            sources={options(c.kind, c.location_id)}
+                            choices={c.choices}
+                            data={d}
+                            canEdit={canEdit}
                           />
-                        )}
-                      </BoxBody>
-                    ) : null}
-                    <BoxBody>
-                      <h3 className="font-semibold">{t("stopTitle")}</h3>
-                      <p>{t("stopHint")}</p>
-                      <ActionForm action={disconnectPartner}>
-                        <input type="hidden" name="orgSlug" value={slug} />
-                        <input type="hidden" name="connectionId" value={c.id} />
-                        <SubmitButton variant="destructive" className="self-start max-md:w-full">
-                          <span>
-                            {t("disconnect")}
-                            <span className="sr-only">, {name}</span>
-                          </span>
-                        </SubmitButton>
-                      </ActionForm>
-                    </BoxBody>
-                  </TintBox>
-                );
-              })}
-            </div>
+                          {mayUse(d, c.kind) && c.ready ? (
+                            <BoxBody>
+                              {!d.platform_on || !on || !c.enabled ? (
+                                <p>{t("switchedOff")}</p>
+                              ) : (
+                                <SendForm
+                                  slug={slug}
+                                  kind={c.kind}
+                                  connectionId={c.id}
+                                  practice={c.practice}
+                                  sources={options(c.kind, c.location_id)}
+                                />
+                              )}
+                            </BoxBody>
+                          ) : null}
+                          <BoxBody>
+                            <h3 className="font-semibold">{t("stopTitle")}</h3>
+                            <p>{t("stopHint")}</p>
+                            <ActionForm action={disconnectPartner}>
+                              <input type="hidden" name="orgSlug" value={slug} />
+                              <input type="hidden" name="connectionId" value={c.id} />
+                              <SubmitButton
+                                variant="destructive"
+                                className="self-start max-md:w-full"
+                              >
+                                <span>
+                                  {t("disconnect")}
+                                  <span className="sr-only">, {name}</span>
+                                </span>
+                              </SubmitButton>
+                            </ActionForm>
+                          </BoxBody>
+                        </div>
+                      </OpenRow>
+                    );
+                  })}
+                </OpenRows>
+              </TintBox>
+            )}
           </div>
         </>
       ) : null}

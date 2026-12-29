@@ -42,6 +42,7 @@ export const SHARED_PAGES: readonly string[] = [
   "/rota/people",
   "/staff",
   "/staff/goals",
+  "/staff/surveys",
   "/staff/skills",
   "/staff/competency",
   "/staff/new-starters",

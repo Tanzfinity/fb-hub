@@ -36,7 +36,9 @@ export function recentHrefs(orgSlug: string): string[] {
 export function rememberPage(orgSlug: string, href: string): void {
   // Private pages leave nothing behind on a shared computer.
   if (
-    /\/(me\/(speak-up|interviews|starter)|staff\/(cases|hiring)|issues\/accidents)(\/|$)/.test(href)
+    /\/(me\/(speak-up|well-being|ask-hr|survey|interviews|starter)|staff\/(cases|hiring|surveys\/questions)|issues\/accidents)(\/|$)/.test(
+      href,
+    )
   )
     return;
   try {

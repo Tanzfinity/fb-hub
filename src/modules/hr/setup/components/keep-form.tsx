@@ -8,7 +8,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
 import { saveKeepingTimes } from "../actions";
-import { keepChoices, keepWords, type KeepKind, type KeepRule } from "../keep";
+import { deletesTonight, keepChoices, keepWords, type KeepKind, type KeepRule } from "../keep";
 
 /** Months for each kind of record. A shorter time deletes older records, so it has to be confirmed. */
 export function KeepForm({
@@ -28,7 +28,10 @@ export function KeepForm({
     const { unit, n } = keepWords(m);
     return t(`time.${unit}`, { n });
   };
-  const shorter = rules.some((r) => (chosen[r.kind] ?? r.months) < r.months);
+  const shorter = rules.some((r) => deletesTonight(r.kind, r.months, chosen[r.kind] ?? r.months));
+  const shorterCases = rules.some(
+    (r) => r.kind === "cases" && (chosen.cases ?? r.months) < r.months,
+  );
   return (
     <ActionForm action={saveKeepingTimes} onSuccess={() => setChosen({})}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
@@ -62,6 +65,7 @@ export function KeepForm({
           </div>
         ))}
       </div>
+      {shorterCases ? <Alert tone="info">{t("shorterCases")}</Alert> : null}
       {shorter ? (
         <>
           <Alert tone="warning">{t("shorter")}</Alert>

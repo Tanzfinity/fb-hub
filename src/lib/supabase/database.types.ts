@@ -1587,7 +1587,7 @@ export type Database = {
       }>;
       briefings: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
-        briefing_date: string; title: string; body: string; requires_ack: boolean;
+        briefing_date: string; title: string; body: string; requires_ack: boolean; allow_replies: boolean;
         published_by: string; published_at: string; archived_at: string | null;
       }>;
       briefing_acknowledgements: Tbl<{
@@ -4291,6 +4291,38 @@ export type Database = {
       hr_say_feedback: { Args: { p_membership: string; p_words: string }; Returns: undefined };
       hr_take_back: { Args: { p_kind: string; p_id: string }; Returns: undefined };
       hr_growing: { Args: { p_membership: string }; Returns: Json };
+      hr_send_survey: { Args: { p_org: string; p_payload: Json; p_client_id: string }; Returns: string };
+      hr_survey: { Args: { p_survey: string }; Returns: Json };
+      hr_survey_answer: { Args: { p_survey: string; p_answers: Json }; Returns: Json };
+      hr_surveys: { Args: { p_org: string }; Returns: Json };
+      hr_survey_results: { Args: { p_survey: string }; Returns: Json };
+      hr_end_survey: { Args: { p_survey: string }; Returns: undefined };
+      hr_take_back_survey: { Args: { p_survey: string }; Returns: undefined };
+      hr_listening: { Args: { p_org: string }; Returns: Json };
+      hr_save_listening: { Args: { p_org: string; p_parts: Json }; Returns: undefined };
+      hr_listening_mine: { Args: { p_org: string }; Returns: Json };
+      hr_send_thanks: {
+        Args: { p_org: string; p_to: string; p_words: string; p_client_id: string };
+        Returns: undefined;
+      };
+      hr_thanks: { Args: { p_org: string }; Returns: Json };
+      hr_change_thanks: { Args: { p_id: string; p_do: string }; Returns: undefined };
+      hr_post_activity: { Args: { p_org: string; p_payload: Json; p_client_id: string }; Returns: undefined };
+      hr_activities: { Args: { p_org: string }; Returns: Json };
+      hr_join_activity: { Args: { p_id: string; p_in: boolean }; Returns: undefined };
+      hr_cancel_activity: { Args: { p_id: string }; Returns: undefined };
+      hr_well_being: { Args: { p_org: string }; Returns: Json };
+      hr_ask: { Args: { p_org: string; p_words: string; p_client_id: string }; Returns: undefined };
+      hr_my_questions: { Args: { p_org: string }; Returns: Json };
+      hr_questions: { Args: { p_org: string }; Returns: Json };
+      hr_question: { Args: { p_id: string }; Returns: Json };
+      hr_question_say: { Args: { p_id: string; p_words: string }; Returns: undefined };
+      hr_delete_question: { Args: { p_id: string }; Returns: undefined };
+      briefing_reply: {
+        Args: { p_briefing: string; p_person: string | null; p_words: string };
+        Returns: undefined;
+      };
+      briefing_replies: { Args: { p_briefing: string }; Returns: Json };
       hr_growing_list: { Args: { p_org: string }; Returns: Json };
       hr_paths: { Args: { p_org: string }; Returns: Json };
       hr_save_position: {
@@ -4347,7 +4379,8 @@ export type Database = {
       pay_decide: { Args: { p_id: string; p_seen: number; p_decision: string; p_note?: string | null }; Returns: undefined };
       pay_extras_waiting: { Args: { p_org: string; p_to: string; p_location?: string | null }; Returns: Json };
       pay_file_layout: { Args: { p_org: string }; Returns: Json };
-      pay_make_run: { Args: { p_org: string; p_from: string; p_to: string; p_location: string | null; p_seen: string | null }; Returns: string };
+      pay_file_overlap: { Args: { p_org: string; p_from: string; p_to: string; p_location?: string | null }; Returns: boolean };
+      pay_make_run: { Args: { p_org: string; p_from: string; p_to: string; p_location: string | null; p_seen: string | null; p_sure?: boolean }; Returns: string };
       pay_my_bonuses: { Args: { p_org: string }; Returns: Json };
       pay_my_tips: { Args: { p_org: string }; Returns: Json };
       pay_remove_band: { Args: { p_id: string }; Returns: undefined };

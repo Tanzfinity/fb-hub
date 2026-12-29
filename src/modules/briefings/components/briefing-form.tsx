@@ -118,6 +118,12 @@ export function BriefingForm({
         label={t("form.requiresAck")}
         hint={t("form.requiresAckHint")}
       />
+      <CheckboxTile
+        name="allowReplies"
+        value="on"
+        label={t("form.allowReplies")}
+        hint={t("form.allowRepliesHint")}
+      />
       <p className="text-muted-foreground text-sm">{t("form.immutable")}</p>
       <SubmitButton className="w-full sm:w-auto sm:self-start">{t("form.submit")}</SubmitButton>
     </ActionForm>

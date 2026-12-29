@@ -875,7 +875,7 @@ const FORMS: Row[] = [
     {},
     {},
     "Publish briefing",
-    "body briefingDate departmentId locationId orgSlug requiresAck title",
+    "allowReplies body briefingDate departmentId locationId orgSlug requiresAck title",
   ],
   ["checklists/runs/[runId]", { runId: U(1600) }, {}, "Countersign", "note orgSlug runId"],
   [

@@ -174,6 +174,20 @@ describe("Me", () => {
     expect(html).toContain("/account/security?next=");
   });
 
+  it("shows Ask HR, Well-being and a waiting survey only when there is something behind them", async () => {
+    expect(await me()).not.toMatch(/me\/(ask-hr|well-being|survey)/);
+    h.db.hr_listening_mine = {
+      data: {
+        ask_hr: true,
+        well_being: true,
+        surveys: [{ id: "s1", title: "How is work?", ends_on: "2027-01-08" }],
+      },
+    };
+    const html = await me();
+    for (const href of ["me/ask-hr", "me/well-being", "me/survey/s1"]) expect(html).toContain(href);
+    expect(words(html)).toContain("A short survey, until 08/01/2027");
+  });
+
   it("birthday, reminders and notification settings send the same fields", async () => {
     const html = await me();
     expect(names(html, 'name="day"')).toEqual(["day", "month", "orgSlug"]);

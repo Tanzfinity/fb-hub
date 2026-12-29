@@ -61,9 +61,16 @@ begin
   insert into public.employee_assignments (organisation_id, membership_id, location_id)
   select org_a, m.id, case when m.user_id = ul then loc2 else loc end from public.memberships m where m.organisation_id = org_a and m.user_id in (um, us, ut, ul);
   v := pg_temp.r(h2, format('select public.hr_save_setup(%L, 0, %L)', org_a, jsonb_build_object(
-    'dpia', jsonb_build_object('cases', d, 'accidents', d), 'parts', '{"cases": true, "accidents": true}'::jsonb,
+    'dpia', jsonb_build_object('cases', d, 'accidents', d, 'surveys', d), 'parts', '{"cases": true, "accidents": true, "surveys": true}'::jsonb,
     'report_readers', jsonb_build_array(mh, mj), 'outside_name', 'Ruth Bell', 'outside_phone', '01632 960112')));
   if v like 'ERR%' then raise exception 'HR CASES SILENCE TEST FAILED: set-up %', v; end if;
+
+  -- listening is on and in use, so that its functions have something to answer
+  v := pg_temp.r(h2, format('select public.hr_save_listening(%L, ''{"thanks": true, "activities": true, "well_being": true, "ask_hr": true}'')', org_a));
+  if v like 'ERR%' then raise exception 'HR CASES SILENCE TEST FAILED: listening %', v; end if;
+  v := pg_temp.r(s1, format('select public.hr_ask(%L, ''When is pay day?'', gen_random_uuid())', org_a))
+    || pg_temp.r(h2, format('select public.hr_send_thanks(%L, %L, ''Thank you for Friday'', gen_random_uuid())', org_a, ma));
+  if v like '%ERR%' then raise exception 'HR CASES SILENCE TEST FAILED: listening %', v; end if;
 
   -- Olga has every permission and two-step sign-in. Everything she can call or read is asked twice without a case (what differs
   -- by itself is left out and counted), then again with cases about her: her answers must be the same, byte for byte.
@@ -160,6 +167,12 @@ begin
     raise exception 'HR CASES SILENCE TEST FAILED: an action did not run %', (select string_agg(what || other || left(answer, 100), '; ') from seen where round = 1 and what in ('delete', 'suspend', 'role', 'setup', 'readers') and answer like 'ERR%'); end if;
   delete from seen a where round = 1 and answer is distinct from (select b.answer from seen b where b.round = 2 and b.what = a.what and b.other = a.other);
   delete from seen where round = 2;
+  -- the listening functions gave real answers, and those answers are still there to compare
+  select string_agg(w, ', ') into v from unnest(array['hr_surveys(uuid)', 'hr_listening(uuid)', 'hr_listening_mine(uuid)', 'hr_thanks(uuid)', 'hr_activities(uuid)',
+    'hr_well_being(uuid)', 'hr_my_questions(uuid)', 'hr_questions(uuid)']) w
+  where not exists (select 1 from seen where round = 1 and what = w and other = 'herself' and answer not like 'ERR%');
+  if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: not compared: %', v; end if;
+  if not exists (select 1 from seen where round = 1 and what = 'hr_questions(uuid)' and answer like '%Leah Reporter%') then raise exception 'HR CASES SILENCE TEST FAILED: Ask HR is empty'; end if;
   passed := passed + 1;
 
   -- now the cases: one opened by HR with everything in it, one report with a name, one without
@@ -227,7 +240,7 @@ begin
     and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure;
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
   if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
-  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_case' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
+  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_case' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
   passed := passed + 1;
 
   raise exception 'HR CASES SILENCE TESTS PASSED (%/4)', passed;

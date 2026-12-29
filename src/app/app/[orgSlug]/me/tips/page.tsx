@@ -31,7 +31,8 @@ export default async function MyTipsPage({ params }: PageProps<"/app/[orgSlug]/m
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("pay_my_tips", { p_org: ws.organisation.id });
   const d = data as unknown as MyTips;
-  const months = lastMonths(londonToday(), 37, d?.first_month ?? "");
+  // Whole months that are over; the form is there once the first of them is.
+  const months = lastMonths(londonToday(), 37, d?.first_month ?? "").slice(1);
   const options = months.map((m) => (
     <option key={m} value={m}>
       {monthName(m)}
@@ -165,6 +166,8 @@ export default async function MyTipsPage({ params }: PageProps<"/app/[orgSlug]/m
               <BoxBody>
                 {d.ask_from ? (
                   <p>{t("my.next", { date: formatDate(d.ask_from) })}</p>
+                ) : !months.length ? (
+                  <p>{t("my.notYet")}</p>
                 ) : (
                   <ActionForm action={askTipRecord}>
                     <input type="hidden" name="orgSlug" value={slug} />

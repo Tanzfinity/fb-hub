@@ -98,7 +98,7 @@ export default async function PayPage({
   const showExport = sp.run === "1" && ws.enabledModules.has("time_attendance");
 
   const supabase = await createClient();
-  const [team, { properties }, current, payroll, checks, kept, waiting] = await Promise.all([
+  const [team, { properties }, current, payroll, checks, kept, waiting, also] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
     // Reading the rates is recorded in the HR access log, so only when they are shown.
@@ -111,6 +111,14 @@ export default async function PayPage({
     showExport
       ? supabase.rpc("pay_extras_waiting", {
           p_org: ws.organisation.id,
+          p_to: to,
+          p_location: loc || null,
+        })
+      : null,
+    showExport
+      ? supabase.rpc("pay_file_overlap", {
+          p_org: ws.organisation.id,
+          p_from: from,
           p_to: to,
           p_location: loc || null,
         })
@@ -327,7 +335,7 @@ export default async function PayPage({
                                   : "—"}
                             </TableCell>
                             <TableCell>
-                              {r.payType === "hourly"
+                              {r.payType === "hourly" || r.grossPence + r.leavePence > 0
                                 ? formatPence(r.grossPence + r.leavePence)
                                 : "—"}
                             </TableCell>
@@ -386,6 +394,7 @@ export default async function PayPage({
                       loc={loc}
                       runs={runs ?? null}
                       waiting={(waiting?.data ?? null) as unknown as PayWaiting | null}
+                      overlaps={also?.data ?? null}
                     />
                   )}
                 </>
@@ -403,6 +412,7 @@ export default async function PayPage({
                       loc={loc}
                       runs={runs ?? null}
                       waiting={waiting?.data as unknown as PayWaiting}
+                      overlaps={also?.data ?? null}
                     />
                   ) : null}
                 </>

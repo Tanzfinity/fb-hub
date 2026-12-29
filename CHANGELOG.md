@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## HR: hiring (29/12/2026, not live yet)
+
+- **Hiring:** vacancies with approval, a public job page with a form, a board of applicants, interviews with score sheets, offers, "Hired" with an invitation link, and a new starter's first papers.
+- Locked until the business records its own DPIA. The app never ranks, filters or refuses an applicant.
+- Migrations `20270117050100` to `20270117050500` and the Edge Function `applicant-file`. Rollback: `docs/rollback/2027-01-17-hr-hiring.sql`.
+
+## HR: listening (29/12/2026, not live yet)
+
+- **Surveys without names:** only totals are stored. Fewer than 5 answers are deleted unread, and small groups are shown together as "Other teams".
+- **Thank-yous, activities, a well-being page and Ask HR.** Everything starts off; each business switches on what it wants in HR set-up.
+- **Briefings** can take answers, read only by the publisher and the writer.
+- Migrations `20270117060100` to `20270117060400`.
+
 ## HR: pay (29/12/2026, not live yet)
 
 - **Payroll files are kept:** they can be made again or taken back, and downloaded in the business's own columns. A bonus or a tip share is in one live file at most, so nobody is paid twice.
@@ -9,6 +22,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Tips** shared to the penny by hours, equally or by points, with a record for each worker. With an independent tronc the app works out nothing.
 - **Benefits:** what is offered and who joined.
 - Migrations `20270117040100` to `20270117040500`. Rollback: `docs/rollback/2027-01-17-hr-pay.sql`.
+- **After an independent check (migrations `20270117042510` to `20270117042540`):** somebody who works at two properties is paid once when each property has its own file. Making a file again over the same days needs a tick. The payroll checks say what a file leaves out. The record of tips follows section 27J of the Employment Rights Act.
 
 ## HR: growing (29/12/2026, not live yet)
 
@@ -21,6 +35,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## HR: safe to speak (29/12/2026, not live yet)
 
+- **Closed cases are never deleted early.** A shorter keeping time counts only for cases closed after the change. Migration `20270117025080`.
 - **Speak up** (under Me, for all staff): report harassment, bullying or anything wrong, with or without a name. People named are never offered as readers. A report without a name keeps no user, device or time, gives a code to read the answer, and reaches its reader the next day.
 - **Cases:** only the people handling a case can open it. Nobody named in it can, whatever their role, and the app gives them no sign that it exists.
 - **Accident record** behind Report an issue: the issue holds what needs making safe, HR holds the injury and a date to decide by. The app sends nothing to HSE.

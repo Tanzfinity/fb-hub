@@ -11,7 +11,7 @@ export type KeepRule = {
 
 /**
  * The records that exist so far. A later stage adds its own kind here when its records are built,
- * so nobody is asked about something they can't find: surveys.
+ * so nobody is asked about something they can't find.
  */
 export const KEEP_BUILT = [
   "right_to_work",
@@ -20,9 +20,16 @@ export const KEEP_BUILT = [
   "cases",
   "pay_runs",
   "tips",
+  "surveys",
+  "questions",
   "applicants",
 ] as const;
 export type KeepKind = (typeof KEEP_BUILT)[number];
+
+/** A shorter time deletes older records tonight. Not cases: those already closed keep the time they had. */
+export function deletesTonight(kind: KeepKind, now: number, chosen: number) {
+  return kind !== "cases" && chosen < now;
+}
 
 const STEPS = [1, 2, 3, 6, 7, 9, 12, 18, 24, 36, 48, 60, 72, 84, 96, 108, 120];
 

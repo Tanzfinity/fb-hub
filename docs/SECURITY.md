@@ -519,6 +519,7 @@ Each point was first shown to fail in a test, then fixed.
 - **Names and senders** (independent review): a typed name is matched by words and blocks anybody it could mean; `sent_it`, not a role in the case, opens a report to its sender; case tables have no shared number sequence that could give away a time.
 - **Notices** say only "Something new for you to read".
 - **Not prevented:** a second account under another name, a handler telling somebody, the writer's own words, direct database access (the text is not encrypted separately).
+- **Never deleted early:** a shorter keeping time counts only for cases closed after the change. Nobody can destroy an older case by shortening the time.
 - A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
 
 ## 1ba. Goals, one-to-ones and development (29/12/2026; not live yet)
@@ -535,6 +536,13 @@ Each point was first shown to fail in a test, then fixed.
 - Amounts are in no notice and no HR access log entry.
 - A payroll file is written, replaced and taken back under one lock for the business. Taking back a downloaded file needs a tick that nobody was paid from it.
 - Somebody with `hr.approve` sees the current rate of a person when they decide a pay change.
+- `pay_file_overlap` needs `pay.manage`, two-step sign-in and the property. Notice `hr.approval_off` goes to the other approvers when the second person is switched off.
+
+## 1bc. Surveys and questions to HR (29/12/2026; not live yet)
+
+- An answer exists only as totals; no row links it to a person. Who answered is kept until the survey ends, the list 14 days more. Results open the day after the last day, from 5 answers.
+- What is not prevented is written on the survey page and in `docs/legal/hr-dpia-surveys.md`: people's own words can identify them, everybody may give the same answer, and whoever runs the database or keeps its backups could compare before and after.
+- The HR access log says that a question to HR was opened, not whose.
 
 ## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
 
@@ -542,7 +550,7 @@ Each point was first shown to fail in a test, then fixed.
 - **Out-of-date saves** of allergens and controlled documents are refused in the database, not only on the page.
 - **Same answer:** a person or staff document of another business is "not found", in the same words as one that does not exist (`same_answer_test.sql`).
 
-## 1az. Hiring and the job page (29/12/2026; not live yet)
+## 1bd. Hiring and the job page (29/12/2026; not live yet)
 
 - **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.
 - **Three anonymous functions** (`job_public_page`, `job_public_apply`, `job_public_status`). Visitors read no table and no file. Same defences as 1ap: a solved check for each sending, used once; 3 sendings a day for an email or phone; the business's daily limit. The page can't be shown in a frame.
