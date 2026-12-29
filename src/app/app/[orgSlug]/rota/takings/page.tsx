@@ -126,11 +126,7 @@ export default async function TakingsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
-      />
+      <PageHeader title={t("title")} description={t("description")} />
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild variant="secondary" size="icon">
           <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>

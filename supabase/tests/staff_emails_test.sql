@@ -1,7 +1,7 @@
 -- Taventra Hub · Who may read a colleague's email address (release 1, 24/12/2026).
 -- The rule (owner, 23/12/2026): your own always; every colleague's for anyone with more access than
--- ordinary staff; ordinary staff nobody else's; never another business's, and never as somebody's name. Also proves release 2 (no SELECT on profiles.email for signed-in people): E7
--- removes the grant inside this rolled-back test and reads everything again.
+-- ordinary staff; ordinary staff nobody else's; never another business's, and never as somebody's name. The column itself is closed to signed-in people (release 2): E7
+-- checks the grant and reads everything the app reads.
 -- Self-rolling-back. success → "STAFF EMAILS TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
@@ -292,10 +292,11 @@ begin
   end if;
   passed := passed + 1;
 
-  -- E7 release 2 ready: with the column's grant gone, every read the app makes still works
-  revoke select on public.profiles from authenticated;
-  grant select (id, full_name, preferred_name, preferred_locale, avatar_path, created_at, updated_at)
-    on public.profiles to authenticated;
+  -- E7 the column is closed (20270115100010) and every other column is open: every read the app makes still works
+  select string_agg(a.attname, ', ' order by a.attname) into bad from pg_attribute a
+  where a.attrelid = 'public.profiles'::regclass and a.attnum > 0 and not a.attisdropped
+    and has_column_privilege('authenticated', a.attrelid, a.attnum, 'select') is distinct from (a.attname <> 'email');
+  if bad is not null then raise exception 'STAFF EMAILS TEST FAILED: E7 the grant is wrong on %', bad; end if;
   for r in select * from (values ('owner', c_o, 8), ('supervisor', c_v, 8), ('department manager', c_d, 8), ('waiter', c_w, 1)) x(who, claims, emails) loop
     perform set_config('request.jwt.claims', r.claims, true);
     set local role authenticated;
