@@ -2,6 +2,7 @@ import "server-only";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 import type { CopilotTopic } from "./constants";
+import { loaded } from "@/lib/supabase/loaded";
 
 /**
  * The records the Manager Copilot reads. Every query runs with the signed-in person's own
@@ -52,7 +53,7 @@ export async function loadCopilotRecords(
 
   jobs.push(
     (async () => {
-      const { data } = await supabase.rpc("action_items", { p_organisation_id: org });
+      const { data } = await loaded(supabase.rpc("action_items", { p_organisation_id: org }));
       const items = ((data ?? []) as AttentionItem[] & { location_id?: string | null }[])
         .filter(
           (i) =>
@@ -89,15 +90,17 @@ export async function loadCopilotRecords(
   if (want.has("tasks") && on("tasks")) {
     jobs.push(
       (async () => {
-        const { data } = await supabase
-          .from("tasks")
-          .select("id, title, due_at, priority")
-          .eq("organisation_id", org)
-          .eq("assignee_id", ws.user.id)
-          .eq("status", "open")
-          .order("due_at", { ascending: true, nullsFirst: false })
-          .order("id")
-          .limit(10);
+        const { data } = await loaded(
+          supabase
+            .from("tasks")
+            .select("id, title, due_at, priority")
+            .eq("organisation_id", org)
+            .eq("assignee_id", ws.user.id)
+            .eq("status", "open")
+            .order("due_at", { ascending: true, nullsFirst: false })
+            .order("id")
+            .limit(10),
+        );
         return { tasks: data ?? [] };
       })(),
     );

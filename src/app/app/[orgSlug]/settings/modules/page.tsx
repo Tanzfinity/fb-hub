@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { groupModules } from "@/core/module-groups";
 import type { ModuleKey } from "@/core/modules";
 import { can, getWorkspace } from "@/core/tenancy";
@@ -33,11 +34,13 @@ export default async function ModulesPage({
 
   const supabase = await createClient();
   const [{ data: modules }, { data: templates }] = await Promise.all([
-    supabase
-      .from("modules")
-      .select("key, name, description, status, depends_on, sort_order")
-      .order("sort_order"),
-    supabase.from("business_templates").select("business_type, recommended_modules"),
+    loaded(
+      supabase
+        .from("modules")
+        .select("key, name, description, status, depends_on, sort_order")
+        .order("sort_order"),
+    ),
+    loaded(supabase.from("business_templates").select("business_type, recommended_modules")),
   ]);
 
   const types = workspace.organisation.business_types;

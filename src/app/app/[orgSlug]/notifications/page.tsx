@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { markAllNotificationsRead } from "./actions";
@@ -22,12 +23,14 @@ export default async function NotificationsPage({
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("notifications");
   const supabase = await createClient();
-  const { data: items } = await supabase
-    .from("notifications")
-    .select("id, title, body, link, read_at, created_at")
-    .eq("organisation_id", ws.organisation.id)
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const { data: items } = await loaded(
+    supabase
+      .from("notifications")
+      .select("id, title, body, link, read_at, created_at")
+      .eq("organisation_id", ws.organisation.id)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  );
   const unread = (items ?? []).filter((n) => !n.read_at).length;
 
   return (

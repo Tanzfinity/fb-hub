@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
 import { listTeam } from "@/core/people";
@@ -80,32 +81,38 @@ export default async function RotaRangePage({
   const toIso = londonLocalToIso(`${addDays(days[days.length - 1], 1)}T00:00`)!;
   const [team, shiftsRes, leaveRes, departmentsRes, typesRes, away] = await Promise.all([
     listTeam(ws),
-    fetchAll((from, to) =>
-      supabase
-        .from("shifts")
-        .select("id, membership_id, department_id, starts_at, ends_at, break_minutes, status")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .gte("starts_at", fromIso)
-        .lt("starts_at", toIso)
-        .order("starts_at")
-        .order("id")
-        .range(from, to),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("shifts")
+          .select("id, membership_id, department_id, starts_at, ends_at, break_minutes, status")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .gte("starts_at", fromIso)
+          .lt("starts_at", toIso)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      ),
     ),
-    supabase
-      .from("leave_requests")
-      .select("membership_id, starts_on, ends_on, leave_type_id")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .lte("starts_on", days[days.length - 1])
-      .gte("ends_on", days[0]),
-    supabase
-      .from("departments")
-      .select("id, name, colour")
-      .eq("organisation_id", org)
-      .eq("location_id", current.id),
+    loaded(
+      supabase
+        .from("leave_requests")
+        .select("membership_id, starts_on, ends_on, leave_type_id")
+        .eq("organisation_id", org)
+        .eq("status", "approved")
+        .lte("starts_on", days[days.length - 1])
+        .gte("ends_on", days[0]),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, colour")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id),
+    ),
     // Owner decision M5: a leave block names its type (RLS still decides which rows show).
-    supabase.from("leave_types").select("id, name").eq("organisation_id", org),
+    loaded(supabase.from("leave_types").select("id, name").eq("organisation_id", org)),
     visitorsAway(ws, supabase, days[0], days[days.length - 1]),
   ]);
   const typeNames = leaveTypeNames(typesRes.data);

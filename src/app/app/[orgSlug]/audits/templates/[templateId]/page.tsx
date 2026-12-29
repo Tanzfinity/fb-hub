@@ -8,6 +8,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { uuidSchema } from "@/core/schemas";
@@ -40,27 +41,33 @@ export default async function AuditTemplatePage({
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
-  const { data: template } = await supabase
-    .from("au_templates")
-    .select("*")
-    .eq("id", templateId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: template } = await loaded(
+    supabase
+      .from("au_templates")
+      .select("*")
+      .eq("id", templateId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!template) notFound();
 
   const [{ data: versions }, { data: questions }, { properties }, people] = await Promise.all([
-    supabase
-      .from("au_template_versions")
-      .select("id, version_no, pass_mark, created_by, created_at")
-      .eq("template_id", template.id)
-      .order("version_no", { ascending: false }),
-    template.current_version_id
-      ? supabase
-          .from("au_questions")
-          .select("section, label, guidance, weight, critical, photo_on_fail")
-          .eq("version_id", template.current_version_id)
-          .order("position")
-      : Promise.resolve({ data: [] }),
+    loaded(
+      supabase
+        .from("au_template_versions")
+        .select("id, version_no, pass_mark, created_by, created_at")
+        .eq("template_id", template.id)
+        .order("version_no", { ascending: false }),
+    ),
+    loaded(
+      template.current_version_id
+        ? supabase
+            .from("au_questions")
+            .select("section, label, guidance, weight, critical, photo_on_fail")
+            .eq("version_id", template.current_version_id)
+            .order("position")
+        : Promise.resolve({ data: [] }),
+    ),
     getCurrentProperty(ws),
     listPeople(ws),
   ]);
@@ -84,6 +91,7 @@ export default async function AuditTemplatePage({
           canAllProperties={can(ws, "locations.access_all")}
           initial={{
             templateId: template.id,
+            seen: template.updated_at,
             locationId: template.location_id,
             name: template.name,
             description: template.description ?? "",

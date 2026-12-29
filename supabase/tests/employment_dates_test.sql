@@ -77,7 +77,7 @@ begin
   if not ok then reset role; raise exception 'EMPLOYMENT DATES TEST FAILED: E5 end before start'; end if;
   perform set_config('request.jwt.claims', c_z, true);
   ok := false;
-  begin perform public.set_member_dates(mt, today, today, true); exception when insufficient_privilege then ok := true; end;
+  begin perform public.set_member_dates(mt, today, today, true); exception when no_data_found then ok := true; end;
   if not ok then reset role; raise exception 'EMPLOYMENT DATES TEST FAILED: E5 other business'; end if;
   passed := passed + 1;
 

@@ -10,6 +10,7 @@ import { formatPence } from "@/core/money";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import {
   BOOKING_NEXT,
   BookingStatusButtons,
@@ -46,14 +47,14 @@ export default async function SpaBookingPage({
   requireModule(ws, "spa");
   // Older notifications and items link by the booking's id: send them on to its reference.
   if (uuidSchema.safeParse(rawRef).success) {
-    const { data } = await (
-      await createClient()
-    )
-      .from("spa_bookings")
-      .select("ref")
-      .eq("organisation_id", ws.organisation.id)
-      .eq("id", rawRef)
-      .maybeSingle();
+    const { data } = await loaded(
+      (await createClient())
+        .from("spa_bookings")
+        .select("ref")
+        .eq("organisation_id", ws.organisation.id)
+        .eq("id", rawRef)
+        .maybeSingle(),
+    );
     if (!data) notFound();
     redirect(`/app/${ws.organisation.slug}/spa/bookings/${data.ref}`);
   }

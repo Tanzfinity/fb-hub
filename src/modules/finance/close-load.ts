@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import type { Workspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +70,7 @@ export const loadCloseLeft = cache(async (ws: Workspace, month: string) => {
     p_month: month,
   });
   if (error) {
-    console.error("daily close", error.code);
+    partFailed("daily close", error);
     return null;
   }
   return data as unknown as CloseLeft[];

@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -30,8 +31,7 @@ export type Loaded<T> = { data: T; error: null } | { data: null; error: "hidden"
 const HIDDEN = { data: null, error: "hidden" } as const;
 
 function failed(what: string, error?: Pick<PostgrestError, "code" | "message"> | unknown) {
-  const e = error as { code?: string; message?: string } | undefined;
-  console.error(`dashboard ${what} failed`, e?.code ?? "", e?.message ?? "");
+  partFailed(`dashboard ${what}`, error);
   return { data: null, error: "failed" } as const;
 }
 
@@ -274,6 +274,7 @@ export const loadLabour = cache(
         .maybeSingle(),
     ]);
     if (cost.error || !cost.data) return failed("labour cost", cost.error);
+    if (budget.error) return failed("labour budget", budget.error);
     // A budget the person cannot read (RLS: rota.manage) reads as "No budget set".
     return ok({
       kind: "shown",

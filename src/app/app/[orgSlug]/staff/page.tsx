@@ -7,6 +7,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
@@ -47,36 +48,44 @@ export default async function StaffPage({
   const [teamAll, { data: profiles }, { data: steps }, { data: progress }, { data: certs }] =
     await Promise.all([
       listTeam(ws),
-      fetchAll((from, to) =>
-        supabase
-          .from("staff_profiles")
-          .select("membership_id, job_title")
-          .eq("organisation_id", ws.organisation.id)
-          .order("membership_id")
-          .range(from, to),
+      loaded(
+        fetchAll((from, to) =>
+          supabase
+            .from("staff_profiles")
+            .select("membership_id, job_title")
+            .eq("organisation_id", ws.organisation.id)
+            .order("membership_id")
+            .range(from, to),
+        ),
       ),
-      supabase
-        .from("onboarding_steps")
-        .select("id")
-        .eq("organisation_id", ws.organisation.id)
-        .is("archived_at", null),
-      fetchAll((from, to) =>
+      loaded(
         supabase
-          .from("onboarding_progress")
-          .select("membership_id, step_id")
+          .from("onboarding_steps")
+          .select("id")
           .eq("organisation_id", ws.organisation.id)
-          .order("membership_id")
-          .order("id")
-          .range(from, to),
+          .is("archived_at", null),
       ),
-      fetchAll((from, to) =>
-        supabase
-          .from("certificates")
-          .select("membership_id, name, expires_on")
-          .eq("organisation_id", ws.organisation.id)
-          .order("membership_id")
-          .order("id")
-          .range(from, to),
+      loaded(
+        fetchAll((from, to) =>
+          supabase
+            .from("onboarding_progress")
+            .select("membership_id, step_id")
+            .eq("organisation_id", ws.organisation.id)
+            .order("membership_id")
+            .order("id")
+            .range(from, to),
+        ),
+      ),
+      loaded(
+        fetchAll((from, to) =>
+          supabase
+            .from("certificates")
+            .select("membership_id, name, expires_on")
+            .eq("organisation_id", ws.organisation.id)
+            .order("membership_id")
+            .order("id")
+            .range(from, to),
+        ),
       ),
     ]);
 

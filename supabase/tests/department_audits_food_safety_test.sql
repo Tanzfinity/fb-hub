@@ -117,7 +117,7 @@ begin
   insert into public.fs_cleaning_tasks (organisation_id, location_id, title, frequency) values (org, loc3, 'Lodge floor', 'daily') returning id into c3;
   hv := pg_temp.as_user(uo, format('select public.fs_haccp_start(%L, %L, ''england'', %L)', org, loc, draft))::uuid;
   select plan_id into hp from public.fs_haccp_versions where id = hv;
-  v := pg_temp.as_user(uo, format('select public.fs_haccp_publish(%L, %L)', org, hv));
+  v := pg_temp.as_user(uo, format('select public.fs_haccp_publish(%L, %L, null, (select saved_at from public.fs_haccp_versions where id = %L))', org, hv, hv));
   if v like 'ERR%' then raise exception 'DEPARTMENT AUDITS FOOD SAFETY set-up publish %', v; end if;
   perform pg_temp.as_user(uo, format('select public.fs_haccp_new_draft(%L, %L)', org, hp));
   select id into hd from public.fs_haccp_versions where plan_id = hp and status = 'draft';
@@ -180,8 +180,8 @@ begin
   insert into chk select 'F5', c.who || ', ' || p.n, c.u, format('select public.fs_haccp_start(%L, %L, ''england'', %L)', org, p.l, draft), case p.n when 'inn' then c.i else c.l end
   from cast_ c, (values ('inn', loc2), ('lodge', loc3)) p(n, l);
   insert into chk select 'F6', c.who || ': ' || w.n, c.u, w.sql, c.h
-  from cast_ c, (values ('save', format('select public.fs_haccp_save_draft(%L, %L, %L)', org, hd, draft)),
-    ('publish', format('select public.fs_haccp_publish(%L, %L)', org, hd)), ('new draft', format('select public.fs_haccp_new_draft(%L, %L)', org, hp)),
+  from cast_ c, (values ('save', format('select public.fs_haccp_save_draft(%L, %L, %L, (select saved_at from public.fs_haccp_versions where id = %L))', org, hd, draft, hd)),
+    ('publish', format('select public.fs_haccp_publish(%L, %L, null, (select saved_at from public.fs_haccp_versions where id = %L))', org, hd, hd)), ('new draft', format('select public.fs_haccp_new_draft(%L, %L)', org, hp)),
     ('change', format('select public.fs_haccp_record_change(%L, %L, ''dish'', ''New dish'')', org, hp))) w(n, sql);
   insert into chk select 'F7', c.who || ': ' || w.n, c.u, w.sql, c.b
   from cast_ c, (values ('approve', format('select public.fs_set_supplier_status(%L, %L, ''approved'', ''{}'')', org, sup)),
@@ -245,10 +245,10 @@ begin
       ('spa manager', us, 'no', 'ok', 'no', 'no'), ('kitchen manager', uk, 'no', 'no', 'no', 'no'), ('head chef', uh, 'no', 'no', 'no', 'no'),
       ('supervisor', uv, 'no', 'no', 'no', 'no'), ('inn manager', u2, 'no', 'no', 'no', 'no'), ('waiter', ut, 'no', 'no', 'no', 'no'), ('other business', uz, 'no', 'no', 'no', 'no')) p(w, u, o, s, a, g),
     (values ('owner''s', t_o, loc), ('spa''s', t_s, loc), ('everywhere', t_all, null::uuid), ('nobody''s', t_0, loc)) t(n, id, l),
-    (values ('edit', 'select public.au_save_template(%1$L, %2$L, %3$L, ''Renamed'', null, ''other'', 80, ''weekly'', %4$L)'),
+    (values ('edit', 'select public.au_save_template(%1$L, %2$L, %3$L, ''Renamed'', null, ''other'', 80, ''weekly'', %4$L, (select updated_at from public.au_templates where id = %2$L))'),
       ('archive', 'select public.au_set_template_archived(%2$L, true)')) w(n, sql);
   -- Taking over a template by saving it at a property where they would be allowed is refused too.
-  insert into chk values ('A7', 'inn manager moves the hotel''s to the inn', u2, format('select public.au_save_template(%L, %L, %L, ''Mine'', null, ''other'', 80, ''weekly'', %L)', org, t_o, loc2, qs), 'no');
+  insert into chk values ('A7', 'inn manager moves the hotel''s to the inn', u2, format('select public.au_save_template(%L, %L, %L, ''Mine'', null, ''other'', 80, ''weekly'', %L, p_seen => (select updated_at from public.au_templates where id = %L))', org, t_o, loc2, qs, t_o), 'no');
   -- Starting an audit, making a template, answering and submitting your own: unchanged.
   insert into chk select 'A8', p.w || ' starts', p.u, format('select public.au_start_run(%L, %L, gen_random_uuid())', t_all, loc), p.n
   from (values ('spa manager', us, 'ok'), ('kitchen manager', uk, 'ok'), ('supervisor', uv, 'ok'), ('duty manager', ud, 'ok'), ('waiter', ut, 'no'), ('other business', uz, 'no')) p(w, u, n);
@@ -275,9 +275,9 @@ begin
   -- S1 A refusal about who you are is a permission error, not another message that happens to stop it
   insert into chk select 'S1', p.w, p.u, p.sql, 'ERR:42501', pg_temp.try_as(p.u, p.sql)
   from (values ('spa manager approves a supplier', us, format('select public.fs_set_supplier_status(%L, %L, ''approved'', ''{}'')', org, sup)),
-    ('spa manager publishes', us, format('select public.fs_haccp_publish(%L, %L)', org, hd)),
+    ('spa manager publishes', us, format('select public.fs_haccp_publish(%L, %L, null, (select saved_at from public.fs_haccp_versions where id = %L))', org, hd, hd)),
     ('spa manager closes the kitchen''s action', us, format('select public.au_set_action_status(%L, ''done'', ''Fixed it'')', a_k)),
-    ('spa manager edits the owner''s template', us, format('select public.au_save_template(%L, %L, %L, ''X1'', null, ''other'', 80, ''weekly'', %L)', org, t_o, loc, qs)),
+    ('spa manager edits the owner''s template', us, format('select public.au_save_template(%L, %L, %L, ''X1'', null, ''other'', 80, ''weekly'', %L, p_seen => (select updated_at from public.au_templates where id = %L))', org, t_o, loc, qs, t_o)),
     ('spa manager approves the kitchen''s audit', us, format('select public.au_approve_run(%L)', r_ks)),
     ('spa manager cancels the kitchen''s audit', us, format('select public.au_cancel_run(%L)', r_k)),
     ('spa manager adds equipment', us, format('insert into public.fs_equipment (organisation_id, location_id, name, kind, max_c) values (%L, %L, ''N2'', ''fridge'', 8) returning 1', org, loc))) p(w, u, sql);

@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { getTranslations } from "next-intl/server";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
@@ -8,6 +9,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { contactOutcome, wordFilter, type BookingWord } from "./booking";
 import type { DiaryAppointment, DiaryBlock, DiaryRoom, DiaryTreatment } from "./diary";
 import type { ConsultQuestion } from "./schemas";
+import { loaded } from "@/lib/supabase/loaded";
 
 type T<N extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][N]["Row"];
 export type SpaRoom = T<"spa_rooms">;
@@ -130,14 +132,16 @@ export async function loadPeople(ws: Workspace, supabase: Supabase, memberIds: s
 
 /** Everyone in the business who could be a therapist (for linking treatments in set-up). */
 export async function loadMembers(ws: Workspace, supabase: Supabase): Promise<Person[]> {
-  const { data } = await fetchAll<{ id: string; user_id: string }>((from, to) =>
-    supabase
-      .from("memberships")
-      .select("id, user_id")
-      .eq("organisation_id", ws.organisation.id)
-      .is("deleted_at", null)
-      .order("id")
-      .range(from, to),
+  const { data } = await loaded(
+    fetchAll<{ id: string; user_id: string }>((from, to) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", ws.organisation.id)
+        .is("deleted_at", null)
+        .order("id")
+        .range(from, to),
+    ),
   );
   const { names } = await loadNames(
     supabase,
@@ -227,7 +231,7 @@ export async function loadDiaryFrame(
     error: { code?: string; message?: string } | null;
   };
   if (error || !data) {
-    console.error("spa diary frame failed", error?.code ?? "", error?.message ?? "no property");
+    partFailed("spa diary frame", error);
     return null;
   }
   const closed = new Set(data.spa_closures.map((c) => c.on_date));
@@ -382,15 +386,17 @@ async function therapistNameOf(ws: Workspace, supabase: Supabase, membershipId: 
 
 /** The property's connected booking system, if any (status and last sync only). */
 export async function loadBookingConnection(ws: Workspace, supabase: Supabase, locationId: string) {
-  const { data } = await supabase
-    .from("integration_connections")
-    .select("id, provider, status, last_synced_at")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", locationId)
-    .eq("kind", "spa_booking")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data } = await loaded(
+    supabase
+      .from("integration_connections")
+      .select("id, provider, status, last_synced_at")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", locationId)
+      .eq("kind", "spa_booking")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
   return data ?? null;
 }
 

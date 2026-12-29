@@ -3,7 +3,8 @@
 --  * private.hr_growing_side(person): the one question every function about a person's goals, one-to-ones, figures and
 --    development asks. "self": the person, one-step sign-in. "manager": staff.reviews, two-step sign-in, the person is one of
 --    those they manage today (private.can_manage_member, the rule behind rls_manageable_members) and has not left. "hr":
---    hr.view, two-step, a person at their properties. Anybody else gets null, and the same words as for a person who isn't there.
+--    hr.view, two-step, a person at their properties. Anybody else gets null.
+--  * private.require_known(business): another business's person or record gets the answer of one that doesn't exist (P0002).
 --  * HR reads improvement plans of people at work, and everything of people who have left. HR never writes here as HR.
 --  * What somebody wrote stays as it was. The other side adds; nobody changes another's words. The writer can take back a
 --    mistake within 24 hours when nobody has answered it, and the HR access log says that something was taken back.
@@ -105,12 +106,23 @@ begin
 end;
 $$;
 
+-- Another business's person or record: the same as none at all.
+create function private.require_known(p_org uuid)
+returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_org is null or not private.is_org_member(p_org) then raise exception 'This was not found.' using errcode = 'P0002'; end if;
+end;
+$$;
+
 -- For functions that write: the person or a manager.
 create function private.require_growing(p_membership uuid)
 returns text
 language plpgsql stable security definer set search_path = '' as $$
-declare v_side text := private.hr_growing_side(p_membership);
+declare v_side text;
 begin
+  perform private.require_known(private.membership_org(p_membership));
+  v_side := private.hr_growing_side(p_membership);
   if v_side is null or v_side = 'hr' then raise exception 'You cannot do this for this person.' using errcode = '42501'; end if;
   return v_side;
 end;
@@ -229,9 +241,10 @@ declare
   v_state text; v_due date; v_last uuid;
 begin
   select * into g from private.hr_goals where id = p_goal for update;
+  perform private.require_known(g.organisation_id);
   if g.level = 'person' then
     v_side := private.require_growing_goal(g);
-  elsif g.id is null or not (g.level = 'team' and private.hr_can_team_goal(g.organisation_id, g.location_id, g.department_id)
+  elsif not (g.level = 'team' and private.hr_can_team_goal(g.organisation_id, g.location_id, g.department_id)
           or g.level = 'business' and private.hr_can(g.organisation_id, 'staff.reviews') and private.has_permission(g.organisation_id, 'locations.access_all')) then
     raise exception 'You cannot change this goal.' using errcode = '42501';
   end if;
@@ -273,7 +286,7 @@ begin
 end;
 $$;
 
-revoke all on function private.tg_hr_words_kept(), private.hr_has_left(uuid), private.hr_growing_side(uuid), private.require_growing(uuid), private.my_name(),
+revoke all on function private.tg_hr_words_kept(), private.hr_has_left(uuid), private.hr_growing_side(uuid), private.require_known(uuid), private.require_growing(uuid), private.my_name(),
   private.hr_growing_tell(uuid, text, uuid), private.hr_can_team_goal(uuid, uuid, uuid), private.hr_goal_for(private.hr_goals, uuid),
   private.require_growing_goal(private.hr_goals) from public, anon, authenticated;
 revoke all on function public.hr_add_goal(uuid, text, uuid, uuid, uuid, text, date, uuid), public.hr_update_goal(uuid, text, date, text) from public, anon;

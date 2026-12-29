@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { listTeam } from "@/core/people";
 import { addDays, formatDate, londonToday } from "@/core/time";
@@ -106,6 +107,8 @@ export default async function RotaLeavePage({
       .limit(30),
     listTeam(ws),
   ]);
+  // Settings shown here can be saved: never defaults in place of ones that could not be read.
+  assertLoaded(types, holidays, settings, recorded);
   const allTypes = (types.data ?? []) as LeaveType[];
   const active = allTypes.filter((x) => !x.archived_at);
   const typeName = new Map(allTypes.map((x) => [x.id, x.name]));

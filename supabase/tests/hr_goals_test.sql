@@ -128,7 +128,8 @@ begin
   q := q || pg_temp.try_as(us, format('select public.hr_growing(%L)', ms)) || pg_temp.try_as(ua, format('select public.hr_growing_list(%L)', org));
   insert into public.organisation_modules (organisation_id, module_key) values (org, 'hr_pay');
   select count(*) into n from public.notifications x where x.organisation_id = org and (x.title || x.body || x.link) ~* 'larder|morning|Sam|Kim|help';
-  if q = repeat('ERR:42501', 10) and n = 0 and (select count(*) from public.notifications x where x.recipient_id = us and x.kind = 'hr.growing') = 1
+  if q = repeat('ERR:42501', 4) || 'ERR:P0002ERR:42501ERR:P0002ERR:P0002' || repeat('ERR:42501', 2) and n = 0
+     and pg_temp.as_user(uz, format('select public.hr_growing(%L)', ms)) = pg_temp.as_user(uz, 'select public.hr_growing(gen_random_uuid())') and (select count(*) from public.notifications x where x.recipient_id = us and x.kind = 'hr.growing') = 1
      and not exists (select 1 from private.hr_access_log l where l.organisation_id = org and l.action like '%growing' and l.detail is not null)
      and exists (select 1 from private.hr_access_log l where l.membership_id = ms and l.actor_id = uk and l.action = 'save_growing')
      and not has_function_privilege('anon', 'public.hr_growing(uuid)', 'execute') and not has_table_privilege('authenticated', 'private.hr_goals', 'select') then npass := npass + 1;

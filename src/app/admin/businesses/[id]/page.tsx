@@ -18,6 +18,7 @@ import {
 } from "../../actions";
 import { requireAdmin } from "../../guard";
 import { scheduledGrants, type Grant } from "./scheduled-grants";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -64,8 +65,10 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
   const t = await getTranslations("platformAdmin");
   const tb = await getTranslations("businessTypes");
   const [{ data }, { data: plans }] = await Promise.all([
-    supabase.rpc("admin_business", { p_org: id }),
-    supabase.from("plans").select("key, name, module_keys").is("archived_at", null).order("name"),
+    loaded(supabase.rpc("admin_business", { p_org: id })),
+    loaded(
+      supabase.from("plans").select("key, name, module_keys").is("archived_at", null).order("name"),
+    ),
   ]);
   const b = data as Business | null;
   if (!b) notFound();

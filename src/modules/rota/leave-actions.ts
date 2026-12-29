@@ -9,6 +9,7 @@ import {
   throwDbError,
   type Supabase,
 } from "@/core/server-action";
+import { loaded } from "@/lib/supabase/loaded";
 import { BANK_HOLIDAY_REGIONS, standardBankHolidays } from "./bank-holidays";
 import { recordWarnings } from "./leave-warnings";
 import { needsConfirm } from "./requests/logic";
@@ -179,11 +180,13 @@ export async function addStandardBankHolidays(_: ActionResult, fd: FormData) {
   return runAction(fd, ORG, async ({ ws, supabase, t }) => {
     const year = z.coerce.number().int().min(2020).max(2100).safeParse(fd.get("year"));
     if (!year.success) return invalidInput();
-    const { data: settings } = await supabase
-      .from("rota_settings")
-      .select("bank_holiday_region")
-      .eq("organisation_id", ws.organisation.id)
-      .maybeSingle();
+    const { data: settings } = await loaded(
+      supabase
+        .from("rota_settings")
+        .select("bank_holiday_region")
+        .eq("organisation_id", ws.organisation.id)
+        .maybeSingle(),
+    );
     const region = (settings?.bank_holiday_region ?? "england_wales") as Parameters<
       typeof standardBankHolidays
     >[1];

@@ -1,4 +1,5 @@
 import "server-only";
+import { partFailed } from "@/lib/log";
 import { cache } from "react";
 import type { Workspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -84,7 +85,7 @@ export const loadGross = cache(
     for (let i = 1 - TREND; i < 0; i++) {
       const m = addMonths(month, i);
       const x = await loadOne(ws, setup, t, place, m, now).catch((e: unknown) => {
-        console.error("gross profit", e);
+        partFailed("gross profit", e);
         return null;
       });
       months.push({ month: m, g: x?.g ?? null });

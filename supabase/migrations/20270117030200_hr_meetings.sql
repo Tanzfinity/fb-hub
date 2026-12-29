@@ -319,7 +319,7 @@ begin
   else
     raise exception 'Please check the details and try again.' using errcode = 'P0001';
   end if;
-  if v_org is null or v_uid is null then raise exception 'You cannot do this for this person.' using errcode = '42501'; end if;
+  perform private.require_known(v_org);
   if v_level = 'person' then perform private.require_growing(v_member);
   elsif not private.hr_can(v_org, 'staff.reviews') then raise exception 'You cannot change this goal.' using errcode = '42501'; end if;
   if not coalesce(v_ok, false) or v_plan is not null
@@ -360,6 +360,7 @@ declare
   s private.hr_settings;
   v_six date;
 begin
+  perform private.require_known(v_org);
   if v_side is null then raise exception 'You cannot open this.' using errcode = '42501'; end if;
   v_all := v_side in ('self', 'manager') or v_left;
   if v_side <> 'self' then perform private.hr_log(v_org, p_membership, 'view_growing', null); end if;

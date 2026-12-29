@@ -1,6 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll, fetchAllInWindows } from "@/lib/supabase/fetch-all";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
@@ -78,136 +79,166 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
   ] = await Promise.all([
     listTeam(ws),
     // This week's shifts at every property (people also work elsewhere).
-    fetchAll((from, to) =>
-      supabase
-        .from("shifts")
-        .select(
-          "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training, changed_since_publish, required_skill_id, published_version",
-        )
-        .eq("organisation_id", org)
-        .gte("starts_at", startIso)
-        .lt("starts_at", endIso)
-        .order("starts_at")
-        .order("id")
-        .range(from, to),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("shifts")
+          .select(
+            "id, membership_id, department_id, starts_at, ends_at, break_minutes, break_start, role_label, notes, status, location_id, is_training, changed_since_publish, required_skill_id, published_version",
+          )
+          .eq("organisation_id", org)
+          .gte("starts_at", startIso)
+          .lt("starts_at", endIso)
+          .order("starts_at")
+          .order("id")
+          .range(from, to),
+      ),
     ),
     // Earlier weeks, only for the Working Time checks (managers).
-    manager
-      ? fetchAllInWindows(historyStart, startIso, 4, (a, b, from, to) =>
-          supabase
-            .from("shifts")
-            .select("id, membership_id, starts_at, ends_at, break_minutes")
-            .eq("organisation_id", org)
-            .not("membership_id", "is", null)
-            .gte("starts_at", a)
-            .lt("starts_at", b)
-            .order("starts_at")
-            .order("id")
-            .range(from, to),
-        )
-      : Promise.resolve({
-          data: [] as {
-            id: string;
-            membership_id: string | null;
-            starts_at: string;
-            ends_at: string;
-            break_minutes: number;
-          }[],
-          error: null,
-        }),
-    supabase
-      .from("leave_requests")
-      .select("id, membership_id, starts_on, ends_on, status, kind, leave_type_id")
-      .eq("organisation_id", org)
-      .in("status", ["approved", "pending", "clarification_requested"])
-      .lte("starts_on", addDays(monday, 6))
-      .gte("ends_on", monday),
-    fetchAll((from, to) =>
-      supabase
-        .from("availability")
-        .select("membership_id, weekday, start_time, end_time, note, starts_on, ends_on")
-        .eq("organisation_id", org)
-        .eq("status", "approved")
-        .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 6)}`)
-        .or(`ends_on.is.null,ends_on.gte.${monday}`)
-        .order("membership_id")
-        .order("id")
-        .range(from, to),
+    loaded(
+      manager
+        ? fetchAllInWindows(historyStart, startIso, 4, (a, b, from, to) =>
+            supabase
+              .from("shifts")
+              .select("id, membership_id, starts_at, ends_at, break_minutes")
+              .eq("organisation_id", org)
+              .not("membership_id", "is", null)
+              .gte("starts_at", a)
+              .lt("starts_at", b)
+              .order("starts_at")
+              .order("id")
+              .range(from, to),
+          )
+        : Promise.resolve({
+            data: [] as {
+              id: string;
+              membership_id: string | null;
+              starts_at: string;
+              ends_at: string;
+              break_minutes: number;
+            }[],
+            error: null,
+          }),
     ),
-    supabase
-      .from("rota_people")
-      .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
-      .eq("organisation_id", org),
-    supabase
-      .from("departments")
-      .select("id, name, colour, kind")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("shift_claims")
-      .select("id, shift_id, membership_id, status")
-      .eq("organisation_id", org)
-      .eq("status", "pending"),
-    manager
-      ? supabase
-          .from("staffing_requirements")
-          .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+    loaded(
+      supabase
+        .from("leave_requests")
+        .select("id, membership_id, starts_on, ends_on, status, kind, leave_type_id")
+        .eq("organisation_id", org)
+        .in("status", ["approved", "pending", "clarification_requested"])
+        .lte("starts_on", addDays(monday, 6))
+        .gte("ends_on", monday),
+    ),
+    loaded(
+      fetchAll((from, to) =>
+        supabase
+          .from("availability")
+          .select("membership_id, weekday, start_time, end_time, note, starts_on, ends_on")
           .eq("organisation_id", org)
-          .eq("location_id", locationId)
-          .order("weekday")
-          .order("start_time")
-      : none,
-    manager
-      ? supabase
-          .from("rota_templates")
-          .select("id, name")
-          .eq("organisation_id", org)
-          .eq("location_id", locationId)
-          .order("name")
-      : none,
-    supabase
-      .from("employee_assignments")
-      .select("membership_id, department_id, is_main_department")
-      .eq("organisation_id", org)
-      .eq("location_id", locationId),
-    supabase
-      .from("leave_types")
-      .select(
-        "id, name, archived_at, sort_order, system_key, pay_type, uses_allowance, reason_required, reason_prompt",
-      )
-      .eq("organisation_id", org)
-      .order("sort_order"),
-    supabase
-      .from("bank_holidays")
-      .select("holiday_on, name")
-      .eq("organisation_id", org)
-      .gte("holiday_on", monday)
-      .lte("holiday_on", addDays(monday, 6)),
-    supabase
-      .from("rota_days_off")
-      .select("membership_id, day")
-      .eq("organisation_id", org)
-      .gte("day", monday)
-      .lte("day", addDays(monday, 6)),
-    supabase
-      .from("staff_profiles")
-      .select("membership_id, job_title, employment_type")
-      .eq("organisation_id", org),
+          .eq("status", "approved")
+          .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 6)}`)
+          .or(`ends_on.is.null,ends_on.gte.${monday}`)
+          .order("membership_id")
+          .order("id")
+          .range(from, to),
+      ),
+    ),
+    loaded(
+      supabase
+        .from("rota_people")
+        .select("membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours")
+        .eq("organisation_id", org),
+    ),
+    loaded(
+      supabase
+        .from("departments")
+        .select("id, name, colour, kind")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("shift_claims")
+        .select("id, shift_id, membership_id, status")
+        .eq("organisation_id", org)
+        .eq("status", "pending"),
+    ),
+    loaded(
+      manager
+        ? supabase
+            .from("staffing_requirements")
+            .select("id, weekday, start_time, end_time, headcount, department_id, role_label")
+            .eq("organisation_id", org)
+            .eq("location_id", locationId)
+            .order("weekday")
+            .order("start_time")
+        : none,
+    ),
+    loaded(
+      manager
+        ? supabase
+            .from("rota_templates")
+            .select("id, name")
+            .eq("organisation_id", org)
+            .eq("location_id", locationId)
+            .order("name")
+        : none,
+    ),
+    loaded(
+      supabase
+        .from("employee_assignments")
+        .select("membership_id, department_id, is_main_department")
+        .eq("organisation_id", org)
+        .eq("location_id", locationId),
+    ),
+    loaded(
+      supabase
+        .from("leave_types")
+        .select(
+          "id, name, archived_at, sort_order, system_key, pay_type, uses_allowance, reason_required, reason_prompt",
+        )
+        .eq("organisation_id", org)
+        .order("sort_order"),
+    ),
+    loaded(
+      supabase
+        .from("bank_holidays")
+        .select("holiday_on, name")
+        .eq("organisation_id", org)
+        .gte("holiday_on", monday)
+        .lte("holiday_on", addDays(monday, 6)),
+    ),
+    loaded(
+      supabase
+        .from("rota_days_off")
+        .select("membership_id, day")
+        .eq("organisation_id", org)
+        .gte("day", monday)
+        .lte("day", addDays(monday, 6)),
+    ),
+    loaded(
+      supabase
+        .from("staff_profiles")
+        .select("membership_id, job_title, employment_type")
+        .eq("organisation_id", org),
+    ),
     // Published shifts removed since the last publication (announced when it is published).
-    manager
-      ? supabase
-          .from("shift_history")
-          .select("id", { count: "exact", head: true })
-          .eq("organisation_id", org)
-          .eq("location_id", locationId)
-          .eq("action", "cancelled")
-          .eq("was_published", true)
-          .is("announced_at", null)
-          .gte("shift_starts_at", startIso)
-          .lt("shift_starts_at", endIso)
-      : Promise.resolve({ count: 0 }),
+    loaded(
+      manager
+        ? supabase
+            .from("shift_history")
+            .select("id", { count: "exact", head: true })
+            .eq("organisation_id", org)
+            .eq("location_id", locationId)
+            .eq("action", "cancelled")
+            .eq("was_published", true)
+            .is("announced_at", null)
+            .gte("shift_starts_at", startIso)
+            .lt("shift_starts_at", endIso)
+        : Promise.resolve({ count: 0 }),
+    ),
     // Under-16 / under-18 age bands for the young-worker warnings (never a date of birth).
     manager
       ? supabase.rpc("rota_young_workers", {
@@ -427,41 +458,49 @@ export async function candidateContext(ws: Workspace, locationId: string, monday
   const to = new Date(new Date(endIso).getTime() + 24 * 3600 * 1000).toISOString();
   const [team, shiftsRes, leaveRes, availabilityRes, settingsRes, away] = await Promise.all([
     listTeam(ws),
-    fetchAll((a, b) =>
-      supabase
-        .from("shifts")
-        .select("id, membership_id, starts_at, ends_at, break_minutes")
-        .eq("organisation_id", org)
-        .not("membership_id", "is", null)
-        .gte("ends_at", from)
-        .lt("starts_at", to)
-        .order("starts_at")
-        .order("id")
-        .range(a, b),
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("shifts")
+          .select("id, membership_id, starts_at, ends_at, break_minutes")
+          .eq("organisation_id", org)
+          .not("membership_id", "is", null)
+          .gte("ends_at", from)
+          .lt("starts_at", to)
+          .order("starts_at")
+          .order("id")
+          .range(a, b),
+      ),
     ),
-    supabase
-      .from("leave_requests")
-      .select("membership_id, starts_on, ends_on")
-      .eq("organisation_id", org)
-      .eq("status", "approved")
-      .lte("starts_on", addDays(monday, 7))
-      .gte("ends_on", addDays(monday, -1)),
-    fetchAll((a, b) =>
+    loaded(
       supabase
-        .from("availability")
-        .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+        .from("leave_requests")
+        .select("membership_id, starts_on, ends_on")
         .eq("organisation_id", org)
         .eq("status", "approved")
-        .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 7)}`)
-        .or(`ends_on.is.null,ends_on.gte.${addDays(monday, -1)}`)
-        .order("membership_id")
-        .order("id")
-        .range(a, b),
+        .lte("starts_on", addDays(monday, 7))
+        .gte("ends_on", addDays(monday, -1)),
     ),
-    supabase
-      .from("rota_people")
-      .select("membership_id, wtr_opt_out, contracted_hours")
-      .eq("organisation_id", org),
+    loaded(
+      fetchAll((a, b) =>
+        supabase
+          .from("availability")
+          .select("membership_id, weekday, start_time, end_time, starts_on, ends_on")
+          .eq("organisation_id", org)
+          .eq("status", "approved")
+          .or(`starts_on.is.null,starts_on.lte.${addDays(monday, 7)}`)
+          .or(`ends_on.is.null,ends_on.gte.${addDays(monday, -1)}`)
+          .order("membership_id")
+          .order("id")
+          .range(a, b),
+      ),
+    ),
+    loaded(
+      supabase
+        .from("rota_people")
+        .select("membership_id, wtr_opt_out, contracted_hours")
+        .eq("organisation_id", org),
+    ),
     visitorsAway(ws, supabase, addDays(monday, -1), addDays(monday, 7)),
   ]);
   const people = team

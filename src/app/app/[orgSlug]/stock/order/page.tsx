@@ -9,6 +9,7 @@ import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -44,10 +45,12 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
       />
     );
   const supplierById = new Map(suppliers.map((s) => [s.id, s]));
-  const { data: details } = await supabase
-    .from("suppliers")
-    .select("id, phone, email, account_ref, order_days")
-    .eq("organisation_id", ws.organisation.id);
+  const { data: details } = await loaded(
+    supabase
+      .from("suppliers")
+      .select("id, phone, email, account_ref, order_days")
+      .eq("organisation_id", ws.organisation.id),
+  );
   const detailById = new Map((details ?? []).map((d) => [d.id, d]));
   const groups = orderList(items, (id) => supplierById.get(id)?.name);
   const total = groups.reduce(

@@ -11,6 +11,7 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -43,37 +44,45 @@ export default async function RotaPeoplePage({
   const [team, { current }, { data: settings }, { data: employment }] = await Promise.all([
     listTeam(ws),
     getCurrentProperty(ws),
-    supabase
-      .from("rota_people")
-      .select(
-        "membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours, leave_hours, holiday_basis, working_days",
-      )
-      .eq("organisation_id", org),
-    supabase
-      .from("staff_profiles")
-      .select("membership_id, employment_type")
-      .eq("organisation_id", org),
+    loaded(
+      supabase
+        .from("rota_people")
+        .select(
+          "membership_id, wtr_opt_out, opt_out_signed_on, contracted_hours, leave_hours, holiday_basis, working_days",
+        )
+        .eq("organisation_id", org),
+    ),
+    loaded(
+      supabase
+        .from("staff_profiles")
+        .select("membership_id, employment_type")
+        .eq("organisation_id", org),
+    ),
   ]);
   const employmentOf = new Map((employment ?? []).map((e) => [e.membership_id, e.employment_type]));
   // Regular schedules and departments at the current property.
   const [{ data: regular }, { data: departments }] = current
     ? await Promise.all([
-        supabase
-          .from("rota_regular_shifts")
-          .select(
-            "id, membership_id, department_id, weekday, start_time, end_time, break_minutes, role_label, every_weeks, anchor_week, ends_on",
-          )
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .order("weekday")
-          .order("start_time"),
-        supabase
-          .from("departments")
-          .select("id, name")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .is("archived_at", null)
-          .order("name"),
+        loaded(
+          supabase
+            .from("rota_regular_shifts")
+            .select(
+              "id, membership_id, department_id, weekday, start_time, end_time, break_minutes, role_label, every_weeks, anchor_week, ends_on",
+            )
+            .eq("organisation_id", org)
+            .eq("location_id", current.id)
+            .order("weekday")
+            .order("start_time"),
+        ),
+        loaded(
+          supabase
+            .from("departments")
+            .select("id, name")
+            .eq("organisation_id", org)
+            .eq("location_id", current.id)
+            .is("archived_at", null)
+            .order("name"),
+        ),
       ])
     : [{ data: [] }, { data: [] }];
   const deptName = new Map((departments ?? []).map((d) => [d.id, d.name]));

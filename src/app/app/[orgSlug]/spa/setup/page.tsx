@@ -13,6 +13,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import {
   ConsentFormEditor,
   ConsultationsForm,
@@ -87,22 +88,26 @@ export default async function SpaSetupPage({
         .is("archived_at", null)
         .order("name")
         .order("id"),
-      supabase
-        .from("spa_consent_form_versions")
-        .select("version, title, body, published_at")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .order("version", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      supabase
-        .from("spa_consult_form_versions")
-        .select("version, questions, published_at")
-        .eq("organisation_id", org)
-        .eq("location_id", current.id)
-        .order("version", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+      loaded(
+        supabase
+          .from("spa_consent_form_versions")
+          .select("version, title, body, published_at")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .order("version", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ),
+      loaded(
+        supabase
+          .from("spa_consult_form_versions")
+          .select("version, questions, published_at")
+          .eq("organisation_id", org)
+          .eq("location_id", current.id)
+          .order("version", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ),
       showLog && aal2
         ? supabase.rpc("spa_consult_log", { p_org: org, p_from: addDays(today, -30), p_to: today })
         : Promise.resolve({ data: null, error: null }),

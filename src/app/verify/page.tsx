@@ -29,9 +29,10 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
   const t = await getTranslations("mfa.verify");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.mfa.listFactors();
-  const factor = (data?.totp ?? []).find((f) => f.status === "verified");
+  // The code may come from any of the person's devices: the backup one works like the first.
+  const devices = (data?.totp ?? []).filter((f) => f.status === "verified").map((f) => f.id);
   // Only when Supabase says there is no app: after a failed read, that page would send them back here.
-  if (!factor && !error) redirect(`/account/security?next=${encodeURIComponent(next)}`);
+  if (!devices.length && !error) redirect(`/account/security?next=${encodeURIComponent(next)}`);
 
   return (
     <div
@@ -46,8 +47,8 @@ export default async function VerifyPage({ searchParams }: PageProps<"/verify">)
           {t("title")}
         </h1>
         <p className="text-muted-foreground">{t("intro")}</p>
-        {factor ? (
-          <VerifyForm factorId={factor.id} next={next} />
+        {devices.length ? (
+          <VerifyForm factorIds={devices} next={next} />
         ) : (
           <Alert tone="danger">{t("loadFailed")}</Alert>
         )}

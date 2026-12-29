@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { unreadBriefings } from "@/core/hero-figures";
 import { addDays, formatDate, londonToday } from "@/core/time";
@@ -47,7 +48,7 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
       // Newest first, so the 1,000-row cap never drops recent confirmations.
       .order("acknowledged_at", { ascending: false })
       .limit(500),
-    supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
+    loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const briefings = briefingsRes.data;
   const read = new Set((mineRes.data ?? []).map((a) => a.briefing_id));

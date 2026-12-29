@@ -15,6 +15,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -66,13 +67,15 @@ export default async function AuditsPage({
         : runs.in("status", ["submitted", "approved"]).order("submitted_at", { ascending: false });
 
   const [{ data: schedule }, { data: runRows }, { data: templates }, people] = await Promise.all([
-    supabase.rpc("au_schedule", { p_organisation_id: ws.organisation.id }),
-    runs,
-    supabase
-      .from("au_templates")
-      .select("id, name, location_id, archived_at, current_version_id")
-      .eq("organisation_id", ws.organisation.id)
-      .order("name"),
+    loaded(supabase.rpc("au_schedule", { p_organisation_id: ws.organisation.id })),
+    loaded(runs),
+    loaded(
+      supabase
+        .from("au_templates")
+        .select("id, name, location_id, archived_at, current_version_id")
+        .eq("organisation_id", ws.organisation.id)
+        .order("name"),
+    ),
     listPeople(ws),
   ]);
 

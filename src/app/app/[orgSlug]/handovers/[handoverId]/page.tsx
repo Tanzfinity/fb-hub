@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -41,12 +42,14 @@ export default async function HandoverPage({
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
-  const { data: h } = await supabase
-    .from("handovers")
-    .select("*")
-    .eq("id", handoverId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: h } = await loaded(
+    supabase
+      .from("handovers")
+      .select("*")
+      .eq("id", handoverId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!h) notFound();
   const maintenanceOn = ws.enabledModules.has("maintenance") && can(ws, "maintenance.report");
   const [
@@ -57,22 +60,26 @@ export default async function HandoverPage({
     { data: jobs },
   ] = await Promise.all([
     supabase.from("handover_items").select("*").eq("handover_id", h.id).order("created_at"),
-    supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle(),
-    h.department_id
-      ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    loaded(supabase.from("locations").select("name").eq("id", h.location_id).maybeSingle()),
+    loaded(
+      h.department_id
+        ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     listPeople(ws),
     // Repair jobs already raised from this handover's notes.
-    maintenanceOn
-      ? supabase
-          .from("mt_jobs")
-          .select("id, source_id")
-          .eq("organisation_id", ws.organisation.id)
-          .eq("source_type", "handover")
-          .eq("location_id", h.location_id)
-          .gte("reported_at", h.submitted_at)
-          .limit(1000)
-      : Promise.resolve({ data: null }),
+    loaded(
+      maintenanceOn
+        ? supabase
+            .from("mt_jobs")
+            .select("id, source_id")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("source_type", "handover")
+            .eq("location_id", h.location_id)
+            .gte("reported_at", h.submitted_at)
+            .limit(1000)
+        : Promise.resolve({ data: null }),
+    ),
   ]);
   const jobFor = new Map((jobs ?? []).map((j) => [j.source_id, j.id]));
 

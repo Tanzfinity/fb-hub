@@ -41,6 +41,7 @@ const show = () =>
         orgSlug="x"
         planId="p"
         versionId="v"
+        savedAt="2026-12-29T09:00:00+00:00"
         initial={draft}
         equipment={[]}
         cleaningTasks={[]}

@@ -18,6 +18,7 @@ import {
   TableRow,
   TableRowHead,
 } from "@/components/ui/data-table";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("platformAdmin");
@@ -35,7 +36,7 @@ export default async function AdminBusinessesPage({
   const t = await getTranslations("platformAdmin");
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase().slice(0, 80) : "";
   const show = SHOW.find((s) => s === sp.show) ?? "all";
-  const { data } = await supabase.rpc("admin_businesses");
+  const { data } = await loaded(supabase.rpc("admin_businesses"));
   const rows = (data ?? []).filter((b) => {
     if (show === "active" && (b.suspended_at || b.archived_at || b.is_demo)) return false;
     if (show === "suspended" && !b.suspended_at) return false;

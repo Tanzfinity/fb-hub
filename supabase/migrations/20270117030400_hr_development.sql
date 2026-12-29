@@ -319,7 +319,8 @@ language plpgsql security definer set search_path = '' as $$
 declare x private.hr_successors;
 begin
   select * into x from private.hr_successors where id = p_id for update;
-  if x.id is null or not private.hr_can_person(x.membership_id, 'hr.view') or x.membership_id = private.my_membership(x.organisation_id) then
+  perform private.require_known(x.organisation_id);
+  if not private.hr_can_person(x.membership_id, 'hr.view') or x.membership_id = private.my_membership(x.organisation_id) then
     raise exception 'You cannot change this.' using errcode = '42501';
   end if;
   if private.hr_held(x.organisation_id, 'contracts', null, x.membership_id) then raise exception 'This person''s records are being kept, so this can''t be removed now.' using errcode = 'P0001'; end if;

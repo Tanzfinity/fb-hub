@@ -152,6 +152,7 @@ describe("the Sunrise colours on public pages", () => {
     "src/components/site/public-shell.tsx", // legal, integrations
     "src/app/admin/layout.tsx",
     "src/app/error.tsx",
+    "src/app/global-error.tsx",
     "src/app/kiosk/[token]/page.tsx",
     "src/modules/time/components/kiosk.tsx",
     "src/core/visitor/guest-shell.tsx",

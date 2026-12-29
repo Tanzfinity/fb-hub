@@ -37,7 +37,7 @@ drop function public.hr_plan_meeting(uuid, text, timestamptz), public.hr_move_me
   public.hr_say_feedback(uuid, text), public.hr_take_back(text, text), public.hr_add_goal(uuid, text, uuid, uuid, uuid, text, date, uuid),
   public.hr_update_goal(uuid, text, date, text), private.hr_meeting_seen(private.hr_meetings, text), private.require_hr_meeting(uuid, boolean),
   private.hr_words(text, integer), private.hr_main_position(uuid), private.require_growing_goal(private.hr_goals), private.hr_goal_for(private.hr_goals, uuid),
-  private.hr_can_team_goal(uuid, uuid, uuid), private.hr_growing_tell(uuid, text, uuid), private.require_growing(uuid), private.hr_growing_side(uuid),
+  private.hr_can_team_goal(uuid, uuid, uuid), private.hr_growing_tell(uuid, text, uuid), private.require_growing(uuid), private.require_known(uuid), private.hr_growing_side(uuid),
   private.hr_has_left(uuid), private.my_name();
 drop table private.hr_goal_updates, private.hr_goals, private.hr_meeting_notes, private.hr_meetings, private.hr_feedback;
 drop function private.tg_hr_words_kept();

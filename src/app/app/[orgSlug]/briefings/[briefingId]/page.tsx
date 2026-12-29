@@ -12,6 +12,7 @@ import { RichText } from "@/components/ui/rich-text";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -39,12 +40,14 @@ export default async function BriefingPage({
   const slug = ws.organisation.slug;
 
   const supabase = await createClient();
-  const { data: b } = await supabase
-    .from("briefings")
-    .select("*")
-    .eq("id", briefingId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: b } = await loaded(
+    supabase
+      .from("briefings")
+      .select("*")
+      .eq("id", briefingId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!b) notFound();
   const publisher = can(ws, "briefings.publish");
   // Archiving follows the department rule: a whole-property briefing needs someone who covers it.
@@ -58,12 +61,16 @@ export default async function BriefingPage({
         (b.department_id !== null && ws.departmentIds.has(b.department_id)));
   const [{ data: location }, { data: department }, { data: acks, error: acksError }, people] =
     await Promise.all([
-      b.location_id
-        ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-      b.department_id
-        ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
-        : Promise.resolve({ data: null }),
+      loaded(
+        b.location_id
+          ? supabase.from("locations").select("name").eq("id", b.location_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ),
+      loaded(
+        b.department_id
+          ? supabase.from("departments").select("name").eq("id", b.department_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ),
       supabase
         .from("briefing_acknowledgements")
         .select("user_id, acknowledged_at")

@@ -8,6 +8,7 @@ import { MfaRequired } from "@/components/mfa/mfa-required";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { saveHrDetails, setPayRate } from "../actions";
 import { RevealNi } from "./reveal-ni";
@@ -61,6 +62,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
           .maybeSingle()
       : null,
   ]);
+  assertLoaded(personalRes, historyRes, contractRes);
   const p = (personalRes?.data ?? null) as Personal | null;
   const history = historyRes?.data ?? [];
   // The rate in force today; a salary is costed for budgets at yearly ÷ 52 ÷ contracted hours.

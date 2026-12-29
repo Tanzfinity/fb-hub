@@ -6,10 +6,10 @@ import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
-import { verifyTotp } from "./verify-totp";
+import { verifyAnyTotp } from "./verify-totp";
 
-/** The second step of sign-in: a 6-digit code from the authenticator app. */
-export function VerifyForm({ factorId, next }: { factorId: string; next: string }) {
+/** The second step of sign-in: a 6-digit code from any of the person's authenticator apps. */
+export function VerifyForm({ factorIds, next }: { factorIds: string[]; next: string }) {
   const t = useTranslations("mfa.verify");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function VerifyForm({ factorId, next }: { factorId: string; next: string 
     setError(null);
     setBusy(true);
     const supabase = createClient();
-    const err = await verifyTotp(supabase, factorId, code.replace(/\s/g, ""));
+    const err = await verifyAnyTotp(supabase, factorIds, code.replace(/\s/g, ""));
     if (err) {
       setBusy(false);
       return setError(t("wrongCode"));

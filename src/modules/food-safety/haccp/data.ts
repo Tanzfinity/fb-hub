@@ -10,6 +10,7 @@ import type {
   HazardType,
   LimitUnit,
 } from "./template";
+import { loaded } from "@/lib/supabase/loaded";
 
 export type HaccpVersionRow = {
   id: string;
@@ -22,10 +23,12 @@ export type HaccpVersionRow = {
   published_by: string | null;
   published_at: string | null;
   created_at: string;
+  /** When a draft was last saved: a save from a page that showed an older one is refused. */
+  saved_at: string;
 };
 
 const VERSION_COLUMNS =
-  "id, plan_id, location_id, version_no, status, guide, review_due_on, published_by, published_at, created_at";
+  "id, plan_id, location_id, version_no, status, guide, review_due_on, published_by, published_at, created_at, saved_at";
 
 /** Every plan the caller can see (RLS: Food safety staff at their properties), with its versions. */
 export async function loadPlansOverview(supabase: Supabase, orgId: string) {
@@ -81,12 +84,14 @@ export async function loadPlan(supabase: Supabase, orgId: string, planId: string
       .limit(50),
   ]);
   const location = plan.data
-    ? await supabase
-        .from("locations")
-        .select("name")
-        .eq("organisation_id", orgId)
-        .eq("id", plan.data.location_id)
-        .maybeSingle()
+    ? await loaded(
+        supabase
+          .from("locations")
+          .select("name")
+          .eq("organisation_id", orgId)
+          .eq("id", plan.data.location_id)
+          .maybeSingle(),
+      )
     : null;
   return {
     plan: plan.data
@@ -250,20 +255,24 @@ export async function loadMonitoring(
 /** Equipment and cleaning tasks at a property, for CCP record links. */
 export async function loadLinkTargets(supabase: Supabase, orgId: string, locationId: string) {
   const [equipment, tasks] = await Promise.all([
-    supabase
-      .from("fs_equipment")
-      .select("id, name")
-      .eq("organisation_id", orgId)
-      .eq("location_id", locationId)
-      .is("archived_at", null)
-      .order("name"),
-    supabase
-      .from("fs_cleaning_tasks")
-      .select("id, title")
-      .eq("organisation_id", orgId)
-      .eq("location_id", locationId)
-      .is("archived_at", null)
-      .order("title"),
+    loaded(
+      supabase
+        .from("fs_equipment")
+        .select("id, name")
+        .eq("organisation_id", orgId)
+        .eq("location_id", locationId)
+        .is("archived_at", null)
+        .order("name"),
+    ),
+    loaded(
+      supabase
+        .from("fs_cleaning_tasks")
+        .select("id, title")
+        .eq("organisation_id", orgId)
+        .eq("location_id", locationId)
+        .is("archived_at", null)
+        .order("title"),
+    ),
   ]);
   return {
     equipment: (equipment.data ?? []).map((e) => ({ id: e.id, name: e.name })),
@@ -282,20 +291,24 @@ export async function loadLinkNames(supabase: Supabase, orgId: string, draft: Ha
   ];
   const [equipment, tasks] = [ids("equipment"), ids("cleaning_task")];
   const [e, c] = await Promise.all([
-    equipment.length
-      ? supabase
-          .from("fs_equipment")
-          .select("id, name")
-          .eq("organisation_id", orgId)
-          .in("id", equipment)
-      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    tasks.length
-      ? supabase
-          .from("fs_cleaning_tasks")
-          .select("id, title")
-          .eq("organisation_id", orgId)
-          .in("id", tasks)
-      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    loaded(
+      equipment.length
+        ? supabase
+            .from("fs_equipment")
+            .select("id, name")
+            .eq("organisation_id", orgId)
+            .in("id", equipment)
+        : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    ),
+    loaded(
+      tasks.length
+        ? supabase
+            .from("fs_cleaning_tasks")
+            .select("id, title")
+            .eq("organisation_id", orgId)
+            .in("id", tasks)
+        : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+    ),
   ]);
   return new Map<string, string>([
     ...(e.data ?? []).map((x) => [x.id, x.name] as [string, string]),

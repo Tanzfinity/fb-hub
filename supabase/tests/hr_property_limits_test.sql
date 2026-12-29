@@ -194,7 +194,11 @@ begin
           (select id from private.hr_goals where membership_id = m order by by_user = who.u desc limit 1), (select id from private.hr_meetings where membership_id = m and kind = 'one_to_one'),
           (select id from private.hr_development_steps where membership_id = m), p2,
           (select id from private.hr_successors where membership_id = m), loc) || ')::text', who.aal);
-        if q <> who.expected then v := v || ' ' || f.key || '=' || q; end if;
+        -- The staff document functions, and goals and reviews, tell another business the same as for nobody (same_answer_test).
+        if q <> (case when who.what like 'L7%' and f.key in ('hr_documents_list', 'hr_add_document', 'hr_open_document', 'hr_remove_document',
+                       'hr_growing', 'hr_add_goal', 'hr_update_goal', 'hr_plan_meeting', 'hr_move_meeting', 'hr_write_up', 'hr_start_improvement', 'hr_change_improvement',
+                       'hr_meeting_say', 'hr_say_feedback', 'hr_take_back', 'hr_add_step', 'hr_change_step', 'hr_remove_successor')
+                     then 'ERR:P0002' else who.expected end) then v := v || ' ' || f.key || '=' || q; end if;
       end loop;
     end loop;
     if v = '' then npass := npass + 1; else fails := fails || (who.what || ':' || v); end if;

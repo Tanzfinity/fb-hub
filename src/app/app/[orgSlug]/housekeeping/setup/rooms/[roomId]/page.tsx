@@ -10,6 +10,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { housekeepingAccess } from "@/modules/housekeeping/access";
 import { HousekeepingLimitPage } from "@/modules/housekeeping/components/housekeeping-limit";
 import { setRoomArchived } from "@/modules/housekeeping/actions";
@@ -33,12 +34,14 @@ export default async function EditRoomPage({
   const th = await getTranslations("housekeeping");
   const slug = ws.organisation.slug;
   const supabase = await createClient();
-  const { data: room } = await supabase
-    .from("hk_rooms")
-    .select("id, location_id, room_type_id, number, floor, zone, department_id, archived_at")
-    .eq("id", roomId)
-    .eq("organisation_id", ws.organisation.id)
-    .maybeSingle();
+  const { data: room } = await loaded(
+    supabase
+      .from("hk_rooms")
+      .select("id, location_id, room_type_id, number, floor, zone, department_id, archived_at")
+      .eq("id", roomId)
+      .eq("organisation_id", ws.organisation.id)
+      .maybeSingle(),
+  );
   if (!room) notFound();
   const cover = await departmentCover(ws);
   if (housekeepingAccess(ws, cover, room.location_id).limited)

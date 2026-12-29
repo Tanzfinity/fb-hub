@@ -51,6 +51,15 @@ Who manages which connection: a holder of `integrations.manage` manages every **
 
 Email and SMS have their own setting: `NOTIFY_EMAIL_PROVIDER` and `NOTIFY_SMS_PROVIDER` (default `preview`; `off` disables; a real provider name selects an inert stub until that provider is built).
 
+## Fault reports: accept them from the server alone (optional)
+
+The app reports its own errors to `private.app_faults` (Taventra Console, **Faults**) without any set-up. Because the app has no secret database key, the function it calls, `public.record_app_fault`, can also be called by anyone who knows the project's public address. It accepts no text, keeps at most 100 faults a day and sends at most 5 notices a day, so the worst a stranger can do is add invented faults. To close it:
+
+1. Make a random value of 32 or more characters and set it as `FAULT_REPORT_SECRET` in Vercel (Production), then redeploy.
+2. Store its SHA-256 in the database: `insert into private.app_settings (key, value) values ('fault_report_sha256', '<64 hex characters>')`.
+
+In that order: once the second step is done, reports without the value are dropped. Deleting the row opens it again. `GET /api/health` answers `ok` or `not ok` and needs nothing; an outside uptime check that calls it is the only way to hear about the whole site being down.
+
 ## Security requirements that apply to every integration
 
 - Secrets (passwords, API keys, OAuth refresh tokens, webhook signing secrets) live only in Supabase Vault, written by `integration_set_credential` / `integration_rotate_webhook_secret` (two-step sign-in needed) and read only by the service-role claim `integration_claim_run`. They are never in `config`, the repository, logs, audit entries or the browser. `config` refuses, at any depth, keys that look like secrets and string values that look like one. Keys are compared with case and separators removed (so `X-API-KEY`, `access-key` and `accesskey` are the same) against secret, password, passwd, passphrase, pwd, token, apikey, privatekey, accesskey, credential, signature, authheader, authorization, cookie, jwt and bearer, and are split into words (camelCase and any separator) to catch a word `key`, `pass`, `auth` or `session` (so `clientKey` and `X-Auth` are refused but `passenger` and `monkey` are not). Values are refused when they start with an HTTP auth scheme (Bearer, Basic, Token, Digest, Negotiate, NTLM and others) followed by any whitespace, including non-breaking and zero-width spaces; when they carry user information in a URL with or without a scheme (`https://u:p@host`, `//u:p@host`, `u:p@host`); or when they look like a JWT. The rule errs on refusing (a value "Basic plan" is refused). It is a heuristic and defence in depth only. It runs in the app's settings server action (`saveIntegrationSettings`, through `checkConnectionSettings` / `configHasSecrets`, before the database is called) and again in SQL (`private.integration_config_ok`, migration `20261209400600`).

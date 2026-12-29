@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { formatDateTime } from "@/core/time";
 import { declineRequest, grantAccess, revokeAccess } from "../actions";
 import { requireAdmin } from "../guard";
+import { loaded } from "@/lib/supabase/loaded";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("access.admin");
@@ -22,12 +23,14 @@ export default async function AdminAccessPage() {
   const supabase = await requireAdmin("/admin/access");
   const t = await getTranslations("access.admin");
   const [{ data: requests }, { data: grants }] = await Promise.all([
-    supabase
-      .from("access_requests")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase.from("access_grants").select("*").order("granted_at", { ascending: false }),
+    loaded(
+      supabase
+        .from("access_requests")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
+    ),
+    loaded(supabase.from("access_grants").select("*").order("granted_at", { ascending: false })),
   ]);
   const granted = new Set((grants ?? []).map((g) => g.email.toLowerCase()));
 

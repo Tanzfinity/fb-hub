@@ -6,6 +6,7 @@ import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listPeople } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
@@ -40,12 +41,14 @@ export default async function EditEventPage({
   const org = ws.organisation.id;
   const supabase = await createClient();
   const [{ data: row }, { data: details, error: detailsError }, people, cover] = await Promise.all([
-    supabase
-      .from("ev_events")
-      .select(EVENT_COLUMNS)
-      .eq("id", eventId)
-      .eq("organisation_id", org)
-      .maybeSingle(),
+    loaded(
+      supabase
+        .from("ev_events")
+        .select(EVENT_COLUMNS)
+        .eq("id", eventId)
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
     supabase
       .from("ev_event_details")
       .select(

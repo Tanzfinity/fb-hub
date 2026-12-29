@@ -11,6 +11,7 @@ import {
   type Supabase,
 } from "@/core/server-action";
 import { uuidSchema } from "@/core/schemas";
+import { loaded } from "@/lib/supabase/loaded";
 
 const NS = "sops";
 
@@ -44,12 +45,14 @@ async function resolveCategory(
   newCategory: string,
 ) {
   if (newCategory) {
-    const { data: existing } = await supabase
-      .from("sop_categories")
-      .select("id")
-      .eq("organisation_id", orgId)
-      .eq("name", newCategory)
-      .maybeSingle();
+    const { data: existing } = await loaded(
+      supabase
+        .from("sop_categories")
+        .select("id")
+        .eq("organisation_id", orgId)
+        .eq("name", newCategory)
+        .maybeSingle(),
+    );
     if (existing) return existing.id;
     const { data, error } = await supabase
       .from("sop_categories")
@@ -114,65 +117,44 @@ export async function saveSopDraft(_: ActionResult, fd: FormData) {
       if (!parsed.success) throw new ActionError(t("errors.title"));
       const d = parsed.data;
 
-      const { data: version } = await supabase
-        .from("sop_versions")
-        .select("id, document_id, status")
-        .eq("id", versionId.data)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
+      const seen = z.iso.datetime({ offset: true }).nullable().catch(null).parse(fd.get("seen"));
+
+      const { data: version } = await loaded(
+        supabase
+          .from("sop_versions")
+          .select("status, updated_at")
+          .eq("id", versionId.data)
+          .eq("organisation_id", ws.organisation.id)
+          .maybeSingle(),
+      );
       if (!version) return invalidInput();
       // Submitted in another tab: nothing may be written (no half-saved title).
       if (version.status !== "draft" && version.status !== "rejected") {
         throw new ActionError(t("errors.notDraft"));
       }
+      // A save that will be refused adds no category either.
+      const categoryId =
+        version.updated_at === seen
+          ? await resolveCategory(supabase, ws.organisation.id, d.categoryId, d.newCategory)
+          : null;
 
-      const { data: doc } = await supabase
-        .from("sop_documents")
-        .select("current_version_id")
-        .eq("id", version.document_id)
-        .eq("organisation_id", ws.organisation.id)
-        .maybeSingle();
-      if (!doc) return invalidInput();
-      const categoryId = await resolveCategory(
-        supabase,
-        ws.organisation.id,
-        d.categoryId,
-        d.newCategory,
-      );
-      // Never published yet: the document itself carries the title. Once a version
-      // is live, a new title waits on the draft and is applied when it's approved.
-      const live = doc.current_version_id !== null;
-      if (!live) {
-        const { error: docError } = await supabase
-          .from("sop_documents")
-          .update({ title: d.title, category_id: categoryId })
-          .eq("id", version.document_id)
-          .eq("organisation_id", ws.organisation.id);
-        if (docError) await throwDbError(docError);
-      }
-
-      const { error } = await supabase
-        .from("sop_versions")
-        .update({
-          ...(live ? { draft_title: d.title, draft_category_id: categoryId } : {}),
-          body: d.body,
-          change_summary: d.changeSummary || null,
-          requires_acknowledgement: fd.get("requiresAcknowledgement") === "on",
-          target_role_ids: ids(fd, "targetRoleIds"),
-          target_location_ids: ids(fd, "targetLocationIds"),
-        })
-        .eq("id", version.id)
-        .eq("organisation_id", ws.organisation.id);
+      // One save for the title, the text and sending it for review; refused when somebody else
+      // saved the draft after this page was opened.
+      const { data: docId, error } = await supabase.rpc("sop_save_draft", {
+        p_org: ws.organisation.id,
+        p_version: versionId.data,
+        p_seen: seen,
+        p_title: d.title,
+        p_category: categoryId,
+        p_body: d.body,
+        p_change_summary: d.changeSummary || null,
+        p_requires_acknowledgement: fd.get("requiresAcknowledgement") === "on",
+        p_target_roles: ids(fd, "targetRoleIds"),
+        p_target_locations: ids(fd, "targetLocationIds"),
+        p_submit: fd.get("then") === "submit",
+      });
       if (error) await throwDbError(error);
-
-      if (fd.get("then") === "submit") {
-        const { error: tError } = await supabase.rpc("sop_transition", {
-          p_version_id: version.id,
-          p_action: "submit",
-        });
-        if (tError) await throwDbError(tError);
-      }
-      destination = `${base}/sops/${version.document_id}`;
+      destination = `${base}/sops/${docId}`;
     },
   );
   if (destination && result.status === "success") redirect(destination);
@@ -187,14 +169,16 @@ export async function startNewSopVersion(_: ActionResult, fd: FormData) {
     async ({ ws, supabase, base }) => {
       const docId = uuidSchema.safeParse(fd.get("documentId"));
       if (!docId.success) return invalidInput();
-      const { data: versions } = await supabase
-        .from("sop_versions")
-        .select(
-          "id, version_no, status, body, change_summary, requires_acknowledgement, target_role_ids, target_location_ids",
-        )
-        .eq("document_id", docId.data)
-        .eq("organisation_id", ws.organisation.id)
-        .order("version_no", { ascending: false });
+      const { data: versions } = await loaded(
+        supabase
+          .from("sop_versions")
+          .select(
+            "id, version_no, status, body, change_summary, requires_acknowledgement, target_role_ids, target_location_ids",
+          )
+          .eq("document_id", docId.data)
+          .eq("organisation_id", ws.organisation.id)
+          .order("version_no", { ascending: false }),
+      );
       if (!versions?.length) return invalidInput();
       const working = versions.find((v) => ["draft", "in_review", "rejected"].includes(v.status));
       if (!working) {

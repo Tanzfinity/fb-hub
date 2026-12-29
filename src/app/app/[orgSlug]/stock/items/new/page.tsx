@@ -6,6 +6,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { BoxBody } from "@/components/ui/open-row";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { ItemForm } from "@/modules/stock/components/item-form";
@@ -37,12 +38,14 @@ export default async function NewStockItemPage({
   const supabase = await createClient();
   const [{ current, properties }, { data: suppliers }] = await Promise.all([
     getCurrentProperty(ws),
-    supabase
-      .from("suppliers")
-      .select("id, name, archived_at")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .order("name"),
+    loaded(
+      supabase
+        .from("suppliers")
+        .select("id, name, archived_at")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .order("name"),
+    ),
   ]);
 
   // Only the properties where this person runs stock.

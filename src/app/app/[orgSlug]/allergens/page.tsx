@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Input, Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
@@ -56,12 +57,14 @@ export default async function AllergenLookupPage({
         .select("id, version_no, allergens, approved_at, approved_by, approved_by_name")
         .in("id", chunk),
     ),
-    fetchInChunks(versionIds, 200, (chunk) =>
-      supabase
-        .from("allergen_acknowledgements")
-        .select("version_id")
-        .eq("user_id", ws.user.id)
-        .in("version_id", chunk),
+    loaded(
+      fetchInChunks(versionIds, 200, (chunk) =>
+        supabase
+          .from("allergen_acknowledgements")
+          .select("version_id")
+          .eq("user_id", ws.user.id)
+          .in("version_id", chunk),
+      ),
     ),
   ]);
   const versionById = new Map((versions ?? []).map((v) => [v.id, v]));
