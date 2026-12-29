@@ -7171,6 +7171,7 @@
       "description": "What your business chooses for HR.",
       "failed": "This couldn't be loaded. Try again.",
       "readOnly": "You can look at this page. Changing it needs somebody who looks after the whole business.",
+      "demoNote": "This is an example business. The DPIA dates here are made up: no data protection check was done.",
       "keep": "How long records are kept",
       "keepHint": "Counted from the day somebody leaves, or from the day a line below says. After that they are deleted automatically, at night.",
       "kinds": {
@@ -8056,6 +8057,7 @@
       "leave": "Leave this page quickly",
       "failed": "This page could not be loaded. Try again.",
       "notAskHr": "For an everyday question about holiday, letters or pay dates, use Ask HR if your business has it.",
+      "demoNote": "This is an example business. Other visitors use the same sign-in and can read what you write here.",
       "carried": "Your question is in the box further down. Nothing is sent yet: choose who should read it first. The question itself stays under Ask HR until you delete it, and HR may already have read it.",
       "off": "Speak up is not set up yet",
       "offHint": "Nothing can be sent here. Speak to somebody you trust, or call one of the numbers below.",
@@ -11009,6 +11011,10 @@
             "title": "Choose how staff clock in and build the first rota",
             "body": "Set up clocking at each property. Then add shifts to the rota and publish the week, so everyone can see when they work."
           },
+          "hr": {
+            "title": "Set up HR, if you use it",
+            "body": "Choose which HR parts you use. Cases, accidents, surveys and hiring stay off until your business has done its own data protection check."
+          },
           "daily": {
             "title": "Follow the Getting started card",
             "body": "<b>Getting started</b> <m>1</m> on Home lists what is done and what is left, and opens the right page for you. If you do not see it, select <b>Customise</b> on Home, add <b>Getting started</b> under <b>Add widgets</b>, then select <b>Save layout</b>.",
@@ -11452,7 +11458,7 @@
             "title": "Choose the kind of issue",
             "body": "On a phone, tap <b>Issues</b> on Today, or <b>Menu</b>, <b>Operations</b>, <b>Issues</b> if you are a manager. Then tap <b>Report an issue</b>. On a computer, choose <b>Operations</b>, <b>Issues</b>, then <b>Report an issue</b>. Pick the kind of issue <m>1</m>, for example Food safety, Maintenance or Guest complaint.",
             "alt": "The Report an issue form on a phone, with the Food safety option highlighted.",
-            "tip": "This is not for complaints about people, and it is not private: the managers who deal with issues can read it. Speak to a manager you trust or to HR instead."
+            "tip": "This is not for complaints about people, and it is not private: the managers who deal with issues can read it. Use Speak up, under Me, for those."
           },
           "details": {
             "title": "Say what is wrong",
@@ -11550,7 +11556,7 @@
         "steps": {
           "team": {
             "title": "Find a team member",
-            "body": "Open <b>HR & Payroll</b>, then <b>Staff</b>. The tabs <m>1</m> lead to the skills matrix, onboarding steps, pay and payroll, and reports. Choose a person <m>2</m> to open their profile.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Staff</b>. The tabs <m>1</m> lead to the other staff pages, such as goals, hiring and HR documents. You see the ones your role allows. Choose a person <m>2</m> to open their profile.",
             "alt": "The Staff page, with the tabs and a team member highlighted."
           },
           "profile": {
@@ -11565,7 +11571,7 @@
           },
           "newStarters": {
             "title": "See your new starters",
-            "body": "Open <b>HR & Payroll</b>, then <b>New starters</b>. It lists the people you manage who are in their first 90 days, with their next check-in. Select a person <m>1</m> to open them.",
+            "body": "Open <b>HR & Payroll</b>, then <b>New starters</b>. It lists the people you manage who started in the last 120 days or are about to start, with their next check-in. Select a person <m>1</m> to open them.",
             "alt": "The New starters page, with a new team member highlighted."
           },
           "checkIn": {
@@ -11628,12 +11634,12 @@
           },
           "documents": {
             "title": "Keep right-to-work checks and contracts",
-            "body": "Lower down on the same tab, add the document. For right to work, give the date of the check, how it was done and who checked. Open <b>HR & Payroll</b>, then <b>HR documents</b>, to see what is missing for the team and what to check again.",
+            "body": "Lower down on the same tab, add the document. For right to work, give the date of the check, how it was done and who checked. Open <b>HR & Payroll</b>, then <b>HR documents</b>, to see what is missing for the team and what to check again. To write a contract and send it to sign, use the separate guide.",
             "tip": "Taventra Hub keeps your record of the check. It does not decide whether a person may work."
           },
           "payroll": {
             "title": "Download the hours for payroll",
-            "body": "Approve the timesheets first. Then open <b>HR & Payroll</b>, <b>Pay & payroll</b>, and select <b>Payroll export</b> <m>1</m>. Choose the first day <m>2</m> and the last day <m>3</m>, select <b>Show</b> and check the figures. Then download the file and send it to whoever runs your payroll. <b>Sickness cost</b> <m>4</m> shows what sick days cost.",
+            "body": "Approve the timesheets first. Then open <b>HR & Payroll</b>, <b>Pay & payroll</b>, and select <b>Payroll export</b> <m>1</m>. Choose the first day <m>2</m> and the last day <m>3</m>, select <b>Show</b> and check the figures. Then select <b>Make the payroll file</b>, download it and send it to whoever runs your payroll. <b>Sickness cost</b> <m>4</m> shows what sick days cost.",
             "alt": "The Payroll export, with its tab, the From and To dates and the Sickness cost link highlighted.",
             "tip": "Taventra Hub does not pay anyone and does not work out tax. Your payroll software does that."
           },
@@ -13312,6 +13318,472 @@
           "own": {
             "title": "Keep a list of what the business owns",
             "body": "In <b>Set-up</b>, <b>What you own</b>, choose the month the list starts. Then, in <b>CAPEX</b>, open <b>See everything</b> and add each item with its cost and the years it will be used. From that month, depreciation in the profit and loss comes from the list. When something is sold or scrapped, open it and say so. Your accountant decides the tax treatment."
+          }
+        }
+      },
+      "set-up-hr": {
+        "title": "Set up HR",
+        "summary": "Choose which HR parts your business uses, who reads reports and how long records are kept.",
+        "steps": {
+          "open": {
+            "title": "Open HR set-up",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. You need the HR permission and two-step sign-in. Only somebody who looks after the whole business can change it."
+          },
+          "locked": {
+            "title": "Why some parts are locked",
+            "body": "Cases, the accident record, surveys and hiring start switched off. They hold very personal details, so your business does its own data protection check (a DPIA) first. When it is signed, type its date <m>1</m> and tick the part <m>2</m>. Taventra Hub does not do this check for you and does not judge it.",
+            "alt": "Speak up, cases and accidents in HR set-up, with the date of the data protection check for cases and the Cases switch highlighted.",
+            "tip": "Ask your solicitor or data protection adviser if you are not sure how to do the check."
+          },
+          "readers": {
+            "title": "Choose who reads reports",
+            "body": "Under <b>Who reads reports</b> <m>1</m>, tick at least two people. If a report is about one of them, the other is left. They need the permission <b>Handle cases</b> first. You can also name <b>Somebody outside the business</b> <m>2</m>: ask them before you do.",
+            "alt": "The people who can read reports, and the field for somebody outside the business, highlighted."
+          },
+          "listening": {
+            "title": "Switch on what people see under Me",
+            "body": "Under <b>Listening</b>, switch on <b>Thank-yous</b>, <b>Activities</b>, <b>Well-being</b> and <b>Ask HR</b>. Add your <b>Help lines</b>, and check each number yourself."
+          },
+          "keep": {
+            "title": "Choose how long records are kept",
+            "body": "<b>How long records are kept</b> <m>1</m> has a time for each kind of record. When it is over, records are deleted at night. If you need one person's records longer, for example for a claim, choose them under <b>Kept for longer</b> and select <b>Keep their records</b>.",
+            "alt": "How long records are kept, highlighted, with a time for each kind of record."
+          }
+        }
+      },
+      "write-letters-and-contracts": {
+        "title": "Letters, contracts and policies",
+        "summary": "Write a contract or a letter, send it to sign, give the trade union statement and start your HR policies.",
+        "steps": {
+          "missing": {
+            "title": "See who has no contract",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR documents</b>. It lists what is missing. For contracts, open <b>Letters and contracts</b>. <b>Waiting for an answer</b> <m>2</m> shows what was sent, and <b>No contract yet</b> who needs one. Select <b>New letter</b> <m>1</m>.",
+            "alt": "Letters and contracts, with New letter and Waiting for an answer highlighted."
+          },
+          "write": {
+            "title": "Write it",
+            "body": "Choose the person <m>1</m> and what it is <m>2</m>, then select <b>Continue</b> <m>3</m>. Start from our words or your own template. A contract shows what is <b>Still empty</b>. The words are only a starting point: have a solicitor check them.",
+            "alt": "New letter, with the person, the kind of letter and Continue highlighted."
+          },
+          "send": {
+            "title": "Read it and send it",
+            "body": "You see it as the person will. Send it from there. They get a notice that there is a letter, not what is in it. You see when it is opened, signed or refused. Nobody can send their own letter."
+          },
+          "union": {
+            "title": "Give the trade union statement",
+            "body": "Open the tab <b>Union statement</b> and check <b>Your details</b>. The words are the government's and can't be changed. New people get it with their contract. Give it to the others in the app, or on paper or by post, and record it here.",
+            "tip": "Never ask or write down who belongs to a union."
+          },
+          "policies": {
+            "title": "Start your HR policies",
+            "body": "Open <b>SOPs</b>. Under <b>HR policy drafts</b>, select <b>Add to our SOPs</b>. Change the drafts to fit your business and have a solicitor check them. Nobody on the team sees them until you approve them."
+          }
+        }
+      },
+      "record-cases-and-reports": {
+        "title": "Reports and cases",
+        "summary": "Read what somebody sent with Speak up, and keep the steps, notes and people of a case together.",
+        "steps": {
+          "who": {
+            "title": "Who can see a case",
+            "body": "Only the people who handle a case can open it. Your role alone is not enough, not even as the owner. The person it is about can't open it when they were chosen from the list. A name you type can miss them."
+          },
+          "open": {
+            "title": "Open a case or a report",
+            "body": "Open <b>HR & Payroll</b>, then <b>Cases</b>. A report sent to you is in the list <m>1</m>. To start one yourself, select <b>Open a case</b> <m>2</m>, choose what it is and who it is about.",
+            "alt": "Cases, with one open case and Open a case highlighted."
+          },
+          "steps": {
+            "title": "Work through the steps",
+            "body": "Give each step <m>1</m> a date and somebody who does it. For an appeal, choose somebody who is new to it. Under <b>Who can open this</b> <m>2</m>, add a second person, so that the case is not lost if you leave.",
+            "alt": "A case, with its steps and Who can open this highlighted.",
+            "tip": "The app does not say whether a decision is lawful. Get advice before you decide."
+          },
+          "notes": {
+            "title": "Write notes and answer",
+            "body": "Select <b>Add a note</b> <m>1</m>. A note can't be changed afterwards, and the person may have the right to see it. Every opening of the case is recorded. For a report, write to the person under <b>Messages with the person</b>. They read your name, also when you don't know theirs.",
+            "alt": "Notes and files of a case, with Add a note highlighted."
+          },
+          "close": {
+            "title": "Close it",
+            "body": "Under <b>More</b>, select <b>Close the case</b>. It is deleted when its keeping time is over, unless you choose <b>Keep for a claim</b>."
+          }
+        }
+      },
+      "keep-the-accident-record": {
+        "title": "The accident record",
+        "summary": "See who was hurt, write down the days off and what you decided about reporting it.",
+        "steps": {
+          "find": {
+            "title": "Find the record",
+            "body": "Open <b>Operations</b>, <b>Issues</b>, then <b>Accident record</b>. It holds what was written with <b>Accident or injury</b>. The issue that the other managers see has only what needs making safe."
+          },
+          "decide": {
+            "title": "Decide about reporting",
+            "body": "Open the accident. Check <b>HSE's website</b> <m>1</m>, write the first day back or the days off <m>2</m>, then what you decided under <b>Reporting</b> <m>3</m>. Select <b>Save</b>.",
+            "alt": "An accident, with the link to HSE's website, the days off and Reporting highlighted.",
+            "tip": "Taventra Hub sends nothing to HSE and doesn't decide whether something must be reported. You do."
+          },
+          "correct": {
+            "title": "Correct a mistake",
+            "body": "Under <b>Correct the record</b>, change what is wrong and select <b>Save correction</b>. The words as they were stay in the record."
+          }
+        }
+      },
+      "goals-and-one-to-ones": {
+        "title": "Goals, one-to-ones and career paths",
+        "summary": "Set goals, write up your talks and help each person grow.",
+        "steps": {
+          "list": {
+            "title": "See your people",
+            "body": "Open <b>HR & Payroll</b>, then <b>Goals and reviews</b>. Each person shows their goals and the next one-to-one <m>1</m>. <b>Team goals</b> and <b>Business goals</b> are lower down. Everybody they are for can read them, so don't name a person.",
+            "alt": "Goals and reviews, with one person of the team highlighted."
+          },
+          "person": {
+            "title": "Open a person",
+            "body": "Select the person to open <b>Goals and one-to-ones</b> <m>1</m>. Add a goal <m>2</m>, a next step or feedback. The person reads all of it and can add their own words.",
+            "alt": "A person's Goals and one-to-ones tab, with the tab and Add a goal highlighted."
+          },
+          "talk": {
+            "title": "Plan and write up a talk",
+            "body": "Use <b>Plan a one-to-one or review</b> <m>1</m>. Afterwards, open <b>Write up a talk you had</b> <m>2</m> and select <b>Save the notes</b>. Only you and the person read them, unless your business chose to share them with the person's other managers.",
+            "alt": "One-to-ones of a person, with Plan a one-to-one or review and Write up a talk you had highlighted.",
+            "tip": "Write nothing about health."
+          },
+          "plan": {
+            "title": "Improvement plans",
+            "body": "<b>Start an improvement plan</b> has clear goals, the help you offer and an end date. Talk about it first. The person, their managers and HR can read it."
+          },
+          "paths": {
+            "title": "Career paths",
+            "body": "In <b>Career paths</b>, choose the skills each position asks for and where it can lead. People with HR access can also write down <b>Who could take over</b>."
+          }
+        }
+      },
+      "pay-bands-and-payroll-file": {
+        "title": "Pay bands, bonuses and the payroll file",
+        "summary": "Agree bonuses and pay changes, compare pay with your bands and make one file for payroll.",
+        "steps": {
+          "ask": {
+            "title": "Ask for a bonus",
+            "body": "Open <b>HR & Payroll</b>, then <b>Pay bands and bonuses</b>. Select <b>Ask for a bonus</b>. Say who, how much and what it is for. Somebody else always decides."
+          },
+          "decide": {
+            "title": "Decide",
+            "body": "Open a request <m>1</m>, choose <b>Approve</b>, <b>Send back with a question</b> or <b>Refuse</b> <m>2</m>, and select <b>Send the answer</b>. You can't decide what you asked for yourself, or about your own pay.",
+            "alt": "Bonuses to decide, with one request and the answers highlighted."
+          },
+          "bands": {
+            "title": "Set pay bands",
+            "body": "<b>Pay bands</b> <m>1</m> shows what each position is paid, from and to. Select <b>Change bands</b> <m>2</m> to add one. A band is a note: it never stops anything. The middle is hidden for groups of fewer than 5 people.",
+            "alt": "Pay bands, with its tab and Change bands highlighted."
+          },
+          "file": {
+            "title": "Make the payroll file",
+            "body": "Open <b>Pay & payroll</b>, then <b>Payroll export</b>. Choose the days and select <b>Show</b>. Put the red checks right, then select <b>Make the payroll file</b>. Agreed bonuses and confirmed tips go into it once. Download it as CSV, Excel or PDF."
+          },
+          "again": {
+            "title": "If something changes",
+            "body": "<b>Make it again</b> replaces the file and takes the same bonuses and tips along. Use <b>Take this file back</b> only when nobody was paid from it. If your payroll product wants other headings, set them under <b>Our own columns</b>.",
+            "tip": "Taventra Hub pays nobody and works out no tax."
+          }
+        }
+      },
+      "share-tips": {
+        "title": "Share the tips",
+        "summary": "Write down the tips of a month, share them and show everybody their part.",
+        "steps": {
+          "policy": {
+            "title": "Before the first month",
+            "body": "Choose in <b>HR set-up</b> who shares the tips and how. Then open <b>HR & Payroll</b>, <b>Tips</b>, and record your <b>Tips policy</b>. Ask the team first. Everybody who works here can read it."
+          },
+          "start": {
+            "title": "Add a month",
+            "body": "Under <b>Add a month</b>, choose the property and the month. Type everything customers left for the team <m>1</m> and select <b>Start sharing</b> <m>2</m>. If you use the <b>Daily close</b>, its total is shown to compare.",
+            "alt": "Tips, with the tips of the month and Start sharing highlighted."
+          },
+          "shares": {
+            "title": "Check the shares",
+            "body": "The app works out each share from the approved hours. You can type another amount, but you have to say why. Then select <b>Confirm the shares</b>. Everybody sees the total and their own share <m>1</m> under <b>My tips</b>.",
+            "alt": "The tips of one month, with the list of who gets how much highlighted."
+          },
+          "paid": {
+            "title": "Pay them",
+            "body": "<b>In our payroll file</b> puts the shares into the next file. <b>In another way</b> is for shares you pay yourself: come back and select <b>Mark as paid</b>. Each month shows the day it has to be paid by."
+          },
+          "record": {
+            "title": "When somebody asks for the record",
+            "body": "Requests show under <b>Requests for the record</b>, with the day to answer by. Select <b>Give the record</b>."
+          }
+        }
+      },
+      "offer-benefits": {
+        "title": "Benefits",
+        "summary": "List what your business offers and who joined.",
+        "steps": {
+          "add": {
+            "title": "Add a benefit",
+            "body": "Open <b>HR & Payroll</b>, then <b>Benefits</b>. Select <b>Add a benefit</b> <m>2</m>. Say what it is and who it is for. Your list is above it <m>1</m>. People see it under <b>My benefits</b>.",
+            "alt": "Benefits, with one benefit and Add a benefit highlighted."
+          },
+          "people": {
+            "title": "Write down who joined",
+            "body": "Open a benefit, then <b>Add or change a person</b> <m>1</m>. Choose <b>Offered</b>, <b>Joined</b>, <b>Left</b> or <b>Said no</b> and the day.",
+            "alt": "One benefit, with Add or change a person highlighted.",
+            "tip": "Write nothing about health or a claim. Who has to join a pension is decided by the law, your pension provider and your payroll, not here."
+          }
+        }
+      },
+      "surveys-and-questions": {
+        "title": "Surveys, activities and questions for HR",
+        "summary": "Ask the team how work is, post what is coming up and answer everyday questions.",
+        "steps": {
+          "write": {
+            "title": "Write a survey",
+            "body": "Open <b>HR & Payroll</b>, then <b>Surveys and activities</b>. Open <b>Write a survey</b> <m>1</m>. Give it a name, choose who is asked and the last day, and write up to 5 questions. They can't be changed after sending. Don't ask about health, religion, politics or a union.",
+            "alt": "Surveys and activities, with Write a survey highlighted."
+          },
+          "results": {
+            "title": "Read the results",
+            "body": "Results come the day after the last day <m>1</m>, and only when enough people answered. Small teams are never shown alone. Names are not kept with the answers. Please don't try to find out who said what.",
+            "alt": "The results of a finished survey, with the first question highlighted."
+          },
+          "activities": {
+            "title": "Post an activity",
+            "body": "Open <b>Activities</b>, then <b>Post an activity</b>. People see it under <b>For me</b> and can say <b>I'm in</b>."
+          },
+          "questions": {
+            "title": "Answer a question",
+            "body": "Open <b>Questions</b>. Under <b>Waiting for an answer</b> <m>1</m>, open one and write back. Managers without HR access don't see these.",
+            "alt": "Questions for HR, with Waiting for an answer highlighted."
+          }
+        }
+      },
+      "hire-somebody": {
+        "title": "Hire somebody",
+        "summary": "Ask for a vacancy, follow the applicants, plan interviews and make an offer.",
+        "steps": {
+          "vacancy": {
+            "title": "Ask for a vacancy",
+            "body": "Open <b>HR & Payroll</b>, then <b>Hiring</b>. Open <b>Vacancies</b> <m>1</m> and fill in <b>New vacancy</b> <m>2</m>. Write what to look for: interviewers score each line. Somebody else approves the vacancy before it opens, unless your business switched that off.",
+            "alt": "Hiring, with the Vacancies tab and New vacancy highlighted."
+          },
+          "page": {
+            "title": "Your job page",
+            "body": "In <b>Job page</b>, write a few lines about working here and choose the questions for applicants. Give the address of your privacy notice. The page tells you whether visitors can open it yet."
+          },
+          "applicants": {
+            "title": "Follow the applicants",
+            "body": "<b>Applicants</b> <m>1</m> shows everybody by step. Open <b>Move</b> on a card <m>2</m> to take somebody to the next step. Use <b>Add an applicant</b> <m>3</m> for somebody who applied by phone or in person.",
+            "alt": "The applicants by step, with the tab, Move on one card and Add an applicant highlighted.",
+            "tip": "A person makes every decision. The app never scores, ranks or refuses anybody."
+          },
+          "interview": {
+            "title": "Plan the interview",
+            "body": "Open the applicant, then <b>Plan an interview</b> <m>1</m>. Choose the day, the time and who asks. Each of them scores on their own.",
+            "alt": "An applicant, with Plan an interview highlighted."
+          },
+          "offer": {
+            "title": "Make an offer and hire",
+            "body": "Write the offer and tell the person yourself: nothing is sent. When they say yes, check their right to work before their first day. Type their email address, choose the role and select <b>Hired</b>. Give them the invitation link."
+          },
+          "papers": {
+            "title": "Their first papers",
+            "body": "Before the first day, their profile has <b>First papers</b>: their details, the right-to-work check and the contract. A picture alone is not a check. When you have done the check, select <b>Record the check</b>."
+          }
+        }
+      },
+      "hr-connections": {
+        "title": "HR connections and files",
+        "summary": "Choose which details may go to a payroll, pension, job or health company, and make a file for them.",
+        "steps": {
+          "where": {
+            "title": "What works today",
+            "body": "Open <b>Settings</b>, <b>Integrations</b>, then <b>HR connections</b>. No real company can be connected yet. Files work today: you make a file and give it to the company yourself. <b>Who we can work with</b> <m>1</m> lists the kinds of company.",
+            "alt": "HR connections, with Who we can work with highlighted."
+          },
+          "choose": {
+            "title": "Choose what is in it",
+            "body": "Select <b>Make a file</b>, then the kind of company <m>1</m>. What is always needed is marked <b>Needed</b>. For every other detail, choose <b>Allow</b> or leave it out. Allow a <b>Personal</b> detail only if the company can't work without it.",
+            "alt": "The files of HR connections, with Payroll highlighted."
+          },
+          "send": {
+            "title": "Send it by a safe way",
+            "body": "The file has personal details. Don't send it by ordinary email, and delete your copy after. Show the company the <b>File layout</b>, so that they can answer in the same layout."
+          },
+          "answer": {
+            "title": "Bring in their answer",
+            "body": "Use <b>Bring in their answer</b>. Nothing on a person's record changes until you select <b>Accept</b>."
+          }
+        }
+      },
+      "my-letters": {
+        "title": "Read and sign a letter",
+        "summary": "Your contracts and letters, in one place on your phone.",
+        "steps": {
+          "open": {
+            "title": "Open your letters",
+            "body": "Open <b>Me</b>, then <b>My letters</b>. A new letter says <b>To sign</b> <m>1</m>. The government's statement about joining a trade union is under <b>Your rights</b> <m>2</m>.",
+            "alt": "My letters on a phone, with a letter to sign and Your rights highlighted."
+          },
+          "sign": {
+            "title": "Read it, then sign",
+            "body": "Take as long as you need. To sign, type your full name <m>1</m>, tick the box <m>2</m> and press the button <m>3</m>. You may be asked for your password again. You keep a copy here.",
+            "alt": "The end of a letter on a phone, with the name field, the box to tick and the button to sign highlighted."
+          },
+          "ask": {
+            "title": "If something isn't right",
+            "body": "Select <b>Ask a question first</b>. It goes to the person who sent the letter, and you can sign later. You can also select <b>I don't agree</b>: your employer then sees that you said no.",
+            "tip": "You can get your own advice before you sign, for example from Acas or a union."
+          }
+        }
+      },
+      "report-an-accident": {
+        "title": "Report an accident",
+        "summary": "Write down who was hurt and what needs making safe.",
+        "steps": {
+          "first": {
+            "title": "First, help",
+            "body": "In an emergency, call 999. Get first aid. Then write it down."
+          },
+          "report": {
+            "title": "Write it down",
+            "body": "Open <b>Issues</b> and select <b>Report an issue</b>. Choose <b>Accident or injury</b> <m>1</m>. Say who was hurt, where and what happened.",
+            "alt": "Report an issue on a phone, with Accident or injury highlighted."
+          },
+          "safe": {
+            "title": "Say what needs making safe",
+            "body": "Under <b>What needs making safe?</b> <m>1</m>, write what the managers have to do, for example a wet floor. They read this part, so leave out names and the injury. Then select <b>Send report</b>.",
+            "alt": "The question What needs making safe on a phone, highlighted."
+          },
+          "who": {
+            "title": "Who reads it",
+            "body": "Only HR and the person who was hurt can read the rest in the app. You can't open your answers again after sending. If you were hurt, you find it under <b>Me</b>, <b>Your accident record</b>.",
+            "tip": "If your business hasn't switched this on, tell a manager. They may keep an accident book."
+          }
+        }
+      },
+      "speak-up": {
+        "title": "Speak up",
+        "summary": "Tell somebody about harassment, bullying or anything that feels wrong, and know what stays private.",
+        "steps": {
+          "open": {
+            "title": "Open the page",
+            "body": "Open <b>Me</b>, then <b>Speak up</b>. <b>Leave this page quickly</b> <m>1</m> takes you away from it. If you are in danger now, call 999.",
+            "alt": "Speak up on a phone, with Leave this page quickly highlighted."
+          },
+          "who": {
+            "title": "Choose who reads it",
+            "body": "Say who it is about <m>1</m>. The app doesn't tell them. Choose them from the list if they work here: a name you type can miss them. Then choose who reads it <m>2</m>.",
+            "alt": "Speak up on a phone, with who it is about and who should read it highlighted."
+          },
+          "words": {
+            "title": "Write what happened",
+            "body": "Use your own words <m>1</m>. You can tick <b>Keep my name out of it</b> <m>2</m> if your business allows it. Then send it to the person you chose.",
+            "alt": "Speak up on a phone, with the box for your words and Keep my name out of it highlighted."
+          },
+          "code": {
+            "title": "Read the answer",
+            "body": "The answer comes on the same page. Without your name you get a code: write it down. It is shown once, and nobody can give it to you again. Type it under <b>Read an answer with your code</b>."
+          },
+          "private": {
+            "title": "What is private, and what can't be promised",
+            "body": "Only the person you choose, and people they add to help, can read it in the app. But they can tell somebody else, and the person it is about may ask your employer for what is held about them. Your own words can show who you are. Technical records can show that your phone used the page.",
+            "tip": "The Acas helpline is free: 0300 123 1100. You can talk to them, or to a union, before you send anything."
+          }
+        }
+      },
+      "for-me": {
+        "title": "For me: goals, one-to-ones and thank-yous",
+        "summary": "See your goals, your next one-to-one and what people thanked you for.",
+        "steps": {
+          "goals": {
+            "title": "Your goals",
+            "body": "Open <b>Me</b>, then <b>For me</b>. Open a goal <m>1</m> to say how it is going, with a few words if you like. You can add your own with <b>Add a goal</b> <m>2</m>.",
+            "alt": "My goals on a phone, with one goal and Add a goal highlighted."
+          },
+          "talks": {
+            "title": "Your one-to-ones",
+            "body": "Under <b>One-to-ones</b> you see the next talk <m>1</m>. Open an earlier one to read its notes. Use <b>Add your words</b> <m>2</m> for your side. The page says who reads them.",
+            "alt": "One-to-ones on a phone, with the next talk and Add your words highlighted."
+          },
+          "next": {
+            "title": "What you would like to be",
+            "body": "Under <b>Development plan</b>, open <b>Say what you would like to be</b>. You and your manager can add next steps, and the other one agrees."
+          },
+          "thanks": {
+            "title": "Thank somebody",
+            "body": "Open <b>Say thank you to somebody</b>, choose a colleague and write a few words. There are no points and no totals. The page says who sees a thank-you."
+          }
+        }
+      },
+      "tips-and-benefits": {
+        "title": "My tips and my benefits",
+        "summary": "See the tips of the places you worked at, your share and what your employer offers.",
+        "steps": {
+          "tips": {
+            "title": "See your share",
+            "body": "Open <b>Me</b>, then <b>My tips</b>. <b>Your share</b> <m>1</m> shows each month, all tips of the place and your part, before tax. It shows when your manager has confirmed it.",
+            "alt": "My tips on a phone, with Your share highlighted."
+          },
+          "record": {
+            "title": "Ask for the record",
+            "body": "Under <b>Ask for the record</b>, choose the months and select <b>Ask</b>. You can ask once in three months. The page shows the day the answer has to come by."
+          },
+          "benefits": {
+            "title": "See your benefits",
+            "body": "Open <b>My benefits</b>. Open one <m>1</m> to read what it is and who it is for. To join or leave, ask your manager.",
+            "alt": "My benefits on a phone, with one benefit highlighted."
+          }
+        }
+      },
+      "surveys-ask-hr-and-well-being": {
+        "title": "Surveys, Ask HR and well-being",
+        "summary": "Answer a short survey, ask HR an everyday question and find somebody to talk to.",
+        "steps": {
+          "survey": {
+            "title": "Answer a survey",
+            "body": "A survey shows under <b>Me</b> until its last day. Choose an answer for each question <m>1</m>, or leave one empty, and select <b>Send my answers</b> <m>2</m>. You can't change them afterwards.",
+            "alt": "A survey on a phone, with the first question and Send my answers highlighted."
+          },
+          "names": {
+            "title": "Your name",
+            "body": "Your name is not kept with your answers, and small teams are never shown alone. But what you write in your own words can show who you are. Read <b>What we can't promise</b> on the page."
+          },
+          "ask": {
+            "title": "Ask HR",
+            "body": "Open <b>Me</b>, then <b>Ask HR</b>, for everyday questions such as holiday or pay dates <m>1</m>. The page says who reads it <m>2</m>. It is not for complaints: use <b>Speak up</b> for those.",
+            "alt": "Ask HR on a phone, with the question and who reads it highlighted."
+          },
+          "well": {
+            "title": "Well-being",
+            "body": "<b>Well-being</b> <m>1</m> has the help lines your employer chose. The app doesn't note who opens the page. It gives no health advice. If somebody is in danger, call 999.",
+            "alt": "Well-being on a phone, with the list of people to call highlighted."
+          }
+        }
+      },
+      "interviews-and-first-papers": {
+        "title": "Job interviews and first papers",
+        "summary": "Score an applicant when you are asked to, and send your own papers before your first day.",
+        "steps": {
+          "asked": {
+            "title": "When you are asked to an interview",
+            "body": "Open <b>Me</b>, then <b>My interviews</b>, and open the interview <m>1</m>. You need two-step sign-in, because it shows somebody's personal details. Ask only about the work: nothing about health, age, family, religion or where somebody is from.",
+            "alt": "My interviews on a phone, with one interview highlighted."
+          },
+          "scores": {
+            "title": "Give your scores",
+            "body": "From the day of the interview, give each line 1 to 5 <m>1</m>. Leave a line empty if it didn't come up. Select <b>Give my scores</b>. You can't change them later. The applicant can ask to see what you write.",
+            "alt": "An interview on a phone, with the first line to score highlighted."
+          },
+          "papers": {
+            "title": "Before your own first day",
+            "body": "New here? Open <b>Me</b>, then <b>Your first papers</b>. It shows what is <b>To do</b>: your details <m>1</m>, your right to work <m>2</m> and your contract.",
+            "alt": "Your first papers on a phone, with Your details and Right to work in the UK highlighted."
+          },
+          "check": {
+            "title": "Bring the original",
+            "body": "Send a picture or PDF of your passport or other papers. A picture alone is not a check: bring the original too, or your share code from GOV.UK."
           }
         }
       }

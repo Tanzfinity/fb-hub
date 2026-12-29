@@ -421,7 +421,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       [link("Payroll export"), field("From"), field("To"), link("Sickness cost")],
       { reuse: "hr-personal", run: tab("Payroll export") },
     ),
-    shot("hr-log", "/staff/hr-log", [link("HR access log"), css("table")], {
+    shot("hr-log", "/staff/hr-log", [link("HR access log"), css("thead tr")], {
       reuse: "hr-personal",
     }),
 
@@ -455,7 +455,9 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       ],
       { wide: true },
     ),
-    shot("skills", "/staff/skills", [link("Add skill"), text("Learning")], { wide: true }),
+    shot("skills", "/staff/skills", [link("Add skill"), css("table >> text=Learning")], {
+      wide: true,
+    }),
     shot("new-starters", "/staff/new-starters", [link(/^Owen Brennan/)]),
     shot(
       "new-starter-checkin",
@@ -1716,6 +1718,188 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       },
     ),
     shot("me-reminders", "/me", [button("Turn off")], { ...staff, view: "first" }),
+    // Guides: HR for managers. They need two-step sign-in, so they are taken on the local app only.
+    ...((hr, owner, manager) => [
+      shot(
+        "hr-letters",
+        "/staff/documents/letters",
+        [link("New letter"), heading("Waiting for an answer")],
+        hr,
+      ),
+      shot(
+        "hr-letter-new",
+        "/staff/documents/letters/new",
+        [field("Person"), field("What is it?"), button("Continue")],
+        hr,
+      ),
+      shot("hr-cases", "/staff/cases", [link(/Grievance/), row("Open a case")], hr),
+      shot("hr-case-steps", "/staff/cases", [heading("Steps"), heading("Who can open this")], {
+        ...hr,
+        run: openItem(/^Grievance/),
+      }),
+      shot("hr-case-notes", null, [row("Add a note")], { ...hr, reuse: "hr-case-steps" }),
+      shot(
+        "hr-accident",
+        "/issues/accidents",
+        [link("HSE's website"), field("Days off so far"), field("Reporting")],
+        { ...hr, run: openItem(/^Adam Baker/) },
+      ),
+      shot(
+        "hr-bands",
+        "/staff/pay/bands?view=bands",
+        [link("Pay bands"), link("Change bands")],
+        hr,
+      ),
+      shot("hr-tips", "/staff/tips", [field("Tips of the month (£)"), button("Start sharing")], hr),
+      shot("hr-tips-month", "/staff/tips", [heading("Who gets how much")], {
+        ...hr,
+        run: openItem(/Oakmere Brasserie/),
+      }),
+      shot("hr-survey-new", "/staff/surveys", [row("Write a survey")], hr),
+      shot("hr-survey-result", "/staff/surveys", [heading("I know what is expected of me")], {
+        ...hr,
+        run: openItem(/^How is work going/),
+      }),
+      shot("hr-questions", "/staff/surveys/questions", [heading("Waiting for an answer")], hr),
+      shot(
+        "hr-setup-locked",
+        "/staff/hr-setup",
+        [field("Our DPIA for cases was signed on"), card(/^Cases/)],
+        owner,
+      ),
+      shot(
+        "hr-setup-readers",
+        "/staff/hr-setup",
+        [css("legend:visible >> text=Who reads reports"), field("Somebody outside the business")],
+        owner,
+      ),
+      shot("hr-setup-keep", "/staff/hr-setup", [heading("How long records are kept")], {
+        ...owner,
+        view: "first",
+      }),
+      shot("hr-bonuses", "/staff/pay/bands", [row("Grace Thompson"), css("details[open] select")], {
+        ...owner,
+        run: (page) => press(page, row("Grace Thompson")),
+      }),
+      shot(
+        "hr-benefits",
+        "/staff/benefits",
+        [row("Workplace pension"), heading("Add a benefit")],
+        owner,
+      ),
+      shot("hr-benefit-people", "/staff/benefits", [heading("Add or change a person")], {
+        ...owner,
+        run: (page) => row("Workplace pension")(page).click(),
+      }),
+      shot("hr-connections", "/settings/integrations/hr", [heading("Who we can work with")], owner),
+      shot("hr-connection-file", "/settings/integrations/hr?view=files", [row("Payroll")], owner),
+      shot("hr-goals", "/staff/goals", [link(/^Zara Robinson/)], manager),
+      shot("hr-goals-person", "/staff/goals", [link("Goals and one-to-ones"), row("Add a goal")], {
+        ...manager,
+        run: openItem(/^Zara Robinson/),
+      }),
+      shot(
+        "hr-goals-talk",
+        null,
+        [row("Plan a one-to-one or review"), row("Write up a talk you had")],
+        { ...manager, reuse: "hr-goals-person" },
+      ),
+      shot(
+        "hr-vacancies",
+        "/staff/hiring/vacancies",
+        [link("Vacancies"), row("New vacancy")],
+        manager,
+      ),
+      shot(
+        "hr-applicants",
+        "/staff/hiring",
+        [link("Applicants"), row("Move"), link("Add an applicant")],
+        manager,
+      ),
+      shot("hr-applicant", "/staff/hiring", [row("Plan an interview")], {
+        ...manager,
+        run: openItem(/^Tess Holloway/),
+      }),
+    ])(
+      { as: "hr", twoStep: true },
+      { twoStep: true },
+      { as: "restaurant-manager", twoStep: true, property: undefined },
+    ),
+
+    // Guides: HR for the team, on a phone
+    shot(
+      "my-letters",
+      "/me/letters",
+      [link(/^Change to your hours/), heading("Your rights")],
+      staff,
+    ),
+    shot(
+      "my-letter-sign",
+      "/me/letters",
+      [field("Type your full name"), text("I have read the change"), button("Sign the change")],
+      { ...staff, run: openItem(/^Change to your hours/) },
+    ),
+    shot("accident-report", "/issues/new", [card("Accident or injury")], {
+      ...staff,
+      run: (page) => card("Accident or injury")(page).click(),
+    }),
+    shot("accident-safe", null, [field("What needs making safe?")], {
+      ...staff,
+      reuse: "accident-report",
+      view: "first",
+    }),
+    shot("speak-up-open", "/me/speak-up", [button("Leave this page quickly")], staff),
+    shot(
+      "speak-up-who",
+      "/me/speak-up",
+      [heading("Who is it about?"), heading("Who should read it?")],
+      staff,
+    ),
+    shot(
+      "speak-up-words",
+      "/me/speak-up",
+      [field("In your own words"), field("Keep my name out of it")],
+      staff,
+    ),
+    shot(
+      "for-me-goals",
+      "/me/for-me",
+      [row("Run a section on a Saturday"), row("Add a goal")],
+      staff,
+    ),
+    shot(
+      "for-me-talks",
+      "/me/for-me",
+      [row(/One-to-one with.*Planned/), button("Add your words")],
+      {
+        ...staff,
+        run: (page) => row(/One-to-one with [^P]*$/)(page).click(),
+      },
+    ),
+    shot("my-benefits", "/me/benefits", [row("Workplace pension")], staff),
+    shot("survey-answer", "/me", [text("I like the staff meals"), button("Send my answers")], {
+      ...staff,
+      run: openItem(/^Staff meals/),
+    }),
+    shot("ask-hr", "/me/ask-hr", [field("Your question"), text(/^Read by/)], staff),
+    shot("well-being", "/me/well-being", [heading("If you need to talk")], staff),
+    shot("my-tips", "/me/tips", [heading("Your share")], { ...staff, as: "foh-manager" }),
+    shot("my-interviews", "/me/interviews", [link(/^Nia Forrest/)], {
+      ...staff,
+      twoStep: true,
+      as: "general-manager",
+    }),
+    shot("interview-scores", "/me/interviews", [css("legend:visible")], {
+      ...staff,
+      as: "general-manager",
+      twoStep: true,
+      run: openItem(/^Nia Forrest/),
+    }),
+    shot("first-papers", "/me/starter", [link(/^Your details/), row("Right to work in the UK")], {
+      ...staff,
+      as: "new-starter",
+    }),
+
     // Makes an invitation, then opens it signed out: the only picture that uses this person
     // on a phone, so no other picture loses its session.
     shot(

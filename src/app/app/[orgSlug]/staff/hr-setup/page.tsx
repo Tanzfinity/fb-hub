@@ -10,6 +10,7 @@ import { ActionRow, BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { byName } from "@/core/people-search";
 import { listTeam } from "@/core/people";
+import { isShowcase } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
@@ -102,6 +103,13 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {isShowcase(ws) ? (
+        <div data-demo-banner>
+          <Alert tone="info" live={false}>
+            {t("demoNote")}
+          </Alert>
+        </div>
+      ) : null}
       {s.can_edit ? null : (
         <Alert tone="info" live={false}>
           {t("readOnly")}
