@@ -103,8 +103,10 @@ declare
   -- Where the accident happened, as guests have no property (L20). Any member may write one down (hr_accidents_test).
   by_place text[] := '{hr_accident,hr_accident_prompts,hr_accidents_list,hr_add_accident,hr_my_accidents,hr_report_accident,hr_save_accident}';
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
-  -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6).
-  elsewhere text[] := '{pay_make_run,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request}';
+  -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6). HR connections: hr_partners_test (F4, F5) and hr_partner_send_test; the last three are the server's.
+  elsewhere text[] := '{pay_make_run,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request,
+    hr_partners,hr_partner_allow,hr_partner_sources,hr_partner_history,hr_partner_file,hr_partner_send,hr_partner_send_again,hr_partner_disconnect,hr_partner_inbox,hr_partner_decide,hr_partner_bring_in,
+    hr_partner_batch,hr_partner_answers,hr_partner_come_in}';
   ben uuid;
 begin
   execute $f$
