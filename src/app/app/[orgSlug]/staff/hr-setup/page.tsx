@@ -14,6 +14,7 @@ import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { holdRecords, releaseHold } from "@/modules/hr/setup/actions";
+import { HiringForm, type HiringSettings } from "@/modules/hr/setup/components/hiring-form";
 import { KeepForm } from "@/modules/hr/setup/components/keep-form";
 import { SafeForm, type SafeSettings } from "@/modules/hr/setup/components/safe-form";
 import { KEEP_BUILT, type KeepKind, type KeepRule } from "@/modules/hr/setup/keep";
@@ -27,7 +28,7 @@ type Setup = {
   version: number;
   can_edit: boolean;
   retention: KeepRule[];
-  settings: SafeSettings;
+  settings: SafeSettings & HiringSettings;
   speak_up_on: boolean;
   people: { membership_id: string; name: string }[];
 };
@@ -99,6 +100,20 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
               settings={s.settings}
               people={s.people}
             />
+          </BoxBody>
+        </TintBox>
+      ) : null}
+      {s.can_edit ? (
+        <TintBox
+          heading="h2"
+          tone="mauve"
+          id="hiring"
+          className="scroll-mt-24"
+          title={t("hiring.title")}
+          description={t("hiring.hint")}
+        >
+          <BoxBody>
+            <HiringForm key={s.version} orgSlug={slug} version={s.version} settings={s.settings} />
           </BoxBody>
         </TintBox>
       ) : null}

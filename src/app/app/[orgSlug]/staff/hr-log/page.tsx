@@ -49,6 +49,14 @@ const ACTIONS = [
   "save_setup",
   "hold_records",
   "release_hold",
+  "save_vacancy",
+  "decide_vacancy",
+  "open_applicant",
+  "open_applicant_file",
+  "change_applicant",
+  "delete_applicant",
+  "purge_applicants",
+  "starter_paper",
 ] as const;
 
 /** Who looked at or changed personal details and pay, and when (audit.view, after two-step sign-in). */

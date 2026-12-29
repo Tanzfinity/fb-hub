@@ -182,6 +182,7 @@ describe("the menus", () => {
     ["/staff/joiners-leavers", ["staff"], ["people.manage"]],
     ["/staff/documents", ["staff", "hr_pay"], ["hr.view"]],
     ["/staff/cases", ["staff", "hr_pay"], ["hr.cases"]],
+    ["/staff/hiring", ["staff", "hr_pay"], ["hr.hire", "hr.approve"]],
     ["/rota/people", ["rota"], ["rota.manage"]],
     ["/rota/notice", ["rota"], ["rota.manage"]],
     ["/staff/skills", ["staff"], []],

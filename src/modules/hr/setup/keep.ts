@@ -11,9 +11,15 @@ export type KeepRule = {
 
 /**
  * The records that exist so far. A later stage adds its own kind here when its records are built,
- * so nobody is asked about something they can't find: applicants, tips, pay_runs, surveys.
+ * so nobody is asked about something they can't find: tips, pay_runs, surveys.
  */
-export const KEEP_BUILT = ["right_to_work", "contracts", "accidents", "cases"] as const;
+export const KEEP_BUILT = [
+  "right_to_work",
+  "contracts",
+  "accidents",
+  "cases",
+  "applicants",
+] as const;
 export type KeepKind = (typeof KEEP_BUILT)[number];
 
 const STEPS = [1, 2, 3, 6, 7, 9, 12, 18, 24, 36, 48, 60, 72, 84, 96, 108, 120];

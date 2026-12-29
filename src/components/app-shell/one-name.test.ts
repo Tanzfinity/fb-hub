@@ -78,6 +78,7 @@ const PAGES: [string, string][] = [
   ["unionStatement", "hr.union.title"],
   ["hrSetup", "hr.setup.title"],
   ["cases", "hr.cases.title"],
+  ["hiring", "hr.hiring.title"],
   ["financeBills", "finance.costs.title"],
   ["foodSafety", "foodSafety.temperatures.title"],
   ["cleaning", "foodSafety.cleaning.title"],
