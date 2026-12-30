@@ -1,6 +1,6 @@
 -- Taventra Hub · Salaried people with no recorded hours are in the payroll file (owner decision of 30/12/2026, 20270118030020).
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "PAY SALARIES TESTS PASSED (10/10)". Development database only.
+-- Self-rolling-back. success → "PAY SALARIES TESTS PASSED (11/11)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8); fails text[] := '{}'; npass int := 0; q text; q2 text; run uuid;
@@ -125,7 +125,14 @@ begin
   q := pg_temp.as_user(uo, format('select string_agg(salary_period_pence || '':'' || paid_minutes || '':'' || gross_pence, '' '') from public.payroll_export(%L, %L, %L) where full_name = ''whole''', org, mon, mend));
   if q = '200000:300:0' then npass := npass + 1; else fails := fails || ('F10 hours: ' || q); end if;
 
-  if cardinality(fails) > 0 then raise exception 'PAY SALARIES TESTS FAILED (%/10): %', npass, array_to_string(fails, ' || '); end if;
-  raise exception 'PAY SALARIES TESTS PASSED (%/10)', npass;
+  -- F11 Somebody who moves to the other property after the first property's file was made is not paid the salary again without a question.
+  q := pg_temp.as_user(uo, format('select public.pay_make_run(%L, %L, %L, %L, null)', org, (mon - interval '1 month')::date, mon - 1, loc));
+  q2 := pg_temp.as_user(uo, format('select public.pay_file_overlap(%L, %L, %L, %L)', org, (mon - interval '1 month')::date, mon - 1, loc2));
+  update public.employee_assignments set location_id = loc2 where membership_id = (ids ->> 'sick')::uuid;
+  q2 := q2 || pg_temp.as_user(uo, format('select public.pay_file_overlap(%L, %L, %L, %L)', org, (mon - interval '1 month')::date, mon - 1, loc2)) || pg_temp.as_user(uo, format('select public.pay_make_run(%L, %L, %L, %L, null)', org, (mon - interval '1 month')::date, mon - 1, loc2));
+  if q not like 'ERR%' and q2 like 'falsetrueERR:P0001%paid twice%' then npass := npass + 1; else fails := fails || ('F11 moved: ' || q || ' ' || q2); end if;
+
+  if cardinality(fails) > 0 then raise exception 'PAY SALARIES TESTS FAILED (%/11): %', npass, array_to_string(fails, ' || '); end if;
+  raise exception 'PAY SALARIES TESTS PASSED (%/11)', npass;
 end;
 $t$;
