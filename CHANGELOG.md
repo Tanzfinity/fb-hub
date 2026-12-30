@@ -2,6 +2,33 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Bills: photo, delivery check and approval (30/12/2026, not live yet)
+
+- **Send a bill:** staff photograph a bill or receipt at their own property (new permission `finance.send_bill`). They see only what they sent, and no amounts. Photos are kept on the phone without a signal and tried again.
+- **Type in beside the photo.** The photo stays with the bill and can't be deleted. The same bill is found whatever the spaces and capitals; the same supplier, day and amount asks first.
+- **Orders in Stock:** save what was ordered, and book a delivery in against it. Taventra Hub still sends nothing to a supplier.
+- **Ordered, arrived, billed:** a bill beside its deliveries, line by line. Ask for a credit (also received in parts), accept the new price, or say why not.
+- **Counted once:** where Stock counts purchases, a bill replaces the value of its delivery in the profit, in what is owed and in the cash flow. A repair's bill replaces its estimate. Closed months don't change.
+- **Approval:** each business chooses who approves, up to which amount and from which day (`finance.approve_bills`). Off until switched on. Nobody approves their own bill; when nobody else can, the record says "Approved alone". A changed bill asks again. An unapproved bill can't be recorded as paid.
+- Two independent checks, 18 faults fixed. Migrations `20270119100010` to `20270119140100`. Rollbacks: `docs/rollback/2027-01-19-*.sql`, last one first.
+
+## Demos given only by the owner (30/12/2026, not live yet)
+
+- **Console, Demos:** the owner creates a demo for a named business, with the modules and the number of days, and sends its personal link. It is either an own empty workspace, which becomes the paid business with everything in it, or a private copy of Oakmere, which is deleted at its end.
+- Nobody can start a demo without a link. "Try the demo" is now "Request a demo". A given demo has nothing public.
+- No more than 5 copies of Oakmere at once. An ended workspace that was not bought is deleted after 90 days, with a warning in the Console first. A business can choose its own colours in its own workspace.
+- Dark mode: date icons, tick boxes, lists and scrollbars follow the theme.
+- Migrations `20270120010010` to `20270120020050`, `20270121010010` and `202701210200xx`. Rollbacks: `docs/rollback/2027-01-21-*.sql`, then `2027-01-20-demos-review.sql`, then `2027-01-20-console-demos.sql`.
+
+## Owner decisions of 30/12/2026 (not live yet)
+
+- HR set-up: switching off the second person for pay changes, or the approval of new vacancies, takes two people, and the page says who can confirm.
+- Payroll file: people on a salary without recorded hours are in it for a whole month or week; unsure ones are on the list to check.
+- Hiring: an offer above the pay approved for the vacancy waits for somebody else's approval.
+- HR plan: Changes waits for the business's own DPIA.
+- Demos open HR, pay and finance without two-step sign-in; real businesses ask as before. The shared demo is read-only there, and no demo connects to another company.
+- Migrations `20270118030010` to `20270118050010`. Rollbacks: `docs/rollback/2027-01-18-vacancy-approval-off.sql`, `2027-01-18-owner-decisions-review.sql`, `2027-01-18-owner-decisions.sql`, in that order.
+
 ## Smaller changes (29/12/2026; live 30/12/2026)
 
 - **Colleagues' email addresses, second release:** the database no longer gives the address column to signed-in people at all; addresses come only from the functions that check who asks. Migration `20270115100010`. Rollback: `docs/rollback/2026-12-29-staff-emails-release-2.sql`.

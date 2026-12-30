@@ -80,6 +80,11 @@ _Started 02/12/2026. A living list of everything Taventra Hub must follow, so we
 | 3.22 | **Tips:** each business needs a written policy, has to consult its workers, keep records for 3 years and answer a request within 4 weeks. Somebody who knows employment law must read the wording in the app. | ☐ | **[V]** the revised statutory code on tips, read 29/12/2026. Built, not live yet. |
 | 3.23 | **Staff privacy notice:** bonuses, tips, pay requests and benefits must be named; copies for a person's data request are collected by hand. | ☐ | Built, not live yet. |
 | 3.24 | **Staff surveys:** each business signs its own DPIA (template `docs/legal/hr-dpia-surveys.md`). A solicitor checks the promise on the survey page, small groups and the keeping times. | ☐ | **[A]** Built, not live yet. |
+| 3.25 | **DPIA for Changes:** each business records its own first (template `docs/legal/hr-dpia-changes.md`), for a solicitor to read. | ☐ | **[A]** |
+| 3.26 | **Demos:** a contact's name and email, and real staff details in an own workspace. Kept 90 days after the end if not bought, then deleted. Privacy notice, website terms and cookie notice edited 30/12/2026. The acceptable use policy and pilot terms 8.1 restrict real data in demos, which doesn't fit an own workspace: a solicitor decides the wording. | ☐ | **[A]** |
+| 3.27 | **Keeping bills:** VAT records generally for at least 6 years. Bills and their photos stay until the business is deleted. The app never says that paper may go. | ☐ | **[V]** [VAT Notice 700/21](https://www.gov.uk/guidance/record-keeping-for-vat-notice-70021) §2.4 |
+| 3.28 | **Accountant to confirm for bills:** when the paper may be thrown away; whether missing goods are a cost before anybody decides; credits still awaited at a month end; VAT on a bill of which a part is credited; a joined bill voided after closing and entered again. | ☐ | **[A]** |
+| 3.29 | **Photos of bills** can hold personal data (a name on a taxi receipt): add them, who sent and who approved them to the record of processing and the customer's privacy notice. | ☐ | **[A]** |
 
 ## 4. Food safety and allergens (Phase 5)
 

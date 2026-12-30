@@ -51,6 +51,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Prep list, 86 board and Refusals log for Food & Beverage (Claude): built and live 11/12/2026 (Daily Operations; migrations `20261213002100`–`002600`).
 - [ ] Front Office & Guest beyond the hotel figures (Claude)
 - [ ] Finance & Commercial (Claude): Part 1 (set-up, sales, bills, accounts from a spreadsheet, profit and loss, budgets, overview and key figures) **live 27/12/2026**, off until a business switches it on. Part 2 (first screens, payments, CAPEX, what the business owns, cash flow) is **live 27/12/2026** too. Part 3 (daily close, gross profit, money held) is **live 29/12/2026**. Next: Part 4 (bills from a photo, delivery check, approval limits) and Part 5 (Xero, then QuickBooks and Sage). The parts after it are not started.
+- [ ] Finance Part 4, bills: photo, orders, delivery check, credits, approval by amount (Claude): built and independently checked 30/12/2026 on a separate copy, not live yet. Left: the accountant's answers (COMPLIANCE_CHECKLIST).
 - [ ] Guest Intelligence (Claude)
 - [x] Regulatory Intelligence (Claude): Information only, never presented as legal advice. R1 (dashboard, Library and Feed screens, item reader, decisions and obligations, licences register with reminders, Action Centre, Console) built 11/12/2026, database applied to live 11/12/2026; R2 (monitoring: Edge Function, queue, sources and first Library batch) built 11/12/2026 and live 11/12/2026 (11 sources passing, 33 Library documents, monitor on, first scheduled runs clean; `reg-monitor` version 3 with the keyword-rule fix deployed 11/12/2026). Done 11/12/2026.
 - [x] (11/12/2026) Regulatory Intelligence R3: AI analysis (Claude): Practice analysis and Assistant (Copilot) tools first; live AI analysis only after you approve an AI provider and budget. Written plan for your approval first.
@@ -60,6 +61,9 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Switch on live AI answers (Both): After the AI budget and key (paid list).
 - [ ] Connect real integration providers (Both): Each needs a partner agreement, credentials and a DPA.
 
+- [ ] Console: demos given only by the owner, own workspace or a copy of Oakmere (Claude): built 30/12/2026 on a separate copy, not live yet.
+- [ ] Try both kinds of demo once on the real system, before giving one away (Claude).
+- [ ] Switch off anonymous sign-ins after the last visitor demo has run out (You).
 - [ ] Taventra Console (/admin): first build (Claude): On hold, agreed 10/12/2026; plan page https://claude.ai/artifact/6vuxQ8ccV2695tTqiinC4A. "Request a demo" replaces "Try the demo" (new form fields); personal demo links and free trials of the business's own workspace, each 3–14 days, trials pause at the end with nothing deleted; morning view; lead notes and follow-ups; business details page with trial controls; record of Console changes. Written plan for approval before building.
 - [ ] Taventra Console: later ideas (Claude): Sales pipeline, lead sources, account health (counts only), plan prices and payments recorded by hand, banner message, form on/off, limits settings, support tools; automatic emails and card payments need paid services.
 - [ ] Turn on two-step sign-in for the Console account (You): Before selling.
