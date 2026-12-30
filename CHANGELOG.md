@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Faster Finance overview, and a calmer start (30/12/2026, not yet live)
+## Faster Finance overview, and a calmer start (30/12/2026, live the same day)
 
 - The Finance overview works out what it shows with less work: budgeted costs without anything entered no longer look up the modules for every line, and depreciation is worked out once for each month. The answers are the same.
 - The profit of the properties and the 12-month chart no longer wait for the cash flow; the cash and purchase boxes appear when they are ready.
