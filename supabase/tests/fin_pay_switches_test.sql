@@ -439,8 +439,8 @@ begin
   acts := acts || array(select replace(y, '2026-06', '2026-05') from unnest(acts) y where y like '%2026-06%') || array(select replace(y, '2026-06', '2026-07') from unnest(acts) y where y like '%2026-06%');
   must := array['fin_save_bill', 'fin_void_bill', 'fin_link_bill', 'fin_save_order', 'fin_save_regular_cost', 'fin_end_regular_cost', 'fin_save_settings', 'fin_set_source', 'fin_set_not_used', 'fin_set_month_status', 'fin_set_closed_day',
     'departments', 'locations', 'employee_assignments', 'staff_profiles', 'time_entries', 'organisation_modules', 'pms_save_connection', 'pms_set_rooms', 'pms_set_rooms_from'];
-  -- everything once; then again what chance had refused each time
-  for n in 1..30 loop
+  -- everything once; then again what chance had refused each time (many rounds: they cost nothing once everything was allowed)
+  for n in 1..120 loop
     for a in select y from unnest(acts) with ordinality q(y, i) where n = 1 and (part is null or i % 2 = part - 2) or n > 1 and split_part(y, ' ', 1) = any (must) and split_part(y, ' ', 1) <> all (allowed)
         or n > 1 and split_part(y, ' ', 1) = 'fin_save_regular_cost' and 'fin_end_regular_cost' <> all (allowed)
         or n > 1 and split_part(y, ' ', 1) = 'fin_save_bill' and 'fin_link_bill' <> all (allowed) order by random() loop

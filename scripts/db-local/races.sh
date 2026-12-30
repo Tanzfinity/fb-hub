@@ -28,6 +28,8 @@
 #   R31 the same, while another presses "They worked it"
 #   R32 one administrator says that a demo is bought while another ends it
 #   R33 the page of a demo that is just over answers while a job is busy with it
+#   R34 two people type the same new bill, each in their own way: one bill      R35 two bills are joined to one delivery: it is on one
+#   R36 a bill is paid twice at once: one payment  R37 a bill that a till paid is approved twice at once: one payment, on the day of the till
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -356,8 +358,35 @@ for r in R30 R31; do
   fi
 done
 
+race "R34 two people type the same bill" \
+  "$o1" "$(bill '"reference": "INV 77", "net_pence": 100')" "$o2" "$(bill '"reference": "inv77", "net_pence": 100')" \
+  "select count(*) from private.fin_bills where organisation_id = '$org' and reference is not null" 1
+q "insert into public.organisation_modules (organisation_id, module_key) values ('$org', 'stock') on conflict do nothing" >/dev/null
+item="$(q "insert into public.st_items (organisation_id, location_id, name, category, unit, unit_cost_exact) values ('$org', '$loc', 'Flour', 'food', 'kg', 100) returning id")"
+batch="$(q 'select gen_random_uuid()')"
+q "insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, unit_cost_exact, batch_id, occurred_at)
+   values ('$org', '$loc', '$item', 'delivery', 5, 5, 100, 100, '$batch', '2026-01-04 08:00Z')" >/dev/null
+food() { echo "select public.fin_save_bill('$org', '{\"location_id\": \"$loc\", \"supplier_name\": \"Mill\", \"reference\": \"$1\", \"bill_date\": \"2026-01-05\", \"line\": \"stock_food\", \"area\": \"food_drink\", \"net_pence\": 500, \"deliveries\": [\"$batch\"]}')"; }
+race "R35 two bills are joined to one delivery" "$o1" "$(food M1)" "$o2" "$(food M2)" \
+  "select count(*) || ' ' || count(distinct bill_id) from private.fin_bill_lines where organisation_id = '$org' and live" "1 1"
+q "insert into private.fin_settings (organisation_id, payments_from) values ('$org', '2026-01-01') on conflict (organisation_id) do update set payments_from = excluded.payments_from" >/dev/null
+b1="$(q "select id from private.fin_bills where organisation_id = '$org' and reference = 'M1'")"
+seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
+pay="select public.fin_pay_bills('$org', '2026-01-06', 'bank', null, '[{\"bill_id\": \"$b1\", \"amount_pence\": 500, \"seen\": \"$seen\"}]')"
+race "R36 a bill is paid twice at once" "$o1" "$pay" "$o2" "$pay" "select count(*) || ' ' || sum(amount_pence) from private.fin_bill_payments where bill_id = '$b1'" "1 500"
+q "$(as "$o1") select public.fin_save_bill_setup('$org', jsonb_build_object('approve_from', current_date, 'needs_photo', false))" >/dev/null
+out="$(q "with t as (insert into private.fin_tills (organisation_id, location_id, name) values ('$org', '$loc', 'Bar') returning id),
+  c as (insert into private.fin_till_counts (organisation_id, location_id, till_id, day, version, notes, coins_pence, counted_pence, float_pence, client_id, counted_at)
+        select '$org', '$loc', t.id, current_date - 1, 1, '{}', 0, 0, 0, gen_random_uuid(), now() from t returning id)
+  insert into private.fin_paid_out (organisation_id, location_id, count_id, what, pence) select '$org', '$loc', c.id, 'Ice', 2500 from c returning id")"
+b1="$(q "$(as "$o1") select public.fin_bill_paid_out('$org', '$out', '{\"supplier_name\": \"Ice Co\", \"line\": \"laundry\", \"area\": \"shared\", \"net_pence\": 2500, \"vat_pence\": 0}')" | tail -1)"
+seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
+yes="select public.fin_decide_bill('$org', '$b1', '$seen', 'approve')"
+race "R37 a bill that a till paid is approved twice at once" "$o2" "$yes" "$o2" "$yes" \
+  "select (select approval from private.fin_bills where id = '$b1') || ' ' || count(*) || ' ' || sum(amount_pence) || ' ' || bool_and(paid_on = current_date - 1) from private.fin_bill_payments where bill_id = '$b1'" "approved 1 2500 true"
+
 if ((fails > 0)); then
-  echo "$fails of 31 checks failed" >&2
+  echo "$fails of 37 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (33/33)"
+echo "RACE CHECKS PASSED (37/37)"

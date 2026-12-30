@@ -25,7 +25,7 @@ export async function OrderedArrivedBilled({
 }) {
   const t = await getTranslations("finance.bills.check");
   const tu = await getTranslations("stock.units");
-  const { lines, total } = checkBill(bill.lines.map(checkLineOf));
+  const { lines, total, least } = checkBill(bill.lines.map(checkLineOf));
   const rest = bill.net_pence - total.billed;
   const unit = (l: BilledLine) => tu(l.unit as "kg");
   const cells = bill.lines.map((l, i) => {
@@ -159,6 +159,11 @@ export async function OrderedArrivedBilled({
       {rest > 0 ? (
         <p className="border-border border-t px-5 py-3">
           {t("rest", { amount: formatPence(rest) })}
+        </p>
+      ) : null}
+      {least > bill.net_pence ? (
+        <p role="status" className={cn("border-border border-t px-5 py-3 font-semibold", RED)}>
+          {t("linesOver", { lines: formatPence(least), bill: formatPence(bill.net_pence) })}
         </p>
       ) : null}
     </TintBox>

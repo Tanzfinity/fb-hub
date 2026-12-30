@@ -54,13 +54,23 @@ function checkLine(l: CheckLine): Checked | null {
 }
 
 /** Each line, or null where a figure is not typed yet, and their total. */
-export function checkBill(rows: CheckLine[]): { lines: (Checked | null)[]; total: Checked } {
+export function checkBill(rows: CheckLine[]): {
+  lines: (Checked | null)[];
+  total: Checked;
+  /** What the bill has to be for these lines: a bill can be rounded by line or in total (private.fin_lines_total). */
+  least: number;
+} {
   const lines = rows.map(checkLine);
+  const whole = rows.reduce(
+    (a, r, i) => (lines[i] ? a + exact(r.billed)! * exact(r.billedPrice)! : a),
+    ZERO,
+  );
   const known = lines.filter((l) => l !== null);
   const sum = (key: "arrived" | "billed" | "short" | "dearer" | "difference") =>
     known.reduce((a, l) => a + l[key], 0);
   return {
     lines,
+    least: Math.min(sum("billed"), divide(whole, SCALE * SCALE)),
     total: {
       ordered: known.some((l) => l.ordered !== null)
         ? known.reduce((a, l) => a + (l.ordered ?? 0), 0)
@@ -116,8 +126,12 @@ export type Difference<T> = { line: T; part: "short" | "price"; pence: number; c
 export function differences<T extends Decided>(rows: T[], askOver: number): Difference<T>[] {
   return rows.flatMap((line) =>
     (["short", "price"] as const).flatMap((part) => {
-      const pence = part === "short" ? line.short_pence : line.price_pence;
-      const claim = line.claims.find((c) => c.part === part);
+      const all = part === "short" ? line.short_pence : line.price_pence;
+      const claims = line.claims.filter((c) => c.part === part);
+      // A credit can come in part: what is not in yet is what there is to do.
+      const claim = claims.find((c) => !c.joined) ?? claims[0];
+      const back = claims.reduce((a, c) => (c !== claim && c.joined ? a + c.pence : a), 0);
+      const pence = all - back;
       const asked = pence > askOver || !!claim || (part === "price" && line.decision !== null);
       return pence > 0 && asked ? [{ line, part, pence, claim }] : [];
     }),
@@ -146,11 +160,11 @@ export const quantityWords = (q: string | number) => QUANTITY.format(Number(q));
 
 /** What the bill costs the business now: not what was billed and never came, unless nobody asks for it back. */
 export function costOf(net: number, rows: Decided[]): number {
-  return rows.reduce(
-    (sum, l) =>
-      l.short_pence > 0 && !l.claims.some((c) => c.part === "short" && c.dropped)
-        ? sum - l.short_pence
-        : sum,
-    net,
-  );
+  return rows.reduce((sum, l) => {
+    const dropped = l.claims.reduce(
+      (a, c) => (c.part === "short" && c.dropped ? a + c.pence : a),
+      0,
+    );
+    return sum - Math.max(0, l.short_pence - dropped);
+  }, net);
 }
