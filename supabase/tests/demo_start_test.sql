@@ -1,6 +1,5 @@
--- Taventra Hub · Starting the public demo and deleting expired ones (26/12/2026)
--- Self-rolling-back. success → "DEMO START TESTS PASSED (11/11)". Local database: it fills the
--- 500-demo limit. Two starts at the same moment need two sessions: scripts/db-local/races.sh R6.
+-- Taventra Hub · Nobody starts a demo from the website; those that visitors started before 30/12/2026 are deleted after their end (26/12/2026)
+-- Self-rolling-back. success → "DEMO START TESTS PASSED (9/9)". Demos that the owner gives: console_demos_test.sql.
 do $t$
 declare
   zero constant uuid := '00000000-0000-0000-0000-000000000000';
@@ -12,6 +11,16 @@ declare
   o uuid[] := '{}'; v_org uuid; v_slug text; v_slug2 text; v_sched text;
   showcase uuid; n int; i int; passed int := 0; ok boolean;
 begin
+  execute $f$create function pg_temp.visitor_demo(p_user uuid, p_slug text default null) returns uuid language plpgsql as $b$
+    declare v_org uuid; v_role uuid;
+    begin
+      perform set_config('request.jwt.claims', '', true);
+      insert into public.organisations (name, slug) values ('Demo', coalesce(p_slug, 'demo-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 12))) returning id into v_org;
+      update public.organisations set is_demo = true, demo_expires_at = now() + interval '24 hours' where id = v_org;
+      insert into public.roles (organisation_id, key, name, is_system) values (v_org, 'owner', 'Owner', true) returning id into v_role;
+      insert into public.memberships (organisation_id, user_id, role_id) values (v_org, p_user, v_role);
+      return v_org;
+    end $b$ $f$;
   delete from public.organisations where is_demo and demo_expires_at < now(); -- a known start
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at)
   select u, zero, 'authenticated', 'authenticated', null, true, now(), now()
@@ -19,17 +28,16 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at)
   values (person, zero, 'authenticated', 'authenticated', 'demo-start-' || person || '@example.test', false, now() - interval '2 days', now());
 
-  -- S1 A visitor gets one demo; a second start opens the same one
+  -- S1 Nobody starts a demo any more, whoever asks; a visitor's demo from before is made by hand here
+  if to_regprocedure('public.start_demo()') is not null then raise exception 'TEST FAILED: S1 start_demo is still there'; end if;
   for i in 1..5 loop
     perform set_config('request.jwt.claims', json_build_object('sub', v[i], 'role', 'authenticated', 'is_anonymous', true)::text, true);
     set local role authenticated;
-    v_slug := public.start_demo();
-    v_slug2 := public.start_demo();
+    ok := false;
+    begin perform public.create_organisation('Sneaky', 'demo-start-sneaky-' || i, '{hotel}', 'Site'); exception when raise_exception then ok := true; end;
     reset role;
-    if v_slug is distinct from v_slug2 then raise exception 'TEST FAILED: S1 second start made another demo'; end if;
-    select id into v_org from public.organisations where slug = v_slug and is_demo and demo_expires_at = now() + interval '24 hours';
-    if v_org is null then raise exception 'TEST FAILED: S1 no 24-hour demo'; end if;
-    o := o || v_org;
+    if not ok then raise exception 'TEST FAILED: S1 a visitor made a business'; end if;
+    o := o || pg_temp.visitor_demo(v[i]);
   end loop;
   passed := passed + 1;
 
@@ -39,23 +47,12 @@ begin
   showcase := o[5];
   update auth.users set created_at = now() - interval '2 days' where id = any (v);
 
-  -- S2 A start leaves other visitors' expired demos to the scheduled clean-up
-  perform set_config('request.jwt.claims', json_build_object('sub', back, 'role', 'authenticated', 'is_anonymous', true)::text, true);
-  set local role authenticated;
-  v_slug := public.start_demo();
-  reset role;
-  select count(*) into n from public.organisations where id = any (o[1:3]);
-  if n <> 3 then raise exception 'TEST FAILED: S2 the visitor''s start deleted % expired demos', 3 - n; end if;
-  passed := passed + 1;
-
-  -- S3 An expired demo is never reopened: the visitor gets a new one, on an account over 25 hours old
-  update public.organisations set demo_expires_at = now() - interval '30 minutes' where slug = v_slug;
-  update auth.users set created_at = now() - interval '2 days' where id = back;
-  set local role authenticated;
-  v_slug2 := public.start_demo();
-  reset role;
-  if v_slug2 = v_slug or not exists (select 1 from public.organisations where slug = v_slug2 and demo_expires_at > now()) then
-    raise exception 'TEST FAILED: S3 returning visitor got %', v_slug2; end if;
+  -- S2 They stay open until their end and are closed after it; a returning visitor's one too
+  v_org := pg_temp.visitor_demo(back);
+  update public.organisations set demo_expires_at = now() - interval '30 minutes' where id = v_org returning slug into v_slug;
+  v_slug2 := v_slug || '-b';
+  if pg_temp.visitor_demo(back, v_slug2) is null then raise exception 'TEST FAILED: S2'; end if;
+  if private.demo_kind(o[4]) <> 'visitor' or exists (select 1 from private.demos d where d.organisation_id = any (o)) then raise exception 'TEST FAILED: S2 a visitor''s demo is taken for one the owner gave'; end if;
   passed := passed + 1;
 
   -- S4 The clean-up works in batches, oldest first
@@ -99,35 +96,16 @@ begin
   if n <> 5 then raise exception 'TEST FAILED: S8 % of 5 accounts kept', n; end if;
   passed := passed + 1;
 
-  -- S9 500 open demos are the limit; expired ones waiting for the clean-up do not count
-  select 500 - count(*) into n from public.organisations where is_demo and (demo_expires_at is null or demo_expires_at > now());
-  insert into public.organisations (name, slug) select 'Filler', 'demo-fill-' || g || '-' || substr(fresh::text, 1, 8) from generate_series(1, n) g;
-  update public.organisations set is_demo = true, demo_expires_at = now() + interval '1 hour' where name = 'Filler';
-  perform set_config('request.jwt.claims', json_build_object('sub', fresh, 'role', 'authenticated', 'is_anonymous', true)::text, true);
-  set local role authenticated;
-  ok := false;
-  begin perform public.start_demo(); exception when raise_exception then ok := sqlerrm like 'The demo is very busy%'; end;
-  reset role;
-  if not ok then raise exception 'TEST FAILED: S9 a 501st demo started'; end if;
-  update public.organisations set demo_expires_at = now() - interval '1 minute' where slug like 'demo-fill-1-%';
-  set local role authenticated;
-  v_slug := public.start_demo();
-  reset role;
-  if v_slug is null then raise exception 'TEST FAILED: S9 an expired demo blocked a new one'; end if;
-  passed := passed + 1;
-
   -- S10 The clean-up is scheduled at least hourly
   select schedule into v_sched from cron.job where jobname = 'demo-cleanup' and active and command = 'select private.cleanup_demos()';
   if v_sched is null or v_sched !~ '^[0-9,]+ \* \* \* \*$' then raise exception 'TEST FAILED: S10 schedule %', v_sched; end if;
   passed := passed + 1;
 
-  -- S11 Only the database may run it, and only signed-in sessions may call start_demo
+  -- S11 Only the database may run it
   if exists (select 1 from pg_proc p, unnest(array['anon', 'authenticated', 'service_role']) r
-             where p.pronamespace = 'private'::regnamespace and p.proname = 'cleanup_demos' and has_function_privilege(r, p.oid, 'execute'))
-     or has_function_privilege('anon', 'public.start_demo()', 'execute')
-     or not has_function_privilege('authenticated', 'public.start_demo()', 'execute') then
+             where p.pronamespace = 'private'::regnamespace and p.proname in ('cleanup_demos', 'demo_work') and has_function_privilege(r, p.oid, 'execute')) then
     raise exception 'TEST FAILED: S11 grants'; end if;
   passed := passed + 1;
 
-  raise exception 'DEMO START TESTS PASSED (%/11)', passed;
+  raise exception 'DEMO START TESTS PASSED (%/9)', passed;
 end $t$;

@@ -18,7 +18,9 @@ declare
                              'ev_public_form', 'ev_public_frame', 'ev_public_challenge', 'ev_public_enquire',
                              'ev_public_document', 'ev_public_accept',
                              -- a business's job page (20270117050200 and 050300)
-                             'job_public_page', 'job_public_apply', 'job_public_status'];
+                             'job_public_page', 'job_public_apply', 'job_public_status',
+                             -- the personal link of a demo (20270120010040)
+                             'demo_link', 'demo_open_sample', 'demo_make_account'];
   -- Public tables with RLS on and deliberately no policy (reached only through functions).
   no_policy_ok text[] := array['clock_pins'];
 begin

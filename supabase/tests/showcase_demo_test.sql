@@ -253,7 +253,7 @@ begin
   drop table if exists pg_temp.demo_people; -- the first build of this transaction left them
   analyze; -- else the plans of the second build are made for the empty tables of before the first
   -- (for S15 the last part of the HR step fails in this build, and it only warns again)
-  execute replace(pg_get_functiondef('private.build_showcase_demo()'::regprocedure), 'raise exception ''demo HR step skipped', 'raise warning ''demo HR step skipped');
+  execute replace(pg_get_functiondef('private.build_oakmere(uuid,uuid)'::regprocedure), 'raise exception ''demo HR step skipped', 'raise warning ''demo HR step skipped');
   v_def := pg_get_functiondef('public.hr_make_offer(uuid,integer,integer,text,date)'::regprocedure);
   execute regexp_replace(v_def, '\mbegin\M', E'begin\n  raise exception ''broken on purpose'';', 'i');
   begin

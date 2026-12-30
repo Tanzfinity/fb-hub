@@ -2,13 +2,13 @@
 -- current plan until then; a plan change cannot strand a module without what it depends on;
 -- a module whose dependency lapses stops counting as granted; a business can switch off a
 -- module whose only dependant is no longer granted; extending a demo extends its trial
--- grants; a new visitor demo starts with the hotel's recommended modules.
+-- grants; a demo without a list of its own starts with the hotel's recommended modules.
 -- Self-rolling-back. success → "MODULE PLANS FIXES TESTS PASSED (6/6)". Development database only.
 do $t$
 declare
   uadm uuid := gen_random_uuid(); uo uuid := gen_random_uuid(); uanon uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org_a uuid; org_d uuid; v_slug text; g uuid; ok boolean; npass int := 0; ts timestamptz;
+  org_a uuid; org_d uuid; g uuid; ok boolean; npass int := 0; ts timestamptz;
   c_adm text := json_build_object('sub', uadm, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
 begin
@@ -73,13 +73,11 @@ begin
   if not ok then raise exception 'MODULE PLANS FIXES TEST FAILED: F4 staff stuck on under an ungranted HR & Pay'; end if;
   npass := npass + 1;
 
-  -- F5/F6 A visitor demo starts with the hotel's modules; extending it extends its grants
-  perform set_config('request.jwt.claims',
-    json_build_object('sub', uanon, 'role', 'authenticated', 'is_anonymous', true)::text, true);
-  set local role authenticated;
-  v_slug := public.start_demo();
-  reset role;
-  select id into org_d from public.organisations where slug = v_slug;
+  -- F5/F6 A demo without a list of its own (a visitor's from before) starts with the hotel's modules; extending it extends its grants
+  insert into public.organisations (name, slug, business_types) values ('Demo', 'demo-' || sfx, '{hotel}') returning id into org_d;
+  update public.organisations set is_demo = true, demo_expires_at = now() + interval '24 hours' where id = org_d;
+  insert into public.roles (organisation_id, key, name, is_system) values (org_d, 'owner', 'Owner', true);
+  insert into public.memberships (organisation_id, user_id, role_id) select org_d, uanon, r.id from public.roles r where r.organisation_id = org_d;
   if not (private.module_enabled(org_d, 'rota') and private.module_enabled(org_d, 'food_safety')) then
     raise exception 'MODULE PLANS FIXES TEST FAILED: F5 new demo lacks rota or food safety';
   end if;

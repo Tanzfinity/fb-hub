@@ -3,7 +3,7 @@
 do $t$
 declare
   anon_u uuid := gen_random_uuid(); plain uuid := gen_random_uuid(); granted uuid := gen_random_uuid();
-  sfx text := substr(md5(random()::text),1,8); v_slug text; v_slug2 text; v_demo text; n int; ok boolean; r record; res text := '';
+  sfx text := substr(md5(random()::text),1,8); v_demo text; n int; ok boolean; res text := '';
   v_ch text; v_sig text; v_sol bigint;
 begin
   insert into auth.users (id, instance_id, aud, role, email, is_anonymous, created_at, updated_at) values
@@ -41,42 +41,17 @@ begin
   reset role;
   res := res || 'D2 ok; ';
 
-  -- D3 Anonymous visitors only get their own seeded demo; it cannot invite or see others
+  -- D3 Visitors make no business, and no demo either (owner decision of 30/12/2026): the start is gone
   perform set_config('request.jwt.claims', json_build_object('sub', anon_u, 'role','authenticated','is_anonymous',true)::text, true);
   set local role authenticated;
   ok := false;
   begin perform public.create_organisation('Sneaky', 'sneaky-'||sfx, '{restaurant}', 'Site'); exception when raise_exception then ok := true; end;
   if not ok then raise exception 'TEST FAILED: D3 anonymous created org'; end if;
-  v_slug := public.start_demo();
-  v_slug2 := public.start_demo();
-  if v_slug <> v_slug2 then raise exception 'TEST FAILED: D3 second demo created'; end if;
-  select into r
-    (select count(*) from public.locations l join public.organisations o on o.id=l.organisation_id where o.slug=v_slug) locs,
-    (select count(*) from public.checklist_templates t join public.organisations o on o.id=t.organisation_id where o.slug=v_slug) tpls,
-    (select count(*) from public.corrective_actions c join public.organisations o on o.id=c.organisation_id where o.slug=v_slug) cas,
-    (select count(*) from public.tasks t join public.organisations o on o.id=t.organisation_id where o.slug=v_slug) tasks,
-    (select count(*) from public.sop_documents d join public.organisations o on o.id=d.organisation_id where o.slug=v_slug) sops,
-    (select count(*) from public.handover_items i join public.organisations o on o.id=i.organisation_id where o.slug=v_slug) items,
-    (select count(*) from public.incident_reports i join public.organisations o on o.id=i.organisation_id where o.slug=v_slug) issues,
-    (select count(*) from public.briefings b join public.organisations o on o.id=b.organisation_id where o.slug=v_slug) briefs,
-    (select count(*) from public.action_items((select o.id from public.organisations o where o.slug = v_slug))) actions,
-    (select count(*) from public.pms_connections c join public.organisations o on o.id=c.organisation_id where o.slug=v_slug and c.mode='practice') pms_conns,
-    (select count(*) from public.pms_daily_figures f join public.organisations o on o.id=f.organisation_id where o.slug=v_slug and f.source='practice') pms_days,
-    (select o.is_demo from public.organisations o where o.slug = v_slug) demo;
-  if not r.demo or r.locs <> 2 or r.tpls <> 3 or r.cas <> 1 or r.tasks <> 4 or r.sops <> 2 or r.items <> 3 or r.issues <> 2 or r.briefs <> 1 or r.actions < 3
-     or r.pms_conns <> 1 or r.pms_days <> 14 then
-    raise exception 'TEST FAILED: D3 seed %', row_to_json(r); end if;
-  ok := false;
-  begin
-    insert into public.invitations (organisation_id, email, role_id, token_hash)
-    select o.id, 'x@example.test', (select ro.id from public.roles ro where ro.organisation_id=o.id and ro.key='team_member'), md5('x')
-    from public.organisations o where o.slug = v_slug;
-  exception when raise_exception or insufficient_privilege then ok := true; end;
-  if not ok then raise exception 'TEST FAILED: D3 demo invitation allowed'; end if;
-  select count(*) into n from public.organisations o where o.slug = 'granted-'||sfx;
-  if n <> 0 then raise exception 'TEST FAILED: D3 demo sees other org'; end if;
+  select count(*) into n from public.organisations;
+  if n <> 0 then raise exception 'TEST FAILED: D3 a visitor sees % businesses', n; end if;
   reset role;
-  res := res || 'D3 ok ' || row_to_json(r)::text;
+  if to_regprocedure('public.start_demo()') is not null then raise exception 'TEST FAILED: D3 start_demo is still there'; end if;
+  res := res || 'D3 ok';
 
   raise exception 'ACCESS/DEMO TESTS PASSED: %', res;
 end $t$;

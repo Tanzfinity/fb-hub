@@ -93,14 +93,14 @@ begin
   update public.organisations set is_demo = true where id = o_demo;
   if v = '000000 111111' then passed := passed + 1; else fails := fails || ('T6 ' || v); end if;
 
-  -- T7 nobody who signs in can mark a real business as a demo: not the owner, not the Console, not while creating one, and only two functions write the mark
+  -- T7 nobody who signs in can mark a real business as a demo: not the owner, not the Console, not while creating one, and only the gate and the builder of the example business write it (buying a demo takes it off for good)
   v := concat_ws(' | ', pg_temp.r(uo, format('update public.organisations set is_demo = true where id = %L returning 1', o_real), 'aal2'),
     pg_temp.r(up, format('update public.organisations set is_demo = true where id = %L returning 1', o_real), 'aal2'),
     pg_temp.r(uo, format('insert into public.organisations (name, slug, is_demo) values (''x'', ''dt-x-%s'', true) returning 1', sfx), 'aal2'),
     pg_temp.r(up, format('select public.admin_set_demo(%L, ''extend'')', o_real), 'aal2'));
   select string_agg(p.proname, ',' order by p.proname) into v2 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname in ('public', 'private') and (p.prosrc ~* 'is_demo\s*:=' or p.prosrc ~* 'update\s+public\.organisations[^;]*set[^;]*is_demo\s*=\s*(true|false)' or p.prosrc ~* 'insert\s+into\s+public\.organisations\s*\([^)]*is_demo');
-  if v like 'ERR 42501%| ERR 42501%| ERR 42501%| ERR P0001 This is not a demo workspace.' and v2 = 'build_showcase_demo,organisation_access_gate'
+  if v like 'ERR 42501%| ERR 42501%| ERR 42501%| ERR P0001 This is not a demo workspace.' and v2 = 'admin_demo_bought,build_oakmere,organisation_access_gate'
     and not has_column_privilege('authenticated', 'public.organisations', 'is_demo', 'update') and not (select is_demo from public.organisations where id = o_real) then passed := passed + 1;
   else fails := fails || ('T7 ' || v || ' / ' || coalesce(v2, 'none')); end if;
 
@@ -123,13 +123,14 @@ begin
     'private.session_is_aal2',        -- reads the session
     'private.two_step_ok',            -- the one rule: the code, or a demo
     'private.two_step_pending',       -- whether a code is owed at all
-    'private.is_platform_admin', 'private.check_reg_admin', 'public.console_two_step', -- the Taventra Console is not a demo
+    'private.is_platform_admin', 'private.check_reg_admin', 'private.require_demo_admin', 'public.console_two_step', -- the Taventra Console is not a demo
     'private.demo_hr', 'private.demo_finance', 'private.demo_finance_days'); -- build the example business
   select count(*) into n from pg_policy p where concat(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) ~ 'aal';
   select string_agg(s.nspname || '.' || p.proname, ', ' order by s.nspname, p.proname) into v2 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where p.prosrc ~ 'two_step_pending' and s.nspname || '.' || p.proname not in ('private.two_step_pending', 'private.is_platform_admin', 'public.console_two_step',
+    'private.two_step_ok',            -- an authenticator app of one''s own, in a business''s own workspace
     'private.two_step_owed',          -- not for people who only use demos
-    'public.workspace_context');      -- not in a demo
+    'public.workspace_context');      -- not in the example business
   if v is null and v2 is null and n = 0 then passed := passed + 1; else fails := fails || format('T10 %s / %s / %s policies', v, v2, n); end if;
 
   -- T11 nothing leads from a demo to another company: no key, no signing secret, no live connection. A practice one works; a real business is as before

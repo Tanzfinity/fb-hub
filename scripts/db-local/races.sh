@@ -9,8 +9,7 @@
 #   R1 two bookings confirmed in one room          R2 a booking moved into a room as another takes it
 #   R3 two owners suspend each other               R4 two owners set each other's last day
 #   R5 one owner is deleted while the other is suspended
-#   R6 one visitor starts the public demo twice (both get the same demo)
-#   R7 the demo clean-up runs while a visitor with an old anonymous account starts a demo
+#   R6 the form that gives a demo is sent twice: one demo      R7 the person with its link sets the workspace up twice: one
 #   R8 the last own workplace ends while another property adds the person   R9 the other way round
 #      (nobody is left with only places added from elsewhere)
 #   R10 two people change one monthly cost          R11 two people save one bill
@@ -27,6 +26,7 @@
 #   R28 two people agree to one pay change: one rate       R29 two people confirm the tips of a month: once
 #   R30 two people make the timesheets of one week from the rota: each shift once
 #   R31 the same, while another presses "They worked it"
+#   R32 one administrator says that a demo is bought while another ends it
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -42,7 +42,7 @@ g2="$(q 'select gen_random_uuid()')"
 p="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
-  q "delete from public.organisations where is_demo and created_by = '$v'; delete from auth.users where id = '$v'" >/dev/null || true
+  q "delete from private.platform_admins where user_id in ('$o1', '$o2'); delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where business_name = 'Race demo'; delete from auth.users where id = '$v'" >/dev/null || true
   [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
      delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p') or email like 'race-%-$sfx@example.test'" >/dev/null || true
@@ -185,42 +185,55 @@ race "R15 a pay rise while the month is being closed" \
 race "R16 somebody moves to a property while it is being closed" \
   "$o1" "$hold; update public.time_entries set location_id = '$pay2' where membership_id = $one" "$o2" "$(close "$pay2" "'hidden pay_changed'")" "$(kept "$pay2")" "t 1 800000"
 
-q "insert into auth.users (id, instance_id, aud, role, is_anonymous, created_at, updated_at)
-   values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', true, now(), now())" >/dev/null
-start="select set_config('request.jwt.claims', '{\"sub\":\"$v\",\"role\":\"authenticated\",\"is_anonymous\":true}', false); set role authenticated"
-slugs="$(mktemp -d)"
-db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "begin" -c "select public.start_demo()" -c "select pg_sleep(1.5)" -c "commit" >"$slugs/1" 2>&1 &
+# Demos that the owner gives: an administrator of the Console ($o1, for these two checks only) and the person with the link ($v).
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   values ('$v', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-demo-$sfx@example.test', now(), now(), now());
+   insert into private.platform_admins (user_id) values ('$o1'), ('$o2')" >/dev/null
+demo="$(q 'select gen_random_uuid()')"
+day="((now() at time zone 'Europe/London')::date + 3)"
+make="select public.admin_create_demo('$demo', 'own', 'Race demo', 'Cleo Contact', 'race-demo-$sfx@example.test', '{tasks}', $day)"
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$o1") begin; $make; select pg_sleep(1.5); commit" >/dev/null 2>&1 &
 first=$!
 sleep 0.6
-db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "select public.start_demo()" >"$slugs/2" 2>&1 || true
+q "$(as "$o1") $make" >/dev/null || true
 wait "$first" || true
-s1="$(grep -o '^demo-[0-9a-f]*$' "$slugs/1" || true)"
-s2="$(grep -o '^demo-[0-9a-f]*$' "$slugs/2" || true)"
-demos="$(q "select count(*) from public.organisations where is_demo and created_by = '$v'")"
-if [[ "$demos" == 1 && -n "$s1" && "$s1" == "$s2" ]]; then
-  echo "PASS R6 one visitor starts the public demo twice"
+made="$(q "select count(*) from private.demos where business_name = 'Race demo'")"
+if [[ "$made" == 1 ]]; then
+  echo "PASS R6 one demo is made with two clicks"
 else
-  echo "FAIL R6 one visitor starts the public demo twice ($demos demos: '$s1' and '$s2')"
-  grep -h ERROR "$slugs/1" "$slugs/2" || true
+  echo "FAIL R6 one demo is made with two clicks ($made demos)"
   fails=$((fails + 1))
 fi
-rm -rf "$slugs"
-
-# The visitor's first demo is gone and the account is old enough to be deleted.
-q "delete from public.organisations where is_demo and created_by = '$v';
-   update auth.users set created_at = now() - interval '26 hours' where id = '$v'" >/dev/null
-db_psql -qAt -v ON_ERROR_STOP=1 -c "$start" -c "begin" -c "select public.start_demo()" -c "select pg_sleep(1.5)" -c "commit" >/dev/null 2>&1 &
+token="$(q "$(as "$o1") select public.admin_demo_new_link('$demo')" | tail -1)"
+q "$(as "$v") select public.demo_claim('$token')" >/dev/null
+setup() { echo "select id from public.create_organisation('Race demo', 'race-demo-$1-$sfx', '{hotel}', 'Site')"; }
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$v") begin; $(setup a); select pg_sleep(1.5); commit" >/dev/null 2>&1 &
 first=$!
 sleep 0.6
-q "select private.cleanup_demos()" >/dev/null || true
+q "$(as "$v") $(setup b)" >/dev/null 2>&1 || true
 wait "$first" || true
-kept="$(q "select count(*) from public.memberships m join auth.users u on u.id = m.user_id where u.id = '$v'")"
-if [[ "$kept" == 1 ]]; then
-  echo "PASS R7 the clean-up leaves an account that is starting a demo"
+made="$(q "select count(*) || ' ' || bool_and(is_demo) from public.organisations where slug like 'race-demo-%-$sfx'")"
+if [[ "$made" == "1 true" ]]; then
+  echo "PASS R7 one demo makes one workspace"
 else
-  echo "FAIL R7 the clean-up leaves an account that is starting a demo ($kept memberships left)"
+  echo "FAIL R7 one demo makes one workspace ($made)"
   fails=$((fails + 1))
 fi
+# One says that they bought it while the other ends it: whoever is first, the business is either real and open, or a demo that is over.
+db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$o1") begin; select public.admin_demo_bought('$demo'); select pg_sleep(1.5); commit" >/dev/null 2>&1 &
+first=$!
+sleep 0.6
+q "$(as "$o2") select public.admin_demo_end('$demo')" >/dev/null 2>&1 || true
+wait "$first" || true
+made="$(q "select concat_ws(' ', o.is_demo, o.suspended_at is null, d.bought_at is not null) from private.demos d join public.organisations o on o.id = d.organisation_id where d.id = '$demo'")"
+if [[ "$made" == "f t t" ]]; then
+  echo "PASS R32 a demo is bought while another administrator ends it"
+else
+  echo "FAIL R32 a demo is bought while another administrator ends it ($made)"
+  fails=$((fails + 1))
+fi
+q "delete from private.platform_admins where user_id in ('$o1', '$o2');
+   delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where id = '$demo'" >/dev/null
 
 site2="$(q "insert into public.locations (organisation_id, name) values ('$org', 'Site two') returning id")"
 q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
