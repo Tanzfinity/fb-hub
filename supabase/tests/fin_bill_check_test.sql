@@ -149,7 +149,9 @@ begin
   r := pg_temp.decide(uo, org, b, pg_temp.line(j, 'Chicken breast') ->> 'line_id', 'short', 'credit'); if r like 'ERR%' then v := v || ' ' || r; end if;
   r := pg_temp.decide(uo, org, b, pg_temp.line(j, 'Beef sirloin') ->> 'line_id', 'short', 'credit'); if r not like 'ERR:22023:There is nothing%' then v := v || ' nothing ' || r; end if;
   j := pg_temp.as_user(uo, format('select public.fin_credits_to_chase(%L)', org))::jsonb; if jsonb_array_length(j) <> 1 or j #>> '{0,pence}' <> '1300' or (j #>> '{0,quantity}')::numeric <> 2 then v := v || ' chase ' || j::text; end if; cid := (j #>> '{0,id}')::uuid;
-  r := pg_temp.bill(uo, org, x || jsonb_build_object('reference', 'CN1', 'is_credit', true, 'net_pence', 1000, 'closes', jsonb_build_array(cid))); if r not like 'ERR:22023:%come to £13.00%' then v := v || ' too small ' || r; end if;
+  r := pg_temp.bill(uo, org, x || jsonb_build_object('reference', 'CN0', 'is_credit', true, 'net_pence', 1000, 'closes', jsonb_build_array(cid))); if r like 'ERR%' then v := v || ' in part ' || r; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_void_bill(%L, %L, %L)', org, r, 'Wrong')); if r <> '' then v := v || ' part back ' || r; end if;
+  select q.id into cid from private.fin_credits_asked q where q.bill_id = b and q.pence = 1300;
   r := pg_temp.bill(uo, org, x || jsonb_build_object('reference', 'CN1', 'is_credit', true, 'net_pence', 1300, 'closes', jsonb_build_array(cid))); if r like 'ERR%' then v := v || ' ' || r; else cn := r::uuid; end if;
   if pg_temp.as_user(uo, format('select public.fin_credits_to_chase(%L)', org)) <> '[]' then v := v || ' still chased'; end if;
   r := pg_temp.bill(uo, org, x || jsonb_build_object('reference', 'CN2', 'is_credit', true, 'net_pence', 1300, 'closes', jsonb_build_array(cid))); if r not like 'ERR:22023%' then v := v || ' twice ' || r; end if;
