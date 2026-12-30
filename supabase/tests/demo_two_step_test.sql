@@ -1,7 +1,7 @@
 -- Taventra Hub · Demos open without two-step sign-in, real businesses never do (owner decision of 30/12/2026, 20270118030050 to …070).
 -- Also: the example business that visitors share is read-only for staff records, pay and finance, and no demo reaches another company.
 -- LOCAL HARNESS AND CI ONLY: it moves the mark of the shared demo (rolled back); never run it on live.
--- Self-rolling-back. success → "DEMO TWO STEP TESTS PASSED (16/16)".
+-- Self-rolling-back. success → "DEMO TWO STEP TESTS PASSED (19/19)".
 do $t$
 declare
   -- Olga owns a real business and a demo; Dora only uses the demo; Dan is staff in it; Vera is the shared sign-in; Pat runs the Taventra Console and owns a demo
@@ -212,6 +212,47 @@ begin
   select count(*) into n from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname in ('two_step_ok', 'two_step_owed', 'shared_demo', 'shared_demo_read_only', 'demo_stays_inside');
   if v is null and n = 5 then passed := passed + 1; else fails := fails || format('T16 %s (%s)', v, n); end if;
 
-  if cardinality(fails) > 0 then raise exception E'DEMO TWO STEP TESTS FAILED (%/16):\n  %', passed, array_to_string(fails, E'\n  '); end if;
-  raise exception 'DEMO TWO STEP TESTS PASSED (%/16)', passed;
+  -- T17 the people themselves too: one visitor can't delete everybody, end or change their access, or write a real phone number down; in another demo it works
+  v := '';
+  for k in select * from (values
+      ('delete', 'select public.delete_member(%1$L, null)'), ('end', 'select public.set_member_dates(%1$L, current_date - 90, current_date - 1, true, null)'),
+      ('suspend', 'update public.memberships set status = ''suspended'' where id = %1$L returning id'),
+      ('note', 'insert into public.staff_profiles (organisation_id, membership_id, phone, notes) values (%2$L, %1$L, ''07700 900123'', ''A real person'') on conflict (membership_id) do update set notes = excluded.notes returning 1')) x(f, q) loop
+    v2 := pg_temp.r(uv, format(k.q, m_other, o_shared));
+    if v2 not like 'ERR P0001 This example business is shared by many visitors%' then v := v || format(' %s: %s', k.f, v2); end if;
+  end loop;
+  if not exists (select 1 from public.memberships where id = m_other and status = 'active' and deleted_at is null) then v := v || ' gone'; end if;
+  v2 := pg_temp.r(ud, format('insert into public.staff_profiles (organisation_id, membership_id, notes) values (%L, %L, ''Words'') on conflict (membership_id) do update set notes = excluded.notes returning 1', o_demo, m_demo))
+    || pg_temp.r(ud, format('select public.set_member_dates(%L, current_date - 90, current_date + 30, false, null)', m_demo));
+  if v2 like '%ERR%' then v := v || ' trial demo: ' || v2; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('T17' || v); end if;
+
+  -- T18 spa consultations: the switch, how long answers are kept and the forms stay as they are; other spa settings are writable as before
+  insert into public.spa_settings (location_id, organisation_id, consult_enabled, consult_retention_months, dpia_signed_off_at) values (loc_shared, o_shared, true, 24, now()), (loc, o_demo, true, 24, now())
+  on conflict (location_id) do update set consult_enabled = true, consult_retention_months = 24, dpia_signed_off_at = now();
+  v := '';
+  for k in select * from (values ('switch', 'select public.spa_set_consultations(%1$L, %2$L, false, null, false)'), ('kept', 'select public.spa_set_consultations(%1$L, %2$L, true, 1, true)'),
+      ('consent form', 'select public.spa_publish_consent_form(%1$L, %2$L, ''Words'', ''Words of a visitor to read'')')) x(f, q) loop
+    v2 := pg_temp.r(uv, format(k.q, o_shared, loc_shared));
+    if v2 not like 'ERR P0001 This example business is shared by many visitors%' then v := v || format(' %s: %s', k.f, v2); end if;
+    v2 := pg_temp.r(ud, format(k.q, o_demo, loc));
+    if v2 like 'ERR%' then v := v || format(' %s in a trial demo: %s', k.f, v2); end if;
+  end loop;
+  perform set_config('request.jwt.claims', json_build_object('sub', uv, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  begin update public.spa_settings set default_turnover_minutes = 5 where location_id = loc_shared; exception when others then v := v || ' other settings: ' || sqlerrm; end;
+  perform set_config('request.jwt.claims', '', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('T18' || v); end if;
+
+  -- T19 the public can't open the job page of a demo that a nameless visitor started: anybody could collect real people's applications on it. A demo with a proper sign-in keeps its page
+  insert into private.hr_settings (organisation_id) values (o_demo) on conflict do nothing;
+  update private.hr_settings set parts_on = '{applicants}', dpia = jsonb_build_object('applicants', jsonb_build_object('on', current_date)), job_page = job_page || '{"on": true}' where organisation_id = o_demo;
+  insert into private.hr_job_names (slug, organisation_id) values ('dt-jobs-' || sfx, o_demo);
+  insert into private.hr_job_pages (organisation_id, slug, phone, privacy_url) values (o_demo, 'dt-jobs-' || sfx, '01632 960199', 'https://example.test/privacy');
+  v := (public.job_public_page('dt-jobs-' || sfx) is not null)::text;
+  update auth.users set is_anonymous = true, email = null where id = ud;
+  v := concat_ws(' ', v, (public.job_public_page('dt-jobs-' || sfx) is not null)::text, pg_temp.r(ud, format('select public.hr_job_page(%L) ->> ''open''', o_demo)));
+  if v = 'true false false' then passed := passed + 1; else fails := fails || ('T19 ' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'DEMO TWO STEP TESTS FAILED (%/19):\n  %', passed, array_to_string(fails, E'\n  '); end if;
+  raise exception 'DEMO TWO STEP TESTS PASSED (%/19)', passed;
 end $t$;

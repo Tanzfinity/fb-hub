@@ -1,5 +1,5 @@
 -- Taventra Hub · An offer above the pay approved for the vacancy needs somebody else's approval (owner decision of 30/12/2026, 20270118030030).
--- Self-rolling-back. success → "HR OFFER PAY TESTS PASSED (14/14)". Development database only.
+-- Self-rolling-back. success → "HR OFFER PAY TESTS PASSED (16/16)". Development database only.
 do $t$
 declare
   -- Olga owns A; Adam is an administrator; Gina manages the hotel; Karl runs the kitchen there, Bea the bar; Amelia is HR for everything;
@@ -115,9 +115,9 @@ begin
   -- O11 hours that are not one clear number of hours a week can't be compared
   select string_agg(x.t, ', ') into v from (values ('40 hours', 40), ('40', 40), ('37.5 hours a week', 37.5), ('Full-time, 40 hours a week', 40), ('16 hrs per week', 16), ('', null), ('20 to 30 hours', null), ('up to 20 hours', null), ('80 hours a fortnight', null),
     ('160 hours a month', null), ('0 hours', null), ('40 hours over 4 days', null), ('Full time', null), ('99 hours', null), ('8 hours a day', null)) x(t, h) where private.hr_week_hours(x.t) is distinct from x.h::numeric;
-  update private.hr_vacancies set hours = 'flexible' where id = vk;
+  update private.hr_vacancies set hours = 'flexible', approved_hours = 'flexible' where id = vk;
   v2 := pg_temp.r(ug, format(offer, a3, 3, 100, 'year', d + 14)) || pg_temp.st(a3) || pg_temp.r(ug, format(offer, a3, 4, 1650, 'hour', d + 14)) || pg_temp.st(a3);
-  update private.hr_vacancies set hours = '40 hours' where id = vk;
+  update private.hr_vacancies set hours = '40 hours', approved_hours = '40 hours' where id = vk;
   if v is null and v2 = 'waitingnone' then passed := passed + 1; else fails := fails || ('O11 ' || coalesce(v, '') || ' ' || v2); end if;
 
   -- O12 more pay asked for on the vacancy is not approved pay until somebody approved it; nor is pay that nobody gave
@@ -147,7 +147,21 @@ begin
   r := pg_temp.r(ug, format('select public.hr_applicant(%L) -> ''offer''', a3))::jsonb;
   if v = 'ERR P0002 Not found.01' and r ->> 'who' = 'Olga Owner' and pg_temp.r(ug, format('select public.hr_applicant(%L) #>> ''{approved_pay,to}''', a2)) = '' then passed := passed + 1; else fails := fails || ('O14 ' || v || r); end if;
 
-  if cardinality(fails) > 0 then raise exception 'HR OFFER PAY TESTS FAILED (%/14): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'HR OFFER PAY TESTS PASSED (%/14)', passed;
+  -- O15 other hours written on the vacancy after the approval don't make room for more pay: what was approved is compared
+  update private.hr_vacancies set state = 'open', decided_by = uo, decided_at = clock_timestamp(), hours = '40 hours', pay_from_pence = 3000000, pay_to_pence = null, pay_per = 'year' where id = vk;
+  x := pg_temp.r(ug, format('select public.hr_add_applicant(%L, %L)', vk, jsonb_build_object('name', 'Hal Hours', 'phone', '01632 960113', 'source', 'walked_in')))::uuid;
+  v := pg_temp.r(ug, format('select public.hr_ask_vacancy(%L, %L, %s, %L)', org, vk, (select version from private.hr_vacancies where id = vk), pay || '{"pay_from_pence": 3000000, "pay_to_pence": null, "pay_per": "year", "hours": "20 hours"}'));
+  v := (select state from private.hr_vacancies where id = vk) || pg_temp.r(ug, format(offer, x, 1, 1442, 'hour', d + 14)) || pg_temp.st(x) || pg_temp.r(ug, format(offer, x, 2, 1443, 'hour', d + 14)) || pg_temp.st(x)
+    || pg_temp.r(ug, format('select public.hr_applicant(%L) #>> ''{offer,hours}''', x));
+  if v = 'opennonewaiting40' then passed := passed + 1; else fails := fails || ('O15 ' || v); end if;
+
+  -- O16 an offer written while the approval of vacancies was off does not go out once it is on again: nobody approved that vacancy
+  x := (select a.id from private.hr_applicants a where a.vacancy_id = vb and a.stage = 'offer');
+  v := pg_temp.r(ug, format(hire, x, 2, mail, r_staff, repeat('3', 64), words, false)) || '#' || pg_temp.r(ug, format('select public.hr_hire_finish(%L, %L, %L)', x, repeat('1', 64), words))
+    || '#' || pg_temp.r(ug, format(offer, x, 2, 5000, 'hour', d + 14)) || pg_temp.st(x);
+  if v like 'ERR P0001 Nobody approved this vacancy%#ERR P0001 Nobody approved this vacancy%#waiting' then passed := passed + 1; else fails := fails || ('O16 ' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'HR OFFER PAY TESTS FAILED (%/16): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'HR OFFER PAY TESTS PASSED (%/16)', passed;
 end;
 $t$;
