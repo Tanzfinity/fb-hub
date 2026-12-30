@@ -64,9 +64,9 @@ begin
     and (select status from public.access_requests where id = req) = 'granted' then passed := passed + 1; else fails := fails || ('N4 ' || t1 || ' ' || mods::text); end if;
 
   -- N5 a second click on the same form changes the link and makes no second demo; the first link stops. Another administrator can't take over the form's id
-  t1b := t1; t1 := pg_temp.make(ua, d1, 'own', 'CD Cleo Inn', 'cleo-' || sfx || '@example.test', '{tasks}', today + 6);
+  t1b := t1; t1 := pg_temp.make(ua, d1, 'own', 'CD Cleo Inn', 'cleo-' || sfx || '@example.test', array['hr_pay', 'time_attendance'], today + 6);
   v := concat_ws(' ', pg_temp.r(null, format('select public.demo_link(%L) ->> ''state''', t1b)), pg_temp.r(null, format('select public.demo_link(%L) ->> ''state''', t1)), (select count(*) from private.demos where business_name = 'CD Cleo Inn'));
-  if v = 'none account 1' and pg_temp.make(ub, d1, 'own', 'CD Cleo Inn', 'cleo-' || sfx || '@example.test', '{tasks}', today + 6) like 'ERR P0001%'
+  if v = 'none account 1' and pg_temp.make(ub, d1, 'own', 'CD Cleo Inn', 'cleo-' || sfx || '@example.test', array['hr_pay', 'time_attendance'], today + 6) like 'ERR P0001%'
     and pg_temp.make(ub, d2, 'own', 'CD Cleo Two', 'cleo-' || sfx || '@example.test', '{tasks}', today + 6) like 'ERR P0001 This email already%' then passed := passed + 1; else fails := fails || ('N5 ' || v); end if;
 
   -- N6 a link that isn't one says nothing, whatever is typed
