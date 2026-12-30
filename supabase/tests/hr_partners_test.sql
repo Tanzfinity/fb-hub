@@ -78,24 +78,25 @@ begin
   j := pg_temp.r(uh, format('select public.hr_partners(%L)', org))::jsonb;
   if q like 'ERR P0001 Say first%ERR P0001 Say first%' and not exists (select 1 from jsonb_path_query(j, '$.**.choices[*]') x where (x ->> 'on')::boolean) and not exists (select 1 from private.hr_partner_batches) then npass := npass + 1; else fails := fails || ('F1 ' || q); end if;
 
+  -- (Random ids are taken out before looking for figures: an id can hold 480 by chance.)
   -- F1 Agreed: the needed ones only, in a file and in what the server gets.
   perform pg_temp.r(uh, format('select public.hr_partner_allow(%L, ''payroll'', null, null, null, true)', org));
   perform pg_temp.r(uh, format('select public.hr_partner_allow(%L, ''payroll'', %L, null, null, true)', org, c1));
   q := pg_temp.r(uh, format('select public.hr_partner_file(%L, ''payroll'', %L)', org, run_h));
   if (select string_agg(distinct y, ',' order by y) from jsonb_array_elements(q::jsonb -> 'rows') x, jsonb_object_keys(x) y) = 'name,payroll_number,person_ref' and jsonb_array_length(q::jsonb -> 'rows') = 2 and q like '%PAY-ADA-771%'
-     and q !~ '(9871|480|15013|4417|AB123456C|1991-05-17|Secret|Cy Three)' then npass := npass + 1; else fails := fails || ('F1 file ' || q); end if;
+     and regexp_replace(q, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') !~ '(9871|480|15013|4417|AB123456C|1991-05-17|Secret|Cy Three)' then npass := npass + 1; else fails := fails || ('F1 file ' || q); end if;
   b := pg_temp.r(uh, format('select public.hr_partner_send(%L, %L, true)', c1, run_h))::uuid;
   select id into run from public.integration_sync_runs where hr_batch_id = b;
   perform pg_temp.srv(format('select 1 from public.integration_claim_run(%L)', run));
   q := pg_temp.srv(format('select public.hr_partner_batch(%L)', run));
-  if (select string_agg(distinct y, ',' order by y) from jsonb_array_elements(q::jsonb -> 'lines') x, jsonb_object_keys(x -> 'data') y) = 'name,payroll_number,person_ref' and q !~ '(9871|480|15013|4417|AB123456C|1991-05-17|Secret|Cy Three)' then npass := npass + 1; else fails := fails || ('F1 server ' || q); end if;
+  if (select string_agg(distinct y, ',' order by y) from jsonb_array_elements(q::jsonb -> 'lines') x, jsonb_object_keys(x -> 'data') y) = 'name,payroll_number,person_ref' and regexp_replace(q, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') !~ '(9871|480|15013|4417|AB123456C|1991-05-17|Secret|Cy Three)' then npass := npass + 1; else fails := fails || ('F1 server ' || q); end if;
 
   -- F1 One by one: allowed for the connection isn't allowed for files, and the exact values are right.
   perform pg_temp.r(uh, format('select public.hr_partner_allow(%L, ''payroll'', %L, ''out'', %L, true)', org, c1, f)) from unnest('{worked_minutes,ni_number,birth_on,home_address,sick_days,bonus_pence}'::text[]) f;
   j := pg_temp.srv(format('select public.hr_partner_batch(%L)', run))::jsonb;
   select x -> 'data' into j from jsonb_array_elements(j -> 'lines') x where x -> 'data' ->> 'name' = 'Ada One';
   if j = jsonb_build_object('person_ref', m1, 'name', 'Ada One', 'payroll_number', 'PAY-ADA-771', 'worked_minutes', 9871, 'ni_number', 'AB123456C', 'birth_on', '1991-05-17', 'home_address', '17 Secret Lane, Leeds, LS1 1AA', 'sick_days', 3, 'bonus_pence', 15013)
-     and pg_temp.r(uh, format('select public.hr_partner_file(%L, ''payroll'', %L, true)', org, run_h)) !~ '(9871|AB123456C)' then npass := npass + 1; else fails := fails || ('F1 values ' || j::text); end if;
+     and regexp_replace(pg_temp.r(uh, format('select public.hr_partner_file(%L, ''payroll'', %L, true)', org, run_h)), '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g') !~ '(9871|AB123456C)' then npass := npass + 1; else fails := fails || ('F1 values ' || j::text); end if;
 
   -- F1 The code asks for everything: the last step still leaves only what is allowed, and drops a field that the layout doesn't know.
   if private.hr_partner_pick('payroll', 'out', '{"name": "Ada", "ni_number": "X", "bank_number": "1", "worked_minutes": 5}', '{name,bank_number}') = '{"name": "Ada"}'

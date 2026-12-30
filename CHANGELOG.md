@@ -2,12 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Smaller changes (29/12/2026, not live yet)
+## Smaller changes (29/12/2026; live 30/12/2026)
 
 - **Colleagues' email addresses, second release:** the database no longer gives the address column to signed-in people at all; addresses come only from the functions that check who asks. Migration `20270115100010`. Rollback: `docs/rollback/2026-12-29-staff-emails-release-2.sql`.
 - **Takings** no longer has a "Back to the rota" link, as the page is in Finance.
 
-## Independent check of the launch fixes (29/12/2026, not live yet)
+## Independent check of the launch fixes (29/12/2026; live 30/12/2026)
 
 - An older function sheet page no longer writes over a colleague's line. Timesheets from the rota can't be made twice by two people pressing at once.
 - A correction, a break or an approval of time is refused when a colleague changed the entry after the page was opened. A time that didn't exist on the night the clocks go forward is refused instead of moved by an hour.
@@ -15,47 +15,47 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Erasing deleted people:** the nightly job stopped as soon as two erased people had accepted the same legal document. Both are now erased, and the acceptances stay without a name.
 - Migrations `20270118010110` to `20270118010130` and `20270118020100`. Rollback: `docs/rollback/2026-12-29-launch-review.sql`.
 
-## HR: plan (29/12/2026, not live yet)
+## HR: plan (29/12/2026; live 30/12/2026)
 
 - **HR plan** with three parts. **Trends:** turnover, reasons for leaving, absence, hours and days to fill for 13 months. **Headcount:** places planned, in post and open, with the cost from the pay bands, and "Use the headcount plan" for the wages of a draft budget. **Changes:** a private file for big changes such as redundancies, opened only by the people listed on it.
 - The app shows the consultation days and their official source. It never says a dismissal can go ahead.
 - Migrations `20270117070100` to `20270117070300`. Rollback: `docs/rollback/2027-01-17-hr-plan.sql`.
 
-## Last check of HR as a whole (29/12/2026, not live yet)
+## Last check of HR as a whole (29/12/2026; live 30/12/2026)
 
 - **Erasing deleted people:** a person due after ten years is erased even when their name is on a closed record, such as a shift in a locked week, approved hours or a decided request. One person who can't be erased no longer stops the others; it shows under Faults.
 - HR connections ask before the same pay is sent twice in every case. Two rows about one person that disagree are refused. A manager of one property no longer sees another property's old files.
 - An unread notice goes when somebody is taken off a case or a plan for a change.
 - Migrations `20270117075010`, `20270117085010` to `20270117085040`, `20270118020200` and `20270118020210`. Rollbacks: `docs/rollback/2026-12-29-launch-review.sql`, `2027-01-17-erasing-never-stops.sql`, and the files of the HR plan and of HR connections.
 
-## HR: help guides and example records (29/12/2026, not live yet)
+## HR: help guides and example records (29/12/2026; live 30/12/2026)
 
 - 19 new help guides with pictures, for managers and staff. The ? on each HR page opens its own guide.
 - The demo has made-up records for every HR part except connections and plans for changes. HR set-up says that its data protection dates are made up.
 - The public can't open a job page of the shared demo.
 - Migrations `20270117090210` to `20270117090230`. Rollbacks: `docs/rollback/2027-01-17-hr-demo-plan.sql`, then `2027-01-17-hr-demo.sql`, and `2027-01-17-hr-demo-job-page.sql`.
 
-## HR: connections to other companies (29/12/2026, not live yet)
+## HR: connections to other companies (29/12/2026; live 30/12/2026)
 
 - **HR connections** (Settings, Integrations): the business chooses, one by one, which details may go to a payroll, pension, job advert, applicant or health cover company. Values are read at the moment of sending, there is no bank field, and nothing that comes in changes anything until a person accepts it.
 - Files both ways in one layout (CSV and JSON), a history of counts and results only, and five practice companies with made-up people. No real company is connected, chosen or contacted.
 - Migrations `20270117080100` to `20270117080400`. Rollback: `docs/rollback/2027-01-17-hr-connections.sql`.
 
-## HR: hiring (29/12/2026, not live yet)
+## HR: hiring (29/12/2026; live 30/12/2026)
 
 - **Hiring:** vacancies with approval, a public job page with a form, a board of applicants, interviews with score sheets, offers, "Hired" with an invitation link, and a new starter's first papers.
 - Locked until the business records its own DPIA. The app never ranks, filters or refuses an applicant.
 - **Independent review:** applying tells a stranger nothing about others, an applicant's contact details can't be taken over, each person hired has one open invitation, a job position with vacancies is archived instead of deleted, and HR set-up keeps what is typed in its other boxes. Migrations `20270117055010` to `20270117055050`.
 - Migrations `20270117050100` to `20270117050500` and the Edge Function `applicant-file`. Rollback: `docs/rollback/2027-01-17-hr-hiring.sql`.
 
-## HR: listening (29/12/2026, not live yet)
+## HR: listening (29/12/2026; live 30/12/2026)
 
 - **Surveys without names:** only totals are stored. Fewer than 5 answers are deleted unread, and small groups are shown together as "Other teams".
 - **Thank-yous, activities, a well-being page and Ask HR.** Everything starts off; each business switches on what it wants in HR set-up.
 - **Briefings** can take answers, read only by the publisher and the writer.
 - Migrations `20270117060100` to `20270117060400`.
 
-## HR: pay (29/12/2026, not live yet)
+## HR: pay (29/12/2026; live 30/12/2026)
 
 - **Payroll files are kept:** they can be made again or taken back, and downloaded in the business's own columns. A bonus or a tip share is in one live file at most, so nobody is paid twice.
 - **Pay bands**, with the middle of what is paid. **Bonuses** always need a second person; pay changes need one if the business chooses.
@@ -64,7 +64,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Migrations `20270117040100` to `20270117040500`. Rollback: `docs/rollback/2027-01-17-hr-pay.sql`.
 - **After an independent check (migrations `20270117042510` to `20270117042540`):** somebody who works at two properties is paid once when each property has its own file. Making a file again over the same days needs a tick. The payroll checks say what a file leaves out. The record of tips follows section 27J of the Employment Rights Act.
 
-## HR: growing (29/12/2026, not live yet)
+## HR: growing (29/12/2026; live 30/12/2026)
 
 - **Goals** for a person, a team or the business; **one-to-ones and reviews** that both sides read and add to; feedback; improvement plans with goals, help and dates.
 - **Key figures** chosen for each position, from records the app already has. No score, no comparison with other people.
@@ -73,7 +73,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A one-to-one or review stays between the two who talked** (owner, 29/12/2026). A business can choose in HR set-up to share new ones with the person's other managers; older ones stay private.
 - Migrations `20270117030100` to `20270117030500`.
 
-## HR: safe to speak (29/12/2026, not live yet)
+## HR: safe to speak (29/12/2026; live 30/12/2026)
 
 - **Closed cases are never deleted early.** A shorter keeping time counts only for cases closed after the change. Migration `20270117025080`.
 - **Speak up** (under Me, for all staff): report harassment, bullying or anything wrong, with or without a name. People named are never offered as readers. A report without a name keeps no user, device or time, gives a code to read the answer, and reaches its reader the next day.
@@ -83,7 +83,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **After an independent review:** a name typed in part, or with another apostrophe or accent, keeps that person out; a report opens only for the person who sent it; a lost connection no longer loses the words or the code; wrong codes can't lock out others; nobody can take back a letter written to themselves.
 - Migrations `20270117020100` to `20270117025070`. Rollback: `docs/rollback/2027-01-17-hr-speak.sql`.
 
-## Fixes from the whole-app check: everyday screens (29/12/2026, not live yet)
+## Fixes from the whole-app check: everyday screens (29/12/2026; live 30/12/2026)
 
 - Cash flow downloads work again for a business with one company.
 - The Attendance report opens for department managers, with their own departments, and says so.
@@ -94,7 +94,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Links that led to "Page not found" are gone from the Kitchen page (staff), function sheets and the spa consultation log.
 - Migrations `20270115220010` to `20270115220030`. Rollback: `docs/rollback/2026-12-29-spa-past-times.sql`.
 
-## HR: letters, contracts and set-up (29/12/2026, not live yet)
+## HR: letters, contracts and set-up (29/12/2026; live 30/12/2026)
 
 - **HR set-up** (HR & Payroll, Pay and plans): how long right-to-work copies and contracts are kept, and holds that stop deletion for one person. A shorter time needs a tick, because older records are deleted that night.
 - **Letters and contracts** (tab of HR documents): write a contract or letter from a template, send it, see who has signed, answer questions, take back, print. It lists the items of a written statement that are still empty and stops nobody. Staff read and sign on their phone under Me, My letters; a phone not signed in within the last 10 minutes asks for the password again.
@@ -104,7 +104,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The HR & Payroll menu has four columns; long tab rows wrap from 768 px instead of being cut off; rows on Joiners and leavers and HR documents say "Edit" or "Open".
 - Migrations `20270117010100` to `20270117010600`. Rollback: `docs/rollback/2027-01-17-hr-papers.sql`.
 
-## Fixes from the whole-app check: time, pay and leave (29/12/2026, not live yet)
+## Fixes from the whole-app check: time, pay and leave (29/12/2026; live 30/12/2026)
 
 - Department managers can add, correct and approve time for their own departments again.
 - A forgotten clock-out no longer stops anyone clocking in. The manager is told and adds the finish time.
@@ -116,7 +116,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Timesheets offer only the actions the manager may take. The Performance summary has no dead links when HR & Pay is off.
 - Migrations `20270115200010` to `20270115200120`; apply them with the code.
 
-## Fixes from the whole-app check: safety, access and faults (29/12/2026, not live yet)
+## Fixes from the whole-app check: safety, access and faults (29/12/2026; live 30/12/2026)
 
 - A save from an out-of-date page is refused, naming who changed it: allergens, event sheets, checklists, audit templates, procedures, HACCP drafts.
 - A failed read says so instead of showing "nothing here".
@@ -126,7 +126,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Landing page: hotel links are practice figures; Finance is available. robots.txt, sitemap, last-resort error page.
 - Migrations `20270115210010` to `20270115210040`; apply them with the code. Rollback: `docs/rollback/2026-12-29-launch-fixes-safety.sql`.
 
-## HR: pages in the menu, and small additions (29/12/2026, not live yet)
+## HR: pages in the menu, and small additions (29/12/2026; live 30/12/2026)
 
 - **In the HR & Payroll menu now:** Onboarding steps, Contracts and hours (the old "Working Time settings"), HR documents, Joiners and leavers, and Shift notice. The addresses and permissions of the old pages have not changed. The last column is "Pay and records" and holds the HR access log too.
 - **HR documents** (new page): who has a right-to-work check and a contract on file, what is missing and what to check again within 28 days. No titles and no files. Only `hr.view` after two-step sign-in; each opening is in the HR access log.
@@ -844,7 +844,7 @@ Owner approved 26/12/2026: wage totals show to people without pay access only af
 
 - **Full width:** the landing page and its header now span the whole screen, with side padding of 16 px on phones, 32 px on tablets, 48 px from 1024 px and 64 px from 1440 px (the 1,200 px centred column is gone). The header keeps the logo on the left and the actions on the right across the same width. The logo is unchanged.
 - **No narrow centred text:** on wide screens the hero puts its text on the left and an existing photo with two app cards on the right; the department intro puts the title beside its lead; the closing band puts its message on the left and the buttons on the right. Phones keep the centred hero.
-- **New "What Taventra Hub does" section** (`#functions`, also in the header's Features menu): every function, grouped by the app's header areas (Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance, Reports & Insights, Set-up and connections), each with a short description and a few points, taken from the modules, help guides and roadmap. Manager Assistant says "Early access"; spa bookings, vouchers and the waitlist say "Coming soon" (not live yet).
+- **New "What Taventra Hub does" section** (`#functions`, also in the header's Features menu): every function, grouped by the app's header areas (Operations, Food & Beverage, Events, Rooms & Spa, People & Pay, Safety & Compliance, Reports & Insights, Set-up and connections), each with a short description and a few points, taken from the modules, help guides and roadmap. Manager Assistant says "Early access"; spa bookings, vouchers and the waitlist say "Coming soon" (live 30/12/2026).
 - **Platform card:** "Spa and leisure" now says "Available now" (Spa & Wellness v0 has been live since 16/12/2026).
 - No change to links, forms or app functionality. Checked at 360, 768, 1440 and 1920 px, light and dark: no sideways scroll, 0 axe violations; `e2e/landing.spec.ts` 15/15 against a local build.
 ## Staff profile: courses and qualifications to do (22/12/2026, owner request; live 22/12/2026)
