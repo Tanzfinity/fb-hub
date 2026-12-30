@@ -99,6 +99,7 @@ export const PERMISSIONS = [
   "finance.wage_totals",
   "finance.count_till",
   "finance.close_day",
+  "finance.send_bill",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSIONS)[number];

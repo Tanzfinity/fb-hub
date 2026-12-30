@@ -179,6 +179,7 @@ export const PAGE_ICONS: Record<string, PhoneIconKey> = {
   financeCosts: "cash",
   financeBills: "cash",
   financeCount: "till",
+  financeSendBill: "folder",
   financeDays: "till",
   financeGross: "profit",
   financeHeld: "cash",

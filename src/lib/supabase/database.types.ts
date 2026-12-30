@@ -3455,6 +3455,17 @@ export type Database = {
         Args: { p_org: string; p_location: string; p_id: string | null; p_name: string; p_float_pence: number; p_archived: boolean };
         Returns: string;
       };
+      fin_send_bill: {
+        Args: { p_org: string; p_location: string; p_client_id: string; p_payload: Json };
+        Returns: string;
+      };
+      fin_send_bill_choices: { Args: { p_org: string }; Returns: Json };
+      fin_my_sent_bills: { Args: { p_org: string }; Returns: Json };
+      fin_bill_photos: { Args: { p_org: string; p_location: string | null }; Returns: Json };
+      fin_set_photo_aside: {
+        Args: { p_org: string; p_id: string; p_reason: string | null };
+        Returns: undefined;
+      };
       fin_my_tills: {
         Args: { p_org: string; p_day?: string | null };
         Returns: Json;

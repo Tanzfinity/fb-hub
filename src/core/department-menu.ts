@@ -59,6 +59,8 @@ export const SHARED_PAGES: readonly string[] = [
   "/finance/budgets",
   // A bar or restaurant team that counts its own till.
   "/finance/count",
+  // A kitchen or bar that photographs its bills.
+  "/finance/send-bill",
 ];
 
 const KIND_PAGES: Readonly<Record<string, readonly string[]>> = {

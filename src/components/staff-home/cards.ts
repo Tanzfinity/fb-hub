@@ -38,7 +38,10 @@ type Gate = {
 
 const ISSUE: Gate = { modules: ["incidents"], anyOf: ["incidents.report"] };
 
-const COUNT: Gate = { modules: ["finance"], anyOf: ["finance.count_till"] };
+const COUNT: Gate = {
+  modules: ["finance"],
+  anyOf: ["finance.count_till", "finance.send_bill"],
+};
 
 const GATES: Record<StaffCardKey, Gate> = {
   // Today's shift (with the clock-in button when clocking is set up).

@@ -59,9 +59,12 @@ export async function cashGate(ws: Workspace, page: { title: string; next: strin
 /** Counting a till needs no more than this one: its page shows no sales. */
 export const canCount = (ws: Workspace) => can(ws, "finance.count_till");
 
+/** Sending a photo of a bill too: its page shows no amounts, and only what the person sent. */
+export const canSendBill = (ws: Workspace) => can(ws, "finance.send_bill");
+
 /** Some page of Finance, for its layout. */
 export function requireSomeFinance(ws: Workspace) {
-  if (!canOpenBudgets(ws) && !canOpenCapex(ws) && !canCount(ws))
+  if (!canOpenBudgets(ws) && !canOpenCapex(ws) && !canCount(ws) && !canSendBill(ws))
     requirePermission(ws, "finance.view");
 }
 

@@ -715,7 +715,8 @@
       "joinersLeavers": "Joiners and leavers",
       "hrDocuments": "HR documents",
       "cases": "Cases",
-      "hiring": "Hiring"
+      "hiring": "Hiring",
+      "fiSendBill": "Send a bill"
     },
     "search": {
       "label": "Search",
@@ -1142,7 +1143,8 @@
         "payBands": "Pay bands and bonuses",
         "tips": "Tips",
         "benefits": "Benefits",
-        "hiring": "Hiring"
+        "hiring": "Hiring",
+        "financeSendBill": "Send a bill"
       },
       "integrations": "Integrations",
       "lines": {
@@ -1257,7 +1259,8 @@
         "payBands": "Who agrees, and what is usual",
         "tips": "Everybody's share, and when to pay",
         "benefits": "What you offer and who joined",
-        "hiring": "Vacancies, applicants and offers"
+        "hiring": "Vacancies, applicants and offers",
+        "financeSendBill": "Photos of bills for the office"
       },
       "close": "Close menu",
       "tiles": "Areas",
@@ -3332,7 +3335,8 @@
     "askTimeOff": "Ask for time off",
     "allergyCheck": "Allergy check",
     "proceduresButton": "SOPs",
-    "countTill": "Count a till"
+    "countTill": "Count a till",
+    "sendBill": "Send a bill"
   },
   "me": {
     "title": "Me",
@@ -23295,7 +23299,8 @@
       "paidOutVat": "The VAT must be less than what was paid.",
       "stockValue": "Type what the stock was worth as an amount, £0 or more.",
       "foodSales": "Type the food sales as an amount that is not more than the food and drink sales.",
-      "heldAmount": "Type what you held as an amount, £0 or more."
+      "heldAmount": "Type what you held as an amount, £0 or more.",
+      "notBillReason": "Say why it is not a bill, in a few words."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -26284,6 +26289,67 @@
         "amount": "Amount",
         "deposit": "Deposit kept on {day}",
         "no_show": "Guest didn’t come on {day}"
+      }
+    },
+    "bills": {
+      "send": {
+        "title": "Send a bill",
+        "description": "Take a photo. The office does the rest.",
+        "photos": "Photos",
+        "help": "Help the office",
+        "skip": "You can skip this",
+        "place": "Property",
+        "choosePlace": "Choose a property",
+        "supplier": "Supplier",
+        "noSupplier": "I'm not sure",
+        "delivery": "Delivery",
+        "noDelivery": "I'm not sure",
+        "todayAt": "Today, {time}",
+        "toOffice": "Send to the office",
+        "sending": "Sending…",
+        "sent": "Bill sent to the office. Thank you.",
+        "noPages": "Take a photo of the bill first.",
+        "noPlace": "Choose which property the bill is for.",
+        "pageRefused": "A photo could not be sent. Take it again, then send.",
+        "notKept": "There is no signal, and this phone can't keep the photos. Stay on this page and send again when you have a signal.",
+        "kept": "No signal. Your bill is kept on this phone and sent when you are back online.",
+        "waiting": "{n, plural, one {# bill waits} other {# bills wait}} on this phone, and will be sent when there is a signal.",
+        "sentLater": "{n, plural, one {Your bill was} other {# bills were}} sent.",
+        "refused": "{supplier}, {when}: this bill was not sent",
+        "unknown": "A bill",
+        "tryAgain": "Try again",
+        "takeOff": "Take it off this phone",
+        "none1": "No property to send a bill for",
+        "none2": "Ask a manager to add you to the property where you work.",
+        "byYou": "Sent by you",
+        "noSupplierChosen": "No supplier chosen",
+        "sentAt": "Sent {when}",
+        "status": {
+          "waiting": "Waiting",
+          "typed_in": "Typed in",
+          "not_a_bill": "Not a bill"
+        }
+      },
+      "pages": {
+        "count": "{n, plural, one {# page} other {# pages}}",
+        "page": "Page {n}",
+        "look": "Look at page {n}",
+        "first": "Take a photo",
+        "add": "Add a page",
+        "reading": "One moment…",
+        "choose": "Choose a file instead",
+        "pdf": "This page is a PDF file.",
+        "remove": "Take this page away",
+        "canRead": "Can you read the date and the total?",
+        "problem": {
+          "notRead": "That file could not be read. Take the photo again, or choose a photo or a PDF.",
+          "tooLarge": "That PDF is too large. Choose one under 10 MB.",
+          "tooMany": "A bill can have {max} pages at most."
+        }
+      },
+      "photos": {
+        "aside": "Put aside. The person who sent it can see why.",
+        "back": "Back on the list."
       }
     }
   }

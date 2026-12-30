@@ -445,6 +445,11 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
             path: "/finance/count",
             show: (g) => g.modules.has("finance") && g.can("finance.count_till"),
           },
+          {
+            key: "financeSendBill",
+            path: "/finance/send-bill",
+            show: (g) => g.modules.has("finance") && g.can("finance.send_bill"),
+          },
           { key: "financeCapex", path: "/finance/capex", show: capex },
           { key: "financeKey", path: "/finance/key-figures", show: finance },
           {
