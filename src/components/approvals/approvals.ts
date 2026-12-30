@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { retryAfterTimeout } from "@/lib/supabase/retry";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { nowMs } from "@/core/time";
 
 /** A leave request waiting for this person's decision. */
@@ -99,9 +100,9 @@ export function canApprove(ws: Workspace) {
   );
 }
 
-/** Bills are opened with two-step sign-in only, as everywhere in Finance. */
+/** Bills are opened with two-step sign-in only (never asked for in a demo), as everywhere in Finance. */
 const seesBills = (ws: Workspace) =>
-  ws.enabledModules.has("finance") && can(ws, "finance.approve_bills") && ws.user.aal === "aal2";
+  ws.enabledModules.has("finance") && can(ws, "finance.approve_bills") && twoStepOk(ws);
 /** The ones that wait for this person, the first due first; the database says which. */
 async function getPendingBills(ws: Workspace): Promise<PendingBill[]> {
   if (!seesBills(ws)) return [];
