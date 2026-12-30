@@ -24,6 +24,7 @@ import {
   type GrowingChoices,
 } from "@/modules/staff/growing/components/choices-form";
 import { PayForm } from "@/modules/hr/setup/components/pay-form";
+import { SecondOff, type SecondOffState } from "@/modules/hr/setup/components/second-off";
 import {
   ListeningSetup,
   type ListeningSettings,
@@ -51,8 +52,8 @@ type Setup = {
   positions: { id: string; name: string }[];
   speak_up_on: boolean;
   people: { membership_id: string; name: string }[];
-  /** The second person is switched off only by somebody who may approve. */
-  can_switch_approvals: boolean;
+  /** Switching the second person off: who can confirm, and the question that waits. */
+  second_off: SecondOffState;
 };
 type Hold = {
   id: string;
@@ -200,6 +201,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           description={t("pay.description")}
         >
           <BoxBody>
+            {c.pay_second_person ? (
+              <SecondOff
+                key={saved(s.second_off)}
+                orgSlug={slug}
+                state={s.second_off}
+                canEdit={s.can_edit}
+              />
+            ) : null}
             <PayForm
               key={saved(c.pay_second_person, c.tips_by, c.tips_way)}
               orgSlug={slug}
@@ -208,7 +217,6 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
               tipsBy={s.settings.tips_by}
               tipsWay={s.settings.tips_way}
               canEdit={s.can_edit}
-              canSwitch={s.can_edit && (s.can_switch_approvals || !s.settings.pay_second_person)}
             />
           </BoxBody>
         </TintBox>

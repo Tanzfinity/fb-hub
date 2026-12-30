@@ -119,8 +119,8 @@ declare
   by_changes text[] := '{hr_changes,hr_changes_plan,hr_changes_open,hr_changes_save,hr_changes_state,hr_changes_save_step,hr_changes_remove_step,hr_changes_add_person,
     hr_changes_remove_person,hr_changes_add_handler,hr_changes_remove_handler,hr_changes_add_note,hr_changes_hold}';
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
-  -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6). HR connections: hr_partners_test (F4, F5) and hr_partner_send_test; the last three are the server's.
-  elsewhere text[] := '{pay_make_run,pay_file_overlap,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request,
+  -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6). Switching off the second person: pay_second_off_test (D3, D5). HR connections: hr_partners_test (F4, F5) and hr_partner_send_test; the last three are the server's.
+  elsewhere text[] := '{hr_ask_second_off,hr_answer_second_off,pay_make_run,pay_file_overlap,pay_runs,pay_run,pay_run_file,pay_take_back_run,pay_extras_waiting,pay_bands,pay_save_band,pay_remove_band,pay_save_market,pay_decide,pay_tips_start,pay_tips_period,pay_tips_save,pay_tips_reopen,pay_tips_drop,pay_tips_paid,pay_save_tip_points,pay_ask_tip_record,pay_write_tip_request,
     hr_partners,hr_partner_allow,hr_partner_sources,hr_partner_history,hr_partner_file,hr_partner_send,hr_partner_send_again,hr_partner_disconnect,hr_partner_inbox,hr_partner_decide,hr_partner_bring_in,
     hr_partner_batch,hr_partner_answers,hr_partner_come_in}';
   ben uuid; mz2 uuid;

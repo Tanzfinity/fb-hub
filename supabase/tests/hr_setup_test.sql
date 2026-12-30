@@ -293,7 +293,8 @@ begin
     if not ok then reset role; raise exception 'HR SETUP TEST FAILED: S8 HR took an approval away %', v; end if;
   end loop;
   perform set_config('request.jwt.claims', a2, true);
-  ver := (public.hr_save_setup(org_a, ver, '{"pay_second_person": false, "vacancy_approval": false}') ->> 'version')::int;
+  -- the second person for pay changes takes two people (pay_second_off_test)
+  ver := (public.hr_save_setup(org_a, ver, '{"vacancy_approval": false}') ->> 'version')::int;
   reset role;
   passed := passed + 1;
 

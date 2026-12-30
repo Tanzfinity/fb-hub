@@ -27,6 +27,7 @@ export const HR_LOG_ACTIONS = [
   "give_union_statement",
   "view_union_list",
   "save_setup",
+  "ask_second_off",
   "hold_records",
   "release_hold",
   "view_growing",

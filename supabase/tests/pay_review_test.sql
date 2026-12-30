@@ -146,8 +146,8 @@ begin
   select version into ver from private.hr_settings where organisation_id = org;
   perform pg_temp.as_user(uo, format('select public.hr_save_setup(%L, %L, ''{"pay_second_person": true}'')', org, ver));
   select count(*) into n from public.notifications where organisation_id = org and kind = 'hr.approval_off';
-  q := pg_temp.as_user(uo, format('select public.hr_save_setup(%L, %L, ''{"pay_second_person": false}'')', org, ver + 1));
-  if n = 0 and (select array_agg(x.recipient_id order by x.recipient_id) = (select array_agg(u order by u) from unnest(array[uo2, ua]) u) from public.notifications x where x.organisation_id = org and x.kind = 'hr.approval_off') then npass := npass + 1; else fails := fails || ('X11 told: ' || n || ' ' || q); end if;
+  q := pg_temp.as_user(uo2, format('select public.hr_answer_second_off(%L, ''confirm'')', pg_temp.as_user(uo, format('select public.hr_ask_second_off(%L)', org))));
+  if n = 0 and (select array_agg(x.recipient_id order by x.recipient_id) = (select array_agg(u order by u) from unnest(array[uo, ua]) u) from public.notifications x where x.organisation_id = org and x.kind = 'hr.approval_off') then npass := npass + 1; else fails := fails || ('X11 told: ' || n || ' ' || q); end if;
 
   -- X12 Nobody changes the number of their own shares; the rest of their own line as before.
   t1 := pg_temp.as_user(uo, format('select public.hr_save_benefit(%L, null, null, ''{"kind": "shares", "name": "Share plan"}'')', org))::uuid;

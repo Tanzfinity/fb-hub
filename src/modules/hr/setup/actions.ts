@@ -99,14 +99,41 @@ export async function savePayChoices(_: ActionResult, fd: FormData) {
       p_org: ws.organisation.id,
       p_seen: seen,
       p_payload: {
-        // Sent only when it could be changed: a disabled box looks like one that is off.
-        ...(fd.get("secondShown") ? { pay_second_person: fd.get("second") === "on" } : {}),
+        // Only ever switched on here. Off takes two people: askSecondOff and answerSecondOff.
+        ...(fd.get("second") === "on" ? { pay_second_person: true } : {}),
         tips_by: by || null,
         tips_way: by === "we" ? (way ?? "hours") : null,
       },
     });
     if (error) await throwDbError(error);
     return { message: t("pay.saved") };
+  });
+}
+
+/** Switching the second person off: one person asks. Alone only when nobody else can confirm, and after a tick. */
+export async function askSecondOff(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const alone = fd.get("alone") === "on";
+    const { error } = await supabase.rpc("hr_ask_second_off", {
+      p_org: ws.organisation.id,
+      p_alone: alone,
+    });
+    if (error) await throwDbError(error);
+    return { message: alone ? t("pay.offDone") : t("pay.offAskSent") };
+  });
+}
+
+/** Another person confirms or refuses; the one who asked can take it back. */
+export async function answerSecondOff(_: ActionResult, fd: FormData) {
+  return runAction(fd, OPTIONS, async ({ supabase, t }) => {
+    const parsed = z
+      .object({ id: z.uuid(), answer: z.enum(["confirm", "refuse", "take_back"]) })
+      .safeParse({ id: fd.get("id"), answer: fd.get("answer") });
+    if (!parsed.success) return invalidInput();
+    const { id, answer } = parsed.data;
+    const { error } = await supabase.rpc("hr_answer_second_off", { p_id: id, p_answer: answer });
+    if (error) await throwDbError(error);
+    return { message: answer === "confirm" ? t("pay.offDone") : t("pay.offKept") };
   });
 }
 

@@ -16,7 +16,6 @@ export function PayForm({
   tipsBy,
   tipsWay,
   canEdit,
-  canSwitch,
 }: {
   orgSlug: string;
   version: number;
@@ -24,8 +23,6 @@ export function PayForm({
   tipsBy: string | null;
   tipsWay: string | null;
   canEdit: boolean;
-  /** May switch the second person on and off. */
-  canSwitch: boolean;
 }) {
   const t = useTranslations("hr.setup.pay");
   const [by, setBy] = useState(tipsBy ?? "");
@@ -33,16 +30,17 @@ export function PayForm({
     <ActionForm action={savePayChoices}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="seen" value={version} />
-      {canSwitch ? <input type="hidden" name="secondShown" value="1" /> : null}
-      <CheckboxTile
-        name="second"
-        value="on"
-        label={t("second")}
-        hint={t("secondHint")}
-        defaultChecked={second}
-        disabled={!canSwitch}
-        className="md:max-w-3xl"
-      />
+      {/* On is a box to tick; off takes two people and has its own form (SecondOff). */}
+      {second ? null : (
+        <CheckboxTile
+          name="second"
+          value="on"
+          label={t("second")}
+          hint={t("secondHint")}
+          disabled={!canEdit}
+          className="md:max-w-3xl"
+        />
+      )}
       <div className="grid gap-4 md:max-w-3xl md:grid-cols-2">
         <Field id="tips-by" label={t("tipsBy")} hint={by === "tronc" ? t("troncHint") : undefined}>
           <Select
