@@ -1,5 +1,5 @@
 -- Taventra Hub · Roll back of the review of the owner's decisions of 30/12/2026 (20270118040010 to 20270118040040).
--- Run this before docs/rollback/2027-01-18-owner-decisions.sql. No record is lost; the app needs no change for it.
+-- Run docs/rollback/2027-01-18-vacancy-approval-off.sql first, then this, then docs/rollback/2027-01-18-owner-decisions.sql. No record is lost; the app needs no change for it.
 
 -- 20270118040040_shared_demo_people
 drop trigger aa_shared_demo on public.memberships;

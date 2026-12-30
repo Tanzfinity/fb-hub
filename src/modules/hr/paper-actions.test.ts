@@ -191,6 +191,29 @@ describe("HR set-up", () => {
     });
   });
 
+  it("an approval is only switched on by saving; off is asked for by its name", async () => {
+    const hiring = { seen: "2", dpiaApplicants: "" };
+    await setup.saveHiring({}, form(hiring));
+    expect(state.rpc.mock.lastCall?.[1].p_payload).not.toHaveProperty("vacancy_approval");
+    await setup.saveHiring({}, form({ ...hiring, approval: "on" }));
+    expect(state.rpc.mock.lastCall?.[1].p_payload).toMatchObject({ vacancy_approval: true });
+    await setup.askSecondOff({}, form({ what: "vacancy_approval" }));
+    expect(state.rpc).toHaveBeenLastCalledWith("hr_ask_second_off", {
+      p_org: "org-1",
+      p_alone: false,
+      p_what: "vacancy_approval",
+    });
+    const calls = state.rpc.mock.calls.length;
+    await setup.askSecondOff({}, form({ what: "job_page" }));
+    expect(state.rpc.mock.calls.length).toBe(calls);
+    const id = "11111111-1111-4111-8111-111111111111";
+    const done = await setup.answerSecondOff(
+      {},
+      form({ what: "vacancy_approval", id, answer: "confirm" }),
+    );
+    expect(done.message).toBe(messages.hr.setup.hiring.offDone);
+  });
+
   it("Safe to speak sends every choice, a cleared one too", async () => {
     await setup.saveSafeToSpeak(
       {},

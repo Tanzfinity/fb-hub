@@ -57,24 +57,96 @@ test("a demo opens without two-step sign-in, a real business asks", async ({ bro
   expect([...demo.errors, ...real.errors]).toEqual([]);
 });
 
-test("switching off the second person for pay: nobody else can confirm, so the owner says so", async ({
-  browser,
-}) => {
-  // Only the owner may approve in the example business. Two people: supabase/tests/pay_second_off_test.sql.
-  const { page, open, errors } = await as(browser, "owner");
-  await open("/staff/hr-setup");
-  const turnOn = page.getByRole("checkbox", { name: /Pay changes need a second person/ });
+const SWITCHES = [
+  {
+    on: "Pay changes need a second person: on",
+    tick: /Pay changes need a second person/,
+    done: "Switched off. One person can change pay now.",
+  },
+  {
+    on: "Somebody else approves each vacancy: on",
+    tick: /Somebody else approves each vacancy/,
+    done: "Switched off. New vacancies open without an approval now.",
+  },
+];
+/** The box of an approval in HR set-up, switched on first when it is off (one person does that). */
+async function approval(page: Page, s: (typeof SWITCHES)[number]) {
+  const box = page.getByRole("region", { name: s.on });
+  const turnOn = page.getByRole("checkbox", { name: s.tick });
+  await expect(box.or(turnOn).first()).toBeVisible();
   if (await turnOn.count()) {
     await turnOn.check({ force: true });
     await page.locator("form", { has: turnOn }).getByRole("button", { name: "Save" }).click();
   }
-  const box = page.getByRole("region", { name: "Pay changes need a second person: on" });
-  await expect(box.getByText(/Nobody else can confirm/)).toBeVisible();
-  await box.getByRole("checkbox", { name: /I switch it off myself/ }).check({ force: true });
-  await box.getByRole("button", { name: "Switch it off" }).click();
-  await expect(box).toHaveCount(0);
-  await expect(turnOn).not.toBeChecked();
+  await expect(box.getByText(/Only people who can open HR set-up/)).toBeVisible();
+  return { box, turnOn };
+}
+
+test("switching off an approval: nobody else can confirm, so the owner says so", async ({
+  browser,
+}) => {
+  // Only the owner may approve for every property in the example business.
+  const { page, open, errors } = await as(browser, "owner");
+  await open("/staff/hr-setup");
+  for (const s of SWITCHES) {
+    const { box, turnOn } = await approval(page, s);
+    await expect(box.getByText(/Nobody else can confirm/)).toBeVisible();
+    await box.getByRole("button", { name: "Switch it off" }).click();
+    await expect(box.getByText(/Tick the box to switch it off yourself/)).toBeVisible();
+    await box.getByRole("checkbox", { name: /I switch it off myself/ }).check({ force: true });
+    await box.getByRole("button", { name: "Switch it off" }).click();
+    await expect(box).toHaveCount(0);
+    await expect(turnOn).not.toBeChecked();
+    await approval(page, s); // on again, by one person
+  }
   expect(errors).toEqual([]);
+});
+
+test("switching off an approval: one asks, another confirms or refuses", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const owner = await as(browser, "owner");
+  const other = await as(browser, "hr");
+  /** HR may approve too, for as long as this test runs. */
+  const mayApprove = async (yes: boolean) => {
+    await owner.open("/settings/roles");
+    await owner.page
+      .getByRole("link", { name: /HR (&|and) Payroll/i })
+      .first()
+      .click();
+    const tick = owner.page.locator('input[name="permissions"][value="hr.approve"]');
+    await expect(tick).toBeAttached();
+    await tick.evaluate((x: HTMLInputElement, on) => (x.checked = on), yes);
+    await owner.page.getByRole("button", { name: "Save", exact: false }).first().click();
+    await expect(owner.page.getByText(/saved/i).first()).toBeVisible();
+  };
+  await mayApprove(true);
+  try {
+    for (const s of SWITCHES) {
+      await owner.open("/staff/hr-setup");
+      const mine = (await approval(owner.page, s)).box;
+      await expect(mine.getByText(/Can confirm: .*Harriet Cole/)).toBeVisible();
+      const ask = async () => {
+        await mine.getByRole("button", { name: "Ask to switch it off" }).click();
+        await expect(mine.getByText(/^You asked on/)).toBeVisible();
+        await expect(mine.getByRole("button", { name: "Yes, switch it off" })).toHaveCount(0);
+        await other.open("/staff/hr-setup");
+      };
+      const theirs = other.page.getByRole("region", { name: s.on });
+      await ask();
+      await theirs.getByRole("button", { name: "No, keep it on" }).click();
+      await expect(theirs.getByRole("button", { name: "Ask to switch it off" })).toBeVisible();
+      await owner.page.reload();
+      await ask();
+      await theirs.getByRole("button", { name: "Yes, switch it off" }).click();
+      await expect(theirs).toHaveCount(0);
+      await expect(other.page.getByRole("checkbox", { name: s.tick })).not.toBeChecked();
+      await owner.page.reload();
+      await approval(owner.page, s); // on again, by one person
+    }
+  } finally {
+    await mayApprove(false);
+  }
+  expect([...owner.errors, ...other.errors]).toEqual([]);
 });
 
 test("the payroll file has the people on a salary who recorded no hours", async ({ browser }) => {

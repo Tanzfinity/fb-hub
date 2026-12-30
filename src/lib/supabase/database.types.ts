@@ -4221,7 +4221,10 @@ export type Database = {
       hr_documents_overview: { Args: { p_org: string }; Returns: Json };
       hr_setup: { Args: { p_org: string }; Returns: Json };
       hr_save_setup: { Args: { p_org: string; p_seen: number; p_payload: Json }; Returns: Json };
-      hr_ask_second_off: { Args: { p_org: string; p_alone?: boolean }; Returns: string };
+      hr_ask_second_off: {
+        Args: { p_org: string; p_alone?: boolean; p_what?: string };
+        Returns: string;
+      };
       hr_answer_second_off: { Args: { p_id: string; p_answer: string }; Returns: undefined };
       hr_hold_records: { Args: { p_membership: string; p_reason: string }; Returns: string };
       hr_release_hold: { Args: { p_id: string }; Returns: undefined };
