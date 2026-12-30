@@ -26,6 +26,7 @@ const APPROVE: ReadonlySet<string> = new Set([
   "stocktake_approval",
   "refusal_review",
   "spa_online_request",
+  "bill_to_approve",
 ]);
 
 const TEAM: ReadonlySet<string> = new Set([

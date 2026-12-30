@@ -41,6 +41,7 @@ import {
   Stethoscope,
   CalendarX2,
   ListPlus,
+  ReceiptText,
   Link2Off,
   type LucideIcon,
   type LucideProps,
@@ -103,6 +104,8 @@ const ICONS: Record<string, LucideIcon> = {
   event_hold_due: PartyPopper,
   event_enquiry_waiting: PartyPopper,
   event_invoice_overdue: PartyPopper,
+  bill_to_approve: ReceiptText,
+  bill_question: ReceiptText,
   event_sheet_unissued: PartyPopper,
   event_task_mine: PartyPopper,
 };

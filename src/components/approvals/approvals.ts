@@ -19,7 +19,19 @@ export type PendingLeave = {
   note: string | null;
 };
 
+/** A bill of Finance that this person can approve now. */
+export type PendingBill = {
+  id: string;
+  location_id: string | null;
+  supplier_name: string;
+  reference: string | null;
+  due_date: string | null;
+  is_credit: boolean;
+  pence: number;
+};
+
 export type Approvals = {
+  bills: PendingBill[];
   sops: {
     versionId: string;
     documentId: string;
@@ -82,8 +94,24 @@ export function canApprove(ws: Workspace) {
     (m.has("sop_library") && can(ws, "sops.approve")) ||
     (m.has("handovers") && can(ws, "handovers.acknowledge")) ||
     (m.has("incidents") && can(ws, "incidents.manage")) ||
-    (m.has("rota") && can(ws, "rota.manage"))
+    (m.has("rota") && can(ws, "rota.manage")) ||
+    seesBills(ws)
   );
+}
+
+/** Bills are opened with two-step sign-in only, as everywhere in Finance. */
+const seesBills = (ws: Workspace) =>
+  ws.enabledModules.has("finance") && can(ws, "finance.approve_bills") && ws.user.aal === "aal2";
+/** The ones that wait for this person, the first due first; the database says which. */
+async function getPendingBills(ws: Workspace): Promise<PendingBill[]> {
+  if (!seesBills(ws)) return [];
+  const supabase = await createClient();
+  const { data } = await loaded(
+    supabase.rpc("fin_bills_to_approve", { p_org: ws.organisation.id }),
+  );
+  return ((data ?? []) as unknown as (PendingBill & { approval: string; why: string })[])
+    .filter((b) => b.approval === "waiting" && (b.why === "yes" || b.why === "alone"))
+    .slice(0, APPROVAL_LIMITS.each);
 }
 
 /** Leave requests this person may decide, soonest first (never their own). */
@@ -131,7 +159,8 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const since = new Date(nowMs() - 48 * 3600 * 1000).toISOString();
 
   const rota = m.has("rota") && can(ws, "rota.manage");
-  const [sops, handovers, issues, leave, claims, swaps, availability] = await Promise.all([
+  const [bills, sops, handovers, issues, leave, claims, swaps, availability] = await Promise.all([
+    getPendingBills(ws),
     loaded(
       m.has("sop_library") && can(ws, "sops.approve")
         ? supabase
@@ -224,6 +253,7 @@ export const getApprovals = cache(async (ws: Workspace): Promise<Approvals> => {
   const shiftById = new Map((claimShifts ?? []).map((s) => [s.id, s]));
 
   return {
+    bills,
     sops: (sops.data ?? []).map((v) => ({
       versionId: v.id,
       documentId: v.document_id,

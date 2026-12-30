@@ -187,9 +187,15 @@ describe("the words and the record of each amount", () => {
   });
   it("leads to it, where the person can open it", () => {
     expect(moveHref(move({ source_kind: "bill", source_id: "b" }), o)).toBe(
-      "/app/x/finance/costs?tab=owed&bill=b",
+      "/app/x/finance/costs/b",
     );
     expect(moveHref(move({ source_kind: "bill" }), { ...o, payments: false })).toBeNull();
+    expect(moveHref(move({ source_kind: "delivery", source_id: "d" }), o)).toBe(
+      "/app/x/finance/costs?new=1&delivery=d",
+    );
+    expect(moveName(t, move({ source_kind: "delivery", what: "stock_food" }))).toBe(
+      moveName(t, move({ source_kind: "budget", what: "stock_food" })),
+    );
     expect(moveHref(move({ source_kind: "event", source_id: "e" }), o)).toBe("/app/x/events/e");
     expect(moveHref(move({ source_kind: "event" }), { ...o, events: false })).toBeNull();
     expect(moveHref(move({ source_kind: "wages" }), o)).toBeNull();

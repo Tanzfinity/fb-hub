@@ -461,6 +461,11 @@ describe("something was added in Stock without a delivery", () => {
     expect(f).toMatchObject({ label: "estimate", added: 50_000, start: 980_000, end: 840_000 });
     expect(f.start! + f.added! + f.bought! - f.returned! + f.moved! - f.end!).toBe(f.used);
   });
+  it("says how much of it bills changed about a month that was closed", () => {
+    expect(grossProfit(month(place({}, added))).lateBills).toBe(0);
+    const late = line({ ...food, late_bills_pence: 640 });
+    expect(grossProfit(month(place({}, late))).lateBills).toBe(640);
+  });
   it("Profit and loss calls it used, and an estimate for that reason", () => {
     const list = rows("stock_added", "estimate");
     const gross = findRow(view(list), "grossProfit")!;

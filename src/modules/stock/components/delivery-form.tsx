@@ -21,6 +21,13 @@ type Item = {
 };
 type Line = { key: number; itemId: string; quantity: string; cost: string; costPer: string };
 
+/** What is still to come of an order, as the first lines of the delivery. */
+export type OrderToBook = {
+  id: string;
+  supplierId: string;
+  lines: Omit<Line, "key">[];
+};
+
 const emptyLine = (key: number): Line => ({
   key,
   itemId: "",
@@ -40,6 +47,7 @@ export function DeliveryForm({
   suppliers,
   manager,
   cancelHref,
+  order,
 }: {
   orgSlug: string;
   locationId: string;
@@ -48,17 +56,20 @@ export function DeliveryForm({
   manager: boolean;
   /** Where the form closes to. */
   cancelHref: string;
+  order?: OrderToBook;
 }) {
   const t = useTranslations("stock");
   const tc = useTranslations("common");
   const notice = useNotice();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const nextKey = useRef(1);
+  const nextKey = useRef((order?.lines.length ?? 0) + 1);
   const clientId = useRef<string | null>(null);
-  const [supplierId, setSupplierId] = useState("");
+  const [supplierId, setSupplierId] = useState(order?.supplierId ?? "");
   const [reference, setReference] = useState("");
-  const [lines, setLines] = useState<Line[]>([emptyLine(0)]);
+  const [lines, setLines] = useState<Line[]>(
+    order?.lines.length ? order.lines.map((l, key) => ({ ...l, key })) : [emptyLine(0)],
+  );
   const [error, setError] = useState<string | null>(null);
 
   // Items from the chosen supplier first, then the rest.
@@ -107,6 +118,7 @@ export function DeliveryForm({
         supplierId: supplierId || null,
         reference: reference || null,
         clientId: id,
+        orderId: order?.id ?? null,
         lines: filled.map((l) => ({
           itemId: l.itemId,
           quantity: l.quantity,
@@ -122,6 +134,8 @@ export function DeliveryForm({
       setLines([emptyLine(nextKey.current++)]);
       setReference("");
       if (result.message) notice?.(result.message);
+      // An order is booked in once from its form: what is still to come is worked out again.
+      if (order) router.push(cancelHref);
       router.refresh();
     });
   };
@@ -135,6 +149,7 @@ export function DeliveryForm({
           <Select
             id="del-supplier"
             value={supplierId}
+            disabled={!!order}
             onChange={(e) => {
               clientId.current = null;
               setSupplierId(e.target.value);

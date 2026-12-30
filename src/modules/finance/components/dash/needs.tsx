@@ -5,6 +5,7 @@ import type { Workspace } from "@/core/tenancy";
 import { can } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { firstBelow } from "../../cash-flow";
+import { canApproveIt, loadToApprove } from "../../bill-load";
 import { againstWords, cellPounds, largestLine, pounds } from "../../dash-words";
 import { formatMonth } from "../../months";
 import { needsYou, type Need } from "../../needs-you";
@@ -18,7 +19,7 @@ import type { Money } from "./money-boxes";
 const lineName = (t: Say, key: string) => t(key === "pay" ? "pl.rows.pay" : `lines.${key}`);
 
 /** Profit and every cost that is worse than its budget, then what somebody has to do. Each opens what it is about. */
-export function NeedsYou({
+export async function NeedsYou({
   t,
   ws,
   setup,
@@ -80,6 +81,9 @@ export function NeedsYou({
     cash && cash.spare !== null && cash.spare < 0
       ? firstBelow(cash.weeks, cash.flow.settings.lowest_pence!)
       : null;
+  const bills = can(ws, "finance.approve_bills")
+    ? (await loadToApprove(ws, place)).filter(canApproveIt)
+    : [];
   const rows = [
     ...(low
       ? [
@@ -111,6 +115,18 @@ export function NeedsYou({
         word: t("overview.missingCount", { count }),
         tone: "warning" as const,
       })),
+    ...(bills.length
+      ? [
+          {
+            key: "bills",
+            href: bills.length === 1 ? `${base}/costs/${bills[0].id}` : `${base}/costs`,
+            title: t("dash.needs.bills", { n: bills.length }),
+            meta: t("dash.needs.billsMeta"),
+            word: t("dash.needs.billsWord"),
+            tone: "warning" as const,
+          },
+        ]
+      : []),
     ...budgets
       .filter((b) => b.status === "sent" && covered(b.location_id))
       .map((b) => ({

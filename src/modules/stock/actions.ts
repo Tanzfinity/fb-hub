@@ -254,6 +254,8 @@ const deliverySchema = z.object({
   supplierId: optionalUuid,
   reference: optionalText(60),
   clientId: z.uuid(),
+  /** The order it belongs to, when there is one. */
+  orderId: optionalUuid,
   lines: z
     .array(
       z.object({
@@ -291,6 +293,7 @@ export async function bookDelivery(input: { orgSlug: string } & z.input<typeof d
       p_reference: d.reference,
       p_lines: lines,
       p_client_id: d.clientId,
+      ...(d.orderId ? { p_order_id: d.orderId } : {}),
     });
     if (error) await throwDbError(error);
     return { message: t("deliveries.saved", { count: lines.length }) };

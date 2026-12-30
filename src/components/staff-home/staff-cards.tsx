@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Clock,
   Megaphone,
+  ReceiptText,
   ShieldAlert,
   SquareCheckBig,
   TriangleAlert,
@@ -632,6 +633,9 @@ async function QuickCard({ ws }: Props) {
       : null,
     has("finance") && can(ws, "finance.count_till")
       ? { href: `${base}/finance/count`, icon: Coins, label: t("countTill") }
+      : null,
+    has("finance") && can(ws, "finance.send_bill")
+      ? { href: `${base}/finance/send-bill`, icon: ReceiptText, label: t("sendBill") }
       : null,
     has("sop_library")
       ? { href: `${base}/sops`, icon: BookOpen, label: t("proceduresButton") }

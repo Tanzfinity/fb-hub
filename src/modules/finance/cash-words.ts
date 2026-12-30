@@ -141,6 +141,11 @@ export function moveName(t: Say, m: CashMove): string {
     case "sales":
     case "budget":
       return t(`lines.${m.what}`);
+    case "delivery":
+      // The supplier's name, or the kind of stock where nobody chose one.
+      return m.what?.startsWith("stock_") || m.what === "cleaning"
+        ? t(`lines.${m.what}`)
+        : (m.what ?? "");
     case "event":
       return t("cash.move.event", { day: formatDate(m.event_day) });
     case "invoice":
@@ -174,7 +179,9 @@ export function moveHref(
 ): string | null {
   switch (m.source_kind) {
     case "bill":
-      return o.payments ? `${o.base}/costs?tab=owed&bill=${m.source_id}` : null;
+      return o.payments ? `${o.base}/costs/${m.source_id}` : null;
+    case "delivery":
+      return `${o.base}/costs?new=1&delivery=${m.source_id}`;
     case "regular":
       return `${o.base}/costs?tab=monthly&cost=${m.source_id}#cost-${m.source_id}`;
     case "purchase":

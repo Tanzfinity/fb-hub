@@ -2884,9 +2884,19 @@ export type Database = {
           p_lines: Json;
           p_client_id: string;
           p_occurred_at?: string | null;
+          p_order_id?: string | null;
         };
         Returns: string;
       };
+      st_save_order: {
+        Args: {
+          p_organisation_id: string; p_location_id: string; p_supplier_id: string; p_lines: Json;
+          p_expected_on: string | null; p_client_id: string;
+        };
+        Returns: string;
+      };
+      st_cancel_order: { Args: { p_organisation_id: string; p_order_id: string }; Returns: string };
+      st_open_orders: { Args: { p_organisation_id: string; p_location_id: string }; Returns: Json };
       st_adjust: {
         Args: {
           p_organisation_id: string;
@@ -3354,7 +3364,16 @@ export type Database = {
           paid_pence: number | null;
           left_pence: number | null;
           pay_state: string | null;
+          approval: string;
         }[];
+      };
+      fin_bills_to_approve: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: Json;
+      };
+      fin_decide_bill: {
+        Args: { p_org: string; p_bill: string; p_seen: string; p_decision: string; p_note?: string | null };
+        Returns: undefined;
       };
       fin_pay_bills: {
         Args: {
@@ -3443,6 +3462,14 @@ export type Database = {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: string;
       };
+      fin_bill_setup: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
+      fin_save_bill_setup: {
+        Args: { p_org: string; p: Json };
+        Returns: undefined;
+      };
       fin_close_setup: {
         Args: { p_org: string; p_location: string };
         Returns: Json;
@@ -3454,6 +3481,51 @@ export type Database = {
       fin_save_till: {
         Args: { p_org: string; p_location: string; p_id: string | null; p_name: string; p_float_pence: number; p_archived: boolean };
         Returns: string;
+      };
+      fin_send_bill: {
+        Args: { p_org: string; p_location: string; p_client_id: string; p_payload: Json };
+        Returns: string;
+      };
+      fin_send_bill_choices: { Args: { p_org: string }; Returns: Json };
+      fin_my_sent_bills: { Args: { p_org: string }; Returns: Json };
+      fin_bill: { Args: { p_org: string; p_id: string }; Returns: Json };
+      fin_bill_photos: { Args: { p_org: string; p_location: string | null }; Returns: Json };
+      fin_check_bill: {
+        Args: { p_org: string; p_bill: string; p_seen: string; p_payload: Json };
+        Returns: undefined;
+      };
+      fin_decide_line: {
+        Args: {
+          p_org: string;
+          p_bill: string;
+          p_seen: string;
+          p_line: string;
+          p_part: string;
+          p_decision: string;
+          p_reason?: string | null;
+          p_new_cost?: boolean;
+        };
+        Returns: undefined;
+      };
+      fin_join_credit: {
+        Args: { p_org: string; p_credit: string; p_seen: string; p_claims: string[] };
+        Returns: undefined;
+      };
+      fin_open_deliveries: {
+        Args: { p_org: string; p_location?: string | null; p_supplier?: string | null };
+        Returns: Json;
+      };
+      fin_open_repairs: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: Json;
+      };
+      fin_credits_to_chase: {
+        Args: { p_org: string; p_location?: string | null; p_supplier?: string | null };
+        Returns: Json;
+      };
+      fin_set_photo_aside: {
+        Args: { p_org: string; p_id: string; p_reason: string | null };
+        Returns: undefined;
       };
       fin_my_tills: {
         Args: { p_org: string; p_day?: string | null };

@@ -1,7 +1,7 @@
-/** Shrinks a photo on the device before upload (max 1600 px, JPEG 80%). Browser only. */
-export async function compressImage(file: File): Promise<Blob> {
+/** Shrinks a photo on the device before upload (longest side 1600 px unless given, JPEG 80%). Browser only. */
+export async function compressImage(file: File, maxSide = 1600): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

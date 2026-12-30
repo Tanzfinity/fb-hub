@@ -20,6 +20,7 @@ export function ActionForm({
   errorInView = false,
   onSuccess,
   autoComplete,
+  id,
 }: {
   action: (state: ActionResult, formData: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -31,6 +32,8 @@ export function ActionForm({
   onSuccess?: () => void;
   /** "off" also stops a browser putting old answers back into a reloaded page. */
   autoComplete?: "off";
+  /** For a button outside the form, in the head of the page. */
+  id?: string;
 }) {
   const notice = useNotice();
   const { state, formAction, formRef } = useKeptForm<ActionResult>(async (prev, fd) => {
@@ -43,6 +46,7 @@ export function ActionForm({
   }, {});
   return (
     <form
+      id={id}
       ref={formRef}
       action={formAction}
       autoComplete={autoComplete}

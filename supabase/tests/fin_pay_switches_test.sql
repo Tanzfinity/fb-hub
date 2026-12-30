@@ -273,6 +273,12 @@ begin
     'fin_save_budget_assumptions select public.fin_save_budget_assumptions(@org, @bud, ''{"wage_people": 50}'')', 'fin_save_budget_purchase select public.fin_save_budget_purchase(@org, @bud, ''{"name": "Oven", "month": "2026-06-01", "pence": 1}'')',
     'fin_ask_budget_part select public.fin_ask_budget_part(@org, @bud, ''food_drink'', null, null)', 'fin_ready_budget_part select public.fin_ready_budget_part(@org, @bud, ''food_drink'', true)',
     'fin_move_budget select public.fin_move_budget(@org, @bud, ''draft'')', 'fin_delete_budget select public.fin_delete_budget(@org, @bud)', 'fin_budget_to_rota select count(*) from public.fin_budget_to_rota(@org, @bud, true, true)',
+    -- a bill beside its delivery, and the credits that were asked for
+    'fin_check_bill select public.fin_check_bill(@org, @bill, null, ''{"lines": []}'')', 'fin_save_bill_setup select public.fin_save_bill_setup(@org, ''{"remind_days": 7}'')', 'fin_decide_line select public.fin_decide_line(@org, @bill, null, gen_random_uuid(), ''short'', ''credit'')',
+    'fin_join_credit select public.fin_join_credit(@org, @bill, null, null)',
+    'fin_decide_bill select public.fin_decide_bill(@org, @bill, null, ''approve'')',
+    -- a photo of a bill has no amount
+    'fin_send_bill select public.fin_send_bill(@org, @loc, gen_random_uuid(), ''{"pages": []}'')', 'fin_set_photo_aside select public.fin_set_photo_aside(@org, gen_random_uuid(), null)',
     -- outside Finance: what a department is, which decides the part of the business it starts in
     'departments update public.departments set archived_at = now() where id = @bar returning id', 'departments update public.departments set name = ''Renamed'' where id = @bar returning id',
     'fin_release_wages select public.fin_release_wages(@org, @loc, ''2026-06-01'')', 'fin_set_month_status select public.fin_set_month_status(@org, @loc, ''2026-06-01'', ''open'', ''because'')',

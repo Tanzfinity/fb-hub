@@ -123,7 +123,7 @@ describe("the menus", () => {
       ],
       [
         "Finance",
-        ": Finance overview, Profit and loss, Budgets, Cash and bills, Takings, Count a till, CAPEX, Key figures, Finance set-up",
+        ": Finance overview, Profit and loss, Budgets, Cash and bills, Takings, Count a till, Send a bill, CAPEX, Key figures, Finance set-up",
       ],
       [
         "Safety & Compliance",
@@ -206,6 +206,7 @@ describe("the menus", () => {
     ["/finance/key-figures", ["finance"], ["finance.view"]],
     ["/finance/costs", ["finance"], ["finance.view"]],
     ["/finance/count", ["finance"], ["finance.count_till"]],
+    ["/finance/send-bill", ["finance"], ["finance.send_bill"]],
   ];
   it.each(GATES)("%s shows only when its module and permission are both there", (p, mods, any) => {
     expect(paths({ modules: mods, perms: any })).toContain(p);
@@ -224,6 +225,8 @@ describe("the menus", () => {
     for (const one of ["finance.capex", "finance.approve_capex"])
       expect(at({ perms: [...others, one] })).toEqual(["/finance/capex"]);
     expect(at({ perms: [...others, "finance.count_till"] })).toEqual(["/finance/count"]);
+    expect(at({ perms: [...others, "finance.send_bill"] })).toEqual(["/finance/send-bill"]);
+    expect(at({ perms: [...others, "finance.approve_bills"] })).toEqual(["/finance/costs"]);
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",
@@ -238,10 +241,11 @@ describe("the menus", () => {
     const manager = at({ modules: ["finance"], perms: ["finance.view", "finance.manage"] });
     expect(manager).toHaveLength(7);
     expect(manager.at(-1)).toBe("/finance/setup");
-    // Someone limited to their departments: only the budget they may be asked to fill in, and a till to count.
+    // Someone limited to their departments: only the budget they may be asked to fill in, a till to count and a bill to send.
     expect(at({ scope: menuPagesFor({ kinds: ["kitchen", "management"], spa: true }) })).toEqual([
       "/finance/budgets",
       "/finance/count",
+      "/finance/send-bill",
     ]);
   });
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LEFT_OUT, MATCH_LINES } from "./import/match";
+import { MAX_PAGES } from "./bill-pages";
 import { ACCOUNTS_MAX_ROWS } from "./import/parse";
 import { addMonths, monthOf } from "./months";
 import { parsePercent, parsePounds } from "./money";
@@ -86,6 +87,30 @@ export const people = optional(
 
 // Bills and monthly costs --------------------------------------------------------------
 
+/** Paths of uploaded pages, as JSON. The database checks that they are this person's own new files. */
+const pageList = z
+  .string()
+  .max(4000)
+  .transform((v, ctx) => {
+    try {
+      return z.array(z.string().max(200)).min(1).max(MAX_PAGES).parse(JSON.parse(v));
+    } catch {
+      ctx.addIssue({ code: "custom", message: "pages" });
+      return z.NEVER;
+    }
+  });
+/** Ids that were ticked, as JSON. */
+const idList = z
+  .string()
+  .max(20_000)
+  .transform((v, ctx) => {
+    try {
+      return z.array(z.uuid()).max(200).parse(JSON.parse(v));
+    } catch {
+      ctx.addIssue({ code: "custom", message: "join" });
+      return z.NEVER;
+    }
+  });
 export const billSchema = z
   .object({
     id,
@@ -109,6 +134,14 @@ export const billSchema = z
     reason: optional(z.string().max(300, "reason")),
     note: optional(z.string().max(1000, "note")),
     people,
+    /** The photo it is typed in from, and new pages of the office itself. */
+    photo: optional(z.uuid()),
+    pages: optional(pageList),
+    sameOk: tick,
+    /** What it is for: its deliveries or its repair; a credit note: the credits that it closes. */
+    deliveries: optional(idList),
+    repair: optional(z.uuid()),
+    closes: optional(idList),
   })
   .transform((v, ctx) => {
     const from = v.from ?? monthOf(v.billDate);
@@ -137,8 +170,73 @@ export const billSchema = z
       one_off_reason: v.oneOff ? v.reason : null,
       note: v.note,
       people: isTypedPay(v.line) ? v.people : null,
+      ...(v.photo && !v.id ? { photo_id: v.photo } : {}),
+      ...(v.pages ? { pages: v.pages } : {}),
+      ...(v.sameOk ? { same_ok: true } : {}),
+      ...(v.credit
+        ? v.closes?.length
+          ? { closes: v.closes }
+          : {}
+        : v.deliveries?.length
+          ? { deliveries: v.deliveries }
+          : v.repair
+            ? { repair: v.repair }
+            : {}),
     };
   });
+
+/** The lines of a bill beside its delivery: what the bill says. Those that are not on it are left out. */
+export const checkLinesSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  lines: z
+    .string()
+    .max(200_000)
+    .transform((v, ctx) => {
+      try {
+        return z
+          .array(
+            z.object({
+              movement_id: z.uuid(),
+              quantity: z.string().regex(/^\d{1,7}(\.\d{1,3})?$/),
+              unit_cost_exact: z.string().regex(/^\d{1,8}(\.\d{1,4})?$/),
+            }),
+          )
+          .max(500)
+          .parse(JSON.parse(v));
+      } catch {
+        ctx.addIssue({ code: "custom", message: "checkLines" });
+        return z.NEVER;
+      }
+    }),
+});
+/** What a saved bill is for, chosen on its own page; nothing takes it off. */
+export const joinSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  deliveries: optional(idList),
+  repair: optional(z.uuid()),
+  closes: optional(idList),
+});
+export const decideSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  lineId: z.uuid(),
+  part: z.enum(["short", "price"]),
+  decision: z.enum(["credit", "accept", "drop"]),
+  reason: optional(z.string().max(300, "dropReason")),
+  newCost: tick,
+});
+
+/** Approve a bill, send it back with a question, or answer and ask again. */
+export const billDecisionSchema = z
+  .object({
+    bill: z.uuid(),
+    seen: z.string().max(40),
+    decision: z.enum(["approve", "send_back", "send"]),
+    note: optional(z.string().min(2, "billNote").max(300, "billNote")),
+  })
+  .refine((v) => v.decision !== "send_back" || v.note, "billQuestion");
 
 export const voidSchema = z.object({
   id: z.uuid(),

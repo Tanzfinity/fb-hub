@@ -9,6 +9,7 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
+import { cn } from "@/lib/utils";
 import { payBills, setOwed, undoPayment, useCredit as sendCredit } from "../actions";
 import { penceToInput } from "../money";
 import {
@@ -21,7 +22,14 @@ import {
 } from "../payments";
 import { PoundsInput } from "./cost-fields";
 
-type Row = PayRow & { title: string; meta: string; href: string; part: boolean };
+type Row = PayRow & {
+  title: string;
+  meta: string;
+  href: string;
+  part: boolean;
+  /** Not approved yet: it is owed, and can't be marked as paid. */
+  waits: boolean;
+};
 export type PayGroup = { key: OwedKey; pence: number; rows: Row[] };
 
 /** The day, how, and the reference: the same for one bill and for many. */
@@ -68,7 +76,7 @@ export function PayBillsForm({
   const tick = (list: Row[], on: boolean) =>
     setTicked((was) => {
       const next = { ...was };
-      for (const r of list) {
+      for (const r of list.filter((x) => !x.waits)) {
         if (on) next[r.id] ??= penceToInput(r.left);
         else delete next[r.id];
       }
@@ -80,7 +88,8 @@ export function PayBillsForm({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="items" value={JSON.stringify(payItems(rows, ticked))} />
       {groups.map((g) => {
-        const all = g.rows.every((r) => ticked[r.id] !== undefined);
+        const payable = g.rows.filter((r) => !r.waits);
+        const all = payable.length > 0 && payable.every((r) => ticked[r.id] !== undefined);
         return (
           <TintBox
             key={g.key}
@@ -89,7 +98,7 @@ export function PayBillsForm({
             title={t(`owed.groups.${g.key}`)}
             count={t("owed.groupCount", { count: g.rows.length, amount: formatPence(g.pence) })}
           >
-            {mayPay && g.rows.length > 1 ? (
+            {mayPay && payable.length > 1 ? (
               <label className="border-border flex min-h-11 cursor-pointer items-center gap-3 border-t px-5 text-sm font-medium">
                 <input
                   type="checkbox"
@@ -107,7 +116,7 @@ export function PayBillsForm({
                 return (
                   <li key={r.id} className={on ? "bg-tint" : undefined}>
                     <div className="flex items-start gap-1 pr-5">
-                      {mayPay ? (
+                      {mayPay && !r.waits ? (
                         <label className="flex size-14 shrink-0 cursor-pointer items-center justify-center">
                           <span className="sr-only">{t("owed.tick", { supplier: r.title })}</span>
                           <input
@@ -119,7 +128,7 @@ export function PayBillsForm({
                           />
                         </label>
                       ) : (
-                        <span className="w-4 shrink-0" />
+                        <span className={cn("shrink-0", mayPay ? "w-14" : "w-4")} />
                       )}
                       <div className="min-w-0 flex-1 py-3">
                         <Link
@@ -133,6 +142,7 @@ export function PayBillsForm({
                       <div className="flex shrink-0 flex-col items-end gap-1 py-3">
                         <span className="font-bold tabular-nums">{formatPence(r.left)}</span>
                         {r.part ? <Badge tone="neutral">{t("payState.part_paid")}</Badge> : null}
+                        {r.waits ? <Badge tone="warning">{t("notApproved")}</Badge> : null}
                       </div>
                     </div>
                     {on ? (

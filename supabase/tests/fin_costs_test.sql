@@ -53,7 +53,7 @@ begin
   execute $f$
     create function pg_temp.bill(p_uid uuid, p_org uuid, p jsonb, p_aal text default 'aal2') returns text language sql as $b$
       select pg_temp.as_user(p_uid, format('select public.fin_save_bill(%L, %L)', p_org,
-        '{"supplier_name": "Acme", "bill_date": "2026-03-10", "area": "shared", "line": "marketing", "net_pence": 10000, "vat_pence": 2000}'::jsonb || p), p_aal);
+        '{"supplier_name": "Acme", "bill_date": "2026-03-10", "area": "shared", "line": "marketing", "net_pence": 10000, "vat_pence": 2000, "same_ok": true}'::jsonb || p), p_aal);
     $b$;
     create function pg_temp.cost(p_org uuid, p_loc uuid, p_month date, p_line text) returns bigint language plpgsql as $b$
     begin
@@ -93,7 +93,7 @@ begin
   -- C3 a figure another part of Taventra counts
   v := '';
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'stock_food', 'area', 'food_drink'));
-  if r not like 'ERR:22023:Stock purchases for Site A come from Stock. Change this in Finance settings to use bills instead.%' then v := v || ' ' || r; end if;
+  if r not like 'ERR:22023:Stock purchases for Site A come from Stock. Choose its delivery, or change this in Finance settings to use bills instead.%' then v := v || ' ' || r; end if;
   r := pg_temp.bill(uo, org, jsonb_build_object('line', 'stock_food', 'area', 'food_drink'));
   if r not like 'ERR:22023:Stock purchases for%' then v := v || ' whole business ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,

@@ -78,7 +78,13 @@ export function grossRows(t: Say, g: GrossProfit): GrossTableRow[] {
           ...(some("added")
             ? [row("added", t("gross.rows.added"), false, (c) => amount(c.added, "notKnown"))]
             : []),
-          row("bought", t("gross.rows.bought"), false, (c) => amount(c.bought, "notKnown")),
+          row(
+            "bought",
+            t("gross.rows.bought"),
+            false,
+            (c) => amount(c.bought, "notKnown"),
+            g.lateBills ? t("gross.lateBills", { amount: exact(g.lateBills) }) : undefined,
+          ),
           ...(some("returned")
             ? [
                 row("returned", t("gross.rows.returned"), false, (c) =>

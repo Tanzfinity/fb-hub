@@ -15,6 +15,7 @@ import { canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople, listTeam } from "@/core/people";
+import { formatPence } from "@/core/money";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
 import { decideAvailability, decideClaim } from "@/modules/rota/actions";
@@ -36,7 +37,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-const KINDS = ["sops", "handovers", "issues", "leave", "claims", "swaps", "availability"] as const;
+const KINDS = [
+  "bills",
+  "sops",
+  "handovers",
+  "issues",
+  "leave",
+  "claims",
+  "swaps",
+  "availability",
+] as const;
 type Kind = (typeof KINDS)[number];
 const TONES: BoxTone[] = ["peach", "mauve", "cream"];
 /** Rows of each kind under All, as on My work; the kind's own tab has them all. */
@@ -120,6 +130,29 @@ export default async function ApprovalsPage({
   const some = <T,>(rows: T[]) => (only ? rows : rows.slice(0, SHOWN));
 
   const rowsOf: Record<Kind, () => React.ReactNode> = {
+    // Opened first: a bill is approved beside its photo and its delivery.
+    bills: () =>
+      some(a.bills).map((b) => (
+        <BoxRow
+          key={b.id}
+          href={`${base}/finance/costs/${b.id}`}
+          title={b.supplier_name}
+          sub={[
+            b.reference,
+            b.due_date && t("billDue", { day: formatDate(b.due_date) }),
+            b.location_id && site.get(b.location_id),
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          word={formatPence(b.is_credit ? -b.pence : b.pence)}
+          open={tin("open")}
+          buttons={
+            <div className={BUTTONS}>
+              {openButton(`${base}/finance/costs/${b.id}`, b.supplier_name)}
+            </div>
+          }
+        />
+      )),
     sops: () =>
       some(a.sops).map((s) => {
         const name = `${s.title} · v${s.versionNo}`;

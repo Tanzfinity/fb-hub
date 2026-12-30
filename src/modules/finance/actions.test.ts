@@ -284,7 +284,7 @@ describe("what each one sends", () => {
   it("a saved bill opens in the month it counts from", async () => {
     expect(await run("saveBill", { ...BILL, from: "2026-11-01", to: "2027-01-01" })).toEqual({
       status: "redirect",
-      message: `/app/acme/finance/costs?month=2026-11&bill=${ID}`,
+      message: `/app/acme/finance/costs/${ID}`,
     });
   });
 

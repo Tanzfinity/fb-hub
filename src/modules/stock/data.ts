@@ -6,6 +6,7 @@ import { workspaceAt } from "@/core/department-limits";
 import { can } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { StockCategory, StockUnit } from "./constants";
+import type { OpenOrder } from "./orders";
 
 export type StockItem = {
   id: string;
@@ -110,3 +111,12 @@ export async function loadStock(
 }
 
 export type LoadedItem = Awaited<ReturnType<typeof loadStock>>["items"][number];
+
+/** Orders with something still to come at one property. */
+export async function loadOpenOrders(ws: Workspace, supabase: Supabase, locationId: string) {
+  const { data, error } = await supabase.rpc("st_open_orders", {
+    p_organisation_id: ws.organisation.id,
+    p_location_id: locationId,
+  });
+  return { orders: (data ?? []) as unknown as OpenOrder[], failed: !!error };
+}

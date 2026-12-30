@@ -65,14 +65,21 @@ export const payItems = (rows: PayRow[], ticked: Ticked) =>
     return pence === null ? [] : [{ bill_id: r.id, amount_pence: pence, seen: r.seen }];
   });
 
-type Credited = Owed & { supplier_name: string; company_id: string; is_credit: boolean };
+type Credited = Owed & {
+  supplier_name: string;
+  company_id: string;
+  is_credit: boolean;
+  approval: string;
+};
 const supplier = (b: Credited) => b.supplier_name.trim().toLowerCase();
-/** For a bill the credit notes that can be used on it; for a credit note the bills. */
+/** For a bill the credit notes that can be used on it; for a credit note the bills. Only what is approved, where the business asks for that. */
 export const creditsFor = <B extends Credited>(b: B, all: B[]) =>
   all.filter(
     (o) =>
       o.is_credit !== b.is_credit &&
       supplier(o) === supplier(b) &&
       o.company_id === b.company_id &&
+      o.approval !== "waiting" &&
+      o.approval !== "sent_back" &&
       toPay(o) > 0,
   );

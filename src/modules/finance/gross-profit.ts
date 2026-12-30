@@ -57,6 +57,8 @@ export type StockLine = {
   below: boolean;
   waste_pence: number;
   given_pence: number;
+  /** Part of what was bought: what bills changed about deliveries of a month that was closed. */
+  late_bills_pence?: number;
 };
 export type WorkedRow = {
   line: string;
@@ -128,6 +130,8 @@ export type GrossProfit = {
   costsMissing: { place: string | null; line: StockLineKey; kinds: NoCost[] }[];
   /** An item was added in Stock without a delivery. */
   added: { place: string | null; line: StockLineKey; inBill: boolean }[];
+  /** In what was bought: bills of deliveries from a month that was closed. */
+  lateBills: number;
   /** Nothing says how much of these was used. */
   unknown: StockLineKey[];
   alone: boolean;
@@ -333,6 +337,7 @@ export function grossProfit(m: WorkedMonth): GrossProfit {
     added: inUse
       .filter((x) => x.l.by_counts && x.l.items_added)
       .map(({ place, line, l }) => ({ place, line, inBill: !l.source.startsWith("stock") })),
+    lateBills: inUse.reduce((n, { l }) => n + (l.late_bills_pence ?? 0), 0),
     unknown: STOCK_LINES.filter((line) => places.some((x) => isHeld(x, line))),
     alone: inUse.some(({ l }) => l.start_alone || l.end_alone),
     typed: inUse.some(({ l }) => l.start_state === "typed" || l.end_state === "typed"),

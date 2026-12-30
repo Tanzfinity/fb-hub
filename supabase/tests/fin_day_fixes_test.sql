@@ -220,7 +220,7 @@ begin
   select o.id into out_id from private.fin_paid_out o where o.organisation_id = org and o.what = 'Flour';
   r := pg_temp.as_user(uo, format('select public.fin_bill_paid_out(%L, %L, %L)', org, out_id, k)); if r like 'ERR%' then v := v || ' bill ' || r; else bill := r::uuid; end if;
   if (select x.state || x.paid from private.fin_bills b cross join lateral private.fin_bill_state(b, '2026-12-01', '2026-12-27') x where b.id = bill) is distinct from 'paid4500' then v := v || ' not paid'; end if;
-  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, k::jsonb || jsonb_build_object('location_id', loc, 'bill_date', d))); if r like 'ERR%' then v := v || ' ordinary ' || r; else bill := r::uuid; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_save_bill(%L, %L)', org, k::jsonb || jsonb_build_object('location_id', loc, 'bill_date', d, 'same_ok', true))); if r like 'ERR%' then v := v || ' ordinary ' || r; else bill := r::uuid; end if;
   r := pg_temp.as_user(uo, format('select public.fin_pay_bills(%L, %L, %L, null, %L)', org, d, 'cash', jsonb_build_array(jsonb_build_object('bill_id', bill, 'amount_pence', 4500, 'seen', (select b.updated_at::text from private.fin_bills b where b.id = bill))))); if r not like 'ERR:22023%before payments%' then v := v || ' pays an ordinary one ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('F6' || v); end if;
 

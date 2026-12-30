@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { z } from "zod";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Table, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/data-table";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -13,29 +15,40 @@ import { ShowMoreRows } from "@/components/ui/show-more";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
+import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
-import { formatDate, formatDateTime, londonToday } from "@/core/time";
-import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
+import { formatDate, londonToday } from "@/core/time";
+import {
+  loadCredits,
+  loadDeliveries,
+  loadJoins,
+  loadPhotos,
+  loadToApprove,
+  pageLinks,
+} from "@/modules/finance/bill-load";
+import { toApproveFigure, ToApprove } from "@/modules/finance/components/bill-approval";
+import { BillForm } from "@/modules/finance/components/bill-form";
+import { BillWords, monthWords, signed } from "@/modules/finance/components/bill-parts";
+import { BillPhoto } from "@/modules/finance/components/bill-photo";
+import {
+  CreditsToChase,
+  NoBillYet,
+  PhotosToTypeIn,
+  toDoFigures,
+} from "@/modules/finance/components/bills-to-do";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
+import { Answer } from "@/modules/finance/components/dash/headline";
 import { FromAccounts } from "@/modules/finance/components/from-accounts";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
-import {
-  OwedForm,
-  PayBillsForm,
-  PayOneForm,
-  UndoPaymentForm,
-  UseCreditForm,
-} from "@/modules/finance/components/payment-forms";
+import { PayBillsForm } from "@/modules/finance/components/payment-forms";
 import { EndCostForm, RegularCostForm } from "@/modules/finance/components/regular-cost-form";
 import {
   loadBills,
   loadOwed,
-  loadPayments,
   loadRegularCosts,
   loadSetup,
   type Bill,
-  type Payment,
   type RegularCost,
 } from "@/modules/finance/data";
 import {
@@ -46,8 +59,8 @@ import {
   parseMonth,
   periodWords,
 } from "@/modules/finance/months";
-import { financeGate } from "@/modules/finance/open";
-import { creditsFor, owedGroups, toPay, type PayState } from "@/modules/finance/payments";
+import { billsGate, canSendBill } from "@/modules/finance/open";
+import { owedGroups, toPay } from "@/modules/finance/payments";
 import { isLive, newestOf } from "@/modules/finance/regular-costs";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import { billLines, isTypedPay, locationsFor } from "@/modules/finance/setup";
@@ -72,11 +85,34 @@ export default async function FinanceCostsPage({
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/finance/costs`;
   const tab = TABS.find((k) => k === sp.tab) ?? "bills";
-  const gate = await financeGate(ws, "finance.view", {
+  // Links from before a bill had its own page.
+  if (typeof sp.bill === "string" && z.uuid().safeParse(sp.bill).success)
+    redirect(`${base}/${sp.bill}`);
+  const gate = await billsGate(ws, {
     title: t("costs.title"),
     next: tab === "bills" ? base : `${base}?tab=${tab}`,
   });
   if (gate) return gate;
+  // Somebody who only approves sees the bills that wait, and nothing else of Finance.
+  if (!can(ws, "finance.view")) {
+    const [bills, mine] = await Promise.all([loadToApprove(ws, null), listMyProperties(ws)]);
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("bills.approve.page")} />
+        <FinanceTabs ws={ws} />
+        <ToApprove
+          bills={bills}
+          name={
+            mine.length > 1
+              ? (id) => (id ? (mine.find((l) => l.id === id)?.name ?? "") : t("wholeBusiness"))
+              : null
+          }
+          href={(id) => `${base}/${id}`}
+        />
+        <FootNote />
+      </div>
+    );
+  }
 
   const today = londonToday();
   const now = monthOf(today);
@@ -136,19 +172,23 @@ export default async function FinanceCostsPage({
     </Button>
   );
   const adding = mayAdd && sp.new === "1";
-  const open = bills.find((b) => b.id === sp.bill);
-  const [payments, owed] = await Promise.all([
-    open && recorded ? loadPayments(ws, open.id) : [],
-    // A credit note may be for another property than the one on show.
-    open && mayAdd && recorded && open.left_pence ? loadOwed(ws, null) : [],
+  const [photos, deliveries, credits, joins, approvals] = await Promise.all([
+    mayAdd && tab === "bills" ? loadPhotos(ws, location) : [],
+    places.length && tab === "bills" && !adding ? loadDeliveries(ws, location) : [],
+    places.length && tab === "bills" && !adding ? loadCredits(ws, location) : [],
+    adding && tab === "bills" ? loadJoins(ws) : undefined,
+    places.length && tab === "bills" && !adding ? loadToApprove(ws, location) : [],
   ]);
-  const credits = open
-    ? creditsFor(
-        open,
-        owed.filter((b) => shown.has(b.line)),
-      )
-    : [];
-  const editing = mayAdd && open && !open.voided_at && sp.edit === "1";
+  const toApprove = approvals.filter((b) => place !== WHOLE_BUSINESS || b.location_id === null);
+  const waiting = photos.filter((p) => p.status === "waiting");
+  const photo = adding && tab === "bills" ? waiting.find((p) => p.id === sp.photo) : undefined;
+  // Somebody else typed it in, or put it aside, since the list was opened.
+  const photoGone = adding && typeof sp.photo === "string" && !photo;
+  const pages = photo ? await pageLinks(photo.pages) : [];
+  // The bill of a delivery that has none, or of the delivery that the photo was sent with.
+  const asked = photo?.batch_id ?? sp.delivery;
+  const delivery = joins?.deliveries.find((d) => d.batch_id === asked);
+  const claim = joins?.credits.find((c) => c.id === sp.credit);
   const changing =
     mayAdd && sp.edit === "1" ? costs.find((c) => c.id === sp.cost && isLive(c, now)) : undefined;
   /** The month a property closed: nothing can count there after it. */
@@ -166,11 +206,7 @@ export default async function FinanceCostsPage({
     id === null
       ? t("wholeBusiness")
       : ([...setup.locations, ...setup.closed_locations].find((l) => l.id === id)?.name ?? "");
-  const months = (from: string, to: string | null) => {
-    if (!to) return t("months.open", { from: periodWords(from, from).from });
-    const w = periodWords(from, to);
-    return w.to ? t("months.range", { from: w.from, to: w.to }) : t("months.one", { from: w.from });
-  };
+  const months = (from: string, to: string | null) => monthWords(t, from, to);
   const words = periodWords(month, month).from;
   /** A changed cost has no forms: it leads to the amount that counts now, or says that there is none. */
   const changedLater = (cost: RegularCost) => {
@@ -210,14 +246,23 @@ export default async function FinanceCostsPage({
     );
   };
 
+  const figures = await toDoFigures({ photos, credits, deliveries });
+  if (toApprove.length)
+    figures.splice(figures[0]?.key === "photos" ? 1 : 0, 0, await toApproveFigure(toApprove));
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("costs.title")}
         description={t("costs.description")}
+        visual={figures.length && !adding ? <Answer figures={figures} /> : undefined}
         actions={
           <>
-            <CashSwitch ws={ws} setup={setup} at="bills" />
+            {canSendBill(ws) && tab === "bills" && !adding ? (
+              <Button asChild variant="secondary">
+                <Link href={`/app/${slug}/finance/send-bill`}>{t("bills.send.title")}</Link>
+              </Button>
+            ) : null}
             {mayAdd && !adding ? (
               <Button asChild>
                 <Link href={query({ new: "1" })}>
@@ -229,6 +274,9 @@ export default async function FinanceCostsPage({
         }
       />
       <FinanceTabs ws={ws} />
+      <div>
+        <CashSwitch ws={ws} setup={setup} at="bills" />
+      </div>
       <LinkTabs
         label={t("costs.tabs.label")}
         tabs={TABS.map((k) => ({
@@ -240,32 +288,58 @@ export default async function FinanceCostsPage({
 
       {places.length === 0 ? <EmptyState title={t("noProperty")} /> : null}
 
+      {photoGone ? <Alert tone="warning">{t("bills.photos.gone")}</Alert> : null}
       {adding ? (
-        <TintBox
-          heading="h2"
-          tone="mauve"
-          title={t(tab === "monthly" ? "costs.newCost" : "costs.newBill")}
+        <div
+          className={
+            pages.length ? "grid gap-5 lg:grid-cols-[1fr_1.4fr] lg:items-start" : "flex flex-col"
+          }
         >
-          <BoxBody>
-            {tab === "monthly" ? (
-              <RegularCostForm
-                orgSlug={slug}
-                choices={choices}
-                start={start}
-                month={upTo(sp.month ? month : now)}
-                cancel={cancel}
-              />
-            ) : (
-              <BillForm
-                orgSlug={slug}
-                choices={choices}
-                start={{ ...start, month: closed || sp.month ? upTo(month) : undefined }}
-                capexMinPence={setup.settings.capex_min_pence}
-                cancel={cancel}
-              />
-            )}
-          </BoxBody>
-        </TintBox>
+          {pages.length ? <BillPhoto pages={pages} className="lg:sticky lg:top-4" /> : null}
+          <TintBox
+            heading="h2"
+            tone={photo ? "peach" : "mauve"}
+            title={t(tab === "monthly" ? "costs.newCost" : "costs.newBill")}
+          >
+            <BoxBody>
+              {tab === "monthly" ? (
+                <RegularCostForm
+                  orgSlug={slug}
+                  choices={choices}
+                  start={start}
+                  month={upTo(sp.month ? month : now)}
+                  cancel={cancel}
+                />
+              ) : (
+                <BillForm
+                  key={photo?.id ?? delivery?.batch_id ?? claim?.id}
+                  orgSlug={slug}
+                  choices={choices}
+                  start={{
+                    ...start,
+                    place:
+                      photo?.location_id ??
+                      delivery?.location_id ??
+                      claim?.location_id ??
+                      start.place,
+                    supplier: photo?.supplier ?? delivery?.supplier ?? claim?.supplier,
+                    line:
+                      start.line ??
+                      lines.find((l) => l.key === (claim ? "stock_food" : delivery?.line))?.key,
+                    credit: !!claim,
+                    month: !photo && (closed || sp.month) ? upTo(month) : undefined,
+                  }}
+                  capexMinPence={setup.settings.capex_min_pence}
+                  photo={photo?.id}
+                  uploader={{ orgId: ws.organisation.id, userId: ws.user.id }}
+                  joins={joins}
+                  chosen={[delivery?.batch_id, claim?.id].filter((v) => v !== undefined)}
+                  cancel={cancel}
+                />
+              )}
+            </BoxBody>
+          </TintBox>
+        </div>
       ) : null}
 
       {changing && !adding ? (
@@ -284,73 +358,61 @@ export default async function FinanceCostsPage({
         </TintBox>
       ) : null}
 
-      {open && !adding ? (
-        <TintBox
-          heading="h2"
-          tone="mauve"
-          title={t(editing ? "costs.editBill" : "costs.billTitle", {
-            supplier: open.supplier_name,
-          })}
-          action={
-            editing ? undefined : (
-              <Link
-                href={here}
-                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-              >
-                {t("costs.close")}
-              </Link>
-            )
-          }
-        >
-          {editing ? (
-            <BoxBody>
-              <BillForm
-                key={open.id}
-                orgSlug={slug}
-                choices={choices}
-                bill={open}
-                capexMinPence={setup.settings.capex_min_pence}
-                cancel={cancel}
-              />
-            </BoxBody>
-          ) : (
-            <BillDetail
-              bill={open}
-              place={name(open.location_id)}
-              months={months(open.from_month, open.to_month)}
-              payments={payments}
-              undo={mayAdd ? slug : undefined}
+      {places.length > 0 && !adding && !changing ? (
+        <>
+          {toApprove.length || photos.length || deliveries.length || credits.length ? (
+            <div
+              className={
+                toApprove.length + deliveries.length && photos.length + credits.length
+                  ? "grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start"
+                  : "flex flex-col gap-5"
+              }
             >
-              {mayAdd && !open.voided_at ? (
-                <>
-                  {recorded ? (
-                    <PayParts
-                      bill={open}
-                      credits={credits}
+              {/* On a phone what waits for a person comes first: bills, then photos, then deliveries. */}
+              {toApprove.length + deliveries.length ? (
+                <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
+                  {toApprove.length ? (
+                    <div className="min-w-0">
+                      <ToApprove
+                        bills={toApprove}
+                        name={places.length > 1 ? name : null}
+                        href={(id) => `${base}/${id}`}
+                      />
+                    </div>
+                  ) : null}
+                  {deliveries.length ? (
+                    <div className="min-w-0 max-lg:order-last">
+                      <NoBillYet
+                        deliveries={deliveries}
+                        name={places.length > 1 ? name : null}
+                        href={mayAdd ? (id) => query({ new: "1", delivery: id }) : undefined}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+              {photos.length || credits.length ? (
+                <div className="flex min-w-0 flex-col gap-5">
+                  {photos.length ? (
+                    <PhotosToTypeIn
+                      photos={photos}
                       orgSlug={slug}
-                      today={today}
-                      from={setup.settings.payments_from!}
+                      name={places.length > 1 ? name : null}
+                      href={(id) => query({ new: "1", photo: id })}
                     />
                   ) : null}
-                  <BoxBody>
-                    <Button asChild variant="secondary" className="self-start">
-                      <Link href={query({ bill: open.id, edit: "1" })}>{t("costs.edit")}</Link>
-                    </Button>
-                  </BoxBody>
-                  <OpenRows>
-                    <OpenRow phoneFit title={t("costs.void.title")}>
-                      <VoidBillForm orgSlug={slug} id={open.id} />
-                    </OpenRow>
-                  </OpenRows>
-                </>
+                  {credits.length ? (
+                    <CreditsToChase
+                      credits={credits}
+                      name={places.length > 1 ? name : null}
+                      bill={(id) => `${base}/${id}`}
+                      href={mayAdd ? (id) => query({ new: "1", credit: id }) : undefined}
+                    />
+                  ) : null}
+                </div>
               ) : null}
-            </BillDetail>
-          )}
-        </TintBox>
-      ) : null}
-
-      {places.length > 0 && !adding && !editing && !changing ? (
-        <>
+            </div>
+          ) : null}
           <MonthBar
             month={tab === "bills" ? month : undefined}
             last={last}
@@ -374,7 +436,7 @@ export default async function FinanceCostsPage({
               title={t("costs.billsTitle", { month: words })}
               name={places.length > 1 ? name : null}
               months={months}
-              href={(id) => query({ bill: id })}
+              href={(id) => `${base}/${id}`}
             />
           ) : tab === "owed" ? (
             <ToPay
@@ -386,7 +448,7 @@ export default async function FinanceCostsPage({
               }
               bills={bills}
               name={places.length > 1 ? name : null}
-              href={(id) => query({ bill: id })}
+              href={(id) => `${base}/${id}`}
               orgSlug={slug}
               today={today}
               mayPay={mayAdd}
@@ -440,43 +502,6 @@ type Words = {
   name: ((id: string | null) => string) | null;
   months: (from: string, to: string | null) => string;
 };
-
-/** A credit note takes money off, so it is shown below zero. */
-const signed = (b: Bill, pence: number) => formatPence(b.is_credit ? -pence : pence);
-const statusOf = (b: Bill) =>
-  b.voided_at ? "voided" : b.is_capital ? "capital" : b.is_credit ? "credit" : "counted";
-const TONE = {
-  counted: "success",
-  credit: "neutral",
-  capital: "accent",
-  voided: "neutral",
-} as const;
-const PAY_TONE = {
-  paid: "success",
-  part_paid: "neutral",
-  unpaid: "neutral",
-  late: "danger",
-  before: "neutral",
-} as const satisfies Record<PayState, string>;
-
-/** Whether it is paid says more than that it counts; without payments, only what is special about it. */
-async function BillWords({ bill: b, always = false }: { bill: Bill; always?: boolean }) {
-  const t = await getTranslations("finance.costs");
-  const status = statusOf(b);
-  const pay = b.pay_state as PayState | null;
-  return (
-    <span className="inline-flex flex-wrap justify-end gap-1">
-      {status !== "counted" || (always && !pay) ? (
-        <Badge tone={TONE[status]}>{t(`status.${status}`)}</Badge>
-      ) : null}
-      {pay ? (
-        <Badge tone={PAY_TONE[pay]}>
-          {t(b.is_credit ? `creditState.${pay}` : `payState.${pay}`)}
-        </Badge>
-      ) : null}
-    </span>
-  );
-}
 
 /** Everything with something left to pay, whatever its months. Credit notes stand below: they are used on a bill. */
 async function ToPay({
@@ -540,6 +565,7 @@ async function ToPay({
               meta: meta(b),
               href: href(b.id),
               part: b.paid_pence! > 0,
+              waits: b.approval !== "not_needed" && b.approval !== "approved",
             })),
           }))}
         />
@@ -571,78 +597,6 @@ async function ToPay({
         </ListRows>
       ) : null}
     </>
-  );
-}
-
-/** What can be recorded about one bill, or one credit note. */
-async function PayParts({
-  bill: b,
-  credits,
-  orgSlug,
-  today,
-  from,
-}: {
-  bill: Bill;
-  credits: Bill[];
-  orgSlug: string;
-  today: string;
-  /** The month that payments started. */
-  from: string;
-}) {
-  const t = await getTranslations("finance.costs");
-  const left = b.left_pence ?? 0;
-  const old = (b.due_date ?? b.bill_date) < from && b.paid_pence === 0;
-  const before = b.pay_state === "before";
-  const words = b.is_credit ? "credit" : "owed";
-  const label = (o: Bill) =>
-    [
-      o.reference ?? formatDate(o.bill_date),
-      t("owed.left", { amount: formatPence(toPay(o)) }),
-    ].join(", ");
-  return (
-    <OpenRows className="rounded-none">
-      {left > 0 ? (
-        <OpenRow phoneFit title={t(b.is_credit ? "pay.titleBack" : "pay.titleOne")}>
-          <PayOneForm
-            key={b.seen}
-            orgSlug={orgSlug}
-            row={{ id: b.id, seen: b.seen, left }}
-            today={today}
-            back={b.is_credit}
-          />
-        </OpenRow>
-      ) : null}
-      {credits.length ? (
-        <OpenRow phoneFit title={t(b.is_credit ? "credit.useHere" : "credit.useOne")}>
-          <UseCreditForm
-            key={b.seen}
-            orgSlug={orgSlug}
-            fixed={{ id: b.id, seen: b.seen, left, credit: b.is_credit }}
-            others={credits.map((o) => ({
-              id: o.id,
-              seen: o.seen,
-              left: toPay(o),
-              label: label(o),
-            }))}
-          />
-        </OpenRow>
-      ) : null}
-      {old ? (
-        <OpenRow
-          // Closes when the answer is saved: what it asks is then the opposite.
-          key={b.pay_state}
-          phoneFit
-          title={t(`${words}.${before ? "oldTitle" : "oldOwed"}`)}
-        >
-          <div className="flex flex-col gap-4">
-            <p>
-              {t(`${words}.${before ? "oldBody" : "oldOwedBody"}`, { month: formatMonth(from) })}
-            </p>
-            <OwedForm orgSlug={orgSlug} id={b.id} owed={!before} credit={b.is_credit} />
-          </div>
-        </OpenRow>
-      ) : null}
-    </OpenRows>
   );
 }
 
@@ -745,107 +699,6 @@ async function BillList({
         ))}
       </ShowMoreRows>
     </TintBox>
-  );
-}
-
-async function BillDetail({
-  bill: b,
-  place,
-  months,
-  payments,
-  undo,
-  children,
-}: {
-  bill: Bill;
-  place: string;
-  months: string;
-  payments: Payment[];
-  /** The business, for somebody who may undo a payment. */
-  undo?: string;
-  children: React.ReactNode;
-}) {
-  const t = await getTranslations("finance");
-  const f = (key: string) => t(`costs.facts.${key as "net"}`);
-  return (
-    <>
-      <FactRows
-        phoneFit
-        facts={[
-          !!b.voided_at && { label: f("voided"), value: b.void_reason, alert: true },
-          { label: f("reference"), value: b.reference ?? t("costs.none") },
-          { label: f("billDate"), value: formatDate(b.bill_date) },
-          { label: f("dueDate"), value: b.due_date ? formatDate(b.due_date) : t("costs.noDue") },
-          { label: f("net"), value: signed(b, b.net_pence) },
-          { label: f("vat"), value: b.vat_pence ? signed(b, b.vat_pence) : t("costs.none") },
-          { label: f("total"), value: signed(b, b.net_pence + b.vat_pence) },
-          !!b.pay_state && {
-            label: f("paid"),
-            value: t(
-              `costs.${b.is_credit ? "creditState" : "payState"}.${b.pay_state as PayState}`,
-            ),
-            alert: b.pay_state === "late",
-          },
-          !!b.paid_pence && !!b.left_pence && { label: f("left"), value: signed(b, b.left_pence) },
-          { label: f("line"), value: t(`lines.${b.line as "rent"}`) },
-          { label: f("area"), value: t(`areas.${b.area as "shared"}`) },
-          { label: f("property"), value: place },
-          isTypedPay(b.line) && { label: f("people"), value: b.people ?? t("costs.noPeople") },
-          { label: f("months"), value: b.is_capital ? t("costs.status.capital") : months },
-          b.one_off && { label: f("oneOff"), value: b.one_off_reason },
-          !!b.note && { label: f("note"), value: b.note },
-        ]}
-      />
-      {payments.length ? (
-        <section aria-labelledby="payments">
-          <h3 id="payments" className="border-border border-t px-5 pt-4 pb-2 font-bold">
-            {t(b.is_credit ? "costs.credit.uses" : "costs.pay.list")}
-          </h3>
-          <OpenRows className="rounded-none">
-            {payments.map((p) => (
-              <OpenRow
-                phoneFit
-                key={p.id}
-                title={`${formatDate(p.paid_on)}, ${
-                  p.hidden
-                    ? t(b.is_credit ? "costs.credit.onHidden" : "costs.credit.fromHidden")
-                    : p.method === "credit"
-                      ? t(b.is_credit ? "costs.credit.onBill" : "costs.credit.fromNote", {
-                          reference: p.other_reference ?? t("costs.credit.noNumber"),
-                        })
-                      : t(`costs.pay.methods.${p.method as "bank"}`)
-                }`}
-                meta={[
-                  p.reference,
-                  p.recorded_by && t("costs.pay.by", { name: p.recorded_by }),
-                  p.reversed_at && t("costs.undo.why", { reason: p.reversed_reason ?? "" }),
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                word={
-                  p.reversed_at ? (
-                    <Badge>{t("costs.undo.done")}</Badge>
-                  ) : (
-                    <span className="tabular-nums">{formatPence(p.amount_pence)}</span>
-                  )
-                }
-              >
-                {undo && !p.reversed_at && !b.voided_at && !p.hidden ? (
-                  <UndoPaymentForm orgSlug={undo} id={p.id} />
-                ) : (
-                  <p>
-                    {t("costs.pay.recorded", {
-                      amount: formatPence(p.amount_pence),
-                      when: formatDateTime(p.recorded_at),
-                    })}
-                  </p>
-                )}
-              </OpenRow>
-            ))}
-          </OpenRows>
-        </section>
-      ) : null}
-      {children}
-    </>
   );
 }
 
