@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200020_fin_bill_pennies.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140020_fin_bill_pennies.sql. Run the rollbacks of what comes after it first.
 drop function private.fin_billed_more(uuid, uuid, date);
 CREATE OR REPLACE FUNCTION private.fin_billed_more(p_org uuid, p_location uuid, p_month date)
  RETURNS TABLE(line text, pence bigint, late bigint)

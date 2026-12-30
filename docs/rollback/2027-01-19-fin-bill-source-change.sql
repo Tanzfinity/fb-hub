@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200010_fin_bill_source_change.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140010_fin_bill_source_change.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION private.fin_joined(p_org uuid, p_location uuid, p_month date)
  RETURNS TABLE(bill_id uuid, whole boolean, pence bigint)
  LANGUAGE sql

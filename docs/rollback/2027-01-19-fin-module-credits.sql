@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200080_fin_module_credits.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140080_fin_module_credits.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION public.fin_save_bill(p_org uuid, p jsonb)
  RETURNS uuid
  LANGUAGE plpgsql

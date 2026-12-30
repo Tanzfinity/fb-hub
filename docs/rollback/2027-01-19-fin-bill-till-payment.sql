@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200060_fin_bill_till_payment.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140060_fin_bill_till_payment.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION public.fin_decide_bill(p_org uuid, p_bill uuid, p_seen text, p_decision text, p_note text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql

@@ -1,5 +1,5 @@
 -- Taventra Hub · Finance Part 4, money review: figures of joined bills, worked out by hand.
--- Migrations 20270119200010 to 20270119200090. Every check runs; the message lists all that fail.
+-- Migrations 20270119140010 to 20270119140100. Every check runs; the message lists all that fail.
 -- Self-rolling-back. success → "FINANCE BILL MONEY TESTS PASSED (12/12)". Local database only.
 do $t$
 declare

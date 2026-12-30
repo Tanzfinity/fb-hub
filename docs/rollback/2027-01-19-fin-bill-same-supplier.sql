@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200070_fin_bill_same_supplier.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140070_fin_bill_same_supplier.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION private.fin_same_words(p_text text)
  RETURNS text
  LANGUAGE sql

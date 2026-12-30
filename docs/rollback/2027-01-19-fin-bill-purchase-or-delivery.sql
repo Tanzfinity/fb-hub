@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200050_fin_bill_purchase_or_delivery.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140050_fin_bill_purchase_or_delivery.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION public.fin_link_bill(p_org uuid, p_bill uuid, p_purchase uuid, p_order uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql

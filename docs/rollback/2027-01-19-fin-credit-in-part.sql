@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200040_fin_credit_in_part.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140040_fin_credit_in_part.sql. Run the rollbacks of what comes after it first.
 -- Credits that came in part are one row a line again: the rows of a line are added up, joined to the first credit note of them.
 with x as (select a.line_id, a.part, sum(a.pence) as pence, (array_agg(a.id order by a.credit_bill_id is null, a.dropped_in is null, a.created_at, a.id))[1] as id from private.fin_credits_asked a group by 1, 2 having count(*) > 1),
   gone as (delete from private.fin_credits_asked a using x where a.line_id = x.line_id and a.part = x.part and a.id <> x.id returning a.id)

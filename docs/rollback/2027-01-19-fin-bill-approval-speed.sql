@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200100_fin_bill_approval_speed.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140100_fin_bill_approval_speed.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION private.fin_bill_approval(b private.fin_bills)
  RETURNS TABLE(why text, pence bigint, together integer, max_pence bigint)
  LANGUAGE plpgsql

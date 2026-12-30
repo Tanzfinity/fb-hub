@@ -1,4 +1,4 @@
--- Undo supabase/migrations/20270119200090_fin_small_differences.sql. Run the rollbacks of what comes after it first.
+-- Undo supabase/migrations/20270119140090_fin_small_differences.sql. Run the rollbacks of what comes after it first.
 CREATE OR REPLACE FUNCTION private.fin_put_check(b private.fin_bills, p jsonb)
  RETURNS void
  LANGUAGE plpgsql
