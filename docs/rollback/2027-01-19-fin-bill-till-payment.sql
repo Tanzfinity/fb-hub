@@ -86,7 +86,13 @@ begin
   select * into b from private.fin_bills q where q.id = p_bill;
   if b.id is null or b.voided_at is not null then return; end if;
   s := private.fin_bill_settings_of(b.organisation_id);
-  if s.approve_from is null or s.approve_from > private.org_today(b.organisation_id) then return; end if;
+  if s.approve_from is null or s.approve_from > private.org_today(b.organisation_id) then
+    if b.approval = 'approved' then
+      update private.fin_bills q set approval = 'not_needed', approved_alone = false where q.id = b.id;
+      perform private.fin_bill_step(b, 'changed', (select auth.uid()));
+    end if;
+    return;
+  end if;
   if (select sum(t.pence) from private.fin_bill_together(b) t) <= coalesce(s.small_pence, 0) then
     if b.approval <> 'not_needed' then
       update private.fin_bills q set approval = 'not_needed', approved_alone = false where q.id = b.id;
@@ -213,3 +219,4 @@ end;
 $function$
 ;
 drop function private.fin_till_payment(uuid);
+delete from supabase_migrations.schema_migrations where version = '20270119140060';

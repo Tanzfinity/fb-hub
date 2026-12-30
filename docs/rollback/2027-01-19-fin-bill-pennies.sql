@@ -131,3 +131,4 @@ end;
 $function$
 ;
 revoke all on function private.fin_billed_more(uuid, uuid, date) from public, anon, authenticated;
+delete from supabase_migrations.schema_migrations where version = '20270119140020';

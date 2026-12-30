@@ -96,3 +96,4 @@ end;
 $function$
 ;
 drop function private.fin_bills_approval(uuid, uuid[]);
+delete from supabase_migrations.schema_migrations where version = '20270119140100';

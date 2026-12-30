@@ -202,3 +202,4 @@ AS $function$
 $function$
 ;
 drop function private.fin_repair_month(uuid, uuid, date, date);
+delete from supabase_migrations.schema_migrations where version = '20270119140010';

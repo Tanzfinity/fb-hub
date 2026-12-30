@@ -57,7 +57,7 @@ begin
   end if;
   perform private.fin_lock(p_org);
   select * into o from private.fin_bills b where b.id = p_id and b.organisation_id = p_org for update;
-  if o.id is null then raise exception 'That bill was not found.' using errcode = '22023'; end if;
+  if not private.fin_sees_bill(o) then raise exception 'That bill was not found.' using errcode = '22023'; end if;
   perform private.require_finance(p_org, 'finance.bills', o.location_id);
   if private.fin_line_figure(o.line) = 'wages' and not coalesce(private.fin_sees_pay(p_org), false) then
     raise exception 'Only someone who can see pay can change wages.' using errcode = '42501';
@@ -83,7 +83,7 @@ begin
     update private.fin_credits_asked a set credit_bill_id = null where a.credit_bill_id = p_id;
     if cardinality(v_months) > 0 then perform private.fin_mark_stale(p_org, false, o.location_id, (select min(u) from unnest(v_months) u), (select max(u) from unnest(v_months) u)); end if;
   end;
-  update private.fin_bill_photos x set status = 'waiting', bill_id = null, location_id = o.location_id where x.bill_id = p_id;
+  update private.fin_bill_photos x set status = 'waiting', bill_id = null, location_id = o.location_id, for_pay = coalesce(private.fin_line_figure(o.line) = 'wages', false) where x.bill_id = p_id;
   perform private.fin_mark_stale(p_org, o.location_id is null, o.location_id, o.from_month, o.to_month);
   perform private.fin_audit(p_org, 'update', 'fin_bills', p_id, array['voided_at', 'void_reason']);
 end;
@@ -135,3 +135,4 @@ end;
 $function$
 ;
 drop function private.fin_free_credits(uuid, uuid[]);
+delete from supabase_migrations.schema_migrations where version = '20270119140040';
