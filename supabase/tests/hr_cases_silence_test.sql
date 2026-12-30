@@ -252,7 +252,9 @@ begin
     and not (p.oid = 'private.demo_hr(uuid, uuid)'::regprocedure and p.prorettype = 'void'::regtype and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute'));
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
   if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|hr_changes|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
-  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_(case|changes)' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened', 'hr_case_handler_gone', 'hr_changes_reopened', 'hr_changes_handler_gone')) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
+  -- (aa_shared_demo only refuses a write in the example business: it reads which business the record is of, and writes nothing)
+  if exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where c.relname ~ '^hr_(case|changes)' and not t.tgisinternal and t.tgname not in ('hr_case_files_gone', 'hr_case_messages_number', 'hr_case_log_number', 'hr_cases_reopened', 'hr_case_handler_gone', 'hr_changes_reopened', 'hr_changes_handler_gone')
+    and t.tgfoid <> 'private.shared_demo_read_only()'::regprocedure) then raise exception 'HR CASES SILENCE TEST FAILED: Q3 a trigger'; end if;
   passed := passed + 1;
 
   raise exception 'HR CASES SILENCE TESTS PASSED (%/4)', passed;
