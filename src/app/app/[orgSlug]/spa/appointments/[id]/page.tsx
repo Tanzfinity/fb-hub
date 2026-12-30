@@ -9,6 +9,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { BoxBody, FactRows, OpenRow } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { appointmentWord, WORD_TONE } from "@/modules/spa/booking";
@@ -82,7 +83,7 @@ export default async function SpaAppointmentPage({
   const needsConsult = Boolean(item.treatment?.needs_consultation);
   const consultUnknown = item.consultStatus === "unknown";
   const canConsult = can(ws, "spa.consult");
-  const aal2 = ws.user.aal === "aal2";
+  const aal2 = twoStepOk(ws);
   const day = londonToday(new Date(a.starts_at));
   const STATUS = ["booked", "checked_in", "completed", "cancelled", "no_show"];
   const statusName = (v: string | null) =>

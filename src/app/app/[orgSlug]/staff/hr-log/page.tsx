@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/feedback";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDateTime } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function HrLogPage({ params }: PageProps<"/app/[orgSlug]/st
       <WorkforceTabs ws={ws} />
     </>
   );
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         {header}

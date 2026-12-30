@@ -19,6 +19,7 @@ import { listTeam } from "@/core/people";
 import { byName } from "@/core/people-search";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { AskPayForm } from "@/modules/hr/components/ask-pay-form";
@@ -78,7 +79,7 @@ export default async function PayBandsPage({
       }
     />
   );
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -30,7 +31,7 @@ export async function LabourCost({
 }) {
   if (!ws.enabledModules.has("hr_pay") || !can(ws, "pay.manage")) return null;
   const t = await getTranslations("hr.labour");
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <p className="text-muted-foreground text-sm">
         {t("verifyFirst")}{" "}

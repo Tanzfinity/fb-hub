@@ -7,6 +7,7 @@ import { MfaRequired } from "@/components/mfa/mfa-required";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function MyInterviewPage({
   requireModule(ws, "hr_pay");
   const t = await getTranslations("hr.hiring");
   const back = { href: `/app/${ws.organisation.slug}/me/interviews`, label: t("mine.title") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex w-full max-w-2xl flex-col gap-5">
         <PageHeader back={back} title={t("mine.title")} />

@@ -8,6 +8,7 @@ import { ListRows } from "@/components/ui/list-row";
 import { HrConnectionsLink } from "@/modules/hr/partners/components/hr-connections-link";
 import { getIntegrationOverview } from "@/core/integrations/queries";
 import { can, getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { listMyProperties } from "@/core/properties";
 import { ConnectionCard } from "@/modules/pms/components/connection-card";
 import { getConnections, getRoomsDates } from "@/modules/pms/queries";
@@ -44,7 +45,7 @@ export default async function IntegrationsPage({
     await Promise.all(live.map(async (id) => [id, await getRoomsDates(id)] as const)),
   );
   const slug = ws.organisation.slug;
-  const canSetPassword = ws.user.aal === "aal2";
+  const canSetPassword = twoStepOk(ws);
   const next = `/app/${slug}/settings/integrations`;
   // The shared two-step prompt, shown in the password's place until this session has passed it.
   const mfa = canSetPassword ? null : (

@@ -10,6 +10,7 @@ import { ActionRow, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, formatDateTime } from "@/core/time";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +49,7 @@ export default async function CasePage({ params }: PageProps<"/app/[orgSlug]/sta
   const t = await getTranslations("hr.cases");
   const slug = ws.organisation.slug;
   const back = { href: `/app/${slug}/staff/cases`, label: t("title") };
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />

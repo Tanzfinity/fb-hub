@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { deliverReport, formatOr400 } from "@/core/report-download";
 import { getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays } from "@/core/time";
 import { mayOpenCash } from "@/modules/finance/cash-access";
 import { loadCashFlow } from "@/modules/finance/cash-load";
@@ -18,7 +19,7 @@ export async function GET(
 ) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
-  if (!ws.enabledModules.has("finance") || ws.user.aal !== "aal2")
+  if (!ws.enabledModules.has("finance") || !twoStepOk(ws))
     return new Response(null, { status: 404 });
   if (!mayOpenCash(ws, await loadSetup(ws))) return new Response(null, { status: 404 });
   const sp = request.nextUrl.searchParams;

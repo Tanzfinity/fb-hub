@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Alert } from "@/components/ui/feedback";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { createClient } from "@/lib/supabase/server";
 import { ColumnsForm } from "@/modules/hr/components/columns-form";
 import type { PayLayout } from "@/modules/hr/pay-run";
@@ -32,7 +33,7 @@ export default async function PayColumnsPage({
       back={{ href: `${self}?view=payroll`, label: t("back") }}
     />
   );
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

@@ -9,6 +9,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { can } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, londonToday } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export default async function ActivitiesPage({
   const t = await getTranslations("hr.listening.activities");
   const slug = ws.organisation.slug;
   const header = <ListeningHeader ws={ws} page="activities" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

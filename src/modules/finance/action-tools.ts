@@ -12,6 +12,7 @@ import {
   type Translate,
 } from "@/core/server-action";
 import { HIDDEN_REASONS } from "./statement";
+import { twoStepOk } from "@/core/two-step";
 
 /** Every Finance action: module, permission, two-step sign-in, Zod, then one public.fin_* function. */
 export function finance(
@@ -25,7 +26,7 @@ export function finance(
     fd,
     { namespace: "finance", module: "finance", permissions: [permission].flat(), revalidate },
     async (ctx) => {
-      if (ctx.ws.user.aal !== "aal2") throw new ActionError(ctx.t("errors.twoStep"));
+      if (!twoStepOk(ctx.ws)) throw new ActionError(ctx.t("errors.twoStep"));
       return fn(ctx);
     },
   );

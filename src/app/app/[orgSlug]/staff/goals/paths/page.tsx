@@ -10,6 +10,7 @@ import { Field, Select } from "@/components/ui/form-controls";
 import { ActionRow, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { savePosition } from "@/modules/staff/growing/actions";
@@ -32,7 +33,7 @@ export default async function PathsPage({ params }: PageProps<"/app/[orgSlug]/st
   const tl = await getTranslations("staff.skills.levels");
   const slug = ws.organisation.slug;
   const header = <GrowingHeader ws={ws} page="paths" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

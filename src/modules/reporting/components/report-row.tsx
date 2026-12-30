@@ -9,6 +9,7 @@ import { problemCount, type ReportFormat } from "@/lib/report-file/model";
 import { cn } from "@/lib/utils";
 import type { BuildContext } from "@/modules/reporting/reports/context";
 import type { ReportDef } from "@/modules/reporting/reports/registry";
+import { twoStepOk } from "@/core/two-step";
 
 const MENU: ReportFormat[] = ["xlsx", "csv", "pdf"];
 const HALF = "flex flex-row gap-2.5 px-4 pt-1 pb-4 md:gap-2 md:p-0";
@@ -68,7 +69,7 @@ export async function ReportRow({
   const sub = def.usesPeriod ? about : `${about} ${t("usesNow")}.`;
   const open = `${base}/${def.key}?${query}`;
 
-  if (def.pay && ctx.ws.user.aal !== "aal2")
+  if (def.pay && !twoStepOk(ctx.ws))
     return (
       <BoxRow
         href={turnOnHref}

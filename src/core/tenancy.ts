@@ -57,6 +57,8 @@ export type Workspace = {
   locations: WorkspaceLocation[] | null;
   /** Acceptable use policy versions the person accepted; null when the database has not sent them. */
   acceptedAupVersions: ReadonlySet<string> | null;
+  /** The example business that visitors share; undefined when the database has not said. */
+  sharedDemo?: boolean;
 };
 
 export type WorkspaceLocation = { id: string; name: string; created_at: string };
@@ -135,6 +137,7 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     workspaceLevelFromDatabase: isWorkspaceLevel(ctx.workspace_level),
     // A database without the 17/12/2026 migration sends neither: fall back to the old queries.
     locations: Array.isArray(ctx.locations) ? ctx.locations : null,
+    sharedDemo: ctx.shared_demo,
     acceptedAupVersions: Array.isArray(ctx.aup_versions) ? new Set(ctx.aup_versions) : null,
   };
 });
@@ -164,6 +167,8 @@ type WorkspaceContext = {
   aup_versions?: string[];
   // Added 05/01/2027 (optional until the migration is applied everywhere).
   two_step_pending?: boolean;
+  // Added 18/01/2027 (optional until the migration is applied everywhere).
+  shared_demo?: boolean;
 };
 
 export function can(workspace: Workspace, permission: PermissionKey): boolean {
@@ -180,9 +185,9 @@ export function requireModule(workspace: Workspace, module: ModuleKey): void {
   if (!workspace.enabledModules.has(module)) notFound();
 }
 
-/** The example business that visitors share through one sign-in (a visitor's own demo has an end). */
-export function isShowcase({ organisation }: Workspace): boolean {
-  return organisation.is_demo && !organisation.demo_expires_at;
+/** The example business that visitors share through one sign-in (told by the database; before 18/01/2027, a demo without an end). */
+export function isShowcase({ organisation, sharedDemo }: Workspace): boolean {
+  return sharedDemo ?? (organisation.is_demo && !organisation.demo_expires_at);
 }
 
 /** Whether the user may open any part of Settings. */

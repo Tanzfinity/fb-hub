@@ -8,6 +8,7 @@ import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { ListeningHeader, PartOff } from "@/modules/hr/listening/components/listening-header";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.listening.titles");
@@ -26,7 +27,7 @@ export default async function HrQuestionsPage({
   const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const header = <ListeningHeader ws={ws} page="questions" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

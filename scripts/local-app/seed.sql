@@ -161,6 +161,11 @@ insert into public.legal_acceptances (user_id, organisation_id, document, versio
 select user_id, null, 'acceptable-use-policy', :'policy_version' from people
 on conflict do nothing;
 
+-- 6. A demo of one business, not the one that visitors share: that one is read-only for staff records, pay and finance
+-- (20270118030060). To see it as visitors do: update private.showcase_demo set organisation_id = (select id from
+-- public.organisations where slug = 'oakmere-demo').
+update private.showcase_demo set organisation_id = null;
+
 select json_agg(json_build_object('key', p.key, 'email', p.email, 'password', p.password, 'name', pr.full_name,
          'role', r.name, 'about', p.about, 'business', o.slug) order by p.key)
 from people p

@@ -16,6 +16,7 @@ import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ export default async function TipRecordPage({
   const t = await getTranslations("hr.tips");
   const self = `/app/${ws.organisation.slug}/staff/tips`;
   const back = { href: self, label: t("back") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("recordTitle")} back={back} />

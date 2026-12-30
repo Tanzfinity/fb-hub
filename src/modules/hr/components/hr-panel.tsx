@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -46,7 +47,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
   const t = await getTranslations("hr");
   const slug = ws.organisation.slug;
   const path = `/app/${slug}/staff/${membershipId}?tab=pay`;
-  const verified = ws.user.aal === "aal2";
+  const verified = twoStepOk(ws);
   const personalAllowed = showPersonal && (self || verified);
   const payAllowed = showPay && (self || verified);
   const payEditable = pay && !self && verified;

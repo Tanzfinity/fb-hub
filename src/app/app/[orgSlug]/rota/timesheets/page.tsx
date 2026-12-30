@@ -15,6 +15,7 @@ import { RowPanel } from "@/components/forms/row-panel";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday, nowMs } from "@/core/time";
 import { formatPence } from "@/core/money";
@@ -84,8 +85,7 @@ export default async function TimesheetsPage({
     );
   }
   // Rota against clocked cost needs pay access and two-step sign-in (checked again in the database).
-  const showCost =
-    ws.enabledModules.has("hr_pay") && can(ws, "pay.manage") && ws.user.aal === "aal2";
+  const showCost = ws.enabledModules.has("hr_pay") && can(ws, "pay.manage") && twoStepOk(ws);
   const supabase = await createClient();
   const costArgs = {
     p_org: ws.organisation.id,
@@ -96,7 +96,7 @@ export default async function TimesheetsPage({
   const week = weekBounds(monday);
   // Taking back an approval needs pay access; the database asks for two-step sign-in as well.
   const mayReopen = can(ws, "pay.manage");
-  const canReopen = mayReopen && ws.user.aal === "aal2";
+  const canReopen = mayReopen && twoStepOk(ws);
   const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team] =
     await Promise.all([
       loadTimesheetWeek(ws, current.id, monday),

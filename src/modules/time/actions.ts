@@ -21,6 +21,7 @@ import { weekBounds } from "@/modules/rota/week";
 import { breakMinutes } from "./attendance";
 import { breakEdit } from "./break-edit";
 import { seenEntry } from "./seen-entry";
+import { twoStepOk } from "@/core/two-step";
 
 /**
  * Time and attendance actions. Clock events go through database functions that
@@ -406,7 +407,7 @@ export async function reopenEntry(_: ActionResult, fd: FormData) {
     async ({ ws, supabase, t }) => {
       const id = z.uuid().safeParse(fd.get("entryId"));
       if (!id.success) return invalidInput();
-      if (ws.user.aal !== "aal2") throw new ActionError(t("errors.reopenTwoStep"));
+      if (!twoStepOk(ws)) throw new ActionError(t("errors.reopenTwoStep"));
       const reason = z.string().trim().min(3).max(300).safeParse(fd.get("reason"));
       if (!reason.success) throw new ActionError(t("errors.reopenReason"));
       const { data, error } = await supabase.rpc("reopen_timesheet_entry", {

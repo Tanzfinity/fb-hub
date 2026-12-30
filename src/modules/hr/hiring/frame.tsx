@@ -11,6 +11,7 @@ import Link from "@/components/ui/link";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { can, getWorkspace, requireModule, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { figures, type Board, type Vacancies } from "./shared";
@@ -48,7 +49,7 @@ export type HiringData = {
 
 export async function readHiring(ws: Workspace): Promise<HiringData> {
   const none = { vacancies: null, board: null, off: false, failed: false };
-  if (ws.user.aal !== "aal2") return none;
+  if (!twoStepOk(ws)) return none;
   const supabase = await createClient();
   const [v, b] = await Promise.all([
     can(ws, "hr.hire") || can(ws, "hr.approve")
@@ -80,7 +81,7 @@ export async function HiringFrame({
 }) {
   const t = await getTranslations("hr.hiring");
   const base = `/app/${ws.organisation.slug}/staff/hiring`;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} description={t("description")} />

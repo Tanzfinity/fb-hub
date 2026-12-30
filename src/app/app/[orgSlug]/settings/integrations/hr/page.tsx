@@ -16,6 +16,7 @@ import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { TintBox } from "@/components/ui/tint-box";
 import { HR_KINDS, type HrKind } from "@/core/integrations/hr/shape";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -64,7 +65,7 @@ export default async function HrConnectionsPage({
   const slug = ws.organisation.slug;
   const self = `/app/${slug}${HR_PARTNERS_PATH}`;
   const back = { href: `/app/${slug}/settings/integrations`, label: t("back") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} description={t("description")} back={back} />

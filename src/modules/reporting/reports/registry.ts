@@ -3,6 +3,7 @@ import type { WorkArea } from "@/core/department-limits";
 import type { ExportKind } from "@/core/export-audit";
 import type { PermissionKey } from "@/core/permissions";
 import type { Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import type { ReportFile } from "@/lib/report-file/model";
 import type { BuildContext } from "./context";
 
@@ -299,5 +300,5 @@ export function findReport(key: string): ReportDef | undefined {
 
 /** May this person open and download it now? Pay also needs the two-step session. */
 export function canOpen(ws: Workspace, def: ReportDef): boolean {
-  return def.allowed(ws) && (!def.pay || ws.user.aal === "aal2");
+  return def.allowed(ws) && (!def.pay || twoStepOk(ws));
 }

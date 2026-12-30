@@ -8,6 +8,7 @@ import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { can, getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export default async function AccidentPage({
   const { data, error } = await supabase.rpc("hr_accident", { p_id: id });
   if (error && error.code !== "P0002") assertLoaded({ error });
   if (!data) {
-    if (!hr || ws.user.aal === "aal2") notFound();
+    if (!hr || twoStepOk(ws)) notFound();
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("one")} />

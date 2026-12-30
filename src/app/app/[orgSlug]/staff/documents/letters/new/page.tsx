@@ -18,6 +18,7 @@ import { getHrWorkspace } from "@/modules/hr/access";
 import { LetterForm } from "@/modules/hr/letters/components/letter-form";
 import { LETTER_KINDS, forPerson, startingContent } from "@/modules/hr/letters/content";
 import type { HrLetter, LetterTemplate } from "@/modules/hr/letters/types";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.letters");
@@ -42,7 +43,7 @@ export default async function NewLetterPage({
   const t = await getTranslations("hr.letters");
   const base = `/app/${ws.organisation.slug}/staff/documents/letters`;
   const back = { href: base, label: t("title") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("new")} back={back} />

@@ -12,6 +12,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { getCurrentProperty } from "@/core/properties";
 import { addDays, formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { percent, resolvePeriod, type Period, type Report } from "@/modules/reporting/report";
@@ -102,7 +103,7 @@ export default async function ReportsSummaryPage({
   const costState: CostState["kind"] =
     !showLabour || !payAllowed
       ? "hidden"
-      : ws.user.aal !== "aal2"
+      : !twoStepOk(ws)
         ? "verify"
         : daysIn(from, to) > 93
           ? "tooLong"

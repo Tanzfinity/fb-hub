@@ -12,6 +12,7 @@ import { assertLoaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { CHOICES, shares, type Results } from "@/modules/hr/listening/shared";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.listening.results");
@@ -29,7 +30,7 @@ export default async function SurveyResultsPage({
   const ts = await getTranslations("hr.listening.survey");
   const slug = ws.organisation.slug;
   const back = { href: `/app/${slug}/staff/surveys`, label: t("back") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} back={back} />

@@ -11,6 +11,7 @@ import {
 } from "@/core/server-action";
 import { londonToday } from "@/core/time";
 import { connectionSchema, locationSchema, roomsFromSchema, roomsSchema } from "./schemas";
+import { twoStepOk } from "@/core/two-step";
 
 const OPTIONS: Parameters<typeof runAction>[1] = {
   namespace: "pms",
@@ -43,7 +44,7 @@ export async function saveConnection(_: ActionResult, fd: FormData): Promise<Act
     const d = parsed.data;
     const pw = d.mode === "live" ? d.password : null;
     // The database refuses a password without two-step sign-in too; this gives the reason.
-    if (pw !== null && ws.user.aal !== "aal2") throw new ActionError(t("errors.needsMfa"));
+    if (pw !== null && !twoStepOk(ws)) throw new ActionError(t("errors.needsMfa"));
     const { error } = await supabase.rpc("pms_save_connection", {
       p_location: where.data.locationId,
       p_mode: d.mode,

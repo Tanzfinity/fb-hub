@@ -8,6 +8,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { AddApplicantForm } from "@/modules/hr/hiring/components/applicant-forms";
@@ -36,9 +37,7 @@ export default async function HiringPage({
   const supabase = await createClient();
   const [data, sources] = await Promise.all([
     readHiring(ws),
-    ws.user.aal === "aal2"
-      ? supabase.rpc("hr_hiring_results", { p_org: ws.organisation.id })
-      : null,
+    twoStepOk(ws) ? supabase.rpc("hr_hiring_results", { p_org: ws.organisation.id }) : null,
   ]);
   const { vacancies: v, board: b } = data;
   if (!v || !b)

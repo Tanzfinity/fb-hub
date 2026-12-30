@@ -14,6 +14,7 @@ import { resolvePerformancePeriod } from "@/modules/reporting/performance/period
 import { ChangeBadge, value } from "@/modules/reporting/performance/components/performance-block";
 import type { DashCtx } from "./registry";
 import { gates } from "./gates";
+import { twoStepOk } from "@/core/two-step";
 
 /**
  * "Last week": the Performance summary's five business-wide figures for the last complete week,
@@ -39,7 +40,7 @@ export async function LastWeekCard({ ctx }: { ctx: DashCtx }) {
     can: performanceCan(ws, limits),
     module: (k) => ws.enabledModules.has(k as never),
     orgModule: (k) => ws.orgModules.has(k as never),
-    aal2: ws.user.aal === "aal2",
+    aal2: twoStepOk(ws),
   });
   const href = `/app/${ws.organisation.slug}/reports/performance?period=week`;
 

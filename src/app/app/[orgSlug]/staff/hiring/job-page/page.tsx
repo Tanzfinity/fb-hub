@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { JobPageForm } from "@/modules/hr/hiring/components/job-page-form";
 import { getHiringWorkspace, HiringFrame, readHiring } from "@/modules/hr/hiring/frame";
 import type { JobPage } from "@/modules/hr/hiring/shared";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.hiring");
@@ -25,7 +26,7 @@ export default async function JobPageSettings({
   const supabase = await createClient();
   const [data, answer] = await Promise.all([
     readHiring(ws),
-    ws.user.aal === "aal2" ? supabase.rpc("hr_job_page", { p_org: ws.organisation.id }) : null,
+    twoStepOk(ws) ? supabase.rpc("hr_job_page", { p_org: ws.organisation.id }) : null,
   ]);
   const p = (answer?.data ?? null) as unknown as JobPage | null;
   const link = p?.slug ? `${await siteOrigin()}/jobs/${p.slug}` : null;

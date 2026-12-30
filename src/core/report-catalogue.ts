@@ -1,5 +1,6 @@
 import type { PermissionKey } from "@/core/permissions";
 import type { Workspace } from "@/core/tenancy";
+import { twoStepOk } from "./two-step";
 import type { ReportFormat } from "@/lib/report-file/model";
 
 /**
@@ -160,7 +161,7 @@ export function reportCatalogue(
   const range = `from=${period.from}&to=${period.to}`;
   const cards = DEFS.filter((d) => d.allowed(ws)).map(
     (d): ReportCard & { group: ReportGroupKey } => {
-      const locked = !!d.pay && ws.user.aal !== "aal2";
+      const locked = !!d.pay && !twoStepOk(ws);
       const query =
         d.period === "ops" ? `period=custom&${range}&` : d.period === "range" ? `${range}&` : "";
       return {

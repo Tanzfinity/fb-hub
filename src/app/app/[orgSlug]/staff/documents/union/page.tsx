@@ -14,6 +14,7 @@ import { GiveForm } from "@/modules/hr/statements/components/give-form";
 import { StatementText } from "@/modules/hr/statements/components/statement-text";
 import { UnionForm } from "@/modules/hr/statements/components/union-form";
 import type { StatementList } from "@/modules/hr/statements/types";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.union");
@@ -31,7 +32,7 @@ export default async function UnionStatementPage({
   const header = (
     <HrDocumentsHeader ws={ws} page="union" title={t("title")} description={t("description")} />
   );
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

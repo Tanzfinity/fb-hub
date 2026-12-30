@@ -20,6 +20,7 @@ import {
 import type { Json } from "@/lib/supabase/database.types";
 import { integrationRegistry } from "./index";
 import { checkConnectionSettings } from "./registry";
+import { twoStepOk } from "@/core/two-step";
 
 const OPTIONS: Parameters<typeof runAction>[1] = {
   namespace: "integrationSettings",
@@ -104,7 +105,7 @@ export async function setIntegrationCredential(
       .extend({ credential: z.string().min(1).max(4000) })
       .safeParse({ connectionId: fd.get("connectionId"), credential: fd.get("credential") });
     if (!parsed.success) return invalidInput();
-    if (ws.user.aal !== "aal2") throw new ActionError(t("errors.needsMfa"));
+    if (!twoStepOk(ws)) throw new ActionError(t("errors.needsMfa"));
     const { error } = await supabase.rpc("integration_set_credential", {
       p_connection: parsed.data.connectionId,
       p_secret: parsed.data.credential,
@@ -122,7 +123,7 @@ export async function deleteIntegrationConnection(
   return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
     const parsed = connectionForm.safeParse({ connectionId: fd.get("connectionId") });
     if (!parsed.success) return invalidInput();
-    if (ws.user.aal !== "aal2") throw new ActionError(t("errors.needsMfa"));
+    if (!twoStepOk(ws)) throw new ActionError(t("errors.needsMfa"));
     const { error } = await supabase.rpc("integration_delete_connection", {
       p_connection: parsed.data.connectionId,
     });

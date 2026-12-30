@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { isoToLondonLocal, londonToday } from "@/core/time";
 import type { ReportFormat } from "@/lib/report-file/model";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
@@ -55,7 +56,7 @@ export default async function ReportScreen({
   const base = `/app/${orgSlug}/reports`;
   const here = `${base}/${key}`;
 
-  if (def.pay && ws.user.aal !== "aal2") {
+  if (def.pay && !twoStepOk(ws)) {
     const next = encodeURIComponent(here);
     const turnOn =
       (await getMfaLevel()).next === "aal2"

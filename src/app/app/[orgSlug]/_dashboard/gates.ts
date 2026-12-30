@@ -1,4 +1,5 @@
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import type { PropertyScope } from "@/core/properties";
 import { canApprove } from "@/components/approvals/approvals";
 
@@ -26,7 +27,7 @@ export const gates = {
   repairs: (ws: Workspace) => on(ws, "maintenance"),
   /** Labour cost needs pay access after a two-step sign-in, as the Weekly cost card. */
   labour: (ws: Workspace) =>
-    on(ws, "rota") && on(ws, "hr_pay") && can(ws, "pay.manage") && ws.user.aal === "aal2",
+    on(ws, "rota") && on(ws, "hr_pay") && can(ws, "pay.manage") && twoStepOk(ws),
   /** Checks per day come from the operations report. */
   checksWeek: (ws: Workspace) =>
     on(ws, "reporting") && can(ws, "reports.view") && on(ws, "daily_operations"),

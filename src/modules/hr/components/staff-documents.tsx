@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge } from "@/components/ui/feedback";
 import { listTeam } from "@/core/people";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import type { CheckMethod } from "../documents/constants";
@@ -35,7 +36,7 @@ export async function StaffDocuments({
   if (!self && !hr) return null;
   const t = await getTranslations("hr.documents");
   const slug = ws.organisation.slug;
-  const verified = ws.user.aal === "aal2";
+  const verified = twoStepOk(ws);
   const manage = hr && verified;
   // The HR details card above already asks for two-step sign-in.
   if (!self && !verified) return null;

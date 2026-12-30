@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
 import { HrDocumentsHeader } from "@/modules/hr/components/hr-documents-header";
 import type { LetterRow, Unsigned } from "@/modules/hr/letters/types";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.letters");
@@ -25,7 +26,7 @@ export default async function LettersPage({
   const t = await getTranslations("hr.letters");
   const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/staff/documents/letters`;
-  const verified = ws.user.aal === "aal2";
+  const verified = twoStepOk(ws);
   const header = (
     <HrDocumentsHeader
       ws={ws}

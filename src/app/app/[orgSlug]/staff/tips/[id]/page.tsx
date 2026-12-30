@@ -11,6 +11,7 @@ import { ActionRow, BoxBody, FactRows, OpenRow, OpenRows } from "@/components/ui
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { TipsForm } from "@/modules/hr/components/tips-form";
@@ -35,7 +36,7 @@ export default async function TipMonthPage({
   const slug = ws.organisation.slug;
   const self = `/app/${slug}/staff/tips`;
   const back = { href: self, label: t("back") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} back={back} />

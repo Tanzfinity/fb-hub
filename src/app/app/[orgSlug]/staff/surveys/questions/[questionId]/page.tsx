@@ -15,6 +15,7 @@ import { getHrWorkspace } from "@/modules/hr/access";
 import { sayInQuestion } from "@/modules/hr/listening/actions";
 import { Notes } from "@/modules/hr/listening/components/notes";
 import type { Question } from "@/modules/hr/listening/shared";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.listening.inbox");
@@ -31,7 +32,7 @@ export default async function HrQuestionPage({
   const t = await getTranslations("hr.listening.inbox");
   const slug = ws.organisation.slug;
   const back = { href: `/app/${slug}/staff/surveys/questions`, label: t("back") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("one")} back={back} />

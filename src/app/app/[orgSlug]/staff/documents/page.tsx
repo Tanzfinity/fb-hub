@@ -13,6 +13,7 @@ import {
   type DocumentState,
   type OverviewDocument,
 } from "@/modules/hr/documents/overview";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.documents.page");
@@ -42,7 +43,7 @@ export default async function HrDocumentsPage({
   const header = (
     <HrDocumentsHeader ws={ws} page="file" title={t("title")} description={t("description")} />
   );
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         {header}

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { listMyProperties } from "@/core/properties";
 import { deliverReport, formatOr400 } from "@/core/report-download";
 import { getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays } from "@/core/time";
 import { loadBudget } from "@/modules/finance/budget-load";
 import { addMonths } from "@/modules/finance/months";
@@ -19,7 +20,7 @@ export async function GET(
 ) {
   const { orgSlug, id } = await params;
   const ws = await getWorkspace(orgSlug);
-  if (!ws.enabledModules.has("finance") || !canOpenBudgets(ws) || ws.user.aal !== "aal2")
+  if (!ws.enabledModules.has("finance") || !canOpenBudgets(ws) || !twoStepOk(ws))
     return new Response(null, { status: 404 });
   const format = formatOr400(request.nextUrl.searchParams.get("format"));
   if (format instanceof Response) return format;

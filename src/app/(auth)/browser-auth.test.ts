@@ -8,6 +8,7 @@ const s = vi.hoisted(() => ({
   level: { data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null } as Reply,
   update: { error: null } as Reply,
   check: { error: null } as Reply,
+  owed: { data: true, error: null } as Reply,
 }));
 const log =
   (name: string, reply: () => Reply) =>
@@ -18,6 +19,7 @@ const log =
 vi.mock("@/lib/supabase/client", () => ({
   rememberSignIn: (r: boolean) => s.calls.push(["remember", r]),
   createClient: () => ({
+    rpc: async () => s.owed,
     auth: {
       signInWithPassword: log("signIn", () => s.signIn),
       updateUser: log("update", () => s.update),
@@ -48,6 +50,7 @@ beforeEach(() => {
   s.calls = [];
   s.signIn = s.update = s.check = { error: null };
   s.level = { data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null };
+  s.owed = { data: true, error: null };
   go.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -74,6 +77,17 @@ describe("signing in", () => {
     s.level = { data: { currentLevel: "aal1", nextLevel: "aal2" }, error: null };
     await signInWith(form(good), go);
     expect(go).toHaveBeenCalledWith("/verify?next=%2Fapp%2Fx%3Ftab%3D1");
+  });
+
+  it("doesn't ask somebody who only uses demos, whatever app a visitor added", async () => {
+    s.level = { data: { currentLevel: "aal1", nextLevel: "aal2" }, error: null };
+    s.owed = { data: false, error: null };
+    await signInWith(form(good), go);
+    expect(go).toHaveBeenCalledWith("/app/x?tab=1");
+    // no answer: the code is asked for
+    s.owed = { data: null, error: { code: "XX000" } };
+    await signInWith(form(good), go);
+    expect(go).toHaveBeenLastCalledWith("/verify?next=%2Fapp%2Fx%3Ftab%3D1");
   });
 
   it("keeps the email typed and gives the same reasons as before", async () => {

@@ -122,12 +122,11 @@ begin
   if r.string_agg is not null then v := v || ' no pay rate, so no payroll file: ' || r.string_agg; end if;
   if v = '' then npass := npass + 1; else fails := fails || ('S13' || v); end if;
 
-  -- S14 strangers share the sign-in. Without two-step nothing of HR's own side opens. With it, the case still does not, no report reaches this sign-in,
+  -- S14 strangers share the sign-in, and HR, pay and finance open without two-step (owner decision of 30/12/2026; every record is made up). The case still does not, no report reaches this sign-in,
   -- nobody added here can sign in or be written to, and nothing leads outside: no job page, no connection, no file, no bank account or National Insurance number
   v := '';
   perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated', 'aal', 'aal1')::text, true);
-  if private.hr_can(v_org, 'hr.view') or private.hr_can(v_org, 'pay.manage') or private.hr_can(v_org, 'hr.cases') or private.hr_can(v_org, 'hr.hire') then v := v || ' opens without two-step'; end if;
-  perform set_config('request.jwt.claims', json_build_object('sub', v_login, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  if not (private.hr_can(v_org, 'hr.view') and private.hr_can(v_org, 'pay.manage') and private.hr_can(v_org, 'hr.cases') and private.hr_can(v_org, 'hr.hire') and private.fin_can(v_org, 'finance.view')) then v := v || ' asks for two-step'; end if;
   begin
     perform private.hr_case_get((select c.id from private.hr_cases c where c.organisation_id = v_org), false);
     v := v || ' the case opens';

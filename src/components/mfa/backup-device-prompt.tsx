@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
  * everything. Only sessions that entered a code are asked about, so nobody else costs a query.
  */
 export async function BackupDevicePrompt({ ws }: { ws: Workspace }) {
-  if ((await getSessionClaims())?.aal !== "aal2") return null;
+  if (ws.organisation.is_demo || (await getSessionClaims())?.aal !== "aal2") return null;
   const supabase = await createClient();
   // A failed read shows nothing: Security, one tap away, has the same warning.
   const { data } = await supabase.rpc("backup_device_missing", { p_org: ws.organisation.id });

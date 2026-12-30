@@ -26,6 +26,7 @@ import { LetterNotes } from "@/modules/hr/letters/components/letter-notes";
 import { LetterPaper } from "@/modules/hr/letters/components/letter-paper";
 import { WRITTEN_STATEMENT_URL, stillEmpty } from "@/modules/hr/letters/content";
 import type { HrLetter } from "@/modules/hr/letters/types";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.letters");
@@ -45,7 +46,7 @@ export default async function LetterPage({
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/staff/documents/letters`;
   const back = { href: base, label: t("title") };
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("one")} back={back} />

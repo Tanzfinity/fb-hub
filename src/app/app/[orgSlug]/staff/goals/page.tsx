@@ -7,6 +7,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { BoxBody, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ export default async function GoalsPage({ params }: PageProps<"/app/[orgSlug]/st
   const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const header = <GrowingHeader ws={ws} page="goals" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

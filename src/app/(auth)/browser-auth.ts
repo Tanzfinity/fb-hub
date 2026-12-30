@@ -40,7 +40,10 @@ export async function signInWith(formData: FormData, go: Go): Promise<AuthFormSt
   // People with an authenticator app finish signing in with a code. The server insists on it too.
   const next = safeNextPath(formData.get("next"));
   const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const owesCode = level?.nextLevel === "aal2" && level.currentLevel !== "aal2";
+  const hasApp = level?.nextLevel === "aal2" && level.currentLevel !== "aal2";
+  // Not somebody who only uses demos: an app that a visitor added must not lock the others out.
+  // Without an answer the code is asked for.
+  const owesCode = hasApp && (await supabase.rpc("my_two_step_pending")).data !== false;
   await go(owesCode ? `/verify?next=${encodeURIComponent(next)}` : next);
   return { values };
 }

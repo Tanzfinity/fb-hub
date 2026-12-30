@@ -47,6 +47,8 @@ Browsers share cookies between ports of `localhost`, so open two copies in separ
 
 `seed.sh` builds the Oakmere showcase demo with the product's own `private.build_showcase_demo()`, then adds what it lacks. Every role holds exactly its default template's permissions (`check.mjs` proves it). Random passwords are made at each seed and written to `<run dir>/users.json` (mode 600), never printed.
 
+Oakmere is a demo, so nothing in it asks for two-step sign-in; Harbour Inn is a real business and does. The seed takes away the mark of the demo that visitors share, because staff records, pay and finance are read-only there (`seed.sql`, step 6).
+
 | Key                    | Role               | Works in                                  | Workspace level |
 | ---------------------- | ------------------ | ----------------------------------------- | --------------- |
 | `owner`                | Owner              | the whole business                        | management      |

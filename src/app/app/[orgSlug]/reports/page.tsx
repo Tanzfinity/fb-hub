@@ -12,6 +12,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ReportRow } from "@/modules/reporting/components/report-row";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
@@ -77,7 +78,7 @@ export default async function ReportsHubPage({
   const groups = GROUPS.map((g) => ({ key: g, defs: shown.filter((r) => r.group === g) })).filter(
     (g) => g.defs.length,
   );
-  const locked = shown.some((r) => r.pay && ws.user.aal !== "aal2");
+  const locked = shown.some((r) => r.pay && !twoStepOk(ws));
   const next = encodeURIComponent(base);
   const turnOnHref = locked
     ? (await getMfaLevel()).next === "aal2"

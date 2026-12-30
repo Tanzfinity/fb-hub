@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { chosenColumnsExporter, columnsLeftOut } from "@/core/integrations/payroll/columns";
 import { formatDate, londonToday } from "@/core/time";
 import { can, getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
 import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
 import { sectionFrom } from "@/lib/report-file/model";
@@ -34,7 +35,7 @@ export async function GET(
   if (
     !ws.enabledModules.has("hr_pay") ||
     !can(ws, "pay.manage") ||
-    ws.user.aal !== "aal2" ||
+    !twoStepOk(ws) ||
     (!ws.enabledModules.has("time_attendance") && !request.nextUrl.searchParams.has("file"))
   ) {
     return new Response(null, { status: 404 });

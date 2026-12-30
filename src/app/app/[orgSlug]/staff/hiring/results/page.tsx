@@ -6,6 +6,7 @@ import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHiringWorkspace, HiringFrame, readHiring } from "@/modules/hr/hiring/frame";
 import { canShare, type Results } from "@/modules/hr/hiring/shared";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.hiring");
@@ -22,9 +23,7 @@ export default async function ResultsPage({
   const supabase = await createClient();
   const [data, answer] = await Promise.all([
     readHiring(ws),
-    ws.user.aal === "aal2"
-      ? supabase.rpc("hr_hiring_results", { p_org: ws.organisation.id })
-      : null,
+    twoStepOk(ws) ? supabase.rpc("hr_hiring_results", { p_org: ws.organisation.id }) : null,
   ]);
   const r = (answer?.data ?? null) as unknown as Results | null;
   return (

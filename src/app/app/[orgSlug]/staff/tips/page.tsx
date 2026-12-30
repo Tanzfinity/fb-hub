@@ -16,6 +16,7 @@ import { formatPence } from "@/core/money";
 import { listTeam } from "@/core/people";
 import { byName } from "@/core/people-search";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, formatDate, londonToday } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +56,7 @@ export default async function StaffTipsPage({ params }: PageProps<"/app/[orgSlug
   const base = `/app/${slug}`;
   const self = `${base}/staff/tips`;
   const header = <PageHeader title={t("title")} description={t("description")} />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

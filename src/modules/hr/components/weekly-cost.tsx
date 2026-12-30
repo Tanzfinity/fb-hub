@@ -6,6 +6,7 @@ import { formatPence } from "@/core/money";
 import { Alert } from "@/components/ui/feedback";
 import { getCurrentProperty } from "@/core/properties";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, londonToday } from "@/core/time";
 
 /**
@@ -17,7 +18,7 @@ export async function WeeklyCost({ ws }: { ws: Workspace }) {
     !ws.enabledModules.has("rota") ||
     !ws.enabledModules.has("hr_pay") ||
     !can(ws, "pay.manage") ||
-    ws.user.aal !== "aal2"
+    !twoStepOk(ws)
   )
     return null;
   const { current } = await getCurrentProperty(ws);

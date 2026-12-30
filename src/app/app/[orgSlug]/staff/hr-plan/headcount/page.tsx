@@ -9,6 +9,7 @@ import { getHrWorkspace } from "@/modules/hr/access";
 import { HeadcountCost, HeadcountList, PlanPosition } from "@/modules/hr/components/headcount";
 import { PlanHeader } from "@/modules/hr/components/plan-header";
 import { monthOn, type Headcount } from "@/modules/hr/headcount";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.plan.titles");
@@ -27,7 +28,7 @@ export default async function HeadcountPage({
   const slug = ws.organisation.slug;
   const path = `/app/${slug}/staff/hr-plan/headcount`;
   const header = <PlanHeader ws={ws} page="headcount" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

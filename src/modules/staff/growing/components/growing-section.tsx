@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Alert } from "@/components/ui/feedback";
 import type { Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { loadGrowing } from "../data";
 import { GrowingPanel } from "./growing-panel";
 
@@ -15,7 +16,7 @@ export async function GrowingSection({
   person: string;
   next: string;
 }) {
-  if (ws.user.aal !== "aal2") return <MfaRequired next={next} />;
+  if (!twoStepOk(ws)) return <MfaRequired next={next} />;
   const growing = await loadGrowing(person);
   if (growing)
     return <GrowingPanel slug={ws.organisation.slug} person={person} growing={growing} />;

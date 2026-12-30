@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/feedback";
 import { FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import type { StarterSteps } from "../hiring/shared";
@@ -16,8 +17,7 @@ type Starter = StarterSteps & {
 
 /** On a new starter's profile, for HR only: how far their first papers are, and the ones to check. */
 export async function StarterBox({ ws, membershipId }: { ws: Workspace; membershipId: string }) {
-  if (!ws.enabledModules.has("hr_pay") || !can(ws, "hr.view") || ws.user.aal !== "aal2")
-    return null;
+  if (!ws.enabledModules.has("hr_pay") || !can(ws, "hr.view") || !twoStepOk(ws)) return null;
   const t = await getTranslations("hr.starter");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("hr_starter", { p_membership: membershipId });

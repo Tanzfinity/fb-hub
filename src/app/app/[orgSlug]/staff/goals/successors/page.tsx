@@ -14,6 +14,7 @@ import { getHrWorkspace } from "@/modules/hr/access";
 import { removeSuccessor, saveSuccessor } from "@/modules/staff/growing/actions";
 import { GrowingHeader } from "@/modules/staff/growing/components/growing-header";
 import type { Successors } from "@/modules/staff/growing/types";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.growing.titles");
@@ -29,7 +30,7 @@ export default async function SuccessorsPage({
   const t = await getTranslations("hr.growing");
   const slug = ws.organisation.slug;
   const header = <GrowingHeader ws={ws} page="successors" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

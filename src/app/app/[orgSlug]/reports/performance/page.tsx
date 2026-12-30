@@ -9,6 +9,7 @@ import type { BoxTone } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, londonToday } from "@/core/time";
 import {
@@ -83,7 +84,7 @@ export default async function PerformanceSummaryPage({
     can: performanceCan(ws, limits),
     module: (k) => ws.enabledModules.has(k as never),
     orgModule: (k) => ws.orgModules.has(k as never),
-    aal2: ws.user.aal === "aal2",
+    aal2: twoStepOk(ws),
   });
   const report = (key: string) =>
     `${base}/reports/${key}?period=custom&from=${current.from}&to=${current.to}`;

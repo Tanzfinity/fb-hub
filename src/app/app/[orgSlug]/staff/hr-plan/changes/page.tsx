@@ -8,6 +8,7 @@ import { OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import type { ChangeRow } from "@/modules/hr/changes";
@@ -33,7 +34,7 @@ export default async function ChangesPage({
   if (!can(ws, "hr.cases")) notFound();
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/staff/hr-plan/changes`;
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         <PlanHeader ws={ws} page="changes" />

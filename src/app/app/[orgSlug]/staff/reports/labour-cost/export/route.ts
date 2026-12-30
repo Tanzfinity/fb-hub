@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { can, getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { deliverReport, formatOr400, reportLabels } from "@/core/report-download";
 import { labourCostSections, workforcePeriod } from "@/core/workforce-report-file";
 import { formatDate, londonToday } from "@/core/time";
@@ -21,7 +22,7 @@ export async function GET(
     !ws.enabledModules.has("hr_pay") ||
     !ws.enabledModules.has("time_attendance") ||
     !can(ws, "pay.manage") ||
-    ws.user.aal !== "aal2"
+    !twoStepOk(ws)
   ) {
     return new Response(null, { status: 404 });
   }

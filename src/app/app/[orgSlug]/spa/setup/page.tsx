@@ -11,6 +11,7 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
@@ -74,7 +75,7 @@ export default async function SpaSetupPage({
   }
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const aal2 = ws.user.aal === "aal2";
+  const aal2 = twoStepOk(ws);
   const showLog = can(ws, "audit.view");
   const today = londonToday();
   const [setup, booking, departments, consentForm, consultForm, log, connection] =

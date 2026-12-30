@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Cell, Finding, ReportFile } from "@/lib/report-file/model";
 import { can } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { coversWholeProperty } from "@/modules/rota/scope";
 import { mondayOf, weekBounds } from "@/modules/rota/week";
 import { workedHours } from "@/modules/rota/working-time";
@@ -154,9 +155,7 @@ export async function buildLeave(ctx: BuildContext): Promise<ReportFile> {
 
 /** May this person see pay figures now (pay.manage with a two-step session)? */
 const payAccess = (ctx: BuildContext) =>
-  ctx.ws.enabledModules.has("hr_pay") &&
-  ctx.ws.permissions.has("pay.manage") &&
-  ctx.ws.user.aal === "aal2";
+  ctx.ws.enabledModules.has("hr_pay") && ctx.ws.permissions.has("pay.manage") && twoStepOk(ctx.ws);
 
 /**
  * Rota hours (and, with pay access, rota cost) for each week and property against the budget

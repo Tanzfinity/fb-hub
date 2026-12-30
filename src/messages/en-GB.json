@@ -745,6 +745,8 @@
     },
     "demo": {
       "banner": "You're in the demo",
+      "ownRecords": "Demo: made-up people only. Please don't enter real people's details.",
+      "sharedRecords": "Demo: made-up people only. Many visitors share this example, so staff records, pay and finance can't be changed here.",
       "expires": "It's deleted on {time}.",
       "account": "Demo account",
       "accountNote": "A sample business with fictional people. Other visitors can see your changes, and the demo is reset from time to time.",
@@ -6374,6 +6376,7 @@
       "add": "Add a backup device"
     },
     "manage": {
+      "notInDemo": "Demos don't need two-step sign-in, so there is nothing to set up here. Real businesses are asked for it before they see staff details and pay.",
       "title": "Two-step sign-in",
       "intro": "After your password, Taventra Hub asks for a 6-digit code from an authenticator app on your phone (for example Google Authenticator, Microsoft Authenticator or 1Password). It is required to see staff personal details and pay.",
       "appTitle": "Authenticator app",
@@ -8462,7 +8465,7 @@
       "leave": "Leave this page quickly",
       "failed": "This page could not be loaded. Try again.",
       "notAskHr": "For an everyday question about holiday, letters or pay dates, use Ask HR if your business has it.",
-      "demoNote": "This is an example business. Other visitors use the same sign-in and can read what you write here.",
+      "demoNote": "This is an example business that many visitors share, so a report can't be sent here.",
       "carried": "Your question is in the box further down. Nothing is sent yet: choose who should read it first. The question itself stays under Ask HR until you delete it, and HR may already have read it.",
       "off": "Speak up is not set up yet",
       "offHint": "Nothing can be sent here. Speak to somebody you trust, or call one of the numbers below.",

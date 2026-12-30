@@ -24,6 +24,9 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   );
   const t = await getTranslations("mfa.manage");
   const supabase = await createClient();
+  // Visitors share this sign-in, or it is a visitor's own demo: an app would help nobody.
+  const demo = user.isAnonymous || (await supabase.rpc("my_sign_in_is_shared")).data === true;
+  if (demo) return <NotInDemo next={next} />;
   const { data, error } = await supabase.auth.mfa.listFactors();
   const factors = (data?.totp ?? [])
     .filter((f) => f.status === "verified")
@@ -73,12 +76,34 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
                 factors={factors}
                 verifiedThisSession={verified}
                 next={next}
-                email={user.isAnonymous ? null : user.email}
+                email={user.email}
               />
             )}
           </CardContent>
         </Card>
         <p className="text-muted-foreground text-sm">{t("lostPhone")}</p>
+        <Link href={next ?? "/app"} className="text-primary text-sm font-semibold hover:underline">
+          {t("back")}
+        </Link>
+      </main>
+    </div>
+  );
+}
+
+async function NotInDemo({ next }: { next: string | null }) {
+  const t = await getTranslations("mfa.manage");
+  return (
+    <div data-look="sunrise" className="flex min-h-full flex-1 flex-col items-center px-4 py-12">
+      <Link href="/app" className="mb-8" aria-label="Taventra Hub">
+        <Logo />
+      </Link>
+      <main id="main" className="flex w-full max-w-lg flex-col gap-4">
+        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]">
+          {t("title")}
+        </h1>
+        <Alert tone="info" live={false}>
+          {t("notInDemo")}
+        </Alert>
         <Link href={next ?? "/app"} className="text-primary text-sm font-semibold hover:underline">
           {t("back")}
         </Link>

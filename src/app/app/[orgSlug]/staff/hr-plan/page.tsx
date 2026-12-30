@@ -23,6 +23,7 @@ import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
@@ -47,7 +48,7 @@ export default async function HrPlanPage({ params }: PageProps<"/app/[orgSlug]/s
   const t = await getTranslations("hr.plan");
   const slug = ws.organisation.slug;
   const header = <PlanHeader ws={ws} page="trends" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

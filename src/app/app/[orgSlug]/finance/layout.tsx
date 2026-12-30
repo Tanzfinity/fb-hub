@@ -1,3 +1,4 @@
+import { DemoNote } from "@/components/app-shell/demo-note";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { requireSomeFinance } from "@/modules/finance/open";
 
@@ -13,5 +14,10 @@ export default async function FinanceLayout({
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "finance");
   requireSomeFinance(ws);
-  return children;
+  return (
+    <>
+      <DemoNote slug={orgSlug} />
+      {children}
+    </>
+  );
 }

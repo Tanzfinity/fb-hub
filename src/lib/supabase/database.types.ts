@@ -3989,6 +3989,7 @@ export type Database = {
         Returns: string;
       };
       am_platform_admin: { Args: Record<string, never>; Returns: boolean };
+      my_sign_in_is_shared: { Args: Record<string, never>; Returns: boolean };
       my_two_step_pending: { Args: Record<string, never>; Returns: boolean };
       console_two_step: { Args: Record<string, never>; Returns: string | null };
       can_create_organisation: { Args: Record<string, never>; Returns: boolean };

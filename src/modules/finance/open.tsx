@@ -6,6 +6,7 @@ import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { MfaRequired } from "@/components/mfa/mfa-required";
 import type { PermissionKey } from "@/core/permissions";
 import { can, requireModule, requirePermission, type Workspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { mayOpenCash } from "./cash-access";
 import { loadSetup } from "./data";
 
@@ -66,7 +67,7 @@ export function requireSomeFinance(ws: Workspace) {
 }
 
 async function twoStep(ws: Workspace, page: { title: string; next: string }) {
-  if (ws.user.aal === "aal2") return null;
+  if (twoStepOk(ws)) return null;
   const t = await getTranslations("finance.twoStep");
   return (
     <div className="flex flex-col gap-6">

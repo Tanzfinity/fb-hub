@@ -12,6 +12,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { workforcePeriod } from "@/core/workforce-report-file";
 import { getCurrentProperty } from "@/core/properties";
@@ -82,7 +83,7 @@ export default async function WorkforceReportsPage({
   const view = reports.find((r) => r === sp.report) ?? reports[0];
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const verified = ws.user.aal === "aal2";
+  const verified = twoStepOk(ws);
   const payOk = access.pay && verified;
   const soon = addDays(today, 30);
   const { from: yearFrom, to: yearTo } = leaveYear(today, 1);

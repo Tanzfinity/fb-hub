@@ -6,6 +6,7 @@ import { MfaRequired } from "@/components/mfa/mfa-required";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ListRow, ListRows, type RowStatus } from "@/components/ui/list-row";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { undecided, type AccidentRow } from "@/modules/hr/accidents/shared";
@@ -33,7 +34,7 @@ export default async function AccidentsPage({
       description={t("description")}
     />
   );
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         {header}

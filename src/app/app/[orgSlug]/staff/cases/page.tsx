@@ -11,6 +11,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { OpenCaseForm } from "@/modules/hr/cases/components/case-forms";
@@ -39,7 +40,7 @@ export default async function CasesPage({ params }: PageProps<"/app/[orgSlug]/st
       <WorkforceTabs ws={ws} />
     </>
   );
-  if (ws.user.aal !== "aal2") {
+  if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
         {header}

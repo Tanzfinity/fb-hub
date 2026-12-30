@@ -11,6 +11,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { byName } from "@/core/people-search";
 import { listTeam } from "@/core/people";
 import { isShowcase } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
@@ -79,7 +80,7 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
   const t = await getTranslations("hr.setup");
   const slug = ws.organisation.slug;
   const header = <PageHeader title={t("title")} description={t("description")} />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

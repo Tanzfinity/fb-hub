@@ -14,6 +14,7 @@ import { formatPence } from "@/core/money";
 import { listTeam } from "@/core/people";
 import { byName } from "@/core/people-search";
 import { requireModule } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { getHrWorkspace } from "@/modules/hr/access";
@@ -50,7 +51,7 @@ export default async function StaffBenefitsPage({
   const t = await getTranslations("hr.benefits");
   const slug = ws.organisation.slug;
   const header = <PageHeader title={t("title")} description={t("description")} />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}

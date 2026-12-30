@@ -30,6 +30,7 @@ import { ApprovedPayText } from "@/modules/hr/hiring/components/offer-pay";
 import { ScoreTable } from "@/modules/hr/hiring/components/score-table";
 import { getHiringWorkspace } from "@/modules/hr/hiring/frame";
 import type { Applicant, HireChoices } from "@/modules/hr/hiring/shared";
+import { twoStepOk } from "@/core/two-step";
 
 /** The same words for every applicant: the browser keeps page titles in its history. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +47,7 @@ export default async function ApplicantPage({
   const t = await getTranslations("hr.hiring");
   const slug = ws.organisation.slug;
   const list = `/app/${slug}/staff/hiring`;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title={t("title")} />

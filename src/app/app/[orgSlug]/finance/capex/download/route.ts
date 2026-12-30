@@ -2,6 +2,7 @@ import { type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { deliverReport, formatOr400 } from "@/core/report-download";
 import { getWorkspace } from "@/core/tenancy";
+import { twoStepOk } from "@/core/two-step";
 import { addDays, londonToday } from "@/core/time";
 import { capexView } from "@/modules/finance/capex-page";
 import { addMonths } from "@/modules/finance/months";
@@ -18,7 +19,7 @@ export async function GET(
 ) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
-  if (!ws.enabledModules.has("finance") || !canOpenCapex(ws) || ws.user.aal !== "aal2")
+  if (!ws.enabledModules.has("finance") || !canOpenCapex(ws) || !twoStepOk(ws))
     return new Response(null, { status: 404 });
   const sp = request.nextUrl.searchParams;
   const format = formatOr400(sp.get("format"));

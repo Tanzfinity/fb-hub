@@ -14,6 +14,7 @@ import { endSurvey, takeBackSurvey } from "@/modules/hr/listening/actions";
 import { ListeningHeader, PartOff } from "@/modules/hr/listening/components/listening-header";
 import { SendSurveyForm } from "@/modules/hr/listening/components/send-survey-form";
 import type { SurveyList } from "@/modules/hr/listening/shared";
+import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("hr.listening.titles");
@@ -28,7 +29,7 @@ export default async function SurveysPage({ params }: PageProps<"/app/[orgSlug]/
   const tc = await getTranslations("common");
   const slug = ws.organisation.slug;
   const header = <ListeningHeader ws={ws} page="surveys" />;
-  if (ws.user.aal !== "aal2")
+  if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
         {header}
