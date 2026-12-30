@@ -71,8 +71,16 @@ async function look(page: Page, name: string) {
   for (const width of [1280, 360])
     for (const theme of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 860 });
-      await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+      // As the theme switch does it: kept in the browser, and put on the page before it shows.
+      await page.evaluate((t) => {
+        localStorage.setItem("fbhub-theme", t);
+        document.documentElement.dataset.theme = t;
+      }, theme);
       await page.waitForTimeout(350);
+      const ink = await page.evaluate(() => getComputedStyle(document.querySelector("h1")!).color);
+      const [r, g, b] = (/lab|lch/.test(ink) ? [] : (ink.match(/[\d.]+/g) ?? [])).map(Number);
+      if (r !== undefined)
+        expect(r + g + b > 382, `${name}: ${theme} is ${ink}`).toBe(theme === "dark");
       const wide = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
@@ -93,7 +101,10 @@ async function look(page: Page, name: string) {
       }
     }
   await page.setViewportSize({ width: 1280, height: 860 });
-  await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+  await page.evaluate(() => {
+    localStorage.setItem("fbhub-theme", "light");
+    document.documentElement.dataset.theme = "light";
+  });
 }
 
 const card = (page: Page, business: string) =>
