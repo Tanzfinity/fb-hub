@@ -121,7 +121,7 @@ begin
 
   -- D12 Nobody reads or writes the table directly, and visitors can't call the functions.
   if not has_table_privilege('authenticated', 'private.hr_second_off', 'select') and not has_table_privilege('anon', 'private.hr_second_off', 'select')
-     and not has_function_privilege('anon', 'public.hr_ask_second_off(uuid, boolean)', 'execute') and not has_function_privilege('anon', 'public.hr_answer_second_off(uuid, text)', 'execute')
+     and not has_function_privilege('anon', 'public.hr_ask_second_off(uuid, boolean, text)', 'execute') and not has_function_privilege('anon', 'public.hr_answer_second_off(uuid, text)', 'execute')
      and (select relrowsecurity from pg_class where oid = 'private.hr_second_off'::regclass) then npass := npass + 1; else fails := fails || 'D12 grants'::text; end if;
 
   if cardinality(fails) > 0 then raise exception 'PAY SECOND OFF TESTS FAILED (%/12): %', npass, array_to_string(fails, ' || '); end if;

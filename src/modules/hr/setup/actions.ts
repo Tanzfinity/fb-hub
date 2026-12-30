@@ -121,16 +121,23 @@ export async function savePayChoices(_: ActionResult, fd: FormData) {
   });
 }
 
-/** Switching the second person off: one person asks. Alone only when nobody else can confirm, and after a tick. */
+const WHAT = z.enum(["pay_second_person", "vacancy_approval"]);
+const offDone = (what: z.infer<typeof WHAT>) =>
+  what === "vacancy_approval" ? ("hiring.offDone" as const) : ("pay.offDone" as const);
+
+/** Switching an approval off: one person asks. Alone only when nobody else can confirm, and after a tick. */
 export async function askSecondOff(_: ActionResult, fd: FormData) {
   return runAction(fd, OPTIONS, async ({ ws, supabase, t }) => {
+    const what = WHAT.safeParse(fd.get("what"));
+    if (!what.success) return invalidInput();
     const alone = fd.get("alone") === "on";
     const { error } = await supabase.rpc("hr_ask_second_off", {
       p_org: ws.organisation.id,
       p_alone: alone,
+      p_what: what.data,
     });
     if (error) await throwDbError(error);
-    return { message: alone ? t("pay.offDone") : t("pay.offAskSent") };
+    return { message: alone ? t(offDone(what.data)) : t("pay.offAskSent") };
   });
 }
 
@@ -138,13 +145,13 @@ export async function askSecondOff(_: ActionResult, fd: FormData) {
 export async function answerSecondOff(_: ActionResult, fd: FormData) {
   return runAction(fd, OPTIONS, async ({ supabase, t }) => {
     const parsed = z
-      .object({ id: z.uuid(), answer: z.enum(["confirm", "refuse", "take_back"]) })
-      .safeParse({ id: fd.get("id"), answer: fd.get("answer") });
+      .object({ what: WHAT, id: z.uuid(), answer: z.enum(["confirm", "refuse", "take_back"]) })
+      .safeParse({ what: fd.get("what"), id: fd.get("id"), answer: fd.get("answer") });
     if (!parsed.success) return invalidInput();
-    const { id, answer } = parsed.data;
+    const { what, id, answer } = parsed.data;
     const { error } = await supabase.rpc("hr_answer_second_off", { p_id: id, p_answer: answer });
     if (error) await throwDbError(error);
-    return { message: answer === "confirm" ? t("pay.offDone") : t("pay.offKept") };
+    return { message: answer === "confirm" ? t(offDone(what)) : t("pay.offKept") };
   });
 }
 
@@ -164,7 +171,8 @@ export async function saveHiring(_: ActionResult, fd: FormData) {
       p_payload: {
         dpia: { applicants: parsed.data.dpia },
         parts: { applicants: fd.get("applicants") === "on" },
-        vacancy_approval: fd.get("approval") === "on",
+        // Only ever switched on here, as the second person for pay changes.
+        ...(fd.get("approval") === "on" ? { vacancy_approval: true } : {}),
       },
     });
     if (error) await throwDbError(error);

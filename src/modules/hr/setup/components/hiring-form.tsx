@@ -46,13 +46,9 @@ export function HiringForm({
           className="md:mt-7"
         />
       </div>
-      <CheckboxTile
-        name="approval"
-        value="on"
-        label={t("approval")}
-        hint={t("approvalHint")}
-        defaultChecked={settings.vacancy_approval}
-      />
+      {settings.vacancy_approval ? null : (
+        <CheckboxTile name="approval" value="on" label={t("approval")} hint={t("approvalHint")} />
+      )}
       <SubmitButton className="self-start max-md:w-full">{ts("save")}</SubmitButton>
     </ActionForm>
   );

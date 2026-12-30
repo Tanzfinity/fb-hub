@@ -53,8 +53,9 @@ type Setup = {
   positions: { id: string; name: string }[];
   speak_up_on: boolean;
   people: { membership_id: string; name: string }[];
-  /** Switching the second person off: who can confirm, and the question that waits. */
+  /** Switching an approval off: who can confirm, and the question that waits. */
   second_off: SecondOffState;
+  vacancy_off: SecondOffState;
 };
 type Hold = {
   id: string;
@@ -166,6 +167,16 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
           description={t("hiring.hint")}
         >
           <BoxBody>
+            {c.vacancy_approval ? (
+              <SecondOff
+                key={saved(s.vacancy_off)}
+                orgSlug={slug}
+                what="vacancy_approval"
+                title={t("hiring.approvalOn")}
+                state={s.vacancy_off}
+                canEdit={s.can_edit}
+              />
+            ) : null}
             <HiringForm
               key={saved(c.dpia.applicants, c.parts.applicants, c.vacancy_approval)}
               orgSlug={slug}
@@ -213,6 +224,8 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
               <SecondOff
                 key={saved(s.second_off)}
                 orgSlug={slug}
+                what="pay_second_person"
+                title={t("pay.secondOn")}
                 state={s.second_off}
                 canEdit={s.can_edit}
               />

@@ -7,6 +7,9 @@ import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { formatDate } from "@/core/time";
 import { answerSecondOff, askSecondOff } from "../actions";
 
+/** The approval that is on: the second person for pay changes, or the approval of each vacancy. */
+type What = "pay_second_person" | "vacancy_approval";
+
 export type SecondOffState = {
   can_ask: boolean;
   /** Names of the other people who could confirm. */
@@ -14,13 +17,17 @@ export type SecondOffState = {
   waiting: { id: string; asked_at: string; mine: boolean; by_name: string | null } | null;
 };
 
-/** The second person for pay changes is on. Switching it off: one asks, another confirms. */
+/** An approval is on. Switching it off: one asks, another confirms. */
 export function SecondOff({
   orgSlug,
+  what,
+  title,
   state,
   canEdit,
 }: {
   orgSlug: string;
+  what: What;
+  title: string;
   state: SecondOffState;
   canEdit: boolean;
 }) {
@@ -28,14 +35,14 @@ export function SecondOff({
   const { waiting: w, others, can_ask: canAsk } = state;
   return (
     <section
-      aria-labelledby="second-off"
+      aria-labelledby={`off-${what}`}
       className="border-border flex flex-col gap-2 rounded-sm border p-3 md:max-w-3xl"
     >
-      <h3 id="second-off" className="font-semibold">
-        {t("secondOn")}
+      <h3 id={`off-${what}`} className="font-semibold">
+        {title}
       </h3>
       <p className="text-muted-foreground text-sm">
-        {t("offRule")}{" "}
+        {t("offRule")} {t("offCounts")}{" "}
         {canEdit
           ? others.length
             ? t("offWho", { names: others.join(", ") })
@@ -56,16 +63,29 @@ export function SecondOff({
       ) : null}
       {canAsk && w && !w.mine ? (
         <div className="flex flex-wrap gap-2">
-          <Answer orgSlug={orgSlug} id={w.id} answer="confirm" label={t("offConfirm")} />
-          <Answer orgSlug={orgSlug} id={w.id} answer="refuse" label={t("offRefuse")} />
+          <Answer
+            orgSlug={orgSlug}
+            what={what}
+            id={w.id}
+            answer="confirm"
+            label={t("offConfirm")}
+          />
+          <Answer orgSlug={orgSlug} what={what} id={w.id} answer="refuse" label={t("offRefuse")} />
         </div>
       ) : null}
       {canAsk && w?.mine ? (
-        <Answer orgSlug={orgSlug} id={w.id} answer="take_back" label={t("offTakeBack")} />
+        <Answer
+          orgSlug={orgSlug}
+          what={what}
+          id={w.id}
+          answer="take_back"
+          label={t("offTakeBack")}
+        />
       ) : null}
       {canAsk && (!w || (w.mine && !others.length)) ? (
         <ActionForm action={askSecondOff}>
           <input type="hidden" name="orgSlug" value={orgSlug} />
+          <input type="hidden" name="what" value={what} />
           {others.length ? null : <CheckboxTile name="alone" value="on" label={t("offAlone")} />}
           <SubmitButton size="md" variant="secondary" className="self-start max-md:w-full">
             {others.length ? t("offAsk") : t("offAloneDo")}
@@ -78,11 +98,13 @@ export function SecondOff({
 
 function Answer({
   orgSlug,
+  what,
   id,
   answer,
   label,
 }: {
   orgSlug: string;
+  what: What;
   id: string;
   answer: "confirm" | "refuse" | "take_back";
   label: string;
@@ -90,6 +112,7 @@ function Answer({
   return (
     <ActionForm action={answerSecondOff}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="what" value={what} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="answer" value={answer} />
       <SubmitButton size="md" variant="secondary">
