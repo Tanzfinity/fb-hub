@@ -877,39 +877,39 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20261202121009_push_service_grants` | 02/12/2026 | Minimal grants for the Edge Function's service role: read notifications and set `pushed_at`; read, delete and update `last_used_at` on `push_subscriptions` |
 | `20261202110020_push_notifications` | 02/12/2026 | `pg_net`; `push_subscriptions` (owner-only), `save_push_subscription()`; `notifications.pushed_at`; trigger handing new notifications to the `send-push` Edge Function |
 | `20261202012717_stage_c_action_centre_and_demo` | 02/12/2026 | `action_items()` adds open issues and unread briefings; `seed_demo()` wraps the previous seed (`seed_demo_base`) and adds sample issues and a briefing |
-| `20270118030010_pay_second_off` | not live yet | `private.hr_second_off`, `hr_ask_second_off`, `hr_answer_second_off`. |
-| `20270118030020_salaries_in_file` | not live yet | `private.pay_salaries`; `payroll_export`, `private.pay_file_notes`. |
-| `20270118030030_offer_above_pay` | not live yet | `hr_applicants.offer_state`, `offer_by`; `hr_decide_offer`. |
-| `20270118030040_changes_dpia` | not live yet | part `changes`; `hr_changes_on`. |
-| `20270118030050_two_step_not_in_demos` | not live yet | `private.two_step_ok`, `private.two_step_owed`, `my_sign_in_is_shared`; 14 functions replaced. |
-| `20270118030060_shared_demo_read_only` | not live yet | `private.shared_demo`, trigger `aa_shared_demo`, a restrictive storage policy, `shared_demo` in `workspace_context`. |
-| `20270118030070_demos_stay_inside` | not live yet | trigger `demo_stays_inside` on both connection tables and the hotel system passwords. |
-| `20270118050010_vacancy_approval_second_off` | not live yet | `hr_second_off.what`, `hr_ask_second_off(…, p_what)`, `private.hr_second_off_state`; `hr_setup` returns `vacancy_off`. |
-| `20270118040010` to `20270118040040` | not live yet | Review of the owner decisions: no public pages in a demo, one salary in one file, offers made while approval is off, the shared demo's people and spa consultations read-only |
-| `20270119100010_fin_bill_photos` | not live yet | `private.fin_bill_photos`, private bucket `bill-files`, permission `finance.send_bill`. `fin_send_bill`, `fin_send_bill_choices`, `fin_my_sent_bills`, `fin_bill_photos`, `fin_set_photo_aside`. Changes `storage_purge_due`, `storage_purge`. Suite `fin_bill_photos_test.sql` |
-| `20270119100020_fin_bill_pages` | not live yet | `fin_bills.pages` (added to, never taken away); `fin_bill()`; `fin_save_bill` finds the same bill; `fin_void_bill` puts the photo back. Suite `fin_bill_pages_test.sql` |
-| `20270119100030_stock_orders` | not live yet | `st_orders`, `st_order_lines` (the price has no grant), `st_order_deliveries`; `st_save_order`, `st_cancel_order`, `st_open_orders`; `st_book_delivery` takes an order. Suite `stock_orders_test.sql` |
-| `20270119100040_fin_bill_check` | not live yet | `private.fin_bill_links`, `fin_bill_lines`, `fin_credits_asked`; `fin_check_bill`, `fin_decide_line`, `fin_join_credit`, `fin_open_deliveries`, `fin_open_repairs`, `fin_credits_to_chase`. Suite `fin_bill_check_test.sql` |
-| `20270119100050_fin_bill_once` | not live yet | A delivery or a repair and its bill count once in the profit, the cash flow and the budget that is still expected. Suites `fin_bill_once_test.sql`, `fin_example_bills_test.sql` |
-| `20270119100060_fin_bill_limits` | not live yet | `private.fin_bill_settings`, `fin_bill_limits` (one per role); `fin_bill_setup`, `fin_save_bill_setup`; permission `finance.approve_bills`. Suite `fin_bill_limits_test.sql` |
-| `20270119100070_fin_bill_approval` | not live yet | `fin_bills.approval`, `approved_alone`; `private.fin_bill_steps` (append-only); `fin_decide_bill`, `fin_bills_to_approve`; `private.finance_attention`, `finance_bills_waiting` (in `approvals_count`). Changes `fin_pay_bills`, `fin_use_credit`, `fin_bills`, `fin_bill`, `fin_bill_paid_out`, `action_items_for`. Suite `fin_bill_approval_test.sql` |
-| `20270119100080_demo_finance_bills` | not live yet | `private.demo_finance_bills()`, a step of its own of the demo builder. Nothing changes until the demo is rebuilt. Check S7 of `showcase_demo_test.sql` |
-| `20270119130010` to `20270119130040` | not live yet | Review of who may do what with bills: one supplier under two spellings, a bill changed while approval is off, wages hidden without pay access, one answer for hidden and missing. Suite `fin_bill_review_access_test.sql` |
-| `20270119140010` to `20270119140100` | not live yet | Review of the figures of bills: counted once with purchases and repairs, credits in parts, till payments, small differences, pennies, speed. Suite `fin_bill_money_test.sql` |
-| `20270120010010_demos` | not live yet | table `private.demos`, kinds of demo, two-step rules, `workspace_context.demo_kind`. |
-| `20270120010020_demo_copies` | not live yet | one builder for the shared example and the private copies. |
-| `20270120010030_demo_rules` | not live yet | `start_demo`, `seed_demo` and `demo_sessions` dropped; pause, end, delete, build; job `demo-work`. |
-| `20270120010040_demo_links` | not live yet | personal links and the accounts behind them. |
-| `20270120010050_demo_console` | not live yet | `admin_*demo*` functions. |
-| `20270120010060_demo_nothing_public` | not live yet | public pages closed for given demos. |
-| `20270120020010` to `20270120020050` | not live yet | Review of the demos: names closed after the end, one demo per form, the builder doesn't lock, modules after the end, accounts deleted with their copy |
-| `20270121010010_bills_in_demos` | not live yet | Bills ask `private.two_step_ok()`; trigger `aa_shared_demo` on seven tables of bills and a restrictive storage policy |
-| `20270121020010_five_copies` | not live yet | At most 5 copies of Oakmere open at once |
-| `20270121020020_own_demos_90_days` | not live yet | The dates until which an ended own workspace is kept: 90 days, and at least 14 full days after the warning |
-| `20270121020030_own_demos_run_out` | not live yet | Night job `demo-run-out`: warns in the Console, then deletes one ended workspace that was not bought |
-| `20270121020040_own_demos_console` | not live yet | "Keep 90 more days" (`admin_demo_keep`) and the warning in the Console |
-| `20270121020050_own_demos_kept_until` | not live yet | The business sees until when its ended workspace is kept |
-| `20270121020060_own_demo_colours` | not live yet | A business chooses its own colours in its own workspace |
+| `20270118030010_pay_second_off` | 30/12/2026 | `private.hr_second_off`, `hr_ask_second_off`, `hr_answer_second_off`. |
+| `20270118030020_salaries_in_file` | 30/12/2026 | `private.pay_salaries`; `payroll_export`, `private.pay_file_notes`. |
+| `20270118030030_offer_above_pay` | 30/12/2026 | `hr_applicants.offer_state`, `offer_by`; `hr_decide_offer`. |
+| `20270118030040_changes_dpia` | 30/12/2026 | part `changes`; `hr_changes_on`. |
+| `20270118030050_two_step_not_in_demos` | 30/12/2026 | `private.two_step_ok`, `private.two_step_owed`, `my_sign_in_is_shared`; 14 functions replaced. |
+| `20270118030060_shared_demo_read_only` | 30/12/2026 | `private.shared_demo`, trigger `aa_shared_demo`, a restrictive storage policy, `shared_demo` in `workspace_context`. |
+| `20270118030070_demos_stay_inside` | 30/12/2026 | trigger `demo_stays_inside` on both connection tables and the hotel system passwords. |
+| `20270118050010_vacancy_approval_second_off` | 30/12/2026 | `hr_second_off.what`, `hr_ask_second_off(…, p_what)`, `private.hr_second_off_state`; `hr_setup` returns `vacancy_off`. |
+| `20270118040010` to `20270118040040` | 30/12/2026 | Review of the owner decisions: no public pages in a demo, one salary in one file, offers made while approval is off, the shared demo's people and spa consultations read-only |
+| `20270119100010_fin_bill_photos` | 30/12/2026 | `private.fin_bill_photos`, private bucket `bill-files`, permission `finance.send_bill`. `fin_send_bill`, `fin_send_bill_choices`, `fin_my_sent_bills`, `fin_bill_photos`, `fin_set_photo_aside`. Changes `storage_purge_due`, `storage_purge`. Suite `fin_bill_photos_test.sql` |
+| `20270119100020_fin_bill_pages` | 30/12/2026 | `fin_bills.pages` (added to, never taken away); `fin_bill()`; `fin_save_bill` finds the same bill; `fin_void_bill` puts the photo back. Suite `fin_bill_pages_test.sql` |
+| `20270119100030_stock_orders` | 30/12/2026 | `st_orders`, `st_order_lines` (the price has no grant), `st_order_deliveries`; `st_save_order`, `st_cancel_order`, `st_open_orders`; `st_book_delivery` takes an order. Suite `stock_orders_test.sql` |
+| `20270119100040_fin_bill_check` | 30/12/2026 | `private.fin_bill_links`, `fin_bill_lines`, `fin_credits_asked`; `fin_check_bill`, `fin_decide_line`, `fin_join_credit`, `fin_open_deliveries`, `fin_open_repairs`, `fin_credits_to_chase`. Suite `fin_bill_check_test.sql` |
+| `20270119100050_fin_bill_once` | 30/12/2026 | A delivery or a repair and its bill count once in the profit, the cash flow and the budget that is still expected. Suites `fin_bill_once_test.sql`, `fin_example_bills_test.sql` |
+| `20270119100060_fin_bill_limits` | 30/12/2026 | `private.fin_bill_settings`, `fin_bill_limits` (one per role); `fin_bill_setup`, `fin_save_bill_setup`; permission `finance.approve_bills`. Suite `fin_bill_limits_test.sql` |
+| `20270119100070_fin_bill_approval` | 30/12/2026 | `fin_bills.approval`, `approved_alone`; `private.fin_bill_steps` (append-only); `fin_decide_bill`, `fin_bills_to_approve`; `private.finance_attention`, `finance_bills_waiting` (in `approvals_count`). Changes `fin_pay_bills`, `fin_use_credit`, `fin_bills`, `fin_bill`, `fin_bill_paid_out`, `action_items_for`. Suite `fin_bill_approval_test.sql` |
+| `20270119100080_demo_finance_bills` | 30/12/2026 | `private.demo_finance_bills()`, a step of its own of the demo builder. Nothing changes until the demo is rebuilt. Check S7 of `showcase_demo_test.sql` |
+| `20270119130010` to `20270119130040` | 30/12/2026 | Review of who may do what with bills: one supplier under two spellings, a bill changed while approval is off, wages hidden without pay access, one answer for hidden and missing. Suite `fin_bill_review_access_test.sql` |
+| `20270119140010` to `20270119140100` | 30/12/2026 | Review of the figures of bills: counted once with purchases and repairs, credits in parts, till payments, small differences, pennies, speed. Suite `fin_bill_money_test.sql` |
+| `20270120010010_demos` | 30/12/2026 | table `private.demos`, kinds of demo, two-step rules, `workspace_context.demo_kind`. |
+| `20270120010020_demo_copies` | 30/12/2026 | one builder for the shared example and the private copies. |
+| `20270120010030_demo_rules` | 30/12/2026 | `start_demo`, `seed_demo` and `demo_sessions` dropped; pause, end, delete, build; job `demo-work`. |
+| `20270120010040_demo_links` | 30/12/2026 | personal links and the accounts behind them. |
+| `20270120010050_demo_console` | 30/12/2026 | `admin_*demo*` functions. |
+| `20270120010060_demo_nothing_public` | 30/12/2026 | public pages closed for given demos. |
+| `20270120020010` to `20270120020050` | 30/12/2026 | Review of the demos: names closed after the end, one demo per form, the builder doesn't lock, modules after the end, accounts deleted with their copy |
+| `20270121010010_bills_in_demos` | 30/12/2026 | Bills ask `private.two_step_ok()`; trigger `aa_shared_demo` on seven tables of bills and a restrictive storage policy |
+| `20270121020010_five_copies` | 30/12/2026 | At most 5 copies of Oakmere open at once |
+| `20270121020020_own_demos_90_days` | 30/12/2026 | The dates until which an ended own workspace is kept: 90 days, and at least 14 full days after the warning |
+| `20270121020030_own_demos_run_out` | 30/12/2026 | Night job `demo-run-out`: warns in the Console, then deletes one ended workspace that was not bought |
+| `20270121020040_own_demos_console` | 30/12/2026 | "Keep 90 more days" (`admin_demo_keep`) and the warning in the Console |
+| `20270121020050_own_demos_kept_until` | 30/12/2026 | The business sees until when its ended workspace is kept |
+| `20270121020060_own_demo_colours` | 30/12/2026 | A business chooses its own colours in its own workspace |
 
 **Migrations 20261209100000–20261209400600, including the AI Core range 20261209200000–20261209201100 and integrations 20261209410000–20261209410300 (merged into `claude/mint-redesign` on 08/12/2026; timestamps are the agents' allocated ranges, dated 09/12/2026):** none is applied to the live database yet, and applying them is an external change that needs the owner's approval. They were tested only on the local harness (`scripts/db-local/`, PostgreSQL 16; live is Postgres 17). `20261209400000`–`20261209400600` must be applied together, in one go (and 410000–410300 with them): 400300 replaces the delivery-id constraint as validated, so it fails if deliveries with older-format ids were stored in between, and it adds the database kill switch that 400200's intake lacks. Suites: `competency_compliance_test.sql` 16/16, `business_events_test.sql` 14/14, `metrics_daily_test.sql` 8/8, `integrations_framework_test.sql` 18/18, `ai_core_test.sql` 21/21, `integrations_sync_jobs_test.sql` 13/13; on the merged branch (08/12/2026, local PostgreSQL 16.15, fresh database) all 209 migrations (including 400600) applied and all 59 suites passed, and after the AI Core merges (b6ad4e2) all 221 migrations applied and all 60 suites passed. After the integrations-2 merge (09/12/2026, PostgreSQL 16.15): 225 migrations, 61/61 suites. Housekeeping 20261209310000–310600 merged 09/12/2026: 232 migrations, 62/62 suites (PostgreSQL 16.15), `housekeeping_test.sql` 22/22. Leave and unavailability requests v2 20261210100000–100950 (branch `agent/leave-requests-v2`, 10/12/2026): 243 migrations, 63/63 suites (PostgreSQL 16.15), `leave_requests_v2_test.sql` 27/27; v3 20261210101000–101100 (branch `agent/leave-requests-v3`): 254 migrations, 64/64 suites, `leave_requests_v2_test.sql` 32/32; not applied to the live database. The AI Core migrations sort before 300000 and 400000; if those are applied first, the Supabase CLI may report them as out of order.
 
