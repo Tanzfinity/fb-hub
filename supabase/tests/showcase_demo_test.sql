@@ -104,6 +104,12 @@ begin
   perform set_config('request.jwt.claims', '', true);
   if exists (select 1 from public.spa_vouchers w where w.organisation_id = v_org and w.paid_pence is null) or (select count(*) from public.spa_vouchers w where w.organisation_id = v_org) < 4 then v := v || ' vouchers'; end if;
   if (select string_agg(distinct d.colour, ',') from public.departments d where d.organisation_id = v_org and d.name = 'Spa') is distinct from 'pink' then v := v || ' the Spa''s colour'; end if;
+  -- the bills: one of each kind, a difference with the delivery, a credit asked for, and somebody for each to do something
+  select string_agg(b.supplier_name || ' ' || b.approval, ', ' order by b.supplier_name, b.approval) into v_stock from private.fin_bills b where b.organisation_id = v_org and b.approval <> 'not_needed';
+  if v_stock is distinct from 'City Power waiting, Harbour Glass sent_back, Marlow Butchers approved, Marlow Butchers waiting, Northgate Linen waiting' then v := v || ' bills ' || coalesce(v_stock, 'none'); end if;
+  if (select count(*) from private.fin_bills b cross join lateral private.fin_bill_checks(b.id) c where b.organisation_id = v_org and b.approval = 'waiting' and (c.short_pence > 0 or c.price_pence > 0)) <> 2 then v := v || ' differences'; end if;
+  if (select sum(q.pence) from private.fin_credits_asked q where q.organisation_id = v_org) is distinct from 1300 then v := v || ' credit'; end if;
+  if (select count(*) from public.st_orders q where q.organisation_id = v_org and q.status = 'ordered') <> 2 then v := v || ' order'; end if;
   if v = '' then npass := npass + 1; else fails := fails || ('S7' || v); end if;
 
   -- S13 HR & Payroll: every part has something to look at, the tips agree with Finance, and the HR people decide nothing about themselves
