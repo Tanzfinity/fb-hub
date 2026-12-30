@@ -61,9 +61,11 @@ fi
 as_server_user "$PG_BIN/initdb" -D "$DATA_DIR" -U supabase_admin --auth=trust -E UTF8 \
   "${LOCALE_ARGS[@]}" >"$TAVENTRA_DB_DIR/initdb.log"
 
+# max_locks_per_transaction: building the example demo takes about 3,700 locks in one transaction, so suites beside it
+# failed with "out of shared memory" at PostgreSQL's own 64.
 # jit=off: some builds compile large plans before running them, which made one suite take 88 s in place of 3 s.
 as_server_user "$PG_BIN/pg_ctl" -D "$DATA_DIR" -l "$LOG_FILE" -w -t 60 \
-  -o "-p $TAVENTRA_DB_PORT -k $SOCKET_DIR -c listen_addresses='' -c timezone=UTC -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c jit=off -c max_connections=50" \
+  -o "-p $TAVENTRA_DB_PORT -k $SOCKET_DIR -c listen_addresses='' -c timezone=UTC -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c jit=off -c max_connections=50 -c max_locks_per_transaction=256" \
   start >/dev/null
 
 DB_ROLE=supabase_admin db_psql -q -v ON_ERROR_STOP=1 -f "$DB_LOCAL_DIR/supabase-stubs.sql" >/dev/null
