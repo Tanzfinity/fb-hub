@@ -4477,6 +4477,7 @@ export type Database = {
       hr_applicants_board: { Args: { p_org: string }; Returns: Json };
       hr_ask_vacancy: { Args: { p_org: string; p_id: string | null; p_seen: number | null; p_payload: Json }; Returns: string };
       hr_check_starter_paper: { Args: { p_id: string; p_ok: boolean; p_title?: string | null; p_checked_on?: string | null; p_method?: string | null; p_again_on?: string | null }; Returns: undefined };
+      hr_decide_offer: { Args: { p_id: string; p_seen: number; p_approve: boolean; p_note?: string | null }; Returns: undefined };
       hr_decide_vacancy: { Args: { p_id: string; p_seen: number; p_approve: boolean; p_note?: string | null }; Returns: undefined };
       hr_delete_applicant: { Args: { p_id: string }; Returns: undefined };
       hr_give_scores: { Args: { p_interview: string; p_questions: Json; p_answers: Json; p_note?: string | null }; Returns: undefined };

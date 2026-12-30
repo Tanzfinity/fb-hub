@@ -65,6 +65,21 @@ export type Vacancy = Pay & {
   can_edit: boolean;
   can_decide: boolean;
   applied_myself: boolean;
+  /** Offers above the approved pay that wait, for whoever may approve pay here. Missing until the migration is live. */
+  offers?: WaitingOffer[];
+};
+type Money = { pay_pence: number; pay_per: "hour" | "year" };
+/** The pay that somebody approved for the vacancy; null when nobody did. */
+export type ApprovedPay = { from: number; to: number | null; per: "hour" | "year" } | null;
+export type WaitingOffer = Money & {
+  id: string;
+  version: number;
+  starts_on: string;
+  asked_by: string | null;
+  approved: ApprovedPay;
+  /** Hours a week, only when an hour is compared with a year and the vacancy gives one clear number. */
+  hours: number | null;
+  can_decide: boolean;
 };
 export type Named = { id: string; name: string };
 export type HiringPlace = Named & { whole: boolean; departments: Named[] };
@@ -79,6 +94,9 @@ export type Vacancies =
       locations: HiringPlace[];
     };
 
+/** Null: nothing to approve. */
+export type OfferState = "waiting" | "refused" | "approved" | null;
+
 type NextInterview = { on: string; at: string; place: string };
 export type BoardApplicant = {
   id: string;
@@ -90,6 +108,7 @@ export type BoardApplicant = {
   source_name: string | null;
   applied_on: string;
   offer_on: string | null;
+  offer_state?: OfferState;
   starts_on: string | null;
   decided_on: string | null;
   joined_on: string | null;
@@ -143,7 +162,17 @@ export type Applicant = Omit<Pay, "pay_per"> & {
   can_hr: boolean;
   today: string;
   questions: string[];
-  offer: { on: string; pay_pence: number; pay_per: "hour" | "year"; starts_on: string } | null;
+  offer:
+    | (Money & {
+        on: string;
+        starts_on: string;
+        state?: OfferState;
+        hours?: number | null;
+        /** Names of the people who can approve it, while it waits. */
+        who?: string | null;
+      })
+    | null;
+  approved_pay?: ApprovedPay;
   joined_on: string | null;
   works_here: Named | null;
   maybe: Named[];
@@ -214,6 +243,17 @@ export function payRange({ pay_from_pence: from, pay_to_pence: to }: Pay): strin
   if (from === null) return null;
   const amount = (p: number) => formatPence(p);
   return to === null || to === from ? amount(from) : `${amount(from)} to ${amount(to)}`;
+}
+
+/** The most that was approved, in the unit of the offer: an hour × hours a week × 52 is a year. Null when not another unit. */
+export function approvedAs(
+  approved: ApprovedPay,
+  hours: number | null | undefined,
+  per: "hour" | "year",
+) {
+  if (!approved || approved.per === per || !hours) return null;
+  const top = approved.to ?? approved.from;
+  return Math.floor(per === "year" ? top * hours * 52 : top / hours / 52);
 }
 
 /** "14.20", "£14", "30,000" → pence; null for empty, undefined for something else. */

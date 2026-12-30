@@ -67,6 +67,7 @@ begin
   vk := pg_temp.r(uk, format('select public.hr_ask_vacancy(%L, null, null, %L)', org, pay))::uuid;
   vb := pg_temp.r(ub, format('select public.hr_ask_vacancy(%L, null, null, %L)', org, pay || jsonb_build_object('department_id', db, 'position_id', jb, 'why', 'new', 'replaces_id', null, 'show_pay', true)))::uuid;
   update private.hr_settings set vacancy_approval = true where organisation_id = org;
+  update private.hr_vacancies set decided_by = ua, decided_at = now() where organisation_id = org;   -- approved, so an offer within its pay needs nobody (hr_offer_pay_test)
   slug := 'hv-' || sfx;
   insert into private.app_settings (key, value) values ('jobs_public', 'on');
   r := '{"on": true, "text": "Come and work with us", "questions": ["What similar work have you done?"], "phone": "01632 960199", "privacy_url": "https://hotel.example/privacy", "daily_limit": 40}'::jsonb || jsonb_build_object('slug', slug);

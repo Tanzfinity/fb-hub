@@ -25,6 +25,7 @@ import {
   worksHere,
 } from "../actions";
 import { MOVES, SOURCES, type Applicant, type Interview, type Named } from "../shared";
+import { useApprovedPay } from "./offer-pay";
 
 export type At = { orgSlug: string; applicantId: string; seen: number };
 type Action = (state: ActionResult, fd: FormData) => Promise<ActionResult>;
@@ -268,6 +269,7 @@ export function ScoreForm({
 export function OfferForm({ at, a }: { at: At; a: Applicant }) {
   const t = useTranslations("hr.hiring.offer");
   const tv = useTranslations("hr.hiring.vacancies");
+  const approved = useApprovedPay();
   const pence = a.offer?.pay_pence ?? a.pay_from_pence;
   return (
     <ActionForm action={makeOffer} className="md:max-w-3xl">
@@ -297,7 +299,10 @@ export function OfferForm({ at, a }: { at: At; a: Applicant }) {
           />
         </Field>
       </div>
-      <p className="text-muted-foreground text-sm">{t("tell")}</p>
+      <p className="text-muted-foreground text-sm">
+        {a.approved_pay ? `${t("above", { pay: approved(a.approved_pay) })} ` : ""}
+        {t("tell")}
+      </p>
       <SubmitButton className="self-start">{t(a.offer ? "change" : "save")}</SubmitButton>
     </ActionForm>
   );

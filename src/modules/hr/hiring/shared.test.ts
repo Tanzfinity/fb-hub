@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
 import {
+  approvedAs,
   figures,
   payRange,
   READY_QUESTIONS,
@@ -82,5 +83,18 @@ describe("figures", () => {
       offers: 1,
       offerDays: ["2026-12-23"],
     });
+  });
+});
+
+describe("approvedAs", () => {
+  const hour = { from: 1420, to: 1650, per: "hour" as const };
+  it("compares an hour with a year over the hours a week and 52 weeks", () => {
+    expect(approvedAs(hour, 40, "year")).toBe(3_432_000);
+    expect(approvedAs({ from: 3_432_000, to: null, per: "year" }, 40, "hour")).toBe(1650);
+  });
+  it("says nothing for the same unit, without clear hours, or without approved pay", () => {
+    expect(approvedAs(hour, 40, "hour")).toBeNull();
+    expect(approvedAs(hour, null, "year")).toBeNull();
+    expect(approvedAs(null, 40, "year")).toBeNull();
   });
 });

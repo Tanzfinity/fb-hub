@@ -51,7 +51,12 @@ export function HiringBoard({
     a.stage === "interview" && a.interview
       ? `${formatDate(a.interview.on)}, ${a.interview.at}`
       : a.stage === "offer" && a.offer_on
-        ? t("board.offerMade", { date: formatDate(a.offer_on) })
+        ? t(
+            a.offer_state === "waiting" || a.offer_state === "refused"
+              ? `board.offer_${a.offer_state}`
+              : "board.offerMade",
+            { date: formatDate(a.offer_on) },
+          )
         : a.stage === "hired"
           ? a.joined_on
             ? t("board.joined", { date: formatDate(a.joined_on) })

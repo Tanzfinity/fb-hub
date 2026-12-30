@@ -58,6 +58,7 @@ begin
   update private.hr_settings set vacancy_approval = false where organisation_id = org;
   vk := pg_temp.r(uk, format('select public.hr_ask_vacancy(%L, null, null, %L)', org, pay))::uuid;
   update private.hr_settings set vacancy_approval = true where organisation_id = org;
+  update private.hr_vacancies set decided_by = ua, decided_at = now() where organisation_id = org;   -- approved, so an offer within its pay needs nobody (hr_offer_pay_test)
   select id into r_staff from public.roles where organisation_id = org and key = 'team_member';
   select id into r_owner from public.roles where organisation_id = org and key = 'owner';
   words := '{"title": "Contract of employment", "employer": "Hotel A", "items": [{"key": "job", "label": "Job", "value": ""}, {"key": "first_day", "label": "First day", "value": ""}, {"key": "pay", "label": "Pay", "value": ""}, {"key": "notice", "label": "Notice", "value": "1 week"}]}';

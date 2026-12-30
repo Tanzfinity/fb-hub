@@ -5,6 +5,7 @@ import { FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { listTeam } from "@/core/people";
 import { formatDate } from "@/core/time";
+import { OfferToApprove } from "@/modules/hr/hiring/components/offer-pay";
 import {
   DecideForm,
   SwitchVacancy,
@@ -63,6 +64,7 @@ export default async function VacanciesPage({
           t("vacancies.places", { count: x.places }),
           pay && x.pay_per ? t(`pay.${x.pay_per}`, { pay }) : null,
           x.state === "open" && x.on_page ? t("vacancies.isOnPage") : null,
+          x.offers?.length ? t("offer.waitCount", { count: x.offers.length }) : null,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -71,10 +73,13 @@ export default async function VacanciesPage({
             ? t("vacancies.count", { hired: x.hired, places: x.places })
             : undefined
         }
-        open={x.state === "asked" && x.can_decide}
+        open={(x.state === "asked" && x.can_decide) || !!x.offers?.some((o) => o.can_decide)}
         phoneFit
       >
         <div className="flex flex-col gap-5">
+          {x.offers?.map((o) => (
+            <OfferToApprove key={o.id} orgSlug={slug} offer={o} />
+          ))}
           <FactRows
             className="border-t-0"
             phoneFit

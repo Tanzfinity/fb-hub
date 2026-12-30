@@ -104,7 +104,7 @@ declare
   by_place text[] := '{hr_accident,hr_accident_prompts,hr_accidents_list,hr_add_accident,hr_my_accidents,hr_report_accident,hr_save_accident}';
   -- Hiring (20270117050100 to …0500): the vacancy's property and department decide (L22), for every function in hr_vacancies_test,
   -- hr_apply_test and hr_applicants_test (H1 also: one answer for another business's and none). A new starter's papers: hr_hired_test N5.
-  by_vacancy text[] := '{hr_add_applicant,hr_applicant,hr_applicant_works_here,hr_applicants_board,hr_ask_vacancy,hr_check_starter_paper,hr_decide_vacancy,hr_delete_applicant,hr_give_scores,
+  by_vacancy text[] := '{hr_add_applicant,hr_applicant,hr_applicant_works_here,hr_applicants_board,hr_ask_vacancy,hr_check_starter_paper,hr_decide_offer,hr_decide_vacancy,hr_delete_applicant,hr_give_scores,
     hr_hire,hr_hire_check,hr_hire_choices,hr_hire_finish,hr_hiring_results,hr_hold_applicant,hr_job_page,hr_make_offer,hr_move_applicant,hr_my_interview,hr_my_interviews,hr_my_starter,
     hr_note_applicant,hr_open_applicant_file,hr_open_starter_paper,hr_save_interview,hr_save_job_page,hr_starter,hr_starter_paper_sent,hr_starter_paper_start,hr_take_back_offer,
     hr_vacancies_list,hr_vacancy_switch}';

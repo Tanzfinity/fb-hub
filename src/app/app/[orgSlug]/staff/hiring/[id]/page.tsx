@@ -26,6 +26,7 @@ import {
   TakeBackOffer,
   WorksHereForm,
 } from "@/modules/hr/hiring/components/applicant-forms";
+import { ApprovedPayText } from "@/modules/hr/hiring/components/offer-pay";
 import { ScoreTable } from "@/modules/hr/hiring/components/score-table";
 import { getHiringWorkspace } from "@/modules/hr/hiring/frame";
 import type { Applicant, HireChoices } from "@/modules/hr/hiring/shared";
@@ -67,6 +68,8 @@ export default async function ApplicantPage({
   const at = { orgSlug: slug, applicantId: a.id, seen: a.version };
   const deciding = ["new", "shortlist", "interview", "offer"].includes(a.stage);
   const moving = ["new", "shortlist", "interview"].includes(a.stage);
+  const held = a.offer?.state === "waiting" || a.offer?.state === "refused";
+  const sentBack = a.steps.find((s) => s.kind === "offer_refused");
   const interviews = a.interviews.filter((i) => !i.cancelled);
   const name = (n: string | null) => n ?? t("person.somebody");
   const pay = (p: { pay_pence: number; pay_per: "hour" | "year" }) =>
@@ -178,7 +181,8 @@ export default async function ApplicantPage({
                       ? s.body
                       : s.kind === "moved"
                         ? t("steps.moved", { stage: t(`stages.${s.stage}`) })
-                        : t(`steps.${s.kind}`)}
+                        : t(`steps.${s.kind}`) +
+                          (s.kind.startsWith("offer_") && s.body ? `: ${s.body}` : "")}
                   </p>
                   <p className="text-muted-foreground text-sm">
                     {s.by ? `${s.by}, ` : ""}
@@ -202,6 +206,18 @@ export default async function ApplicantPage({
                   facts={[
                     { label: t("offer.made"), value: formatDate(a.offer.on) },
                     { label: t("offer.pay"), value: pay(a.offer) },
+                    a.approved_pay || a.offer.state
+                      ? {
+                          label: t("offer.approvedPay"),
+                          value: (
+                            <ApprovedPayText
+                              approved={a.approved_pay ?? null}
+                              hours={a.offer.hours}
+                              per={a.offer.pay_per}
+                            />
+                          ),
+                        }
+                      : null,
                     { label: t("offer.starts"), value: formatDate(a.offer.starts_on) },
                     a.joined_on
                       ? { label: t("hire.joined"), value: formatDate(a.joined_on) }
@@ -241,8 +257,16 @@ export default async function ApplicantPage({
               <BoxBody>
                 {a.stage === "offer" ? (
                   <>
-                    <p>{t("hire.before")}</p>
-                    {c.can_invite || a.works_here ? (
+                    {held ? (
+                      <Alert tone="warning" live={false}>
+                        {a.offer?.state === "refused"
+                          ? t("offer.refused", { note: sentBack?.body ?? "" })
+                          : `${t("offer.waiting")} ${a.offer?.who ? t("offer.who", { names: a.offer.who }) : t("offer.nobody")}`}
+                      </Alert>
+                    ) : (
+                      <p>{t("hire.before")}</p>
+                    )}
+                    {held ? null : c.can_invite || a.works_here ? (
                       <HireForm
                         at={at}
                         email={a.email}

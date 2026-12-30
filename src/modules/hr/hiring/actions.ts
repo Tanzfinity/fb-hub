@@ -328,6 +328,25 @@ export async function makeOffer(_: ActionResult, fd: FormData) {
   });
 }
 
+/** An offer above the pay approved for the vacancy: somebody who did not write it says yes or no. */
+export async function decideOffer(_: ActionResult, fd: FormData) {
+  return runAction(fd, APPROVE, async ({ supabase, t }) => {
+    const parsed = z
+      .object({ id: z.uuid(), seen: version, answer: z.enum(["yes", "no"]), note: line(500) })
+      .safeParse(fields(fd, "id", "seen", "answer", "note"));
+    if (!parsed.success) return invalidInput();
+    const d = parsed.data;
+    const { error } = await supabase.rpc("hr_decide_offer", {
+      p_id: d.id,
+      p_seen: d.seen,
+      p_approve: d.answer === "yes",
+      p_note: d.note || null,
+    });
+    if (error) await fail(error, t);
+    return { message: t(d.answer === "yes" ? "offer.approvedSaid" : "offer.refusedSaid") };
+  });
+}
+
 export async function takeBackOffer(_: ActionResult, fd: FormData) {
   return onApplicant(fd, "offer.takenBack", async (id, seen, { supabase }) =>
     supabase.rpc("hr_take_back_offer", { p_id: id, p_seen: seen }),
