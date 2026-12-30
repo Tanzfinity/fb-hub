@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Finance in a new demo copy (30/12/2026, not live yet)
+## Finance in a new demo copy (30/12/2026, live the same day)
 
 - A new copy of Oakmere has its Finance months worked out before it is opened. On live the first visit went over the time limit once and the page failed.
 - Finance shows everything else when the cash flow is late, instead of an error.
