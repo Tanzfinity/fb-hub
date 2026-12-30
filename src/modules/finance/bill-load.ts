@@ -2,6 +2,9 @@ import "server-only";
 import { cache } from "react";
 import type { Workspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import { BILL_BUCKET } from "./bill-pages";
+import type { BillPage } from "./components/bill-photo";
+import type { Bill } from "./data";
 
 export type SendChoices = {
   places: { id: string; name: string }[];
@@ -57,3 +60,30 @@ export const loadPhotos = cache(async (ws: Workspace, location: string | null) =
   if (error) throw new Error(`The photos of bills did not load (${error.code})`);
   return data as unknown as WaitingPhoto[];
 });
+
+export type OpenBill = Bill & {
+  pages: string[];
+  typed_by: string | null;
+  sent: { by: string | null; at: string }[];
+};
+
+/** One bill with its pages; null when there is none that this person can see. */
+export const loadBill = cache(async (ws: Workspace, id: string) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_bill", { p_org: ws.organisation.id, p_id: id });
+  if (error?.code === "22023" || error?.code === "22P02") return null;
+  if (error) throw new Error(`The bill did not load (${error.code})`);
+  return data as unknown as OpenBill;
+});
+
+/** Links to the pages of a bill, for half an hour: as long as somebody types it in. Storage asks the database who may open them. */
+const LINK_SECONDS = 1800;
+export async function pageLinks(paths: string[]): Promise<BillPage[]> {
+  if (!paths.length) return [];
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from(BILL_BUCKET).createSignedUrls(paths, LINK_SECONDS);
+  return paths.map((path) => ({
+    url: data?.find((d) => d.path === path)?.signedUrl || null,
+    pdf: path.endsWith(".pdf"),
+  }));
+}

@@ -37,8 +37,11 @@ export async function saveBill(_: ActionResult, fd: FormData): Promise<ActionRes
       p_org: ws.organisation.id,
       p: id ? { id, seen, ...bill } : bill,
     });
+    // Nothing is saved yet: the form asks whether it is another bill.
+    if (error?.details === "same_bill")
+      return { status: "error", message: error.message, data: "same" };
     if (error) return refuse(error, t);
-    saved = `${base}/finance/costs?month=${bill.from_month.slice(0, 7)}&bill=${data}`;
+    saved = `${base}/finance/costs/${data}`;
   });
   if (saved) redirect(saved);
   return result;

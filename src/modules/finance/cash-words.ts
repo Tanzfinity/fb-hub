@@ -174,7 +174,7 @@ export function moveHref(
 ): string | null {
   switch (m.source_kind) {
     case "bill":
-      return o.payments ? `${o.base}/costs?tab=owed&bill=${m.source_id}` : null;
+      return o.payments ? `${o.base}/costs/${m.source_id}` : null;
     case "regular":
       return `${o.base}/costs?tab=monthly&cost=${m.source_id}#cost-${m.source_id}`;
     case "purchase":

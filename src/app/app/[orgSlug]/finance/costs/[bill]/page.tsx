@@ -1,0 +1,180 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { z } from "zod";
+import { PageHeader } from "@/components/app-shell/page-header";
+import { FinanceTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
+import Link from "@/components/ui/link";
+import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
+import { can, getWorkspace } from "@/core/tenancy";
+import { formatDate, londonToday } from "@/core/time";
+import { loadBill, pageLinks } from "@/modules/finance/bill-load";
+import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
+import { BillDetail, monthWords, PayParts } from "@/modules/finance/components/bill-parts";
+import { BillPhoto } from "@/modules/finance/components/bill-photo";
+import { FootNote } from "@/modules/finance/components/month-bar";
+import { loadOwed, loadPayments, loadSetup } from "@/modules/finance/data";
+import { monthOptions } from "@/modules/finance/months";
+import { financeGate } from "@/modules/finance/open";
+import { creditsFor } from "@/modules/finance/payments";
+import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
+import { billLines } from "@/modules/finance/setup";
+
+/** No supplier or number here: a page title is kept in the browser's history. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("finance.bills.one");
+  return { title: t("title") };
+}
+
+/** One bill: its photo beside its facts, and what a person can do about it (drawing 3). */
+export default async function BillPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/finance/costs/[bill]">) {
+  const { orgSlug, bill: id } = await params;
+  const sp = await searchParams;
+  const ws = await getWorkspace(orgSlug);
+  const t = await getTranslations("finance");
+  const tc = await getTranslations("common");
+  const slug = ws.organisation.slug;
+  const list = `/app/${slug}/finance/costs`;
+  const here = `${list}/${id}`;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const gate = await financeGate(ws, "finance.view", { title: t("bills.one.title"), next: here });
+  if (gate) return gate;
+  const [bill, setup] = await Promise.all([loadBill(ws, id), loadSetup(ws)]);
+  if (!bill) notFound();
+
+  const today = londonToday();
+  const recorded = setup.settings.payments_from !== null;
+  const lines = billLines(setup);
+  const shown = new Set(lines.map((l) => l.key));
+  const mayChange =
+    can(ws, "finance.bills") &&
+    !bill.voided_at &&
+    shown.has(bill.line) &&
+    (bill.location_id === null
+      ? setup.whole_business
+      : setup.locations.some((l) => l.id === bill.location_id));
+  const editing = mayChange && sp.edit === "1";
+  const [links, payments, owed] = await Promise.all([
+    pageLinks(bill.pages),
+    recorded ? loadPayments(ws, bill.id) : [],
+    // A credit note may be for another property than the bill.
+    mayChange && recorded && bill.left_pence ? loadOwed(ws, null) : [],
+  ]);
+  const credits = creditsFor(
+    bill,
+    owed.filter((b) => shown.has(b.line)),
+  );
+  const place =
+    bill.location_id === null
+      ? t("wholeBusiness")
+      : ([...setup.locations, ...setup.closed_locations].find((l) => l.id === bill.location_id)
+          ?.name ?? "");
+  const title = t(
+    `bills.one.${bill.is_credit ? "credit" : "bill"}${bill.reference ? "" : "NoNumber"}`,
+    { supplier: bill.supplier_name, reference: bill.reference ?? "" },
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={editing ? t("costs.editBill", { supplier: bill.supplier_name }) : title}
+        eyebrow={[
+          place,
+          [
+            t("bills.one.dated", { day: formatDate(bill.bill_date) }),
+            bill.due_date && t("bills.one.due", { day: formatDate(bill.due_date) }),
+          ]
+            .filter(Boolean)
+            .join(", "),
+          bill.typed_by && t("bills.one.typedBy", { name: bill.typed_by }),
+        ]
+          .filter(Boolean)
+          .join(". ")}
+        back={{ href: `${list}?month=${bill.from_month.slice(0, 7)}`, label: t("bills.one.back") }}
+        keepBack
+        actions={
+          mayChange && !editing ? (
+            <Button asChild variant="secondary">
+              <Link href={`${here}?edit=1`}>{t("costs.edit")}</Link>
+            </Button>
+          ) : null
+        }
+      />
+      <FinanceTabs ws={ws} />
+      <div
+        className={
+          links.length ? "grid gap-5 lg:grid-cols-[1fr_1.75fr] lg:items-start" : "flex flex-col"
+        }
+      >
+        {links.length ? <BillPhoto pages={links} className="lg:sticky lg:top-4" /> : null}
+        <div className="flex min-w-0 flex-col gap-5">
+          {editing ? (
+            <TintBox heading="h2" tone="peach" title={title}>
+              <BoxBody>
+                <BillForm
+                  key={bill.seen}
+                  orgSlug={slug}
+                  choices={{
+                    places: [
+                      ...setup.locations.map((l) => ({ value: l.id, label: l.name })),
+                      ...(setup.whole_business
+                        ? [{ value: WHOLE_BUSINESS, label: t("wholeBusiness") }]
+                        : []),
+                    ],
+                    companies: setup.companies.filter((c) => !c.archived),
+                    lines,
+                    months: monthOptions(today, 24, setup.months_ahead),
+                  }}
+                  bill={bill}
+                  capexMinPence={setup.settings.capex_min_pence}
+                  uploader={{ orgId: ws.organisation.id, userId: ws.user.id }}
+                  cancel={
+                    <Button asChild variant="secondary" size="lg">
+                      <Link href={here}>{tc("cancel")}</Link>
+                    </Button>
+                  }
+                />
+              </BoxBody>
+            </TintBox>
+          ) : (
+            <TintBox heading="h2" tone="peach" title={t("bills.one.about")}>
+              <BillDetail
+                bill={bill}
+                place={place}
+                months={monthWords(t, bill.from_month, bill.to_month)}
+                payments={payments}
+                undo={mayChange ? slug : undefined}
+                sent={bill.sent}
+              >
+                {mayChange ? (
+                  <>
+                    {recorded ? (
+                      <PayParts
+                        bill={bill}
+                        credits={credits}
+                        orgSlug={slug}
+                        today={today}
+                        from={setup.settings.payments_from!}
+                      />
+                    ) : null}
+                    <OpenRows>
+                      <OpenRow phoneFit title={t("costs.void.title")}>
+                        <VoidBillForm orgSlug={slug} id={bill.id} />
+                      </OpenRow>
+                    </OpenRows>
+                  </>
+                ) : null}
+              </BillDetail>
+            </TintBox>
+          )}
+        </div>
+      </div>
+      <FootNote />
+    </div>
+  );
+}

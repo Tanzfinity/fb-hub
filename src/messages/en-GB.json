@@ -14922,7 +14922,33 @@
       "disclaimer": "Suggestions only. Check quantities before you place an order; Taventra Hub does not send orders to suppliers.",
       "toOrder": "To order",
       "onHandIs": "On hand {quantity}",
-      "parIs": "Par {quantity}"
+      "parIs": "Par {quantity}",
+      "save": {
+        "button": "Save as ordered",
+        "title": "Save what you ordered from {supplier}",
+        "titleOf": "Save as ordered: {supplier}",
+        "about": "Change what is different from what you ordered. Taventra does not send it: order from the supplier as you always do.",
+        "expected": "When will it come?",
+        "nothing": "Type how much of at least one item was ordered."
+      },
+      "open": {
+        "title": "On order",
+        "ordered": "Ordered {day}",
+        "expected": "expected {day}",
+        "part": "part of it arrived",
+        "late": "Late",
+        "arrived": "{quantity} arrived",
+        "book": "Book in this order",
+        "bookTitle": "Book in the order from {supplier}",
+        "onOrder": "{quantity} on order",
+        "end": "Nothing more is coming",
+        "endHint": "What arrived stays booked in.",
+        "cancel": "Cancel this order",
+        "cancelHint": "Tell the supplier yourself: Taventra does not.",
+        "ended": "The order is closed.",
+        "cancelled": "The order is cancelled.",
+        "gone": "This order is not open any more. Book the delivery in without it."
+      }
     },
     "suppliers": {
       "title": "Stock suppliers",
@@ -23300,7 +23326,8 @@
       "stockValue": "Type what the stock was worth as an amount, £0 or more.",
       "foodSales": "Type the food sales as an amount that is not more than the food and drink sales.",
       "heldAmount": "Type what you held as an amount, £0 or more.",
-      "notBillReason": "Say why it is not a bill, in a few words."
+      "notBillReason": "Say why it is not a bill, in a few words.",
+      "pages": "The photos could not be read. Take them again."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -26345,11 +26372,59 @@
           "notRead": "That file could not be read. Take the photo again, or choose a photo or a PDF.",
           "tooLarge": "That PDF is too large. Choose one under 10 MB.",
           "tooMany": "A bill can have {max} pages at most."
-        }
+        },
+        "title": "Photo of the bill",
+        "more": "Add a page",
+        "noSignal": "The photos could not be sent. Check your signal, then save again. Nothing is lost."
       },
       "photos": {
         "aside": "Put aside. The person who sent it can see why.",
-        "back": "Back on the list."
+        "back": "Back on the list.",
+        "title": "Photos to type in",
+        "noSupplier": "No supplier chosen",
+        "sentBy": "Sent by {name}, {when}",
+        "sent": "Sent {when}",
+        "typeIn": "Type in",
+        "typeInOf": "Type in: {supplier}, sent {when}",
+        "notABill": "One of these is not a bill",
+        "notABillHint": "Put it aside and say why.",
+        "why": "Why is it not a bill?",
+        "whyHint": "The person who sent it can read this.",
+        "putAside": "Put it aside",
+        "takeBack": "Put it back on the list",
+        "isAside": "Not a bill",
+        "gone": "This photo is not on the list any more. Somebody typed it in or put it aside."
+      },
+      "same": {
+        "yes": "Yes, add this one too",
+        "no": "Let me check"
+      },
+      "photo": {
+        "title": "The bill",
+        "pageOf": "Page {n} of {of}",
+        "region": "Page {n} of the bill. Use the arrow keys to move over it.",
+        "alt": "Photo of page {n} of the bill",
+        "pdf": "This page is a PDF file.",
+        "openPdf": "Open it in a new tab",
+        "gone": "This page could not be opened. Reload to try again.",
+        "previous": "Previous page",
+        "next": "Next page",
+        "bigger": "Make it bigger",
+        "smaller": "Make it smaller",
+        "turn": "Turn it"
+      },
+      "one": {
+        "title": "Bill",
+        "bill": "{supplier}, bill {reference}",
+        "billNoNumber": "{supplier}, bill without a number",
+        "credit": "{supplier}, credit note {reference}",
+        "creditNoNumber": "{supplier}, credit note without a number",
+        "dated": "Dated {day}",
+        "due": "due {day}",
+        "typedBy": "Typed in by {name}",
+        "back": "Bills",
+        "about": "About this bill",
+        "sent": "Photo sent by"
       }
     }
   }

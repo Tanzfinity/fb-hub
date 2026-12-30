@@ -2884,9 +2884,19 @@ export type Database = {
           p_lines: Json;
           p_client_id: string;
           p_occurred_at?: string | null;
+          p_order_id?: string | null;
         };
         Returns: string;
       };
+      st_save_order: {
+        Args: {
+          p_organisation_id: string; p_location_id: string; p_supplier_id: string; p_lines: Json;
+          p_expected_on: string | null; p_client_id: string;
+        };
+        Returns: string;
+      };
+      st_cancel_order: { Args: { p_organisation_id: string; p_order_id: string }; Returns: string };
+      st_open_orders: { Args: { p_organisation_id: string; p_location_id: string }; Returns: Json };
       st_adjust: {
         Args: {
           p_organisation_id: string;
@@ -3461,6 +3471,7 @@ export type Database = {
       };
       fin_send_bill_choices: { Args: { p_org: string }; Returns: Json };
       fin_my_sent_bills: { Args: { p_org: string }; Returns: Json };
+      fin_bill: { Args: { p_org: string; p_id: string }; Returns: Json };
       fin_bill_photos: { Args: { p_org: string; p_location: string | null }; Returns: Json };
       fin_set_photo_aside: {
         Args: { p_org: string; p_id: string; p_reason: string | null };

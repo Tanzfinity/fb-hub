@@ -1,16 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Button } from "@/components/ui/button";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
+import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
+import type { ActionResult } from "@/core/action-result";
 import { formatPence } from "@/core/money";
 import { saveBill, voidBill } from "../actions";
+import type { PageFile } from "../bill-pages";
 import type { Bill } from "../data";
 import { penceToInput } from "../money";
 import { WHOLE_BUSINESS } from "../schemas";
+import { BillPages, uploadPage } from "./bill-pages-field";
 import { CostPlaceFields, MonthSelect, PoundsInput, type CostChoices } from "./cost-fields";
 
 /** A new bill, or a saved one to change. */
@@ -20,27 +25,61 @@ export function BillForm({
   bill,
   start = {},
   capexMinPence,
+  photo,
+  uploader,
   cancel,
 }: {
   orgSlug: string;
   choices: CostChoices;
   bill?: Bill;
   /** What a link to a new bill already knows. */
-  start?: { place?: string; line?: string; month?: string };
+  start?: { place?: string; line?: string; month?: string; supplier?: string };
   capexMinPence: number | null;
+  /** The photo it is typed in from. */
+  photo?: string;
+  /** Who adds pages here, when somebody can. */
+  uploader?: { orgId: string; userId: string };
   cancel: React.ReactNode;
 }) {
   const t = useTranslations("finance.costs.form");
   const tc = useTranslations("common");
+  const tb = useTranslations("finance.bills");
   const [oneOff, setOneOff] = useState(bill?.one_off ?? false);
   const [seen] = useState(bill?.seen ?? "");
+  const [same, setSame] = useState<string | null>(null);
+  const [pages, setPages] = useState<PageFile[]>([]);
+  // A page that is up is not sent again when the bill has to be corrected.
+  const sent = useRef(new Map<PageFile, string>());
   const optional = tc("optional");
+
+  async function save(state: ActionResult, fd: FormData): Promise<ActionResult> {
+    if (uploader && pages.length) {
+      try {
+        for (const page of pages) {
+          if (sent.current.has(page)) continue;
+          const path = await uploadPage(uploader.orgId, uploader.userId, page);
+          if (!path) return { status: "error", message: tb("send.pageRefused") };
+          sent.current.set(page, path);
+        }
+      } catch {
+        return { status: "error", message: tb("pages.noSignal") };
+      }
+      fd.set("pages", JSON.stringify(pages.map((p) => sent.current.get(p))));
+    }
+    const result = await saveBill(state, fd);
+    const asks = result?.data === "same" ? (result.message ?? "") : null;
+    setSame(asks);
+    // Beside the buttons, where it is answered, and not as an error at the top.
+    return asks === null ? result : { ...result, message: undefined };
+  }
+
   return (
-    <ActionForm action={saveBill} className="gap-5">
+    <ActionForm action={save} className="gap-5" errorInView>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={bill?.id ?? ""} />
       {/* The version this form was opened with, whatever is on the page by the time it is sent. */}
       <input type="hidden" name="seen" value={seen} />
+      {photo ? <input type="hidden" name="photo" value={photo} /> : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="bill-supplier" label={t("supplier")}>
           <Input
@@ -48,7 +87,7 @@ export function BillForm({
             required
             minLength={2}
             maxLength={120}
-            defaultValue={bill?.supplier_name}
+            defaultValue={bill?.supplier_name ?? start.supplier}
           />
         </Field>
         <Field id="bill-reference" label={t("reference")} optionalLabel={optional}>
@@ -150,10 +189,31 @@ export function BillForm({
           className="min-h-20"
         />
       </Field>
-      <div className="flex flex-wrap gap-3">
-        <SubmitButton>{t("saveBill")}</SubmitButton>
-        {cancel}
-      </div>
+      {uploader ? (
+        <BillPages
+          pages={pages}
+          onChange={setPages}
+          title={tb(photo || bill ? "pages.more" : "pages.title")}
+        />
+      ) : null}
+      {same === null ? (
+        <div className="flex flex-wrap gap-3">
+          <SubmitButton>{t("saveBill")}</SubmitButton>
+          {cancel}
+        </div>
+      ) : (
+        <>
+          <Alert tone="warning">{same}</Alert>
+          <input type="hidden" name="sameOk" value="on" />
+          <div className="flex flex-wrap gap-3">
+            <SubmitButton>{tb("same.yes")}</SubmitButton>
+            {/* Checking means changing something: then it asks again when it still looks the same. */}
+            <Button type="button" variant="secondary" size="lg" onClick={() => setSame(null)}>
+              {tb("same.no")}
+            </Button>
+          </div>
+        </>
+      )}
     </ActionForm>
   );
 }

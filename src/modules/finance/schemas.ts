@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LEFT_OUT, MATCH_LINES } from "./import/match";
+import { MAX_PAGES } from "./bill-pages";
 import { ACCOUNTS_MAX_ROWS } from "./import/parse";
 import { addMonths, monthOf } from "./months";
 import { parsePercent, parsePounds } from "./money";
@@ -86,6 +87,18 @@ export const people = optional(
 
 // Bills and monthly costs --------------------------------------------------------------
 
+/** Paths of uploaded pages, as JSON. The database checks that they are this person's own new files. */
+const pageList = z
+  .string()
+  .max(4000)
+  .transform((v, ctx) => {
+    try {
+      return z.array(z.string().max(200)).min(1).max(MAX_PAGES).parse(JSON.parse(v));
+    } catch {
+      ctx.addIssue({ code: "custom", message: "pages" });
+      return z.NEVER;
+    }
+  });
 export const billSchema = z
   .object({
     id,
@@ -109,6 +122,10 @@ export const billSchema = z
     reason: optional(z.string().max(300, "reason")),
     note: optional(z.string().max(1000, "note")),
     people,
+    /** The photo it is typed in from, and new pages of the office itself. */
+    photo: optional(z.uuid()),
+    pages: optional(pageList),
+    sameOk: tick,
   })
   .transform((v, ctx) => {
     const from = v.from ?? monthOf(v.billDate);
@@ -137,6 +154,9 @@ export const billSchema = z
       one_off_reason: v.oneOff ? v.reason : null,
       note: v.note,
       people: isTypedPay(v.line) ? v.people : null,
+      ...(v.photo && !v.id ? { photo_id: v.photo } : {}),
+      ...(v.pages ? { pages: v.pages } : {}),
+      ...(v.sameOk ? { same_ok: true } : {}),
     };
   });
 

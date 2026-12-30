@@ -46,7 +46,7 @@ begin
     create function pg_temp.bill(p_uid uuid, p_org uuid, p jsonb) returns uuid language plpgsql as $b$
     declare r text;
     begin
-      r := pg_temp.as_user(p_uid, format('select public.fin_save_bill(%L, %L)', p_org, '{"supplier_name": "Acme", "area": "shared", "line": "marketing", "net_pence": 100000, "vat_pence": 20000}'::jsonb || p));
+      r := pg_temp.as_user(p_uid, format('select public.fin_save_bill(%L, %L)', p_org, '{"supplier_name": "Acme", "area": "shared", "line": "marketing", "net_pence": 100000, "vat_pence": 20000, "same_ok": true}'::jsonb || p));
       if r like 'ERR:%' then raise exception 'bill: %', r; end if;
       return r::uuid;
     end $b$;
