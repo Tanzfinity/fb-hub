@@ -8,7 +8,7 @@ export async function DemoNote({ slug }: { slug: string }) {
   if (!ws.organisation.is_demo) return null;
   const t = await getTranslations("app.demo");
   return (
-    <div data-demo-banner className="mb-4">
+    <div data-demo-banner className="mb-6 md:mb-8">
       <Alert tone="info" live={false}>
         {t(isShowcase(ws) ? "sharedRecords" : "ownRecords")}
       </Alert>

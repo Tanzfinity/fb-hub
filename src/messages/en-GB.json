@@ -745,8 +745,8 @@
     },
     "demo": {
       "banner": "You're in the demo",
-      "ownRecords": "Demo: made-up people only. Please don't enter real people's details.",
-      "sharedRecords": "Demo: made-up people only. Many visitors share this example, so staff records, pay and finance can't be changed here.",
+      "ownRecords": "Demo with made-up people: don't enter real people's details.",
+      "sharedRecords": "Shared demo with made-up people: records can be read here, not changed.",
       "expires": "It's deleted on {time}.",
       "account": "Demo account",
       "accountNote": "A sample business with fictional people. Other visitors can see your changes, and the demo is reset from time to time.",
