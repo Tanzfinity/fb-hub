@@ -1,6 +1,6 @@
 -- Taventra Hub · Finance Part 4, money review 6: cash out of a till is recorded whenever its bill stops waiting.
 -- The payment was only recorded when somebody approved the bill. When approval was turned off, or the bill was changed to one that needs none,
--- the bill stayed owed although the till had paid it.
+-- the bill stayed owed although the till had paid it. A payment that somebody undid is not recorded a second time.
 -- Test: supabase/tests/fin_bill_money_test.sql
 
 create function private.fin_till_payment(p_bill uuid)
@@ -10,7 +10,8 @@ declare b private.fin_bills; o record; v_left bigint;
 begin
   select * into b from private.fin_bills x where x.id = p_bill;
   select c.day, t.pence into o from private.fin_paid_out t join private.fin_till_counts c on c.id = t.count_id where t.bill_id = b.id order by c.version desc limit 1;
-  if b.voided_at is not null or b.approval in ('waiting', 'sent_back') or o.day is null or (private.fin_settings_of(b.organisation_id)).payments_from is null or private.fin_bill_paid(b.id) > 0 then return; end if;
+  if b.voided_at is not null or b.approval in ('waiting', 'sent_back') or o.day is null or (private.fin_settings_of(b.organisation_id)).payments_from is null or private.fin_bill_paid(b.id) > 0
+     or exists (select 1 from private.fin_bill_payments q where q.bill_id = b.id and q.method = 'cash' and q.paid_on = o.day) then return; end if;
   v_left := least(o.pence, private.fin_bill_left(b));
   if v_left > 0 then
     insert into private.fin_bill_payments (organisation_id, bill_id, paid_on, amount_pence, method, recorded_by) values (b.organisation_id, b.id, o.day, v_left, 'cash', b.created_by);

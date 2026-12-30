@@ -264,6 +264,13 @@ begin
     if (select string_agg(q.paid_on || ':' || q.amount_pence || ':' || q.method, ' ') from private.fin_bill_payments q where q.bill_id = b) is distinct from '2027-01-08:2500:cash' then v := v || ' payment ' || i; end if;
     if pg_temp.read(uo, org, b) ->> 'left_pence' is distinct from '0' then v := v || ' owed ' || i; end if;
   end loop;
+  -- somebody undoes that payment, and the bill waits again and is approved again: it is not recorded behind their back
+  select q.id into a from private.fin_bill_payments q where q.bill_id = b;
+  r := pg_temp.as_user(uo, format('select public.fin_reverse_payment(%L, %L, %L)', org, a, 'Not this bill')); if r <> '' then v := v || ' undo ' || r; end if;
+  r := pg_temp.bill(uo, org, jsonb_build_object('id', b, 'seen', pg_temp.seen(b), 'location_id', loc, 'supplier_name', 'Ice Co 2', 'bill_date', '2027-01-08', 'line', 'laundry', 'area', 'shared', 'net_pence', 2600, 'vat_pence', 0)); if r like 'ERR%' then v := v || ' ' || r; end if;
+  if (select f.approval from private.fin_bills f where f.id = b) <> 'waiting' then v := v || ' does not wait'; end if;
+  r := pg_temp.as_user(uo, format('select public.fin_decide_bill(%L, %L, %L, %L)', org, b, pg_temp.seen(b), 'approve')); if r <> '' then v := v || ' ' || r; end if;
+  if private.fin_bill_paid(b) <> 0 then v := v || ' recorded again'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('M11' || v); end if;
 
   -- M12 VAT of two rates, bought by the case, and used credit: 40.00 at nothing and 25.00 at 20% are 65.00, 5.00 and 70.00
