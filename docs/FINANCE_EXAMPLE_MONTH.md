@@ -206,3 +206,59 @@ Stock is counted on 01/11 at 07:00, before the first sale, and on 01/12 at 08:30
 - Tips: 120.00 was written down on 31/10 and 96.50 on 30/11. The days brought 388.00, so 120.00 + 388.00 − 96.50 = 411.50 was paid out.
 
 The deposit of 1,200.00 and the voucher of 250.00 are also in the daily close. They are counted once: the deposit on the day is the payment in Events itself. What the days say (tips 388.00, vouchers 250.00, deposits 1,200.00) is shown beside the money held only to compare.
+
+## An order, three deliveries, two bills and a credit note
+
+December 2026 at a house that keeps its stock in Taventra Hub. It stands on its own too, and was worked out here first, by hand. `supabase/tests/fin_example_bills_test.sql` types it as people do, and fails unless Taventra Hub comes to every one of these amounts. Food has no VAT.
+
+The kitchen orders from Marlow Butchers on 02/12: 10 kg of beef at 24.00, 20 kg of chicken at 6.50 and 8 kg of lamb at 13.00: 240.00 + 130.00 + 104.00 = **474.00**.
+
+| Delivery | What arrived | At the price it was ordered at | £ |
+|---|---|---|---:|
+| Thursday 03/12, for the order | Beef 10 kg, chicken 18 kg, lamb 8 kg | 240.00 + 117.00 + 104.00 | **461.00** |
+| Thursday 10/12 | Chicken 10 kg | 10 × 6.50 | **65.00** |
+| Thursday 17/12 | Beef 6 kg | 6 × 24.00 | **144.00** |
+| | | Before any bill, December has food for | **670.00** |
+
+**Bill 4821**, dated 03/12, due 02/01/2027, for the first delivery:
+
+| | Ordered | Arrived | Billed | Too much |
+|---|---:|---:|---:|---:|
+| Beef | 10 kg at 24.00 | 10 kg | 10 kg at 24.00: 240.00 | 0.00 |
+| Chicken | 20 kg at 6.50 | **18 kg** | 20 kg at 6.50: 130.00 | 2 × 6.50 = **13.00** |
+| Lamb | 8 kg at 13.00 | 8 kg | 8 kg at **13.80**: 110.40 | 8 × 0.80 = **6.40** |
+| | 474.00 | 461.00 | **480.40** | **19.40** |
+
+The new price of the lamb is accepted. For the chicken a credit of 13.00 is asked.
+
+**Bill 4907**, dated 10/12, due 09/01/2027, for the second delivery: 10 kg of chicken at 6.50: **65.00**. Nothing is different. The third delivery has no bill in December.
+
+**Credit note CN118**, dated 21/12: **13.00** for the chicken that did not come.
+
+### Who approves
+
+A manager can approve up to 500.00. The bookkeeper types everything in on one day.
+
+- Bill 4821 alone is 480.40, inside the limit. But two bills of one supplier typed in on the same day count together: 480.40 + 65.00 = **545.40**. So the owner approves both, and the manager can't.
+- The credit note is 13.00. Credit notes are added up on their own, so the manager approves it.
+
+### What December comes to
+
+| | £ |
+|---|---:|
+| First delivery: what arrived, at the price on the bill: 240.00 + 117.00 + 8 × 13.80 | 467.40 |
+| Second delivery, as billed | 65.00 |
+| Third delivery, at its order price, because there is no bill yet | 144.00 |
+| **Food bought** | **676.40** |
+
+The credit note is not taken off again: the 2 kg that did not come were never in the 467.40. 670.00 + 6.40 for the lamb = 676.40.
+
+| Owed to Marlow Butchers | £ |
+|---|---:|
+| Bills 480.40 + 65.00 | 545.40 |
+| Less the credit note | −13.00 |
+| **Owed** | **532.40** |
+| The credit note is used on bill 4821, and the rest of it is paid on 31/12: 480.40 − 13.00 | −467.40 |
+| **Still owed**, bill 4907, due 09/01/2027 | **65.00** |
+
+In the cash flow of January there are the 65.00 of bill 4907, and 144.00 expected for the third delivery 30 days after it came. 09/01 and 16/01/2027 are Saturdays, and money that goes out counts on the working day before: **65.00 on Friday 08/01** and **144.00 on Friday 15/01**.
