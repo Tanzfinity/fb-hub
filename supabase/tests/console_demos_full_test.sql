@@ -1,7 +1,7 @@
 -- Taventra Hub · A demo with every module filled: the private copy of the example business, and "they bought it" with every table compared.
 -- One copy is built by the job, used, handed on as a business's own workspace that is bought (undone again), and deleted at its end.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 40 s); never run it on live.
--- Self-rolling-back. success → "CONSOLE DEMOS FULL TESTS PASSED (11/11)".
+-- Self-rolling-back. success → "CONSOLE DEMOS FULL TESTS PASSED (11/12)".
 do $t$
 declare
   ua uuid := gen_random_uuid(); ue uuid := gen_random_uuid(); u uuid; sfx text := substr(md5(random()::text), 1, 8);
@@ -85,6 +85,28 @@ begin
   v := concat_ws(' ', v, (select count(*) from public.modules q where q.status = 'available' and not private.module_enabled(o, q.key)));
   if v = ' t f f t 0' then passed := passed + 1; else fails := fails || ('C6 ' || v); end if;
 
+  -- C12 nothing public leads in or collects anybody's details, whatever is switched on there; inside it all works
+  update public.spa_settings set online_enabled = true, online_slug = 'cf-spa-' || sfx where location_id = (select x.location_id from public.spa_settings x where x.organisation_id = o limit 1);
+  update public.ev_online_settings set enabled = true, slug = 'cf-ev-' || sfx where location_id = (select x.location_id from public.ev_online_settings x where x.organisation_id = o limit 1);
+  insert into private.app_settings (key, value) values ('jobs_public', 'on') on conflict (key) do update set value = 'on';
+  insert into private.hr_job_names (slug, organisation_id) values ('cf-job-' || sfx, o);
+  insert into private.hr_job_pages (organisation_id, slug, phone, privacy_url) values (o, 'cf-job-' || sfx, '01234 567890', 'https://www.example.test/privacy') on conflict (organisation_id) do nothing;
+  update private.hr_settings set job_page = coalesce(job_page, '{}') || '{"on": true}' where organisation_id = o;
+  v2 := (select x.slug from private.hr_job_pages x where x.organisation_id = o);
+  insert into private.ev_document_links (document_id, token_hash) select x.id, encode(extensions.digest(repeat('b', 43), 'sha256'), 'hex') from public.ev_documents x where x.organisation_id = o order by x.issued_at desc limit 1
+  on conflict (document_id) do update set token_hash = excluded.token_hash;
+  v := concat_ws(' ', v2 is not null, (select count(*) from public.spa_settings x where x.online_slug = 'cf-spa-' || sfx and x.organisation_id = o), (select count(*) from public.ev_online_settings x where x.slug = 'cf-ev-' || sfx and x.organisation_id = o),
+    (select count(*) from private.ev_document_links x where x.token_hash = encode(extensions.digest(repeat('b', 43), 'sha256'), 'hex')));
+  v2 := concat(pg_temp.r(null, format('select public.job_public_page(%L)', v2)), pg_temp.r(null, format('select public.spa_public_menu(%L)', 'cf-spa-' || sfx)), pg_temp.r(null, format('select public.ev_public_form(%L)', 'cf-ev-' || sfx)), pg_temp.r(null, format('select public.ev_public_document(%L)', repeat('b', 43))));
+  -- the same pages are there once the business is a real one, so it is this rule that closes them
+  begin
+    update public.organisations set is_demo = false where id = o;
+    n := (pg_temp.r(null, format('select public.job_public_page(%L)', (select x.slug from private.hr_job_pages x where x.organisation_id = o))) <> '')::int + (pg_temp.r(null, format('select public.spa_public_menu(%L)', 'cf-spa-' || sfx)) <> '')::int
+      + (pg_temp.r(null, format('select public.ev_public_form(%L)', 'cf-ev-' || sfx)) <> '')::int + (pg_temp.r(null, format('select public.ev_public_document(%L)', repeat('b', 43))) <> '')::int;
+    raise exception using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null; end;
+  if v = 't 1 1 1' and v2 = '' and n = 4 then passed := passed + 1; else fails := fails || format('C12 %s / %s / %s of 4 as a real business', v, left(v2, 300), n); end if;
+
   -- C7 to C9 every module of an own workspace filled, ended, and then bought: each table before and after
   begin
     update private.demos set kind = 'own', build_state = null where id = d;
@@ -129,6 +151,6 @@ begin
   v := concat_ws(' ', v, (select concat(x.build_state, x.build_tries) from private.demos x where x.id = d_next));
   if v = 'waiting2 failed3  waiting0' then passed := passed + 1; else fails := fails || ('C11 ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'CONSOLE DEMOS FULL TESTS FAILED (%/11):\n  %', passed, array_to_string(fails, E'\n  '); end if;
-  raise exception 'CONSOLE DEMOS FULL TESTS PASSED (%/11)', passed;
+  if cardinality(fails) > 0 then raise exception E'CONSOLE DEMOS FULL TESTS FAILED (%/12):\n  %', passed, array_to_string(fails, E'\n  '); end if;
+  raise exception 'CONSOLE DEMOS FULL TESTS PASSED (%/12)', passed;
 end $t$;

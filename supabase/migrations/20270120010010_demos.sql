@@ -47,8 +47,13 @@ as $function$
                   case when exists (select 1 from private.showcase_demo s where s.organisation_id = o.id) then 'shared' else 'visitor' end) end
   from public.organisations o where o.id = p_org;
 $function$;
-revoke all on function private.demo_kind(uuid) from public, anon;
-grant execute on function private.demo_kind(uuid) to authenticated;
+revoke all on function private.demo_kind(uuid) from public, anon, authenticated;
+-- The same for the app, which asks with the rights of the person: only about a business of theirs.
+create function private.app_kind(p_org uuid) returns text
+language sql stable security definer set search_path = ''
+as $function$ select case when exists (select 1 from public.memberships m where m.organisation_id = p_org and m.user_id = (select auth.uid())) then private.demo_kind(p_org) end; $function$;
+revoke all on function private.app_kind(uuid) from public, anon;
+grant execute on function private.app_kind(uuid) to authenticated;
 
 -- Two-step sign-in -----------------------------------------------------------------------------------------------------
 -- Still one rule. A demo doesn't ask for the code; only somebody who has added an authenticator app of their own, in a business's
@@ -96,8 +101,8 @@ do $$
 declare
   v_def text := pg_get_functiondef('public.workspace_context(text)'::regprocedure);
   v_old text := $q$    'two_step_pending', (select not org.is_demo and private.two_step_pending() from org),$q$;
-  v_new text := $q$    'two_step_pending', (select coalesce(private.demo_kind(org.id), 'own') = 'own' and private.two_step_pending() from org),
-    'demo_kind', (select private.demo_kind(org.id) from org),$q$;
+  v_new text := $q$    'two_step_pending', (select coalesce(private.app_kind(org.id), 'own') = 'own' and private.two_step_pending() from org),
+    'demo_kind', (select private.app_kind(org.id) from org),$q$;
 begin
   if strpos(v_def, v_old) = 0 then raise exception 'workspace_context has changed: look at it before running this'; end if;
   execute replace(v_def, v_old, v_new);

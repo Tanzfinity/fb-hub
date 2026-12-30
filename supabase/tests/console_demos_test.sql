@@ -1,4 +1,4 @@
--- Taventra Hub · Demos that only the owner of Taventra Hub gives (owner decision of 30/12/2026, 20270120010010 to …050).
+-- Taventra Hub · Demos that only the owner of Taventra Hub gives (owner decision of 30/12/2026, 20270120010010 to …060).
 -- The copy of the example business and "bought with every table compared" are in console_demos_full_test.sql; two at once in scripts/db-local/races.sh.
 -- LOCAL HARNESS AND CI ONLY. Self-rolling-back. success → "CONSOLE DEMOS TESTS PASSED (22/22)".
 do $t$
@@ -44,7 +44,7 @@ begin
   if v = '' and n = 9 and not exists (select 1 from private.demos where id = d5) then passed := passed + 1; else fails := fails || format('N1 (%s)%s', n, v); end if;
 
   -- N2 nobody reads the table, no inner function runs, and the public start is gone
-  select string_agg(p.proname, ', ') into v from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname ~ 'demo' and p.proname <> 'demo_kind'
+  select string_agg(p.proname, ', ') into v from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname ~ 'demo'
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) and p.prorettype <> 'trigger'::regtype and p.proname !~ '^shared_demo';
   if v is null and to_regprocedure('public.start_demo()') is null and to_regclass('private.demo_sessions') is null
     and pg_temp.r(ua, 'select count(*) from private.demos', 'aal2') like 'ERR 42501%'
