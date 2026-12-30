@@ -27,6 +27,7 @@
 #   R30 two people make the timesheets of one week from the rota: each shift once
 #   R31 the same, while another presses "They worked it"
 #   R32 one administrator says that a demo is bought while another ends it
+#   R33 the page of a demo that is just over answers while a job is busy with it
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -219,6 +220,20 @@ else
   echo "FAIL R7 one demo makes one workspace ($made)"
   fails=$((fails + 1))
 fi
+over="now() - interval '1 minute'"
+q "update private.demos set ends_at = $over where id = '$demo'; update public.organisations set demo_expires_at = $over where slug like 'race-demo-%-$sfx'" >/dev/null
+db_psql -qAt -c "begin; select 1 from private.demos d join public.organisations o on o.id = d.organisation_id where d.id = '$demo' for update; select pg_sleep(1.5); commit" >/dev/null 2>&1 &
+first=$!
+sleep 0.4
+made="$(q "$(as "$v") set statement_timeout = '700ms'; select public.my_ended_demo() ->> 'kind'" 2>&1 | tail -1 || true)"
+wait "$first" || true
+if [[ "$made" == "own" ]]; then
+  echo "PASS R33 the page of an ended demo waits for nobody"
+else
+  echo "FAIL R33 the page of an ended demo waits for nobody ($made)"
+  fails=$((fails + 1))
+fi
+q "$(as "$o1") select public.admin_demo_set_end('$demo', $day)" >/dev/null
 # One says that they bought it while the other ends it: whoever is first, the business is either real and open, or a demo that is over.
 db_psql -qAt -v ON_ERROR_STOP=1 -c "$(as "$o1") begin; select public.admin_demo_bought('$demo'); select pg_sleep(1.5); commit" >/dev/null 2>&1 &
 first=$!
@@ -345,4 +360,4 @@ if ((fails > 0)); then
   echo "$fails of 31 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (31/31)"
+echo "RACE CHECKS PASSED (33/33)"
