@@ -7948,7 +7948,7 @@
       "below_minimum": "paid below the minimum wage for their age ({minimum} an hour) from {date}",
       "min_wage_no_dob": "add a date of birth to check the minimum wage (rate below {minimum} an hour from {date})",
       "apprentice_year": "check the apprenticeship year: below {minimum} an hour from {date} unless in the first year",
-      "salary_missing": "on a salary, with no hours, shift, leave or sickness, so not in this file. Pay them another way",
+      "salary_missing": "on a salary, but not in this file, because the right amount isn't sure: part of the period, family leave, unpaid hours, an agency, or not one whole month or week. Work it out and pay them another way",
       "salary_part": "a salary for part of the period (from {date} something is different). The file has the whole amount or none, so work out this one",
       "salary_month": "the file has a whole month's salary, and this period is {n, plural, one {# day} other {# days}}. Pay it from one file a month only",
       "salary_week": "the file has one week's salary, and this period is {n, plural, one {# day} other {# days}}",

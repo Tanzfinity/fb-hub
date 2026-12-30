@@ -90,14 +90,14 @@ begin
   -- X4 Time at another property isn't in this property's file, and it says so.
   select string_agg(c.membership_id::text || c.detail, ',' order by c.membership_id) into q from public.payroll_checks(org, mon, mend, loc) c where c.check_key = 'other_property';
   if q = (select string_agg(x::text || '1', ',' order by x) from unnest(array[m1, m2]) x) then npass := npass + 1; else fails := fails || ('X4 other property: ' || coalesce(q, '(null)')); end if;
-  -- X5 A salary without any hours, shift or leave has no row: said. A salary for a part of the month: said. A whole month as usual: nothing.
+  -- X5 A whole month's salary without any hours, shift or leave is in the file, and nothing is said (pay_salaries_test has the rest). A salary for a part of the month: said.
   update private.pay_rates set pay_type = 'salary', amount_pence = 2400000 where membership_id in (ma, mm);
   insert into public.time_entries (organisation_id, location_id, membership_id, clock_in_at, clock_out_at, method, status, break_minutes_override)
   values (org, loc, mm, (tue + time '09:00') at time zone 'Europe/London', (tue + time '14:00') at time zone 'Europe/London', 'manager', 'approved', 0);
   insert into private.pay_rates (organisation_id, membership_id, pay_type, amount_pence, effective_from) values (org, mm, 'hourly', 1500, tue);
   select string_agg(c.check_key || ':' || case c.membership_id when m1 then 'm1' when ma then 'ma' when mm then 'mm' else 'x' end || ':' || coalesce(c.work_date - tue, 99), ' ' order by c.check_key, c.membership_id = mm) into q
   from public.payroll_checks(org, mon, mend, null) c where c.check_key in ('salary_missing', 'salary_part');
-  if q = 'salary_missing:ma:99 salary_part:mm:0' then npass := npass + 1; else fails := fails || ('X5 salaries: ' || coalesce(q, '(null)')); end if;
+  if q = 'salary_part:mm:0' and (select salary_period_pence from public.payroll_export(org, mon, mend, null) where membership_id = ma) = 200000 then npass := npass + 1; else fails := fails || ('X5 salaries: ' || coalesce(q, '(null)')); end if;
   update public.memberships set starts_on = tue where id = m1;
   insert into public.staff_profiles (organisation_id, membership_id, start_date) values (org, m1, tue) on conflict (membership_id) do update set start_date = excluded.start_date;
   select string_agg(c.check_key, ',') into q from public.payroll_checks(org, mon, mend, null) c where c.membership_id = m1 and c.check_key like 'salary%';
