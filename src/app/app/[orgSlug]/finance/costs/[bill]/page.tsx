@@ -203,7 +203,7 @@ export default async function BillPage({
                 bill={bill}
                 orgSlug={slug}
                 base={list}
-                askOver={0}
+                askOver={bill.ask_over_pence}
                 mayDecide={mayChange}
                 mayCost={mayChange && can(ws, "stock.manage")}
               />

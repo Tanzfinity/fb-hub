@@ -3453,6 +3453,14 @@ export type Database = {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: string;
       };
+      fin_bill_setup: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
+      fin_save_bill_setup: {
+        Args: { p_org: string; p: Json };
+        Returns: undefined;
+      };
       fin_close_setup: {
         Args: { p_org: string; p_location: string };
         Returns: Json;

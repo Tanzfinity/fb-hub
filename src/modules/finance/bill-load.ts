@@ -83,6 +83,8 @@ export type OpenBill = Bill & {
   } | null;
   /** A credit note: the credits that it closes. */
   closes: { id: string; pence: number; bill_id: string; item: string }[];
+  /** The smallest difference that the business wants to be asked about. */
+  ask_over_pence: number;
   /** Stock or Repairs counts it, so the bill corrects that figure. */
   counted: boolean;
   /** Differences that count later, because the month of the delivery was closed. */
@@ -127,6 +129,8 @@ export type OpenDelivery = {
   /** What has not been billed, without VAT. */
   pence: number;
   counted: boolean;
+  /** Longer than the business said it may take. */
+  waits: boolean;
   ordered_on: string | null;
 };
 export type OpenRepair = {
@@ -200,4 +204,33 @@ export async function pageLinks(paths: string[]): Promise<BillPage[]> {
     url: data?.find((d) => d.path === path)?.signedUrl || null,
     pdf: path.endsWith(".pdf"),
   }));
+}
+
+export type BillSetup = {
+  settings: {
+    /** Empty: no bill needs approval. */
+    approve_from: string | null;
+    small_pence: number | null;
+    needs_photo: boolean;
+    ask_over_pence: number;
+    remind_days: number;
+  };
+  /** What the person who looks may approve; nobody gives more than their own. */
+  mine: { allowed: boolean; max_pence: number | null };
+  /** The roles that may approve bills. `fixed`: the Owner, any amount. */
+  roles: {
+    id: string;
+    name: string;
+    allowed: boolean;
+    max_pence: number | null;
+    fixed: boolean;
+  }[];
+  /** The roles that can send a photo. */
+  senders: string[];
+};
+export async function loadBillSetup(ws: Workspace): Promise<BillSetup> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_bill_setup", { p_org: ws.organisation.id });
+  if (error) throw new Error(`Bills set-up did not load (${error.code})`);
+  return data as unknown as BillSetup;
 }

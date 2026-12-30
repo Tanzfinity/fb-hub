@@ -23166,7 +23166,8 @@
         "setup": "Questions",
         "sales": "Sales",
         "import": "Accounts",
-        "close": "Daily close"
+        "close": "Daily close",
+        "bills": "Bills"
       },
       "overview": {
         "tab": "First screens",
@@ -23330,7 +23331,12 @@
       "pages": "The photos could not be read. Take them again.",
       "join": "Choose the delivery again.",
       "checkLines": "Type the quantity and the price of every line, or take it off this bill.",
-      "dropReason": "Say why in up to 300 characters."
+      "dropReason": "Say why in up to 300 characters.",
+      "billFrom": "Choose the day that approval starts.",
+      "billLimit": "Type the amount that each role can approve, or choose Can't approve.",
+      "billSmall": "Type the amount in pounds, or leave it empty.",
+      "billAskOver": "Type the amount in pounds, for example 1.00.",
+      "billRemind": "Choose from 1 to 60 days."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -26446,7 +26452,8 @@
         "addOf": "Type in the bill: {supplier}, delivered {day}",
         "asked": "asked {day}",
         "creditIn": "Credit note is in",
-        "creditInOf": "Credit note is in: {supplier}, {item}"
+        "creditInOf": "Credit note is in: {supplier}, {item}",
+        "waits": "Ask for the bill"
       },
       "check": {
         "title": "Ordered, arrived, billed",
@@ -26539,6 +26546,38 @@
           "billed": "Billed",
           "difference": "Difference"
         }
+      },
+      "setup": {
+        "title": "Bills set-up",
+        "description": "Who approves bills, and what to ask about. Every choice is yours.",
+        "save": "Save",
+        "whole": "These choices are for the whole business. Ask somebody who can see all of it.",
+        "who": "Who approves bills",
+        "withVat": "Amounts with VAT",
+        "no": "Can't approve",
+        "upto": "Up to an amount",
+        "any": "Any amount",
+        "mayOf": "{role}: can approve",
+        "uptoOf": "{role}: up to (£)",
+        "whoNote": "Nobody approves a bill they typed in or changed. If nobody else can, the record says so. Nobody sets a limit above their own.",
+        "approval": "Approval",
+        "on": "Bills need approval",
+        "onHint": "A bill can't be marked as paid until somebody approves it.",
+        "from": "From",
+        "fromHint": "For bills added from this day on. Older bills stay as they are.",
+        "photo": "Approval needs a photo",
+        "photoHint": "A bill without one can't be approved.",
+        "small": "Small bills need no approval",
+        "smallHint": "Up to this amount in pounds, with VAT. Empty: every bill needs approval.",
+        "checking": "Checking against deliveries",
+        "askOver": "Ask about a difference over",
+        "askOverHint": "In pounds, for each line of a bill. Empty: any difference.",
+        "remind": "Remind about a delivery with no bill after",
+        "remindHint": "Days, from 1 to 60.",
+        "senders": "Who can send a photo",
+        "sendersHint": "They see only what they sent, and no amounts.",
+        "nobody": "Nobody yet",
+        "roles": "Change in Roles"
       }
     }
   }

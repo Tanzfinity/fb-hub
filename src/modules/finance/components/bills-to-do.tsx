@@ -158,7 +158,14 @@ export async function NoBillYet({
               ]
                 .filter(Boolean)
                 .join(", ")}
-              word={<span className="tabular-nums">{formatPence(d.pence)}</span>}
+              word={
+                <span className="flex flex-col items-end">
+                  <span className="tabular-nums">{formatPence(d.pence)}</span>
+                  {d.waits ? (
+                    <span className="text-sm text-(--danger-text)">{t("waits")}</span>
+                  ) : null}
+                </span>
+              }
             >
               {href ? (
                 <Link

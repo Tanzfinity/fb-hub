@@ -97,9 +97,9 @@ begin
   select string_agg(role_key || ':' || p, ' ' order by role_key) into v
   from (select role_key, string_agg(replace(permission_key, 'finance.', ''), ',' order by permission_key) as p
         from public.role_template_permissions where permission_key like 'finance.%' group by role_key) x;
-  if v = 'admin:approve_budget,approve_capex,bills,budget,capex,cash,close_day,count_till,manage,send_bill,view department_manager:send_bill duty_manager:send_bill general_manager:bills,budget,capex,close_day,count_till,send_bill,view head_chef:send_bill manager:count_till,send_bill owner:approve_budget,approve_capex,bills,budget,capex,cash,close_day,count_till,manage,send_bill,view,wage_totals supervisor:send_bill'
+  if v = 'admin:approve_bills,approve_budget,approve_capex,bills,budget,capex,cash,close_day,count_till,manage,send_bill,view department_manager:send_bill duty_manager:send_bill general_manager:approve_bills,bills,budget,capex,close_day,count_till,send_bill,view head_chef:send_bill manager:count_till,send_bill owner:approve_bills,approve_budget,approve_capex,bills,budget,capex,cash,close_day,count_till,manage,send_bill,view,wage_totals supervisor:send_bill'
      and (select count(*) from public.role_permissions rp join public.roles r on r.id = rp.role_id
-          where r.organisation_id = org and rp.permission_key like 'finance.%') = 36
+          where r.organisation_id = org and rp.permission_key like 'finance.%') = 39
   then passed := passed + 1; else fails := fails || ('M3 ' || coalesce(v, 'none')); end if;
 
   -- M4 properties: the owner has both, the general manager one, a department manager none even with the permission
