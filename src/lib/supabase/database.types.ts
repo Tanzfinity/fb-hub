@@ -4078,6 +4078,7 @@ export type Database = {
       };
       admin_demo_new_link: { Args: { p_demo: string }; Returns: string };
       admin_demo_set_end: { Args: { p_demo: string; p_last_day: string }; Returns: undefined };
+      admin_demo_keep: { Args: { p_demo: string }; Returns: undefined };
       admin_demo_end: { Args: { p_demo: string }; Returns: undefined };
       admin_demo_set_modules: { Args: { p_demo: string; p_modules: string[] }; Returns: undefined };
       admin_demo_retry: { Args: { p_demo: string }; Returns: undefined };

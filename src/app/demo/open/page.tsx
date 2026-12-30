@@ -52,7 +52,15 @@ export default async function OpenDemoPage() {
       case "none":
         return [t("none"), t("noneBody"), request];
       case "ended":
-        return [t("ended"), t(own ? "endedOwn" : "endedSample"), request];
+        return [
+          t("ended"),
+          !own
+            ? t("endedSample")
+            : link.kept_until
+              ? t("endedOwn", { date: contractEndDate(link.kept_until) })
+              : t("endedUnused"),
+          request,
+        ];
       case "failed":
         return [t("failed"), t("failedBody"), null];
       case "preparing":

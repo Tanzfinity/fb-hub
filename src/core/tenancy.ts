@@ -66,7 +66,14 @@ export type Workspace = {
 /** own: a business tries its own workspace; sample: a private copy of the example business; shared: the example of Taventra Hub itself; visitor: from before 30/12/2026. */
 export type DemoKind = "own" | "sample" | "shared" | "visitor";
 
-export type EndedDemo = { slug: string; name: string; kind: "own" | "sample"; ended_at: string };
+export type EndedDemo = {
+  slug: string;
+  name: string;
+  kind: "own" | "sample";
+  ended_at: string;
+  /** own: everything is kept until then; null once it is being deleted */
+  kept_until: string | null;
+};
 
 /** A demo of mine that is over. Asking also closes it, when the job that does so hasn't been yet. */
 export async function myEndedDemo(slug: string | null = null): Promise<EndedDemo | null> {

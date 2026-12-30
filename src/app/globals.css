@@ -16,6 +16,8 @@
  */
 
 :root {
+  /* What the browser draws itself follows the theme: date icons, tick boxes, lists, scrollbars */
+  color-scheme: light;
   /* Surfaces */
   --background: #eaf5fc; /* cool light page ground (no yellow cast; owner 09/12/2026) */
   --ground: #eaf5fc; /* flat: no gradient */
@@ -181,6 +183,7 @@
 
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --background: #0d1d30;
     --ground: #0d1d30; /* flat: no gradient */
     --frame: #0f2135;
@@ -302,6 +305,7 @@
 
 @media screen {
   :root[data-theme="dark"] {
+    color-scheme: dark;
     --background: #0d1d30;
     --ground: #0d1d30; /* flat: no gradient */
     --frame: #0f2135;

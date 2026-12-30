@@ -23,8 +23,16 @@ export async function EndedDemoPage({ demo }: { demo: EndedDemo }) {
           {t("demoHeading", { name: demo.name })}
         </h1>
         <p className="font-medium">{t("demoSince", { date: contractEndDate(demo.ended_at) })}.</p>
-        <p>{t(demo.kind === "own" ? "demoKept" : "sampleGone")}</p>
-        {demo.kind === "own" ? <p>{t("demoGoOn")}</p> : null}
+        {demo.kind === "sample" ? (
+          <p>{t("sampleGone")}</p>
+        ) : demo.kept_until ? (
+          <>
+            <p>{t("demoKept", { date: contractEndDate(demo.kept_until) })}</p>
+            <p>{t("demoGoOn")}</p>
+          </>
+        ) : (
+          <p>{t("demoDeleting")}</p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Link href="/request-access" className={buttonVariants({ size: "lg" })}>
             {t("demoContact")}

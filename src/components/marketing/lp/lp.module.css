@@ -1,8 +1,8 @@
 /* Landing page (LP9-C layout, Sunrise colours: owner, 24/12/2026). The light Sunrise values are
    pinned on .page, because the look in globals.css applies only to the signed-in app and a saved
-   dark theme must not darken this page. lp/palette.test.ts checks each one against globals.css.
+   dark theme must not darken this page, nor its scrollbar (:root outweighs the theme there). lp/palette.test.ts checks each one against globals.css.
    No radial glows behind photos (owner, 13/12/2026). */
-:global(html):has(.page),
+:global(html:root):has(.page),
 :global(body):has(.page) {
   background: #fffbf7; /* = --background */
   background-image: none;

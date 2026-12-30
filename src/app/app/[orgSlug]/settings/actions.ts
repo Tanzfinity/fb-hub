@@ -146,8 +146,9 @@ export async function updateOrganisation(_: ActionResult, fd: FormData) {
 /** Settings, Colours: a palette, the business's own colours, or back to Sunrise (nothing stored). */
 export async function updateBusinessColours(_: ActionResult, fd: FormData) {
   return run(fd, ["org.manage"], async ({ ws, supabase, t }) => {
-    // Visitors share a demo, so nobody's choice is kept there. The database refuses it as well.
-    if (ws.organisation.is_demo) throw new ActionError(t("colours.demoRefused"));
+    // Only a business's own demo has colours of its own; the examples stay as they are. The database refuses it as well.
+    if (ws.organisation.is_demo && ws.demoKind !== "own")
+      throw new ActionError(t("colours.demoRefused"));
     const parsed = colourForm.safeParse({
       choice: str(fd, "choice"),
       main: str(fd, "main"),

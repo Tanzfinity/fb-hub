@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
     is_demo: false,
     app_colours: null as unknown,
   },
+  demoKind: null as string | null,
   updates: [] as unknown[],
   error: null as { code: string; message: string } | null,
 }));
@@ -36,7 +37,11 @@ vi.mock("next/navigation", async (orig) => ({
 vi.mock("@/core/tenancy", () => ({
   can: (_: unknown, key: string) => h.allowed && key === "org.manage",
   getAssignableRoles: async () => [],
-  getWorkspace: async () => ({ organisation: h.organisation, enabledModules: new Set() }),
+  getWorkspace: async () => ({
+    organisation: h.organisation,
+    demoKind: h.demoKind,
+    enabledModules: new Set(),
+  }),
   requirePermission: (_: unknown, key: string) => {
     if (!h.allowed || key !== "org.manage") throw new ForbiddenError(key as never);
   },
@@ -74,6 +79,7 @@ const page = async () => {
 beforeEach(() => {
   h.allowed = true;
   h.organisation.is_demo = false;
+  h.demoKind = null;
   h.organisation.app_colours = null;
   h.updates = [];
   h.error = null;
@@ -116,11 +122,18 @@ describe("saving colours", () => {
     expect(h.updates).toEqual([]);
   });
 
-  it("refuses in a demo, Sunrise included", async () => {
+  it("refuses in an example or a shared demo, Sunrise included", async () => {
     h.organisation.is_demo = true;
-    for (const choice of ["bordo", "sunrise"])
-      expect(await send({ choice })).toMatchObject({ status: "error", message: m.demoRefused });
+    for (h.demoKind of ["sample", "shared", "visitor", null])
+      for (const choice of ["bordo", "sunrise"])
+        expect(await send({ choice })).toMatchObject({ status: "error", message: m.demoRefused });
     expect(h.updates).toEqual([]);
+  });
+
+  it("saves them in a business's own demo", async () => {
+    Object.assign(h, { demoKind: "own" }).organisation.is_demo = true;
+    expect(await send({ choice: "bordo" })).toMatchObject({ status: "success" });
+    expect(h.updates).toHaveLength(1);
   });
 
   it("says so when the database refuses", async () => {
@@ -169,6 +182,13 @@ describe("Settings, Colours", () => {
     const html = await page();
     expect(html).toContain(m.demo.replaceAll("'", "&#x27;"));
     expect(html).not.toContain(m.save);
+  });
+
+  it("can be saved in a business's own demo", async () => {
+    Object.assign(h, { demoKind: "own" }).organisation.is_demo = true;
+    const html = await page();
+    expect(html).toContain(m.save);
+    expect(html).not.toContain(m.demo.replaceAll("'", "&#x27;"));
   });
 
   it("is not there without org.manage", async () => {

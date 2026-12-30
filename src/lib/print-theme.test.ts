@@ -88,7 +88,11 @@ function rootTokens(env: Env): Map<string, string> {
   }
   hits.sort((a, b) => a.weight - b.weight || a.order - b.order);
   const tokens = new Map<string, string>();
-  for (const h of hits) for (const [k, v] of vars(h.body)) tokens.set(k, v);
+  for (const h of hits) {
+    for (const [k, v] of vars(h.body)) tokens.set(k, v);
+    const scheme = /(?:^|[\s;])color-scheme:\s*(\w+)/.exec(h.body);
+    if (scheme) tokens.set("color-scheme", scheme[1]);
+  }
   return tokens;
 }
 
@@ -117,6 +121,17 @@ describe("print views keep light colours in dark mode", () => {
     expect(print.get("--surface")).toBe("#ffffff");
     expect(print.get("--foreground")).toBe("#14263d");
     for (const name of darkOverrides) expect(print.get(name), name).toBe(lightRoot.get(name));
+  });
+
+  it("the browser draws date icons, tick boxes, lists and scrollbars in the theme of the page, and light on paper", () => {
+    for (const prefersDark of [true, false])
+      for (const theme of ["light", "dark", null] as const) {
+        const dark = theme === "dark" || (theme === null && prefersDark);
+        const on = (media: "screen" | "print") =>
+          rootTokens({ media, prefersDark, theme }).get("color-scheme");
+        expect(on("screen"), `${theme} ${prefersDark}`).toBe(dark ? "dark" : "light");
+        expect(on("print"), `${theme} ${prefersDark}`).toBe("light");
+      }
   });
 
   it("every dark theme block applies on screens only", () => {

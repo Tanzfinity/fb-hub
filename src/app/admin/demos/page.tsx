@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge, EmptyState } from "@/components/ui/feedback";
+import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import {
@@ -19,7 +19,15 @@ import {
 } from "@/core/time";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
-import { deleteDemo, demoBought, endDemo, retryDemo, setDemoEnd, setDemoModules } from "./actions";
+import {
+  deleteDemo,
+  demoBought,
+  endDemo,
+  keepDemo,
+  retryDemo,
+  setDemoEnd,
+  setDemoModules,
+} from "./actions";
 import { ModuleTicks, NewLinkForm, type ModuleOption } from "./demo-forms";
 import { givenDemos, type DemoState, type GivenDemo } from "./demos";
 import { TwoStepNeeded } from "./two-step-needed";
@@ -111,6 +119,9 @@ async function DemoCard({ demo: d, modules }: { demo: GivenDemo; modules: Module
         ? t("daysAgo", { date: contractEndDate(d.ends_at), days: daysAgo })
         : t("daysLeft", { date: contractEndDate(d.ends_at), days: daysLeft }),
     ],
+    ...(d.kept_until
+      ? [["keptUntil", contractEndDate(d.kept_until)] satisfies [string, string]]
+      : []),
     ["lastOpened", d.last_opened_at ? formatDateTime(d.last_opened_at) : t("notYet")],
     [
       "modules",
@@ -162,6 +173,26 @@ async function DemoCard({ demo: d, modules }: { demo: GivenDemo; modules: Module
           </Link>
         ) : null}
         {d.state === "deleting" ? <p className="text-sm">{t("deletingBody")}</p> : null}
+        {over && d.kept_until && d.delete_warning ? (
+          <Alert tone="warning" title={t("runOut.title")} live={false}>
+            <div className="flex flex-col gap-3">
+              <p>
+                {d.delete_failed
+                  ? t("runOut.failed")
+                  : t(d.organisation_id ? "runOut.body" : "runOut.unused", {
+                      business: d.business,
+                      date: contractEndDate(d.kept_until),
+                    })}
+              </p>
+              <ActionForm action={keepDemo}>
+                {id}
+                <SubmitButton size="sm" className="self-start">
+                  {t("runOut.keep")}
+                </SubmitButton>
+              </ActionForm>
+            </div>
+          </Alert>
+        ) : null}
         {d.state === "failed" ? (
           <ActionForm action={retryDemo}>
             {id}

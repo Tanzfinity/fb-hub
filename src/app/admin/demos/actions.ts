@@ -126,6 +126,12 @@ export async function endDemo(_: ActionResult, fd: FormData): Promise<ActionResu
   return change("done.end", async (db) => db.rpc("admin_demo_end", { p_demo: id.data }));
 }
 
+export async function keepDemo(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  const id = uuidSchema.safeParse(fd.get("demo"));
+  if (!id.success) return invalid("generic");
+  return change("done.keep", async (db) => db.rpc("admin_demo_keep", { p_demo: id.data }));
+}
+
 export async function retryDemo(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const id = uuidSchema.safeParse(fd.get("demo"));
   if (!id.success) return invalid("generic");

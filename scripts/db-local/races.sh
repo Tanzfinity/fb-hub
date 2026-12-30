@@ -30,6 +30,7 @@
 #   R33 the page of a demo that is just over answers while a job is busy with it
 #   R34 two people type the same new bill, each in their own way: one bill      R35 two bills are joined to one delivery: it is on one
 #   R36 a bill is paid twice at once: one payment  R37 a bill that a till paid is approved twice at once: one payment, on the day of the till
+#   R38 a demo that ran out is bought, and R39 kept, just before the job deletes it: it stays; R40 bought just after: it is gone, and the Console says so
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -249,6 +250,32 @@ else
   echo "FAIL R32 a demo is bought while another administrator ends it ($made)"
   fails=$((fails + 1))
 fi
+# An own workspace that ran out is deleted while the owner says that they bought it, or keeps it: one of the two wins, and what was bought stays.
+run_out="update private.demos set bought_at = null, created_at = now() - interval '300 days', ends_at = private.uk_day_start(current_date - 120, true) where id = '$demo';
+  update public.organisations o set is_demo = true, created_at = now() - interval '299 days', demo_expires_at = d.ends_at from private.demos d where d.id = '$demo' and o.id = d.organisation_id;
+  delete from private.platform_audit_log where action = 'demo.bought' and organisation_id = (select organisation_id from private.demos where id = '$demo');
+  update private.demos set delete_warned_at = now() - interval '20 days', keep_until = null where id = '$demo'"
+state="select (select count(*) from public.organisations where slug like 'race-demo-%-$sfx') || ' ' || (select count(*) from private.demos where id = '$demo')"
+# Only for this test a bought business is turned back into a demo.
+q "alter table public.organisations disable trigger bought_is_for_good; $run_out; alter table public.organisations enable trigger bought_is_for_good" >/dev/null
+demo_race() { # name, what comes first, what comes second, how it must end
+  db_psql -qAt -v ON_ERROR_STOP=1 -c "begin; $2; select pg_sleep(1.5); commit" >/dev/null 2>&1 &
+  first=$!
+  sleep 0.6
+  second="$(q "$3" 2>&1 | grep -v "^CONTEXT\|^PL/" || true)"
+  wait "$first" || true
+  made="$(q "$state") $second"
+  if [[ "$made" == $4 ]]; then echo "PASS $1"; else
+    echo "FAIL $1 ($made)"
+    fails=$((fails + 1))
+  fi
+}
+delete="reset role; select private.demo_run_out()"
+demo_race "R38 a demo that ran out is bought just before the job deletes it" "$(as "$o1") select public.admin_demo_bought('$demo')" "$delete" "1 1 "
+q "alter table public.organisations disable trigger bought_is_for_good; $run_out; alter table public.organisations enable trigger bought_is_for_good" >/dev/null
+demo_race "R39 a demo that ran out is kept just before the job deletes it" "$(as "$o1") select public.admin_demo_keep('$demo')" "$delete" "1 1 "
+q "$run_out" >/dev/null
+demo_race "R40 a demo is bought just after the job began to delete it" "$delete" "$(as "$o1") select public.admin_demo_bought('$demo')" "0 0 *not there any more*"
 q "delete from private.platform_admins where user_id in ('$o1', '$o2');
    delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where id = '$demo'" >/dev/null
 

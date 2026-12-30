@@ -225,6 +225,15 @@ test("the business sets up its own workspace, without two-step sign-in", async (
   await page.goto(`${base}/staff/hr-setup`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("Two-step sign-in needed")).toHaveCount(0);
+
+  // Its own colours, as after buying.
+  await page.goto(`${base}/settings/colours`);
+  await page.getByRole("radio", { name: "Bordo" }).check({ force: true });
+  await page.getByRole("button", { name: "Save colours" }).click();
+  await expect(page.locator("[data-colours]").first()).toBeAttached();
+  await look(page, "own-colours-settings");
+  await page.goto(base);
+  await look(page, "own-colours");
 });
 
 test("ending it closes the workspace, extending opens it as it was", async ({ browser }) => {
@@ -243,8 +252,32 @@ test("ending it closes the workspace, extending opens it as it was", async ({ br
 
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: new RegExp(OWN) })).toBeVisible();
-  await expect(page.getByText(/has been deleted|is kept/).first()).toBeVisible();
+  const lastDay = sql(
+    `select to_char(private.uk_last_day(private.demo_delete_due(d)), 'FMDD FMMonth YYYY') from private.demos d where business_name = '${OWN}'`,
+  );
+  await expect(page.getByText(`entered is kept until ${lastDay}`)).toBeVisible();
   await look(page, "own-ended");
+
+  // 80 days on: the job announces it, the Console warns, and one click keeps it for 90 more days.
+  sql(`update private.demos set created_at = now() - interval '300 days', ends_at = private.uk_day_start(current_date - 80, true) where business_name = '${OWN}';
+    update public.organisations o set demo_expires_at = d.ends_at from private.demos d where d.organisation_id = o.id and d.business_name = '${OWN}';
+    select private.demo_run_out()`);
+  await console_.goto("/admin");
+  await expect(
+    console_.locator("dl > div", { hasText: "Demos soon deleted" }).locator("dd"),
+  ).toHaveText("1");
+  await look(console_, "console-overview-warning");
+  await console_.getByRole("link", { name: "Demos soon deleted" }).click();
+  await expect(card(console_, OWN).getByText("This demo will soon be deleted")).toBeVisible();
+  await look(console_, "console-warning");
+  await page.reload();
+  await look(page, "own-ended-soon");
+  await card(console_, OWN).getByRole("button", { name: "Keep 90 more days" }).click();
+  await expect(card(console_, OWN).getByText("This demo will soon be deleted")).toHaveCount(0);
+  sql("select private.demo_run_out()");
+  await console_.reload();
+  await expect(card(console_, OWN).getByText("This demo will soon be deleted")).toHaveCount(0);
+  await look(console_, "console-kept");
 
   await console_.goto("/admin/demos");
   const extend = await fold(console_, OWN, "Extend");
@@ -271,6 +304,7 @@ test("they bought it: the same workspace is a real business that asks for two-st
   await page.goto("/app");
   await page.waitForURL("**/app/**");
   await expect(page.locator("[data-demo-banner]")).toHaveCount(0);
+  await expect(page.locator("[data-colours]").first()).toBeAttached();
   await page.goto(`${new URL(page.url()).pathname}/staff/hr-setup`);
   await expect(page.getByText("Two-step sign-in needed").first()).toBeVisible();
   await look(page, "own-bought-two-step");

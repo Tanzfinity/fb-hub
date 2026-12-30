@@ -26,7 +26,7 @@ export default async function ColoursPage({
       <ColoursForm
         orgSlug={org.slug}
         saved={readBusinessColours(org.app_colours)}
-        demo={org.is_demo}
+        demo={org.is_demo && workspace.demoKind !== "own"}
       />
     </div>
   );

@@ -1478,7 +1478,7 @@
       "savedSunrise": "Back to Sunrise.",
       "invalid": "Choose a palette, or write your main and supporting colours as six letters or digits, such as #0f5c6e.",
       "demo": "This is a demo. Try the colours in the preview; they can't be saved here.",
-      "demoRefused": "Colours can't be changed in a demo."
+      "demoRefused": "Colours can't be changed in this demo."
     },
     "dashboard": {
       "title": "Dashboard",
@@ -3062,7 +3062,8 @@
       "none": "This link doesn't open a demo",
       "noneBody": "It may have been replaced by a newer one, or part of it is missing. Open the link exactly as we sent it, or ask us for a new one.",
       "ended": "Your demo has ended",
-      "endedOwn": "Everything you entered is kept. Get in touch to go on with it, or for more time.",
+      "endedOwn": "Everything you entered is kept until {date}, and then deleted for good. Get in touch before that to go on with it, or for more time.",
+      "endedUnused": "Get in touch if you'd still like to try it.",
       "endedSample": "The sample business has been deleted. Get in touch if you'd like to see more.",
       "failed": "Your demo isn't ready yet",
       "failedBody": "Something went wrong while we were preparing it. We can see that and will put it right. Please try your link again later.",
@@ -6081,8 +6082,9 @@
     "noReason": "No reason was given.",
     "demoHeading": "Your demo of {name} has ended",
     "demoSince": "The last day was {date}",
-    "demoKept": "Nothing has been deleted: everything you and your team entered is kept, but nobody can open it for now.",
-    "demoGoOn": "Would you like to go on, or do you need more time? Get in touch and we'll open it again just as it was.",
+    "demoKept": "Everything you and your team entered is kept until {date}, but nobody can open it for now. After that day it's deleted for good.",
+    "demoDeleting": "Everything in it is being deleted for good.",
+    "demoGoOn": "Would you like to go on, or do you need more time? Get in touch before then and we'll open it again just as it was.",
     "sampleGone": "It was a made-up business, so its records are deleted.",
     "demoContact": "Get in touch",
     "signOut": "Sign out",
@@ -6122,7 +6124,8 @@
         "endedOn": "Ended",
         "lastOpened": "Last opened",
         "modules": "Modules",
-        "bought": "Bought"
+        "bought": "Bought",
+        "keptUntil": "Kept until"
       },
       "daysLeft": "{date} ({days, plural, =0 {today} one {# day left} other {# days left}})",
       "daysAgo": "{date} ({days, plural, =0 {today} one {# day ago} other {# days ago}})",
@@ -6130,6 +6133,13 @@
       "allModules": "All modules",
       "toPlan": "Choose their plan",
       "deletingBody": "This takes up to 15 minutes.",
+      "runOut": {
+        "title": "This demo will soon be deleted",
+        "body": "{business} hasn't bought it. {date} is the last day we keep it; the night after, everything in it is deleted for good. Extend it, or say that they bought it, and it stays.",
+        "unused": "{business} never opened it. {date} is the last day we keep it; the night after, it's deleted with the contact's name and email.",
+        "failed": "We couldn't delete it yet. We try again every night, so you don't have to do anything.",
+        "keep": "Keep 90 more days"
+      },
       "failedBody": "We tried three times. The business sees that it isn't ready yet.",
       "retry": "Try again",
       "create": {
@@ -6142,7 +6152,7 @@
         "email": "Contact's email",
         "what": "What they get",
         "kind": "Kind of demo",
-        "copiesFull": "There are already as many example demos as we allow at once. End one first.",
+        "copiesFull": "Every example demo we can have at once is in use. End one you no longer need on the Demos page, wait 15 minutes and come back here.",
         "days": "How many days",
         "daysChoice": "{days} days",
         "lastDay": "They can use it until the end of {date}.",
@@ -6183,7 +6193,7 @@
       },
       "end": {
         "title": "End now",
-        "own": "They can't open it any more from now on. Nothing is deleted, and you can open it again.",
+        "own": "They can't open it any more from now on. You can open it again for 90 days; after that it's deleted, and we warn you here 14 days before.",
         "sample": "They can't open it any more, and the example is deleted within 15 minutes. You can't undo this.",
         "confirm": "End this demo now"
       },
@@ -6200,7 +6210,8 @@
         "end": "Demo ended.",
         "retry": "We'll prepare it again. This usually takes 5 to 15 minutes.",
         "bought": "Done: this is a paid business now. Choose its plan next.",
-        "deleted": "It will be deleted within 15 minutes."
+        "deleted": "It will be deleted within 15 minutes.",
+        "keep": "Kept for 90 more days."
       },
       "errors": {
         "details": "Check the business name, the contact's name and the email address.",
@@ -6254,7 +6265,8 @@
         "people": "People in businesses",
         "suspended": "Suspended",
         "demos": "Demo workspaces",
-        "requests_waiting": "Requests waiting"
+        "requests_waiting": "Requests waiting",
+        "demos_to_delete": "Demos soon deleted"
       }
     },
     "businesses": {
@@ -6380,7 +6392,9 @@
       "demo_dates": "Last day of a demo changed",
       "demo_modules": "Modules of a demo changed",
       "demo_bought": "Demo bought",
-      "demo_deleted": "Demo deleted"
+      "demo_deleted": "Demo deleted",
+      "demo_kept": "Demo kept for 90 more days",
+      "demo_run_out": "Demo deleted by itself after its time was up"
     },
     "messages": {
       "granted": "Access approved.",

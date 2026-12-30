@@ -21,6 +21,10 @@ export type GivenDemo = {
   last_opened_at: string | null;
   has_account: boolean;
   bought_at: string | null;
+  /** An own workspace that is over: the moment it may be deleted, a midnight. */
+  kept_until: string | null;
+  delete_warning: boolean;
+  delete_failed: boolean;
 };
 
 type Demos = { copies: number; copies_max: number; demos: GivenDemo[] };

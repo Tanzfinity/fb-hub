@@ -20,6 +20,8 @@ export const demoLinkSchema = z.object({
   state: z.enum(["none", "ended", "preparing", "failed", "open", "account", "sign_in"]),
   kind: z.enum(["own", "sample"]).optional(),
   ends_at: z.string().optional(),
+  /** own, over: until when everything in it is kept */
+  kept_until: z.string().nullish(),
   signed_in: z.boolean().optional(),
   business: z.string().optional(),
   name: z.string().optional(),

@@ -21,6 +21,7 @@ type Overview = {
   active_this_week: number;
   people: number;
   requests_waiting: number;
+  demos_to_delete: number;
 };
 
 /** Platform admin overview: headline numbers and recent admin actions. */
@@ -40,6 +41,7 @@ export default async function AdminOverviewPage() {
     ["suspended", "/admin/businesses?show=suspended"],
     ["demos", "/admin/demos"],
     ["requests_waiting", "/admin/access"],
+    ["demos_to_delete", "/admin/demos#demos-ended"],
   ];
   return (
     <>
