@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Faster Finance overview, and a calmer start (30/12/2026, not yet live)
+
+- The Finance overview works out what it shows with less work: budgeted costs without anything entered no longer look up the modules for every line, and depreciation is worked out once for each month. The answers are the same.
+- The profit of the properties and the 12-month chart no longer wait for the cash flow; the cash and purchase boxes appear when they are ready.
+- My work of a business that has not decided about any regulation yet no longer lists the whole Library. It lists only regulations verified since the business joined, and any already given to a person or put off, until its first decision; from then on, all that are still to decide. The Library and its count show everything as before.
+- Migrations `20270123010010` and `20270123010020`. Rollbacks: `docs/rollback/2027-01-23-*.sql`, in any order.
+
 ## Finance in a new demo copy (30/12/2026, live the same day)
 
 - A new copy of Oakmere has its Finance months worked out before it is opened. On live the first visit went over the time limit once and the page failed.

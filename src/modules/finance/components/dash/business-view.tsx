@@ -22,14 +22,14 @@ import { Trend } from "./trend";
 /** The first screen of whoever has several properties: each of them, the one furthest below its budget first. */
 export async function BusinessView({ ws, setup, month, now, base }: ViewProps) {
   const t = (await getTranslations("finance")) as unknown as Say;
-  const [loaded, budgets, money] = await Promise.all([
+  const [loaded, budgets] = await Promise.all([
     loadPicture(ws, setup, null, month, now),
     can(ws, "finance.approve_budget") ? loadBudgets(ws) : [],
-    // The bank and the purchases are as they are today, so not beside an earlier month.
-    month === now ? loadMoney(ws, setup) : null,
   ]);
   if (!loaded) return null;
   const { picture, places, central } = loaded;
+  // The bank and the purchases are as they are today, so not beside an earlier month.
+  const today = month === now;
   return (
     <div className="flex flex-col gap-5">
       {loaded.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
@@ -56,18 +56,42 @@ export async function BusinessView({ ws, setup, month, now, base }: ViewProps) {
         </div>
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
           <div className="order-1 min-w-0 lg:order-none">
-            <NeedsYou
-              {...{ t, ws, setup, loaded, month, base, budgets }}
-              place={null}
-              open={month >= now}
-              cash={money?.cash ?? null}
-            />
+            <Suspense key={month} fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
+              <Needs
+                {...{ t, ws, setup, loaded, month, base, budgets }}
+                place={null}
+                open={month >= now}
+                today={today}
+              />
+            </Suspense>
           </div>
-          {money ? <MoneyBoxes {...{ t, money, base }} /> : null}
+          {today ? (
+            <Suspense
+              fallback={<Skeleton className="order-3 h-44 rounded-(--radius-box) lg:order-none" />}
+            >
+              <Boxes {...{ t, ws, setup, base }} />
+            </Suspense>
+          ) : null}
         </div>
       </div>
     </div>
   );
+}
+
+/** The cash flow takes longest to work out, so the profit of the properties and the chart don't wait for it. */
+async function Needs({
+  today,
+  ...props
+}: Omit<React.ComponentProps<typeof NeedsYou>, "cash"> & { today: boolean }) {
+  const money = today ? await loadMoney(props.ws, props.setup) : null;
+  return <NeedsYou {...props} cash={money?.cash ?? null} />;
+}
+async function Boxes({
+  ws,
+  setup,
+  ...props
+}: Omit<React.ComponentProps<typeof MoneyBoxes>, "money"> & Pick<ViewProps, "ws" | "setup">) {
+  return <MoneyBoxes {...props} money={await loadMoney(ws, setup)} />;
 }
 
 function Properties({
