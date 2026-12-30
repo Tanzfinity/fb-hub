@@ -26659,7 +26659,8 @@
           "arrived": "Arrived",
           "billed": "Billed",
           "difference": "Difference"
-        }
+        },
+        "deliveryOnly": "Delivery {when}"
       },
       "setup": {
         "title": "Bills set-up",

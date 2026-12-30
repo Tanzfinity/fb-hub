@@ -216,7 +216,7 @@ export function DecideForm({
           </SubmitButton>
           {mayCost ? (
             <label className="order-last flex min-h-11 basis-full items-center gap-2 text-sm md:justify-end">
-              <input type="checkbox" name="newCost" value="on" className="size-5" />
+              <input type="checkbox" name="newCost" value="on" className="accent-primary size-5" />
               {t("newCost")}
             </label>
           ) : null}

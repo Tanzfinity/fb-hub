@@ -51,7 +51,7 @@ export async function OrderedArrivedBilled({
     .map((d) =>
       [
         d.ordered_on && t("orderOf", { day: formatDate(d.ordered_on) }),
-        t("deliveryOf", { when: formatDateTime(d.at) }),
+        t(d.ordered_on ? "deliveryOf" : "deliveryOnly", { when: formatDateTime(d.at) }),
       ]
         .filter(Boolean)
         .join(", "),

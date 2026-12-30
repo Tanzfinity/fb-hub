@@ -1876,5 +1876,5 @@ drop function private.finance_bills_waiting(uuid), private.finance_attention(uui
   private.fin_bill_authors(private.fin_bills), private.fin_bill_together(private.fin_bills);
 drop table private.fin_bill_steps;
 drop function private.fin_guard_bill_steps();
-drop index private.finance_bills_waiting_idx, private.fin_bills_date_idx, private.fin_bills_added_idx;
+drop index private.finance_bills_waiting_idx, private.fin_bills_same_supplier_idx;
 alter table private.fin_bills drop constraint fin_bills_alone_check, drop column approval, drop column approved_alone;

@@ -19,8 +19,8 @@ alter table private.fin_bills
   add column approved_alone boolean not null default false,
   add constraint fin_bills_alone_check check (not approved_alone or approval = 'approved');
 create index finance_bills_waiting_idx on private.fin_bills (organisation_id) where approval in ('waiting', 'sent_back') and voided_at is null;
-create index fin_bills_date_idx on private.fin_bills (organisation_id, bill_date);
-create index fin_bills_added_idx on private.fin_bills (organisation_id, created_at);
+-- the other bills of one supplier, without reading the names on all of them
+create index fin_bills_same_supplier_idx on private.fin_bills (organisation_id, private.fin_same_words(supplier_name)) where voided_at is null;
 
 create table private.fin_bill_steps (
   id uuid primary key default gen_random_uuid(),
@@ -289,7 +289,8 @@ begin
       'waits_for', case when a.why not in ('yes', 'alone') then private.fin_bill_waits_for(b, a.pence) end,
       -- beside a delivery or not, and on how many lines the two differ
       'checked', exists (select 1 from private.fin_bill_lines l where l.bill_id = b.id),
-      'differences', (select count(*) from private.fin_bill_checks(b.id) c where greatest(c.short_pence, c.price_pence) > v_ask))
+      'differences', case when exists (select 1 from private.fin_bill_lines l where l.bill_id = b.id)
+        then (select count(*) from private.fin_bill_checks(b.id) c where greatest(c.short_pence, c.price_pence) > v_ask) else 0 end)
       order by b.due_date nulls last, b.bill_date, b.created_at, b.id), '[]')
     from private.fin_bills b cross join lateral private.fin_bill_approval(b) a
     where b.organisation_id = p_org and b.approval in ('waiting', 'sent_back') and b.voided_at is null and (p_location is null or b.location_id = p_location) and private.fin_sees_bill(b));
