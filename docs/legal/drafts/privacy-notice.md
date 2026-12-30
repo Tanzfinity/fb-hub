@@ -230,7 +230,7 @@ We keep information only as long as we need it for the purpose we collected it f
 | Sign-in and security records kept by our hosting providers | Service logs: currently 7 days (database and sign-in service) and up to 1 day (app hosting). Sign-in history held in the sign-in service: up to 12 months |
 | Records of our platform staff's actions | 6 years |
 | Sample workspace | Until the last day we agreed with you; the workspace and everything in it are then deleted the next time our clean-up runs. Your name, email address and the dates are kept for 12 months after that |
-| Demo of your own workspace | Closed after the last day we agreed with you, and kept so that you can go on with it. We delete it when you ask us to |
+| Demo of your own workspace | Closed after the last day we agreed with you, and kept for 90 days so that you can go on with it. If you do not, we then delete the workspace, everything in it, the accounts that belong to no other workspace and your contact details. We may agree with you to keep it for longer, and we delete it sooner when you ask us to |
 | Shared showcase demo | Changes stay until the demo is next reset, which we do from time to time |
 | Support requests | 2 years after the request is closed |
 | Complaints | 3 years after the complaint is closed |
@@ -331,6 +331,7 @@ We will update this notice when we change how we use personal information. The d
 - Request-access fields and limits: `supabase/migrations/20261202005507_access_and_demo.sql` (business name, contact name, email, optional phone, optional message; 3 per email and 100 overall per day); proof-of-work challenge `20261205002141_p8b_request_access_challenge.sql` (challenge hashes kept 3 hours, no personal data).
 - No automatic deletion of `access_requests` exists. Scheduled jobs found: `end-memberships`, `purge-ai-requests` (90 days), `action-escalations`, `purge-deleted-people` (10 years).
 - (Until 30/12/2026) Personal demo expires after 24 hours; the `demo-cleanup` job (four times an hour, `private.cleanup_demos()`) then deletes it. Live since 26/12/2026. The anonymous account goes after 25 hours.
+- (From 30/12/2026) An own-workspace demo that was not bought: `private.demo_run_out()`, five times a night, deletes it 90 days after its last day and at least 14 full days after a warning to us in the Console (migrations 20270121020020 and 20270121020030). [V: codebase]
 - Push: `push_subscriptions` stores endpoint, keys, user agent (300 chars); payload = title + link + id; TTL 6 hours; 404/410 endpoints deleted (`supabase/functions/send-push/index.ts`); subscription removed on turn-off and sign-out.
 - Sign-out uses `supabase.auth.signOut()`, whose default scope is `global` (all sessions). [V: node_modules auth-js]
 - Platform admin actions logged in `private.platform_audit_log`; MFA is Supabase TOTP; NI numbers encrypted (SECURITY.md §1n, §1o).

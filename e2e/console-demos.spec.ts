@@ -229,7 +229,7 @@ test("the business sets up its own workspace, without two-step sign-in", async (
   // Its own colours, as after buying.
   await page.goto(`${base}/settings/colours`);
   await page.getByRole("radio", { name: "Bordo" }).check({ force: true });
-  await page.getByRole("button", { name: "Save colours" }).click();
+  await page.getByRole("button", { name: "Use these colours" }).click();
   await expect(page.locator("[data-colours]").first()).toBeAttached();
   await look(page, "own-colours-settings");
   await page.goto(base);
@@ -253,7 +253,7 @@ test("ending it closes the workspace, extending opens it as it was", async ({ br
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: new RegExp(OWN) })).toBeVisible();
   const lastDay = sql(
-    `select to_char(private.uk_last_day(private.demo_delete_due(d)), 'FMDD FMMonth YYYY') from private.demos d where business_name = '${OWN}'`,
+    `select to_char(private.uk_last_day(private.demo_delete_due(d)), 'DD/MM/YYYY') from private.demos d where business_name = '${OWN}'`,
   );
   await expect(page.getByText(`entered is kept until ${lastDay}`)).toBeVisible();
   await look(page, "own-ended");
@@ -264,10 +264,10 @@ test("ending it closes the workspace, extending opens it as it was", async ({ br
     select private.demo_run_out()`);
   await console_.goto("/admin");
   await expect(
-    console_.locator("dl > div", { hasText: "Demos soon deleted" }).locator("dd"),
+    console_.locator("dl > div", { hasText: "Demos to be deleted soon" }).locator("dd"),
   ).toHaveText("1");
   await look(console_, "console-overview-warning");
-  await console_.getByRole("link", { name: "Demos soon deleted" }).click();
+  await console_.getByRole("link", { name: "Demos to be deleted soon" }).click();
   await expect(card(console_, OWN).getByText("This demo will soon be deleted")).toBeVisible();
   await look(console_, "console-warning");
   await page.reload();

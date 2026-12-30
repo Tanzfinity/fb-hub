@@ -52,7 +52,7 @@ You can link to our home page, as long as you do so fairly and lawfully and do n
 
 ## 6. The demo sandbox
 
-The demo sandbox lets you try Taventra Hub using a sample business. We give it to one business at a time, with a personal link that you should not pass on. (A demo of your own workspace is covered by our [terms of service](/legal/terms-of-service), which you accept before you start.) When you use the demo sandbox:
+The demo sandbox lets you try Taventra Hub using a sample business. We give it to one business at a time, with a personal link that you should not pass on. (A demo of your own workspace is covered by our [terms of service](/legal/terms-of-service), which you accept before you start. After its last day we keep it for 90 days and then delete it, unless you go on with it or we agree otherwise.) When you use the demo sandbox:
 
 - **Sample data only.** The demo workspace contains fictional businesses, people and records created by us. Any resemblance to real people or businesses is not intended.
 - **Do not enter real personal data.** Please do not type in or upload real information about yourself, your staff, guests, suppliers or anyone else, including names, contact details, photos, health information or allergen information about real people. Use made-up details instead.
