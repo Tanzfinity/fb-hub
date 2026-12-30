@@ -74,8 +74,8 @@ export function BillPages({
   const [open, setOpen] = useState<PageFile | null>(null);
   const large = open && pages.includes(open) ? open : null;
 
-  async function add(files: FileList | null) {
-    if (!files?.length) return;
+  async function add(files: File[]) {
+    if (!files.length) return;
     setProblem(null);
     setBusy(true);
     const next = [...pages];
@@ -98,7 +98,8 @@ export function BillPages({
       className="sr-only"
       disabled={busy}
       onChange={(e) => {
-        void add(e.target.files);
+        // A copy: the browser's own list is emptied by the next line, while the first page is still being read.
+        void add([...(e.target.files ?? [])]);
         e.target.value = "";
       }}
       {...props}

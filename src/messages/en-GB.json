@@ -14204,7 +14204,7 @@
           },
           "signal": {
             "title": "Without a signal",
-            "body": "The photos are kept on your phone and sent when you are back online. The page says when a bill still waits. Don’t sign out or clear the browser before it is sent."
+            "body": "The photos are kept on your phone. They are sent once there is a signal and Send a bill is open. The page says when a bill still waits. Don’t sign out or clear the browser before it is sent."
           },
           "after": {
             "title": "See what happened to it",
@@ -26464,8 +26464,8 @@
         "noPlace": "Choose which property the bill is for.",
         "pageRefused": "A photo could not be sent. Take it again, then send.",
         "notKept": "There is no signal, and this phone can't keep the photos. Stay on this page and send again when you have a signal.",
-        "kept": "No signal. Your bill is kept on this phone and sent when you are back online.",
-        "waiting": "{n, plural, one {# bill waits} other {# bills wait}} on this phone, and will be sent when there is a signal.",
+        "kept": "No signal. Your bill is kept on this phone. It is sent once there is a signal and this page is open.",
+        "waiting": "{n, plural, one {# bill waits} other {# bills wait}} on this phone. Keep this page open, or come back to it when there is a signal.",
         "sentLater": "{n, plural, one {Your bill was} other {# bills were}} sent.",
         "refused": "{supplier}, {when}: this bill was not sent",
         "unknown": "A bill",

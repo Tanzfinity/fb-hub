@@ -34,6 +34,7 @@ const send = (bill: KeptBill, refusedPage: string) =>
   });
 
 const CHANGED = "fbhub:bills-kept";
+const RETRY_MS = 30_000;
 
 /** Photos of one bill, from a phone in the kitchen. Nothing here has an amount. */
 export function SendBillForm({
@@ -127,7 +128,14 @@ export function SendBillForm({
         if (!pending) void submit();
       }}
     >
-      <BillPages title={t("photos")} pages={pages} onChange={setPages} />
+      <BillPages
+        title={t("photos")}
+        pages={pages}
+        onChange={(next) => {
+          setPages(next);
+          setError(null);
+        }}
+      />
       <TintBox heading="h2" tone="cream" title={t("help")} count={t("skip")}>
         <div className="border-border flex flex-col gap-4 border-t px-5 pt-4 pb-5">
           {choices.places.length > 1 ? (
@@ -233,10 +241,13 @@ export function KeptBills({ userId, orgId }: { userId: string; orgId: string }) 
 
   useEffect(() => {
     const first = setTimeout(flush);
+    // A weak signal, or our own server that did not answer, gives no "online" event: tried again while the page is open.
+    const again = setInterval(flush, RETRY_MS);
     window.addEventListener("online", flush);
     window.addEventListener(CHANGED, look);
     return () => {
       clearTimeout(first);
+      clearInterval(again);
       window.removeEventListener("online", flush);
       window.removeEventListener(CHANGED, look);
     };
