@@ -3473,6 +3473,39 @@ export type Database = {
       fin_my_sent_bills: { Args: { p_org: string }; Returns: Json };
       fin_bill: { Args: { p_org: string; p_id: string }; Returns: Json };
       fin_bill_photos: { Args: { p_org: string; p_location: string | null }; Returns: Json };
+      fin_check_bill: {
+        Args: { p_org: string; p_bill: string; p_seen: string; p_payload: Json };
+        Returns: undefined;
+      };
+      fin_decide_line: {
+        Args: {
+          p_org: string;
+          p_bill: string;
+          p_seen: string;
+          p_line: string;
+          p_part: string;
+          p_decision: string;
+          p_reason?: string | null;
+          p_new_cost?: boolean;
+        };
+        Returns: undefined;
+      };
+      fin_join_credit: {
+        Args: { p_org: string; p_credit: string; p_seen: string; p_claims: string[] };
+        Returns: undefined;
+      };
+      fin_open_deliveries: {
+        Args: { p_org: string; p_location?: string | null; p_supplier?: string | null };
+        Returns: Json;
+      };
+      fin_open_repairs: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: Json;
+      };
+      fin_credits_to_chase: {
+        Args: { p_org: string; p_location?: string | null; p_supplier?: string | null };
+        Returns: Json;
+      };
       fin_set_photo_aside: {
         Args: { p_org: string; p_id: string; p_reason: string | null };
         Returns: undefined;

@@ -99,6 +99,18 @@ const pageList = z
       return z.NEVER;
     }
   });
+/** Ids that were ticked, as JSON. */
+const idList = z
+  .string()
+  .max(20_000)
+  .transform((v, ctx) => {
+    try {
+      return z.array(z.uuid()).max(200).parse(JSON.parse(v));
+    } catch {
+      ctx.addIssue({ code: "custom", message: "join" });
+      return z.NEVER;
+    }
+  });
 export const billSchema = z
   .object({
     id,
@@ -126,6 +138,10 @@ export const billSchema = z
     photo: optional(z.uuid()),
     pages: optional(pageList),
     sameOk: tick,
+    /** What it is for: its deliveries or its repair; a credit note: the credits that it closes. */
+    deliveries: optional(idList),
+    repair: optional(z.uuid()),
+    closes: optional(idList),
   })
   .transform((v, ctx) => {
     const from = v.from ?? monthOf(v.billDate);
@@ -157,8 +173,60 @@ export const billSchema = z
       ...(v.photo && !v.id ? { photo_id: v.photo } : {}),
       ...(v.pages ? { pages: v.pages } : {}),
       ...(v.sameOk ? { same_ok: true } : {}),
+      ...(v.credit
+        ? v.closes?.length
+          ? { closes: v.closes }
+          : {}
+        : v.deliveries?.length
+          ? { deliveries: v.deliveries }
+          : v.repair
+            ? { repair: v.repair }
+            : {}),
     };
   });
+
+/** The lines of a bill beside its delivery: what the bill says. Those that are not on it are left out. */
+export const checkLinesSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  lines: z
+    .string()
+    .max(200_000)
+    .transform((v, ctx) => {
+      try {
+        return z
+          .array(
+            z.object({
+              movement_id: z.uuid(),
+              quantity: z.string().regex(/^\d{1,7}(\.\d{1,3})?$/),
+              unit_cost_exact: z.string().regex(/^\d{1,8}(\.\d{1,4})?$/),
+            }),
+          )
+          .max(500)
+          .parse(JSON.parse(v));
+      } catch {
+        ctx.addIssue({ code: "custom", message: "checkLines" });
+        return z.NEVER;
+      }
+    }),
+});
+/** What a saved bill is for, chosen on its own page; nothing takes it off. */
+export const joinSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  deliveries: optional(idList),
+  repair: optional(z.uuid()),
+  closes: optional(idList),
+});
+export const decideSchema = z.object({
+  bill: z.uuid(),
+  seen: z.string().max(40),
+  lineId: z.uuid(),
+  part: z.enum(["short", "price"]),
+  decision: z.enum(["credit", "accept", "drop"]),
+  reason: optional(z.string().max(300, "dropReason")),
+  newCost: tick,
+});
 
 export const voidSchema = z.object({
   id: z.uuid(),

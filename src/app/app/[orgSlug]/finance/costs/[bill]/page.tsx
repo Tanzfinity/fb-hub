@@ -10,7 +10,15 @@ import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
-import { loadBill, pageLinks } from "@/modules/finance/bill-load";
+import { joinable } from "@/modules/finance/bill-check";
+import { loadBill, loadJoins, pageLinks } from "@/modules/finance/bill-load";
+import {
+  OrderedArrivedBilled,
+  WhatItDoes,
+  WhatToDo,
+} from "@/modules/finance/components/bill-check";
+import { CheckForm } from "@/modules/finance/components/bill-check-forms";
+import { JoinForm } from "@/modules/finance/components/bill-join";
 import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
 import { BillDetail, monthWords, PayParts } from "@/modules/finance/components/bill-parts";
 import { BillPhoto } from "@/modules/finance/components/bill-photo";
@@ -59,12 +67,31 @@ export default async function BillPage({
       ? setup.whole_business
       : setup.locations.some((l) => l.id === bill.location_id));
   const editing = mayChange && sp.edit === "1";
-  const [links, payments, owed] = await Promise.all([
+  const checking = mayChange && !editing && sp.check === "1" && bill.lines.length > 0;
+  const mayJoin = mayChange && !editing && !bill.is_capital && bill.location_id !== null;
+  const [links, payments, owed, joins] = await Promise.all([
     pageLinks(bill.pages),
     recorded ? loadPayments(ws, bill.id) : [],
     // A credit note may be for another property than the bill.
     mayChange && recorded && bill.left_pence ? loadOwed(ws, null) : [],
+    mayJoin ? loadJoins(ws) : null,
   ]);
+  const of = {
+    supplier: bill.supplier_name,
+    place: bill.location_id ?? "",
+    line: bill.line,
+    credit: bill.is_credit,
+  };
+  const beside = bill.lines.length > 0 || bill.repair !== null;
+  // Those it has already are not in the list of what is open.
+  const could =
+    !joins || beside || bill.closes.length > 0
+      ? 0
+      : bill.is_credit
+        ? joinable(joins.credits, of.supplier, of.place).length
+        : bill.line === "repairs"
+          ? joins.repairs.filter((r) => r.location_id === of.place).length
+          : joinable(joins.deliveries, of.supplier, of.place).length;
   const credits = creditsFor(
     bill,
     owed.filter((b) => shown.has(b.line)),
@@ -141,7 +168,49 @@ export default async function BillPage({
                 />
               </BoxBody>
             </TintBox>
-          ) : (
+          ) : checking ? (
+            <TintBox heading="h2" tone="peach" title={t("bills.check.title")}>
+              <BoxBody>
+                <CheckForm
+                  key={bill.seen}
+                  orgSlug={slug}
+                  bill={{ id: bill.id, seen: bill.seen, net_pence: bill.net_pence }}
+                  lines={bill.lines}
+                  cancel={
+                    <Button asChild variant="secondary" size="lg">
+                      <Link href={here}>{tc("cancel")}</Link>
+                    </Button>
+                  }
+                />
+              </BoxBody>
+            </TintBox>
+          ) : bill.lines.length ? (
+            <>
+              <OrderedArrivedBilled
+                bill={bill}
+                action={
+                  mayChange ? (
+                    <Link
+                      href={`${here}?check=1`}
+                      className="text-accent-text inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline"
+                    >
+                      {t("bills.check.change")}
+                    </Link>
+                  ) : undefined
+                }
+              />
+              <WhatToDo
+                bill={bill}
+                orgSlug={slug}
+                base={list}
+                askOver={0}
+                mayDecide={mayChange}
+                mayCost={mayChange && can(ws, "stock.manage")}
+              />
+            </>
+          ) : null}
+          {beside && !editing && !checking && !bill.voided_at ? <WhatItDoes bill={bill} /> : null}
+          {!editing && !checking ? (
             <TintBox heading="h2" tone="peach" title={t("bills.one.about")}>
               <BillDetail
                 bill={bill}
@@ -163,6 +232,16 @@ export default async function BillPage({
                       />
                     ) : null}
                     <OpenRows>
+                      {could && joins ? (
+                        <OpenRow
+                          phoneFit
+                          title={t(
+                            `bills.check.${bill.is_credit ? "joinCredit" : bill.line === "repairs" ? "joinRepair" : "joinDelivery"}`,
+                          )}
+                        >
+                          <JoinForm orgSlug={slug} bill={bill} joins={joins} of={of} />
+                        </OpenRow>
+                      ) : null}
                       <OpenRow phoneFit title={t("costs.void.title")}>
                         <VoidBillForm orgSlug={slug} id={bill.id} />
                       </OpenRow>
@@ -171,7 +250,7 @@ export default async function BillPage({
                 ) : null}
               </BillDetail>
             </TintBox>
-          )}
+          ) : null}
         </div>
       </div>
       <FootNote />

@@ -93,7 +93,7 @@ begin
   -- C3 a figure another part of Taventra counts
   v := '';
   r := pg_temp.bill(uo, org, jsonb_build_object('location_id', loc, 'line', 'stock_food', 'area', 'food_drink'));
-  if r not like 'ERR:22023:Stock purchases for Site A come from Stock. Change this in Finance settings to use bills instead.%' then v := v || ' ' || r; end if;
+  if r not like 'ERR:22023:Stock purchases for Site A come from Stock. Choose its delivery, or change this in Finance settings to use bills instead.%' then v := v || ' ' || r; end if;
   r := pg_temp.bill(uo, org, jsonb_build_object('line', 'stock_food', 'area', 'food_drink'));
   if r not like 'ERR:22023:Stock purchases for%' then v := v || ' whole business ' || r; end if;
   r := pg_temp.as_user(uo, format('select public.fin_save_regular_cost(%L, %L)', org,

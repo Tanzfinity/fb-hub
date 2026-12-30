@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  checkLinesSchema,
+  joinSchema,
   billSchema,
   endCostSchema,
   lineSchema,
@@ -119,6 +121,41 @@ describe("a bill", () => {
   });
   it("drops the reason when it is not a one-off", () => {
     expect(billSchema.parse({ ...bill, reason: "left over" }).one_off_reason).toBeNull();
+  });
+});
+
+describe("what a bill is for", () => {
+  const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+  it("sends its deliveries, its repair, or the credits that it closes", () => {
+    const of = (more: object) => billSchema.parse({ ...bill, ...more });
+    expect(of({ deliveries: JSON.stringify([a, b]) })).toMatchObject({ deliveries: [a, b] });
+    expect(of({ deliveries: "[]" })).not.toHaveProperty("deliveries");
+    expect(of({ repair: a })).toMatchObject({ repair: a });
+    // A credit note is for no delivery, and a bill closes no credit.
+    const credit = of({ credit: "on", deliveries: JSON.stringify([a]), closes: `["${b}"]` });
+    expect(credit).toMatchObject({ closes: [b] });
+    expect(credit).not.toHaveProperty("deliveries");
+    expect(of({ closes: `["${b}"]` })).not.toHaveProperty("closes");
+  });
+  it("refuses what is no list of ids", () => {
+    for (const v of ["x", '["x"]', "{}"])
+      expect(joinSchema.safeParse({ bill: a, seen: "s", deliveries: v }).success).toBe(false);
+  });
+  it("takes a quantity with 3 places and a price with 4", () => {
+    const lines = (quantity: string, unit_cost_exact: string) =>
+      checkLinesSchema.safeParse({
+        bill: a,
+        seen: "s",
+        lines: JSON.stringify([{ movement_id: b, quantity, unit_cost_exact }]),
+      }).success;
+    expect(lines("18.125", "650.0001")).toBe(true);
+    for (const [q, p] of [
+      ["-1", "650"],
+      ["1.0001", "650"],
+      ["1", ""],
+      ["1e3", "650"],
+    ])
+      expect(lines(q, p)).toBe(false);
   });
 });
 

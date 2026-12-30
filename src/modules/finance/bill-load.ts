@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Workspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
+import type { CheckLine, Claim } from "./bill-check";
 import { BILL_BUCKET } from "./bill-pages";
 import type { BillPage } from "./components/bill-photo";
 import type { Bill } from "./data";
@@ -65,7 +66,120 @@ export type OpenBill = Bill & {
   pages: string[];
   typed_by: string | null;
   sent: { by: string | null; at: string }[];
+  /** Beside its deliveries, line by line. */
+  lines: BilledLine[];
+  deliveries: {
+    batch_id: string;
+    at: string;
+    reference: string | null;
+    ordered_on: string | null;
+  }[];
+  repair: {
+    job_id: string;
+    title: string;
+    estimate_pence: number | null;
+    counts_in: string;
+    fixed_at: string | null;
+  } | null;
+  /** A credit note: the credits that it closes. */
+  closes: { id: string; pence: number; bill_id: string; item: string }[];
+  /** Stock or Repairs counts it, so the bill corrects that figure. */
+  counted: boolean;
+  /** Differences that count later, because the month of the delivery was closed. */
+  late: { month: string; delivered_in: string; pence: number }[];
 };
+export type BilledLine = {
+  line_id: string;
+  movement_id: string;
+  item_id: string;
+  name: string;
+  unit: string;
+  by_order: boolean;
+  /** Ordered, arrived and billed, as text: the database's own decimals. */
+  quantities: [string | null, string, string];
+  /** What it was ordered at (or its usual price) and what is on the bill, in pence with up to four decimals. */
+  prices: [string, string];
+  net_pence: number;
+  short_pence: number;
+  price_pence: number;
+  decision: "accept" | "credit" | null;
+  claims: Claim[];
+};
+export const checkLineOf = (l: BilledLine): CheckLine => ({
+  ordered: l.quantities[0],
+  price: l.prices[0],
+  arrived: l.quantities[1],
+  billed: l.quantities[2],
+  billedPrice: l.prices[1],
+});
+
+/** A delivery with a line that is on no bill. */
+export type OpenDelivery = {
+  batch_id: string;
+  location_id: string;
+  supplier: string | null;
+  reference: string | null;
+  at: string;
+  /** The kind of cost that most of it is. */
+  line: string;
+  lines: number;
+  billed: number;
+  /** What has not been billed, without VAT. */
+  pence: number;
+  counted: boolean;
+  ordered_on: string | null;
+};
+export type OpenRepair = {
+  job_id: string;
+  location_id: string;
+  title: string;
+  fixed_on: string | null;
+  estimate_pence: number | null;
+};
+export type CreditToChase = {
+  id: string;
+  bill_id: string;
+  location_id: string;
+  supplier: string;
+  reference: string | null;
+  item: string;
+  unit: string;
+  part: "short" | "price";
+  quantity: number;
+  pence: number;
+  asked_on: string;
+};
+
+export const loadDeliveries = cache(async (ws: Workspace, location: string | null) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_open_deliveries", {
+    p_org: ws.organisation.id,
+    p_location: location,
+  });
+  if (error) throw new Error(`Deliveries did not load (${error.code})`);
+  return data as unknown as OpenDelivery[];
+});
+export const loadCredits = cache(async (ws: Workspace, location: string | null) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_credits_to_chase", {
+    p_org: ws.organisation.id,
+    p_location: location,
+  });
+  if (error) throw new Error(`Credits did not load (${error.code})`);
+  return data as unknown as CreditToChase[];
+});
+/** Everything that a bill can be joined to, at the places this person can see. */
+export async function loadJoins(ws: Workspace) {
+  const supabase = await createClient();
+  const [deliveries, credits, repairs] = await Promise.all([
+    loadDeliveries(ws, null),
+    loadCredits(ws, null),
+    supabase.rpc("fin_open_repairs", { p_org: ws.organisation.id, p_location: null }),
+  ]);
+  if (repairs.error) throw new Error(`Repairs did not load (${repairs.error.code})`);
+  return { deliveries, credits, repairs: repairs.data as unknown as OpenRepair[] };
+}
+export type Joins = Awaited<ReturnType<typeof loadJoins>>;
 
 /** One bill with its pages; null when there is none that this person can see. */
 export const loadBill = cache(async (ws: Workspace, id: string) => {

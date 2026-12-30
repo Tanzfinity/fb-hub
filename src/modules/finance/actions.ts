@@ -41,7 +41,8 @@ export async function saveBill(_: ActionResult, fd: FormData): Promise<ActionRes
     if (error?.details === "same_bill")
       return { status: "error", message: error.message, data: "same" };
     if (error) return refuse(error, t);
-    saved = `${base}/finance/costs/${data}`;
+    // Joined to a delivery: what the bill says is compared next.
+    saved = `${base}/finance/costs/${data}${"deliveries" in bill ? "?check=1" : ""}`;
   });
   if (saved) redirect(saved);
   return result;
