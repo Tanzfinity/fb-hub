@@ -160,7 +160,7 @@ _Last updated: 01/12/2026_
 - **Approved time (29/12/2026):** `reopen_timesheet_entry()` is the only way to change it: `pay.manage` with an `aal2` session, a property in reach, never the caller's own time, and a reason. The approved times and break are kept in `time_entry_reopenings` (read by time managers in reach and by the person, written by the function only) and the person is told. `time_corrections_test.sql` 31/31.
 - **Encryption:** NI numbers are encrypted with pgcrypto `pgp_sym_encrypt` using a random key stored in Supabase Vault (`hr_field_key`, created by the migration, never in the repository). `private.hr_key()` is not executable by any client role. The database is also encrypted at rest by Supabase.
 - **Logging:** every view or change of someone else's record, every full NI reveal, pay view, pay change and payroll export is written to `private.hr_access_log`. The log stores the action and field-change flags, never values.
-- **MFA:** Supabase Auth TOTP (free). Enrolment at `/account/security`; challenge at `/verify`; sign-in redirects to `/verify` when the person has a verified factor. The server reads `aal` from the verified session token; the database checks the same claim. Removing a factor requires an `aal2` session (Supabase rule). A person can have up to three named devices, and an owner with only one is asked to add a second (29/12/2026, not live yet). There are no recovery codes in Supabase TOTP, so losing every device is a support process.
+- **MFA:** Supabase Auth TOTP (free). Enrolment at `/account/security`; challenge at `/verify`; sign-in redirects to `/verify` when the person has a verified factor. The server reads `aal` from the verified session token; the database checks the same claim. Removing a factor requires an `aal2` session (Supabase rule). A person can have up to three named devices, and an owner with only one is asked to add a second (29/12/2026; live 30/12/2026). There are no recovery codes in Supabase TOTP, so losing every device is a support process.
 - **Not stored:** bank details, health/sickness data, other special category data, documents (documents are deferred).
 - Tests: `supabase/tests/hr_pay_test.sql` — 12/12; `e2e/stage-i.spec.ts`.
 
@@ -365,7 +365,7 @@ Suite `regulatory_monitor_test.sql` (13/13, local harness).
 
 ## 1ao. Small fixes (23/12/2026; live 23/12/2026)
 
-- **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant is gone in release 2 (`20270115100010`, not live yet); any new `profiles` column needs its own column grant.
+- **Email addresses:** read colleagues' addresses only through `staff_emails()` (`private.can_see_staff_emails`: a management- or supervisor-grade key). Never use an address as a name; use `private.person_name()`. The column's SELECT grant is gone in release 2 (`20270115100010`, live 30/12/2026); any new `profiles` column needs its own column grant.
 - **Equipment departments:** `fs_equipment_departments()` is a signed-in definer function limited to equipment the caller may already read. A department changes who is told, not who can read.
 - **Spa blocks:** `spa_edit_block` needs `spa.block` where the block is, runs under the spa diary lock and requires `p_seen` (SP409 when stale). Refusals do not say whether a block exists.
 - Suites: `spa_department_access_test`, `department_rota_privacy_test`, `department_events_hk_test`, `department_action_centre_test`, `department_other_limits_test`, `checklist_departments_test`, `spa_diary_board_test`, `department_alerts_match_test`, `department_security_fixes_test`, `department_audits_food_safety_test`, `records_without_owner_test`.
@@ -499,20 +499,20 @@ Each point was first shown to fail in a test, then fixed.
 - **Not covered, accepted by the owner:** totals of different months compared with each other, also in a budget that starts from last year's records; one person who earns most of a group; people who share what they know.
 - Tests: `fin_pay_switches_test.sql`, `fin_module_test.sql` M7 and M8, `fin_wages_test.sql` W6 to W9, `fin_periods_test.sql` P5, P7 and P14, `fin_import_test.sql` I9, I16, I24 and I25, `fin_export_test.sql`, `fin_budgets_test.sql` B2 to B5, B9, B16, B17, B20, B21, B23 to B27, B31, B32 and B36, `fin_key_figures_test.sql`, `key-figures.test.ts`, `overview.test.ts`, `profit-loss.test.ts`, `budget.test.ts`, `profit-loss-file.test.ts`, `role-access.test.ts`.
 
-## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; not live yet)
+## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; live 30/12/2026)
 
 - `hr_documents_overview()` uses the rule of the profile: `private.hr_can(org, 'hr.view')` (two-step sign-in), and only people in the caller's reach. It returns kinds and dates, never titles, paths or files, and writes one `view_document_list` line to the HR access log.
 - `hr_add_document()` refuses a right-to-work document without date, method and a checker of the same business. `checked_by` is a user id, set from the membership on the server.
 - `private.leaving_reasons` has RLS on, no policies and no grants. `set_member_dates()` writes it after the checks it already made; `member_dates_list()` reads it with the same rule (`people.manage`, every permission of the person's role, in reach, never yourself). It is not on `memberships`, which colleagues may read, and not in the audit log.
 - `staff_turnover()` gives three counts for the people the caller manages (`staff.view`). Suites: `hr_documents_overview_test.sql`, `leaving_test.sql`.
 
-## 1ax. Letters, statements and holds (29/12/2026; not live yet)
+## 1ax. Letters, statements and holds (29/12/2026; live 30/12/2026)
 
 - Letters, statements and holds are private tables reached only through functions; managing them needs `hr.view` and two-step sign-in, only for people at the caller's properties (`private.hr_can_person`, `private.rls_hr_people`); changing HR set-up also needs all properties. Nobody prepares or sends their own letter.
 - A sent letter's text cannot change; it has a fingerprint, and the typed name, time and fingerprint are stored at signing. Signing needs a sign-in within the last 10 minutes, checked in the database. The password goes from the browser to Supabase on a separate session, never through our server.
 - Notices and Action Centre rows say only that there is a letter.
 
-## 1az. Cases, Speak up and accidents (29/12/2026; not live yet)
+## 1az. Cases, Speak up and accidents (29/12/2026; live 30/12/2026)
 
 - **One gate for each case** (`private.hr_can_open_case`): listed as a handler, still has `hr.cases`, two-step sign-in and the property, and not named in the case. "No such case" and "not for you" are the same answer. Nothing goes to the audit log or the HR access log; each case keeps its own.
 - **Reports without a name** store no user, device or time. Only the hash of the code is kept. The hosting company's technical logs can still show that an account used Speak up and when; the page says so.
@@ -522,7 +522,7 @@ Each point was first shown to fail in a test, then fixed.
 - **Never deleted early:** a shorter keeping time counts only for cases closed after the change. Nobody can destroy an older case by shortening the time.
 - A new function that returns people, counts or logs must be added to `hr_cases_silence_test.sql`.
 
-## 1ba. Goals, one-to-ones and development (29/12/2026; not live yet)
+## 1ba. Goals, one-to-ones and development (29/12/2026; live 30/12/2026)
 
 - Tables are in `private` with no grants. The person reads and adds words; a manager needs `staff.reviews`, two-step sign-in and to manage that person today, never themselves. HR reads improvement plans of people at work, and the rest only after somebody leaves.
 - Words can't be edited. The writer may take them back within 24 hours, until the other side has added something.
@@ -530,7 +530,7 @@ Each point was first shown to fail in a test, then fixed.
 - **One-to-ones and reviews** are read by the person and the manager who held them, not by another manager, a general manager or a new manager. A business can share them; that counts only for talks begun after it is switched on. Other managers see that a talk took place and when, never the words. After somebody leaves, HR reads them.
 - The HR log never names a plan or the person in a successor entry. Notices carry no content. Successor notes are deleted the night after somebody leaves.
 
-## 1bb. Payroll files, bonuses, tips and benefits (29/12/2026; not live yet)
+## 1bb. Payroll files, bonuses, tips and benefits (29/12/2026; live 30/12/2026)
 
 - Private tables, reached only by functions. `pay.manage` or `hr.approve` with two-step sign-in, and only people of one's own properties. Never one's own pay, nor one's own request.
 - Amounts are in no notice and no HR access log entry.
@@ -538,25 +538,25 @@ Each point was first shown to fail in a test, then fixed.
 - Somebody with `hr.approve` sees the current rate of a person when they decide a pay change.
 - `pay_file_overlap` needs `pay.manage`, two-step sign-in and the property. Notice `hr.approval_off` goes to the other approvers when the second person is switched off.
 
-## 1bc. Surveys and questions to HR (29/12/2026; not live yet)
+## 1bc. Surveys and questions to HR (29/12/2026; live 30/12/2026)
 
 - An answer exists only as totals; no row links it to a person. Who answered is kept until the survey ends, the list 14 days more. Results open the day after the last day, from 5 answers.
 - What is not prevented is written on the survey page and in `docs/legal/hr-dpia-surveys.md`: people's own words can identify them, everybody may give the same answer, and whoever runs the database or keeps its backups could compare before and after.
 - The HR access log says that a question to HR was opened, not whose.
 
-## 1ay. Faults, out-of-date saves and refusals (29/12/2026; not live yet)
+## 1ay. Faults, out-of-date saves and refusals (29/12/2026; live 30/12/2026)
 
 - **Two anonymous functions** (`record_app_fault`, `health`), because a page can fail before anybody signs in. The first only adds a fault, with limits, and keeps no personal details or addresses with codes; nobody but a platform admin reads them (`admin_faults`). The second answers only whether the database is there.
 - **Out-of-date saves** of allergens and controlled documents are refused in the database, not only on the page.
 - **Same answer:** a person or staff document of another business is "not found", in the same words as one that does not exist (`same_answer_test.sql`).
 
-## 1be. HR connections (29/12/2026; not live yet)
+## 1be. HR connections (29/12/2026; live 30/12/2026)
 
 - What leaves is read at the moment of sending, through `hr_partner_pick`: only fields in the layout and allowed at that moment. The outbox holds no values, so a detail taken back between queue and send doesn't leave. `pickAllowed` in TypeScript is a second lock. There is no bank field and a database check refuses one.
 - `hr_partner_batch`, `hr_partner_answers` and `hr_partner_come_in` are for the service role only. Errors, logs and history hold codes and counts.
 - A file with a National Insurance number, address or birth date needs `hr.view` for everybody in it, after two-step sign-in.
 
-## 1bf. HR plan and plans for changes (29/12/2026; not live yet)
+## 1bf. HR plan and plans for changes (29/12/2026; live 30/12/2026)
 
 - **Plans for changes** have the bar of a case (1az). One gate, `private.hr_changes_can_open`: listed, `hr.cases`, two-step sign-in, the property, and not affected. "No such plan" and "not for you" are both P0002 in the same words. No line in the HR access log or audit log; it has its own log. Notices say only "Something new for you to read".
 - Naming somebody as affected takes their access away at once. A typed name that can mean somebody who can open it is refused until the person is chosen or the whole name is written.
@@ -564,12 +564,12 @@ Each point was first shown to fail in a test, then fixed.
 - **Not prevented:** two months with the same people still show the change of one person's pay, rounded to £100; three months put together; somebody listed telling others; direct database access. Whoever has `pay.manage` can read the pay of people at their properties anyway.
 - A new function that returns people, counts or logs must stay in `hr_cases_silence_test.sql`.
 
-## 1bg. Erasing people and closed records (29/12/2026; not live yet)
+## 1bg. Erasing people and closed records (29/12/2026; live 30/12/2026)
 
 - A closed record lets one change through: the name of somebody who no longer exists becomes empty (`private.only_person_gone`). With the person still there the change is refused, so nobody can use it to take a name out.
 - A new table that points to a person and whose trigger refuses changes needs the same line, and a row in `erase_everywhere_test.sql`.
 
-## 1bd. Hiring and the job page (29/12/2026; not live yet)
+## 1bd. Hiring and the job page (29/12/2026; live 30/12/2026)
 
 - **Locked until the business records its own DPIA** in HR set-up (`private.hr_part_on`). The job page needs that, its own switch and, for a real business, Taventra's own switch (`jobs_public`). Off, unknown, suspended and locked give the same answer.
 - **Three anonymous functions** (`job_public_page`, `job_public_apply`, `job_public_status`). Visitors read no table and no file. Same defences as 1ap: a solved check for each sending, used once; and the business's daily limit. No answer and nothing on a link tells a sender that the same person had applied before, so there is no limit for one email either. The page can't be shown in a frame.

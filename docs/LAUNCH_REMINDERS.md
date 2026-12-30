@@ -95,7 +95,7 @@ Hotel PMS, Guestline RezLynx (06/12/2026; COMPLIANCE_CHECKLIST §13):
   6. Does the API gateway (developers.azure-api.net) need a subscription-key header? The `pms-sync` function sends none today.
   7. For very large hotels, how long do the booking searches take? The function caps a sync at 2 minutes and replies at 5 MB; Edge Function CPU time on the Supabase plan may also limit a large site, so check it with the first big hotel.
 - [ ] Bring the DPA and sub-processor wording up to date before any live hotel connects (COMPLIANCE 13.2).
-- [ ] The April 2027 minimum wage rates are in migration `20270116200010` (29/12/2026, not live yet). Before 01/04/2027, check on legislation.gov.uk that the regulations were made with the same figures (COMPLIANCE 3.12).
+- [ ] The April 2027 minimum wage rates are in migration `20270116200010` (29/12/2026; live 30/12/2026). Before 01/04/2027, check on legislation.gov.uk that the regulations were made with the same figures (COMPLIANCE 3.12).
 
 ## 4. Owner reviews still pending
 

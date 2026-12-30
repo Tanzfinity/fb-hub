@@ -67,8 +67,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 ## Deferred features
 
 - [x] HR: staff documents (Claude): done 10/12/2026: right-to-work copies, contracts and other documents on the person's profile, HR managers only (two-step sign-in), logged; automatic deletion at the end of retention; "check again" reminders (live 10/12/2026: migrations applied, `storage-purge` Edge Function deployed).
-- [x] HR: onboarding steps, contracts and hours, HR documents, joiners and leavers and shift notice in the HR menu; right-to-work check details, reason for leaving, staff turnover (Claude): done 29/12/2026, not live yet.
-- [ ] HR: everything from the seven pillars review (Claude): plan `docs/superpowers/plans/2026-12-29-hr-seven-pillars.md`, approved 29/12/2026. Built and joined on a separate copy, not live: letters and statements, cases and Speak up, accidents, goals and one-to-ones, payroll files, bonuses, **tips** and benefits, surveys and Ask HR, hiring, connections to other companies. Still to come: HR plan and changes, help guides, demo records.
+- [x] HR: onboarding steps, contracts and hours, HR documents, joiners and leavers and shift notice in the HR menu; right-to-work check details, reason for leaving, staff turnover (Claude): done 29/12/2026, live 30/12/2026.
+- [x] HR: everything from the seven pillars review (Claude): plan `docs/superpowers/plans/2026-12-29-hr-seven-pillars.md`, approved 29/12/2026. Live 30/12/2026: letters and statements, cases and Speak up, accidents, goals and one-to-ones, payroll files, bonuses, **tips** and benefits, surveys and Ask HR, hiring, connections to other companies, HR plan and changes, help guides, demo records.
 - [ ] HR partners: choose and sign a first payroll, pension or job advert company (You). Files work without one.
 - [x] HR: minimum-wage age checks (Claude): payroll export blocked when an hourly rate is below the minimum for the person's age; warnings when the date of birth or apprenticeship start is missing; on the live database 09/12/2026.
 - [x] Rota: young-worker checks, day timeline with split shifts, quick break editing (Claude): under-18 checks from age bands (no dates of birth shown), day view with one row per person and add-another-shift, phone agenda, timesheet break stepper; on the live database 09/12/2026.
@@ -148,7 +148,7 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 ## Department dashboards follow-ups (22/12/2026)
 
 - [x] (22/12/2026) Approve and publish the department dashboards and spa diary board (You)
-- [ ] Limit who can read colleagues' email addresses (Claude, after your approval): release 1 live 23/12/2026; release 2 is built and tested 29/12/2026, not live yet (`20270115100010`); plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
+- [x] Limit who can read colleagues' email addresses (Claude, after your approval): release 1 live 23/12/2026; release 2 is built and tested 29/12/2026, live 30/12/2026 (`20270115100010`); plan in `docs/superpowers/plans/2026-12-22-staff-emails-privacy.md`.
 - [ ] Choose a department on each existing checklist (You): until then every department is told about it.
 - [ ] Drop the empty `mt_jobs.cost_pence` column (Claude): one release after the department dashboards are live.
 - [ ] Require the "what I saw" check on every spa move and status change (Claude): one release after the spa diary board is live, once old open tabs are gone.
