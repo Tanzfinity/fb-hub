@@ -124,7 +124,7 @@ begin
     'private.two_step_ok',            -- the one rule: the code, or a demo
     'private.two_step_pending',       -- whether a code is owed at all
     'private.is_platform_admin', 'private.check_reg_admin', 'private.require_demo_admin', 'public.console_two_step', -- the Taventra Console is not a demo
-    'private.demo_hr', 'private.demo_finance', 'private.demo_finance_days'); -- build the example business
+    'private.demo_hr', 'private.demo_finance', 'private.demo_finance_days', 'private.demo_finance_bills'); -- build the example business
   select count(*) into n from pg_policy p where concat(pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) ~ 'aal';
   select string_agg(s.nspname || '.' || p.proname, ', ' order by s.nspname, p.proname) into v2 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where p.prosrc ~ 'two_step_pending' and s.nspname || '.' || p.proname not in ('private.two_step_pending', 'private.is_platform_admin', 'public.console_two_step',
