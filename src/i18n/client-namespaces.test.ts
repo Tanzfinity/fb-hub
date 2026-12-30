@@ -12,6 +12,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
+/** Sent by a layout of the Console itself (src/app/admin/demos/layout.tsx), not to every visitor. */
+const CONSOLE_ONLY = ["platformAdmin"];
+
 describe("client message sections", () => {
   const used = new Set<string>();
   for (const file of sourceFiles(join(process.cwd(), "src"))) {
@@ -26,9 +29,7 @@ describe("client message sections", () => {
   }
 
   it("includes every section read with useTranslations", () => {
-    const missing = [...used].filter(
-      (ns) => !(CLIENT_NAMESPACES as readonly string[]).includes(ns),
-    );
+    const missing = [...used].filter((ns) => ![...CLIENT_NAMESPACES, ...CONSOLE_ONLY].includes(ns));
     expect(missing).toEqual([]);
   });
 

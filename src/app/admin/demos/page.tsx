@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Gift } from "lucide-react";
+import { ChevronDown, Gift } from "lucide-react";
 import { AdminPageHeader } from "@/app/admin/admin-page-header";
 import { demoDaysLeft } from "@/components/app-shell/demo-days";
 import { ActionForm } from "@/components/forms/action-form";
@@ -222,7 +222,7 @@ async function DemoCard({ demo: d, modules }: { demo: GivenDemo; modules: Module
                   {id}
                   <p className="text-sm">{t("buy.body")}</p>
                   <SubmitButton size="sm" className="self-start">
-                    {t("buy.confirm", { business: d.business })}
+                    {t("buy.confirm")}
                   </SubmitButton>
                 </ActionForm>
               </Fold>
@@ -267,8 +267,12 @@ async function DemoCard({ demo: d, modules }: { demo: GivenDemo; modules: Module
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <details className="group">
-      <summary className="focus-visible:outline-ring flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold focus-visible:outline-2">
+      <summary className="focus-visible:outline-ring flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3 text-sm font-semibold focus-visible:outline-2">
         {title}
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
       </summary>
       <div className="flex flex-col gap-3 px-3 pt-1 pb-4">{children}</div>
     </details>

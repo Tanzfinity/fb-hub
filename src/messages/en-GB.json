@@ -121,7 +121,6 @@
       "leave": "Holiday request · Sam K.",
       "leaveDates": "22/12 – 24/12 · 3 days",
       "approve": "Approve",
-      "createDemo": "Create a demo",
       "decline": "Decline",
       "factTwoStep": "Two-step sign-in",
       "factRoles": "Access set by role"
@@ -1474,8 +1473,8 @@
       "saved": "Colours saved. Everyone sees them the next time they open a page.",
       "savedSunrise": "Back to Sunrise.",
       "invalid": "Choose a palette, or write your main and supporting colours as six letters or digits, such as #0f5c6e.",
-      "demo": "This is a shared demo. Try the colours in the preview; they can't be saved here.",
-      "demoRefused": "This is a shared demo, so its colours can't be changed."
+      "demo": "This is a demo. Try the colours in the preview; they can't be saved here.",
+      "demoRefused": "Colours can't be changed in a demo."
     },
     "dashboard": {
       "title": "Dashboard",
@@ -3022,6 +3021,7 @@
       "note": "Note",
       "optional": "optional",
       "grant": "Approve",
+      "createDemo": "Create a demo",
       "decline": "Decline",
       "revoke": "Remove",
       "granted": "Access approved.",
@@ -6169,7 +6169,7 @@
       "buy": {
         "title": "They bought it",
         "body": "Their workspace becomes a paid business straight away. Everything in it stays, the last day goes, and two-step sign-in is asked for from now on. You can't turn it back into a demo. No payment is taken here: choose their plan next.",
-        "confirm": "Yes, {business} bought it"
+        "confirm": "Yes, they bought it"
       },
       "end": {
         "title": "End now",

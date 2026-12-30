@@ -43,7 +43,7 @@ export function watchErrors(page: Page) {
 }
 
 /** RFC 6238 code (SHA-1, 6 digits, 30 s), as authenticator apps compute it. */
-function totp(secret: string) {
+export function totp(secret: string) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   let bits = "";
   for (const c of secret.replace(/=+$/, "").toUpperCase())
