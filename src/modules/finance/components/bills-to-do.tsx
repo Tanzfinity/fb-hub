@@ -3,8 +3,11 @@ import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { ActionRow, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
-import { formatDateTime } from "@/core/time";
-import type { WaitingPhoto } from "../bill-load";
+import { ShowMoreRows } from "@/components/ui/show-more";
+import { formatPence } from "@/core/money";
+import { formatDate, formatDateTime } from "@/core/time";
+import type { CreditToChase, OpenDelivery, WaitingPhoto } from "../bill-load";
+import type { Headline } from "./dash/headline";
 import { PutAsideForm, TakeBackForm } from "./photo-list";
 
 const LINK =
@@ -74,6 +77,169 @@ export async function PhotosToTypeIn({
           </OpenRow>
         ))}
       </OpenRows>
+    </TintBox>
+  );
+}
+
+/** What waits for somebody, for the top of the page. Nothing that is nought. */
+export async function toDoFigures({
+  photos,
+  credits,
+  deliveries,
+}: {
+  photos: WaitingPhoto[];
+  credits: CreditToChase[];
+  deliveries: OpenDelivery[];
+}): Promise<Headline[]> {
+  const t = await getTranslations("finance.bills.todo");
+  const waiting = photos.filter((p) => p.status === "waiting");
+  const sum = (rows: { pence: number }[]) => formatPence(rows.reduce((a, r) => a + r.pence, 0));
+  const figures: (Headline | false)[] = [
+    waiting.length > 0 && {
+      key: "photos",
+      label: t("photos"),
+      value: String(waiting.length),
+      note: t("oldest", { day: formatDate(waiting[0].sent_at) }),
+    },
+    credits.length > 0 && {
+      key: "credits",
+      label: t("credits"),
+      value: sum(credits),
+      note: t("suppliers", { n: new Set(credits.map((c) => c.supplier)).size }),
+    },
+    deliveries.length > 0 && {
+      key: "deliveries",
+      label: t("noBill"),
+      value: sum(deliveries),
+      note: t("deliveries", { n: deliveries.length }),
+    },
+  ];
+  return figures.filter((f) => f !== false);
+}
+
+/** Goods that came and that no bill is joined to: their cost is known already where Stock counts it. */
+export async function NoBillYet({
+  deliveries,
+  name,
+  href,
+}: {
+  deliveries: OpenDelivery[];
+  name: ((id: string | null) => string) | null;
+  /** To type in its bill; left out for somebody who may not. */
+  href?: (id: string) => string;
+}) {
+  const t = await getTranslations("finance.bills.todo");
+  const counted = deliveries.every((d) => d.counted);
+  return (
+    <TintBox heading="h2" tone="mauve" title={t("noBill")} count={deliveries.length}>
+      {counted ? (
+        <p className="text-muted-foreground border-border border-t px-5 py-3 text-sm">
+          {t("counted")}
+        </p>
+      ) : null}
+      <ShowMoreRows
+        as="ul"
+        aria-label={t("noBill")}
+        step={5}
+        className="divide-border border-border divide-y overflow-hidden rounded-b-[13px] border-t"
+      >
+        {deliveries.map((d) => (
+          <li key={d.batch_id}>
+            <ActionRow
+              phoneFit
+              title={d.supplier ?? t("noSupplier")}
+              meta={[
+                t(d.billed ? "deliveredPart" : "delivered", {
+                  day: formatDate(d.at),
+                  n: d.lines - d.billed,
+                }),
+                d.reference,
+                name?.(d.location_id),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              word={<span className="tabular-nums">{formatPence(d.pence)}</span>}
+            >
+              {href ? (
+                <Link
+                  href={href(d.batch_id)}
+                  className={LINK}
+                  aria-label={t("addOf", {
+                    supplier: d.supplier ?? t("noSupplier"),
+                    day: formatDate(d.at),
+                  })}
+                >
+                  {t("add")}
+                </Link>
+              ) : null}
+            </ActionRow>
+          </li>
+        ))}
+      </ShowMoreRows>
+    </TintBox>
+  );
+}
+
+/** Money that suppliers were asked to give back, the oldest first. */
+export async function CreditsToChase({
+  credits,
+  name,
+  bill,
+  href,
+}: {
+  credits: CreditToChase[];
+  name: ((id: string | null) => string) | null;
+  /** The bill that it was asked on. */
+  bill: (id: string) => string;
+  /** To type in the credit note. */
+  href?: (id: string) => string;
+}) {
+  const t = await getTranslations("finance.bills.todo");
+  const tc = await getTranslations("finance.bills.check");
+  const tu = await getTranslations("stock.units");
+  return (
+    <TintBox heading="h2" tone="peach" title={t("credits")} count={credits.length}>
+      <ShowMoreRows
+        as="ul"
+        aria-label={t("credits")}
+        step={5}
+        className="divide-border border-border divide-y overflow-hidden rounded-b-[13px] border-t"
+      >
+        {credits.map((c) => (
+          <li key={c.id}>
+            <ActionRow
+              phoneFit
+              title={
+                <Link href={bill(c.bill_id)} className="underline-offset-4 hover:underline">
+                  {c.supplier}
+                </Link>
+              }
+              meta={[
+                tc(c.part === "short" ? "creditShort" : "creditPrice", {
+                  item: c.item,
+                  quantity: c.quantity,
+                  unit: tu(c.unit as "kg"),
+                }),
+                t("asked", { day: formatDate(c.asked_on) }),
+                name?.(c.location_id),
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              word={<span className="tabular-nums">{formatPence(c.pence)}</span>}
+            >
+              {href ? (
+                <Link
+                  href={href(c.id)}
+                  className={LINK}
+                  aria-label={t("creditInOf", { supplier: c.supplier, item: c.item })}
+                >
+                  {t("creditIn")}
+                </Link>
+              ) : null}
+            </ActionRow>
+          </li>
+        ))}
+      </ShowMoreRows>
     </TintBox>
   );
 }

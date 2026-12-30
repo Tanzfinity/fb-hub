@@ -17,13 +17,25 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
-import { loadPhotos, pageLinks } from "@/modules/finance/bill-load";
+import {
+  loadCredits,
+  loadDeliveries,
+  loadJoins,
+  loadPhotos,
+  pageLinks,
+} from "@/modules/finance/bill-load";
 import { BillForm } from "@/modules/finance/components/bill-form";
 import { BillWords, monthWords, signed } from "@/modules/finance/components/bill-parts";
 import { BillPhoto } from "@/modules/finance/components/bill-photo";
-import { PhotosToTypeIn } from "@/modules/finance/components/bills-to-do";
+import {
+  CreditsToChase,
+  NoBillYet,
+  PhotosToTypeIn,
+  toDoFigures,
+} from "@/modules/finance/components/bills-to-do";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
+import { Answer } from "@/modules/finance/components/dash/headline";
 import { FromAccounts } from "@/modules/finance/components/from-accounts";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { PayBillsForm } from "@/modules/finance/components/payment-forms";
@@ -137,12 +149,21 @@ export default async function FinanceCostsPage({
     </Button>
   );
   const adding = mayAdd && sp.new === "1";
-  const photos = mayAdd && tab === "bills" ? await loadPhotos(ws, location) : [];
+  const [photos, deliveries, credits, joins] = await Promise.all([
+    mayAdd && tab === "bills" ? loadPhotos(ws, location) : [],
+    places.length && tab === "bills" && !adding ? loadDeliveries(ws, location) : [],
+    places.length && tab === "bills" && !adding ? loadCredits(ws, location) : [],
+    adding && tab === "bills" ? loadJoins(ws) : undefined,
+  ]);
   const waiting = photos.filter((p) => p.status === "waiting");
   const photo = adding && tab === "bills" ? waiting.find((p) => p.id === sp.photo) : undefined;
   // Somebody else typed it in, or put it aside, since the list was opened.
   const photoGone = adding && typeof sp.photo === "string" && !photo;
   const pages = photo ? await pageLinks(photo.pages) : [];
+  // The bill of a delivery that has none, or of the delivery that the photo was sent with.
+  const asked = photo?.batch_id ?? sp.delivery;
+  const delivery = joins?.deliveries.find((d) => d.batch_id === asked);
+  const claim = joins?.credits.find((c) => c.id === sp.credit);
   const changing =
     mayAdd && sp.edit === "1" ? costs.find((c) => c.id === sp.cost && isLive(c, now)) : undefined;
   /** The month a property closed: nothing can count there after it. */
@@ -200,11 +221,14 @@ export default async function FinanceCostsPage({
     );
   };
 
+  const figures = await toDoFigures({ photos, credits, deliveries });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("costs.title")}
         description={t("costs.description")}
+        visual={figures.length && !adding ? <Answer figures={figures} /> : undefined}
         actions={
           <>
             {canSendBill(ws) && tab === "bills" && !adding ? (
@@ -261,18 +285,28 @@ export default async function FinanceCostsPage({
                 />
               ) : (
                 <BillForm
-                  key={photo?.id}
+                  key={photo?.id ?? delivery?.batch_id ?? claim?.id}
                   orgSlug={slug}
                   choices={choices}
                   start={{
                     ...start,
-                    place: photo?.location_id ?? start.place,
-                    supplier: photo?.supplier ?? undefined,
+                    place:
+                      photo?.location_id ??
+                      delivery?.location_id ??
+                      claim?.location_id ??
+                      start.place,
+                    supplier: photo?.supplier ?? delivery?.supplier ?? claim?.supplier,
+                    line:
+                      start.line ??
+                      lines.find((l) => l.key === (claim ? "stock_food" : delivery?.line))?.key,
+                    credit: !!claim,
                     month: !photo && (closed || sp.month) ? upTo(month) : undefined,
                   }}
                   capexMinPence={setup.settings.capex_min_pence}
                   photo={photo?.id}
                   uploader={{ orgId: ws.organisation.id, userId: ws.user.id }}
+                  joins={joins}
+                  chosen={[delivery?.batch_id, claim?.id].filter((v) => v !== undefined)}
                   cancel={cancel}
                 />
               )}
@@ -299,13 +333,45 @@ export default async function FinanceCostsPage({
 
       {places.length > 0 && !adding && !changing ? (
         <>
-          {photos.length ? (
-            <PhotosToTypeIn
-              photos={photos}
-              orgSlug={slug}
-              name={places.length > 1 ? name : null}
-              href={(id) => query({ new: "1", photo: id })}
-            />
+          {photos.length || deliveries.length || credits.length ? (
+            <div
+              className={
+                deliveries.length && photos.length + credits.length
+                  ? "grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start"
+                  : "flex flex-col gap-5"
+              }
+            >
+              {/* On a phone the photos come first: they are what waits for a person. */}
+              {deliveries.length ? (
+                <div className="flex min-w-0 flex-col gap-5 max-lg:order-last">
+                  <NoBillYet
+                    deliveries={deliveries}
+                    name={places.length > 1 ? name : null}
+                    href={mayAdd ? (id) => query({ new: "1", delivery: id }) : undefined}
+                  />
+                </div>
+              ) : null}
+              {photos.length || credits.length ? (
+                <div className="flex min-w-0 flex-col gap-5">
+                  {photos.length ? (
+                    <PhotosToTypeIn
+                      photos={photos}
+                      orgSlug={slug}
+                      name={places.length > 1 ? name : null}
+                      href={(id) => query({ new: "1", photo: id })}
+                    />
+                  ) : null}
+                  {credits.length ? (
+                    <CreditsToChase
+                      credits={credits}
+                      name={places.length > 1 ? name : null}
+                      bill={(id) => `${base}/${id}`}
+                      href={mayAdd ? (id) => query({ new: "1", credit: id }) : undefined}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           ) : null}
           <MonthBar
             month={tab === "bills" ? month : undefined}
