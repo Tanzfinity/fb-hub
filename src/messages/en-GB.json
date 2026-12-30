@@ -716,7 +716,8 @@
       "hrDocuments": "HR documents",
       "cases": "Cases",
       "hiring": "Hiring",
-      "fiSendBill": "Send a bill"
+      "fiSendBill": "Send a bill",
+      "fiBills": "Bills to approve"
     },
     "search": {
       "label": "Search",
@@ -2120,7 +2121,9 @@
       "new_starter_checkin": "New starter check-in due",
       "letter_to_sign": "Letter to read",
       "six_months_soon": "Six months soon",
-      "one_to_one_due": "One-to-ones due"
+      "one_to_one_due": "One-to-ones due",
+      "bill_to_approve": "Bills to approve",
+      "bill_question": "A question about a bill"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -3479,7 +3482,7 @@
     "description": "Everything waiting for your decision, in one place.",
     "waiting": "{count, plural, one {# item waiting for you} other {# items waiting for you}}",
     "empty": "Nothing waiting for you",
-    "emptyBody": "SOPs to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
+    "emptyBody": "SOPs and bills to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
     "sops": "SOPs to approve",
     "sopsHint": "Read the procedure, then approve it or send it back with what to change.",
     "handovers": "Handovers to acknowledge",
@@ -3518,7 +3521,10 @@
     "markAllRead": "Mark all as read",
     "declineSelected": "Decline selected",
     "tabsLabel": "Approvals by kind",
-    "addNote": "Add a note for them"
+    "addNote": "Add a note for them",
+    "bills": "Bills to approve",
+    "billsHint": "Open the bill to see its photo and what arrived, then approve it or send it back.",
+    "billDue": "due {day}"
   },
   "overview": {
     "urgent": "{count} urgent",
@@ -23026,7 +23032,8 @@
         "saved": "The payment is undone",
         "done": "Undone",
         "why": "undone: {reason}"
-      }
+      },
+      "notApproved": "Not approved yet"
     },
     "setup": {
       "title": "Finance set-up",
@@ -23336,7 +23343,9 @@
       "billLimit": "Type the amount that each role can approve, or choose Can't approve.",
       "billSmall": "Type the amount in pounds, or leave it empty.",
       "billAskOver": "Type the amount in pounds, for example 1.00.",
-      "billRemind": "Choose from 1 to 60 days."
+      "billRemind": "Choose from 1 to 60 days.",
+      "billNote": "Write 2 to 300 letters.",
+      "billQuestion": "Write your question first."
     },
     "fromAccounts": "{month} comes from the accounts for {places}. What you enter here is kept, but doesn't count in that month.",
     "import": {
@@ -24335,7 +24344,10 @@
         "ebitdaExpected": "Expected EBITDA {amount}, budget {budget}",
         "more": "And {count} more. Open each property to see them.",
         "from": "Only differences of {amount} or more are listed.",
-        "moreHere": "And {count} more. They are all in Profit and loss."
+        "moreHere": "And {count} more. They are all in Profit and loss.",
+        "bills": "{n, plural, one {# bill to approve} other {# bills to approve}}",
+        "billsMeta": "They can't be paid before that",
+        "billsWord": "To approve"
       },
       "business": {
         "title": "Properties",
@@ -25797,7 +25809,8 @@
           "vatHint": "From the receipt. Leave it empty if there is none.",
           "amount": "The bill is {amount}, what was paid out of the till.",
           "save": "Make this bill",
-          "saved": "The bill is saved."
+          "saved": "The bill is saved.",
+          "waits": "The bill is saved and waits for approval. The cash is recorded when somebody approves it."
         },
         "checks": {
           "title": "Before you sign",
@@ -26578,6 +26591,68 @@
         "sendersHint": "They see only what they sent, and no amounts.",
         "nobody": "Nobody yet",
         "roles": "Change in Roles"
+      },
+      "approve": {
+        "title": "To approve",
+        "page": "Bills to approve",
+        "none": "No bill waits for approval.",
+        "soonest": "Due soonest first",
+        "bills": "{n, plural, one {# bill} other {# bills}}",
+        "billNumber": "Bill {reference}",
+        "creditNumber": "Credit note {reference}",
+        "credit": "Credit note",
+        "due": "due {day}",
+        "dueOn": "Due {day}",
+        "dated": "dated {day}",
+        "col": {
+          "supplier": "Supplier",
+          "check": "Delivery check",
+          "approval": "Approval",
+          "toPay": "To pay"
+        },
+        "noDelivery": "No delivery",
+        "agrees": "Agrees",
+        "differences": "{n, plural, one {# difference} other {# differences}}",
+        "you": "You can approve",
+        "aloneNote": "Nobody else can, so it will say “Approved alone”",
+        "noPhoto": "Add a photo first",
+        "over": "Over your limit",
+        "author": "You added or changed it",
+        "waitsFor": "{n, plural, one {{names} can approve it} other {One of these can approve it: {names}}}",
+        "waitsForNobody": "Nobody can approve it yet. The owner decides that in Set-up.",
+        "asked": "Question asked",
+        "askedYou": "For you to answer",
+        "seePhoto": "{n, plural, one {See the photo} other {See the photo, # pages}}",
+        "yourLimit": "Your limit",
+        "approval": "Approval",
+        "anyAmount": "Any amount",
+        "upTo": "Up to {amount} a bill",
+        "inside": "This bill is inside your limit",
+        "together": "{n} bills of this supplier from the same day count together: {amount}.",
+        "approvedBy": "Approved by {name}",
+        "approved": "Approved",
+        "approvedAlone": "Approved alone",
+        "notYet": "Not approved yet",
+        "approve": "Approve {amount}",
+        "sendBack": "Send back",
+        "sendBackLong": "Send back with a question",
+        "question": "Your question",
+        "questionHint": "The person who added the bill sees it.",
+        "answer": "Your answer",
+        "sendAgain": "Ask for approval again",
+        "steps": "What happened so far",
+        "step": {
+          "sent": "Sent for approval, {amount}",
+          "changed": "Changed, {amount}",
+          "approved": "Approved, {amount}",
+          "sent_back": "Sent back with a question"
+        },
+        "allBills": "All bills",
+        "did": {
+          "approve": "The bill is approved.",
+          "send_back": "Your question is sent.",
+          "send": "The bill waits for approval again."
+        }
       }
     }
   }

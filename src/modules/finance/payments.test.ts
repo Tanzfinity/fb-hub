@@ -12,6 +12,7 @@ const bill = (over: object = {}) => ({
   left_pence: 12_000 as number | null,
   pay_state: "unpaid" as string | null,
   is_credit: false,
+  approval: "not_needed",
   ...over,
 });
 
@@ -73,10 +74,12 @@ describe("payments", () => {
     const credit = bill({ id: "k", is_credit: true, supplier_name: "ACME " });
     const list = [
       credit,
-      bill({ id: "same" }),
+      bill({ id: "same", approval: "approved" }),
       bill({ id: "other", supplier_name: "Other" }),
       bill({ id: "company", company_id: "c2" }),
       bill({ id: "paid", left_pence: 0 }),
+      bill({ id: "waits", approval: "waiting" }),
+      bill({ id: "asked", approval: "sent_back" }),
     ];
     expect(creditsFor(credit, list).map((b) => b.id)).toEqual(["same"]);
     expect(creditsFor(list[1], list).map((b) => b.id)).toEqual(["k"]);

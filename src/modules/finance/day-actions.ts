@@ -122,12 +122,17 @@ export async function undoBanking(_: ActionResult, fd: FormData): Promise<Action
 export async function billPaidOut(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return finance(fd, "finance.bills", async ({ ws, supabase, t }) => {
     const v = await read(fd, paidOutSchema, t);
-    const { error } = await supabase.rpc("fin_bill_paid_out", {
+    const { data: id, error } = await supabase.rpc("fin_bill_paid_out", {
       p_org: ws.organisation.id,
       p_paid_out: v.id,
       p: v.bill,
     });
     if (error) return refuse(error, t);
-    return { message: t("close.day.out.saved") };
+    // Where bills are approved first, the cash is recorded when somebody approves it.
+    const { data: bill } = id
+      ? await supabase.rpc("fin_bill", { p_org: ws.organisation.id, p_id: id })
+      : { data: null };
+    const waits = (bill as { approval?: string } | null)?.approval === "waiting";
+    return { message: t(waits ? "close.day.out.waits" : "close.day.out.saved") };
   });
 }

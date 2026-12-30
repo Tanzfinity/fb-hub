@@ -228,6 +228,16 @@ export const decideSchema = z.object({
   newCost: tick,
 });
 
+/** Approve a bill, send it back with a question, or answer and ask again. */
+export const billDecisionSchema = z
+  .object({
+    bill: z.uuid(),
+    seen: z.string().max(40),
+    decision: z.enum(["approve", "send_back", "send"]),
+    note: optional(z.string().min(2, "billNote").max(300, "billNote")),
+  })
+  .refine((v) => v.decision !== "send_back" || v.note, "billQuestion");
+
 export const voidSchema = z.object({
   id: z.uuid(),
   reason: z.preprocess(blank, z.string("voidReason").min(2, "voidReason").max(300, "voidReason")),

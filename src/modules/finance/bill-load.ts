@@ -62,6 +62,46 @@ export const loadPhotos = cache(async (ws: Workspace, location: string | null) =
   return data as unknown as WaitingPhoto[];
 });
 
+/** Whether this person can approve a bill, and why not (migration 20270119100070). */
+export type ApprovalWhy = "yes" | "alone" | "over" | "author" | "photo" | "cant";
+export type BillStep = {
+  step: "sent" | "changed" | "approved" | "sent_back";
+  by: string | null;
+  at: string;
+  note: string | null;
+  pence: number;
+};
+export type BillToApprove = {
+  id: string;
+  location_id: string | null;
+  supplier_name: string;
+  reference: string | null;
+  bill_date: string;
+  due_date: string | null;
+  is_credit: boolean;
+  pence: number;
+  approval: "waiting" | "sent_back";
+  why: ApprovalWhy;
+  mine: boolean;
+  waits_for: string[] | null;
+  /** Beside a delivery, and on how many lines the two differ. */
+  checked: boolean;
+  differences: number;
+};
+export const canApproveIt = (b: { approval: string; why: ApprovalWhy }) =>
+  b.approval === "waiting" && (b.why === "yes" || b.why === "alone");
+
+/** Bills that wait for approval, the first due first: also those that this person can't approve, with the reason. */
+export const loadToApprove = cache(async (ws: Workspace, location: string | null) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("fin_bills_to_approve", {
+    p_org: ws.organisation.id,
+    p_location: location,
+  });
+  if (error) throw new Error(`The bills to approve did not load (${error.code})`);
+  return data as unknown as BillToApprove[];
+});
+
 export type OpenBill = Bill & {
   pages: string[];
   typed_by: string | null;
@@ -87,6 +127,15 @@ export type OpenBill = Bill & {
   ask_over_pence: number;
   /** Stock or Repairs counts it, so the bill corrects that figure. */
   counted: boolean;
+  approved_alone: boolean;
+  /** The most that this person can approve; null: any amount. `together`: bills of the supplier from the same day. */
+  limit_pence: number | null;
+  together: number;
+  together_pence: number;
+  why: ApprovalWhy;
+  /** Who else can approve it, at most three names. */
+  waits_for: string[] | null;
+  steps: BillStep[];
   /** Differences that count later, because the month of the delivery was closed. */
   late: { month: string; delivered_in: string; pence: number }[];
 };

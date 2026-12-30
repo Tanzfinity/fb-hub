@@ -158,13 +158,14 @@ export async function FinanceTabs({ ws }: { ws: Workspace }) {
     const some = [
       ...(can(ws, "finance.budget") || can(ws, "finance.approve_budget") ? [budgets] : []),
       ...(can(ws, "finance.capex") || can(ws, "finance.approve_capex") ? [capex] : []),
+      ...(can(ws, "finance.approve_bills") ? [{ href: `${base}/costs`, label: t("fiBills") }] : []),
       ...(can(ws, "finance.count_till") ? [{ href: `${base}/count`, label: t("fiCount") }] : []),
       ...(can(ws, "finance.send_bill")
         ? [{ href: `${base}/send-bill`, label: t("fiSendBill") }]
         : []),
     ];
     // One page of its own needs no tabs.
-    if (some.length === 1 && /\/(count|send-bill)$/.test(some[0].href)) return null;
+    if (some.length === 1 && /\/(count|send-bill|costs)$/.test(some[0].href)) return null;
     return <SectionTabList tabs={some.length ? some : [budgets]} label={t("financeLabel")} />;
   }
   const tabs: SectionTab[] = [

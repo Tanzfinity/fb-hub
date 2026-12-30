@@ -36,14 +36,20 @@ const PAY_TONE = {
   before: "neutral",
 } as const satisfies Record<PayState, string>;
 
+/** It counts and is owed, and can't be recorded as paid. */
+const notApproved = (b: Bill) => b.approval === "waiting" || b.approval === "sent_back";
+
 /** Whether it is paid says more than that it counts; without payments, only what is special about it. */
 export async function BillWords({ bill: b, always = false }: { bill: Bill; always?: boolean }) {
   const t = await getTranslations("finance.costs");
   const status = statusOf(b);
-  const pay = b.pay_state as PayState | null;
+  const waits = !b.voided_at && notApproved(b);
+  // "To pay" says nothing beside "Not approved yet"
+  const pay = waits && b.pay_state === "unpaid" ? null : (b.pay_state as PayState | null);
   return (
     <span className="inline-flex flex-wrap justify-end gap-1">
-      {status !== "counted" || (always && !pay) ? (
+      {waits ? <Badge tone="warning">{t("notApproved")}</Badge> : null}
+      {status !== "counted" || (always && !pay && !waits) ? (
         <Badge tone={TONE[status]}>{t(`status.${status}`)}</Badge>
       ) : null}
       {pay ? (
@@ -71,7 +77,8 @@ export async function PayParts({
   from: string;
 }) {
   const t = await getTranslations("finance.costs");
-  const left = b.left_pence ?? 0;
+  const waits = notApproved(b);
+  const left = waits ? 0 : (b.left_pence ?? 0);
   const old = (b.due_date ?? b.bill_date) < from && b.paid_pence === 0;
   const before = b.pay_state === "before";
   const words = b.is_credit ? "credit" : "owed";
@@ -93,7 +100,7 @@ export async function PayParts({
           />
         </OpenRow>
       ) : null}
-      {credits.length ? (
+      {credits.length && !waits ? (
         <OpenRow phoneFit title={t(b.is_credit ? "credit.useHere" : "credit.useOne")}>
           <UseCreditForm
             key={b.seen}
@@ -162,9 +169,9 @@ export async function BillDetail({
           { label: f("total"), value: signed(b, b.net_pence + b.vat_pence) },
           !!b.pay_state && {
             label: f("paid"),
-            value: t(
-              `costs.${b.is_credit ? "creditState" : "payState"}.${b.pay_state as PayState}`,
-            ),
+            value: notApproved(b)
+              ? t("costs.notApproved")
+              : t(`costs.${b.is_credit ? "creditState" : "payState"}.${b.pay_state as PayState}`),
             alert: b.pay_state === "late",
           },
           !!b.paid_pence && !!b.left_pence && { label: f("left"), value: signed(b, b.left_pence) },

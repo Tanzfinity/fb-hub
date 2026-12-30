@@ -15,6 +15,7 @@ import { ShowMoreRows } from "@/components/ui/show-more";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
+import { listMyProperties } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import {
@@ -22,8 +23,10 @@ import {
   loadDeliveries,
   loadJoins,
   loadPhotos,
+  loadToApprove,
   pageLinks,
 } from "@/modules/finance/bill-load";
+import { toApproveFigure, ToApprove } from "@/modules/finance/components/bill-approval";
 import { BillForm } from "@/modules/finance/components/bill-form";
 import { BillWords, monthWords, signed } from "@/modules/finance/components/bill-parts";
 import { BillPhoto } from "@/modules/finance/components/bill-photo";
@@ -56,7 +59,7 @@ import {
   parseMonth,
   periodWords,
 } from "@/modules/finance/months";
-import { canSendBill, financeGate } from "@/modules/finance/open";
+import { billsGate, canSendBill } from "@/modules/finance/open";
 import { owedGroups, toPay } from "@/modules/finance/payments";
 import { isLive, newestOf } from "@/modules/finance/regular-costs";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
@@ -85,11 +88,31 @@ export default async function FinanceCostsPage({
   // Links from before a bill had its own page.
   if (typeof sp.bill === "string" && z.uuid().safeParse(sp.bill).success)
     redirect(`${base}/${sp.bill}`);
-  const gate = await financeGate(ws, "finance.view", {
+  const gate = await billsGate(ws, {
     title: t("costs.title"),
     next: tab === "bills" ? base : `${base}?tab=${tab}`,
   });
   if (gate) return gate;
+  // Somebody who only approves sees the bills that wait, and nothing else of Finance.
+  if (!can(ws, "finance.view")) {
+    const [bills, mine] = await Promise.all([loadToApprove(ws, null), listMyProperties(ws)]);
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader title={t("bills.approve.page")} />
+        <FinanceTabs ws={ws} />
+        <ToApprove
+          bills={bills}
+          name={
+            mine.length > 1
+              ? (id) => (id ? (mine.find((l) => l.id === id)?.name ?? "") : t("wholeBusiness"))
+              : null
+          }
+          href={(id) => `${base}/${id}`}
+        />
+        <FootNote />
+      </div>
+    );
+  }
 
   const today = londonToday();
   const now = monthOf(today);
@@ -149,12 +172,14 @@ export default async function FinanceCostsPage({
     </Button>
   );
   const adding = mayAdd && sp.new === "1";
-  const [photos, deliveries, credits, joins] = await Promise.all([
+  const [photos, deliveries, credits, joins, approvals] = await Promise.all([
     mayAdd && tab === "bills" ? loadPhotos(ws, location) : [],
     places.length && tab === "bills" && !adding ? loadDeliveries(ws, location) : [],
     places.length && tab === "bills" && !adding ? loadCredits(ws, location) : [],
     adding && tab === "bills" ? loadJoins(ws) : undefined,
+    places.length && tab === "bills" && !adding ? loadToApprove(ws, location) : [],
   ]);
+  const toApprove = approvals.filter((b) => place !== WHOLE_BUSINESS || b.location_id === null);
   const waiting = photos.filter((p) => p.status === "waiting");
   const photo = adding && tab === "bills" ? waiting.find((p) => p.id === sp.photo) : undefined;
   // Somebody else typed it in, or put it aside, since the list was opened.
@@ -222,6 +247,8 @@ export default async function FinanceCostsPage({
   };
 
   const figures = await toDoFigures({ photos, credits, deliveries });
+  if (toApprove.length)
+    figures.splice(figures[0]?.key === "photos" ? 1 : 0, 0, await toApproveFigure(toApprove));
 
   return (
     <div className="flex flex-col gap-6">
@@ -333,22 +360,35 @@ export default async function FinanceCostsPage({
 
       {places.length > 0 && !adding && !changing ? (
         <>
-          {photos.length || deliveries.length || credits.length ? (
+          {toApprove.length || photos.length || deliveries.length || credits.length ? (
             <div
               className={
-                deliveries.length && photos.length + credits.length
+                toApprove.length + deliveries.length && photos.length + credits.length
                   ? "grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start"
                   : "flex flex-col gap-5"
               }
             >
-              {/* On a phone the photos come first: they are what waits for a person. */}
-              {deliveries.length ? (
-                <div className="flex min-w-0 flex-col gap-5 max-lg:order-last">
-                  <NoBillYet
-                    deliveries={deliveries}
-                    name={places.length > 1 ? name : null}
-                    href={mayAdd ? (id) => query({ new: "1", delivery: id }) : undefined}
-                  />
+              {/* On a phone what waits for a person comes first: bills, then photos, then deliveries. */}
+              {toApprove.length + deliveries.length ? (
+                <div className="flex min-w-0 flex-col gap-5 max-lg:contents">
+                  {toApprove.length ? (
+                    <div className="min-w-0">
+                      <ToApprove
+                        bills={toApprove}
+                        name={places.length > 1 ? name : null}
+                        href={(id) => `${base}/${id}`}
+                      />
+                    </div>
+                  ) : null}
+                  {deliveries.length ? (
+                    <div className="min-w-0 max-lg:order-last">
+                      <NoBillYet
+                        deliveries={deliveries}
+                        name={places.length > 1 ? name : null}
+                        href={mayAdd ? (id) => query({ new: "1", delivery: id }) : undefined}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               {photos.length || credits.length ? (
@@ -525,6 +565,7 @@ async function ToPay({
               meta: meta(b),
               href: href(b.id),
               part: b.paid_pence! > 0,
+              waits: b.approval !== "not_needed" && b.approval !== "approved",
             })),
           }))}
         />

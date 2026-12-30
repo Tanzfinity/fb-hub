@@ -206,16 +206,16 @@ export function DecideForm({
       </ActionForm>
     );
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3 md:max-w-96 md:justify-end">
       {d.part === "price" && !accepted ? (
-        <ActionForm action={decideLine} className="flex-row flex-wrap items-center gap-3">
+        <ActionForm action={decideLine} className="contents">
           {fields}
           <input type="hidden" name="decision" value="accept" />
           <SubmitButton size="md" variant="secondary">
             {t("accept")}
           </SubmitButton>
           {mayCost ? (
-            <label className="flex min-h-11 items-center gap-2 text-sm">
+            <label className="order-last flex min-h-11 basis-full items-center gap-2 text-sm md:justify-end">
               <input type="checkbox" name="newCost" value="on" className="size-5" />
               {t("newCost")}
             </label>

@@ -45,6 +45,14 @@ export async function capexGate(ws: Workspace, page: { title: string; next: stri
   if (!canOpenCapex(ws)) requirePermission(ws, "finance.view");
   return twoStep(ws, page);
 }
+/** Bills: also for people who only approve them. They see those that wait, and nothing else of Finance. */
+export const canApproveBills = (ws: Workspace) => can(ws, "finance.approve_bills");
+export async function billsGate(ws: Workspace, page: { title: string; next: string }) {
+  requireModule(ws, "finance");
+  if (!canApproveBills(ws)) requirePermission(ws, "finance.view");
+  return twoStep(ws, page);
+}
+
 /**
  * The cash flow: finance.cash, the whole business and access to pay, because the wages are in it. Somebody without one of
  * them goes to the bills, which is the other half of the same menu entry.
@@ -64,7 +72,13 @@ export const canSendBill = (ws: Workspace) => can(ws, "finance.send_bill");
 
 /** Some page of Finance, for its layout. */
 export function requireSomeFinance(ws: Workspace) {
-  if (!canOpenBudgets(ws) && !canOpenCapex(ws) && !canCount(ws) && !canSendBill(ws))
+  if (
+    !canOpenBudgets(ws) &&
+    !canOpenCapex(ws) &&
+    !canCount(ws) &&
+    !canSendBill(ws) &&
+    !canApproveBills(ws)
+  )
     requirePermission(ws, "finance.view");
 }
 

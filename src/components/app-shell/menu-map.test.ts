@@ -226,6 +226,7 @@ describe("the menus", () => {
       expect(at({ perms: [...others, one] })).toEqual(["/finance/capex"]);
     expect(at({ perms: [...others, "finance.count_till"] })).toEqual(["/finance/count"]);
     expect(at({ perms: [...others, "finance.send_bill"] })).toEqual(["/finance/send-bill"]);
+    expect(at({ perms: [...others, "finance.approve_bills"] })).toEqual(["/finance/costs"]);
     expect(at({ modules: EVERY_MODULE.filter((m) => m !== "finance") })).toEqual([]);
     expect(at({ modules: ["finance"], perms: ["finance.view", "finance.bills"] })).toEqual([
       "/finance",

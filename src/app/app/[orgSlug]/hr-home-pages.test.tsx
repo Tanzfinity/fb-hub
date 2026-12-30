@@ -107,6 +107,7 @@ vi.mock("@/components/action-centre/action-list", async (orig) => ({
 vi.mock("@/components/approvals/approvals", async (orig) => ({
   ...(await orig<object>()),
   getApprovals: async () => ({
+    bills: [],
     sops: [],
     handovers: [],
     issues: [],

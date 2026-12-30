@@ -434,6 +434,13 @@ const MAP: readonly { key: MenuKey; columns: readonly Column[] }[] = [
               { key: "financeHeld", path: "/finance/money-held" },
             ],
           },
+          // Somebody who only approves bills sees those that wait for approval.
+          {
+            key: "financeBills",
+            path: "/finance/costs",
+            show: (g) =>
+              g.modules.has("finance") && !g.can("finance.view") && g.can("finance.approve_bills"),
+          },
           // Daily sales are typed here; it needs the Rota module, not Finance.
           {
             key: "takings",

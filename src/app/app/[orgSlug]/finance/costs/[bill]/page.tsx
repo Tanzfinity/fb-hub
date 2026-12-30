@@ -8,10 +8,15 @@ import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
+import { listMyProperties } from "@/core/properties";
+import { formatPence } from "@/core/money";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { joinable } from "@/modules/finance/bill-check";
-import { loadBill, loadJoins, pageLinks } from "@/modules/finance/bill-load";
+import { canApproveIt, loadBill, loadJoins, pageLinks } from "@/modules/finance/bill-load";
+import { BillApproval, PhoneAmount } from "@/modules/finance/components/bill-approval";
+import { APPROVE_FORM } from "@/modules/finance/components/bill-approval-form-id";
+import { SendBackButton } from "@/modules/finance/components/bill-approval-forms";
 import {
   OrderedArrivedBilled,
   WhatItDoes,
@@ -25,10 +30,11 @@ import { BillPhoto } from "@/modules/finance/components/bill-photo";
 import { FootNote } from "@/modules/finance/components/month-bar";
 import { loadOwed, loadPayments, loadSetup } from "@/modules/finance/data";
 import { monthOptions } from "@/modules/finance/months";
-import { financeGate } from "@/modules/finance/open";
+import { billsGate } from "@/modules/finance/open";
 import { creditsFor } from "@/modules/finance/payments";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import { billLines } from "@/modules/finance/setup";
+import { cn } from "@/lib/utils";
 
 /** No supplier or number here: a page title is kept in the browser's history. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,16 +56,21 @@ export default async function BillPage({
   const list = `/app/${slug}/finance/costs`;
   const here = `${list}/${id}`;
   if (!z.uuid().safeParse(id).success) notFound();
-  const gate = await financeGate(ws, "finance.view", { title: t("bills.one.title"), next: here });
+  const gate = await billsGate(ws, { title: t("bills.one.title"), next: here });
   if (gate) return gate;
-  const [bill, setup] = await Promise.all([loadBill(ws, id), loadSetup(ws)]);
+  // Somebody who only approves bills sees the bill, and nothing else of Finance.
+  const [bill, setup] = await Promise.all([
+    loadBill(ws, id),
+    can(ws, "finance.view") ? loadSetup(ws) : null,
+  ]);
   if (!bill) notFound();
 
   const today = londonToday();
-  const recorded = setup.settings.payments_from !== null;
-  const lines = billLines(setup);
+  const recorded = !!setup && setup.settings.payments_from !== null;
+  const lines = setup ? billLines(setup) : [];
   const shown = new Set(lines.map((l) => l.key));
   const mayChange =
+    !!setup &&
     can(ws, "finance.bills") &&
     !bill.voided_at &&
     shown.has(bill.line) &&
@@ -99,8 +110,20 @@ export default async function BillPage({
   const place =
     bill.location_id === null
       ? t("wholeBusiness")
-      : ([...setup.locations, ...setup.closed_locations].find((l) => l.id === bill.location_id)
-          ?.name ?? "");
+      : ((setup
+          ? [...setup.locations, ...setup.closed_locations]
+          : await listMyProperties(ws)
+        ).find((l) => l.id === bill.location_id)?.name ?? "");
+  const approves = can(ws, "finance.approve_bills");
+  const reading = !editing && !checking;
+  const decides = approves && reading && !bill.voided_at && canApproveIt(bill);
+  const sendsBack =
+    approves &&
+    reading &&
+    !bill.voided_at &&
+    bill.approval === "waiting" &&
+    !["cant", "author", "alone"].includes(bill.why);
+  const total = bill.net_pence + bill.vat_pence;
   const title = t(
     `bills.one.${bill.is_credit ? "credit" : "bill"}${bill.reference ? "" : "NoNumber"}`,
     { supplier: bill.supplier_name, reference: bill.reference ?? "" },
@@ -125,11 +148,21 @@ export default async function BillPage({
         back={{ href: `${list}?month=${bill.from_month.slice(0, 7)}`, label: t("bills.one.back") }}
         keepBack
         actions={
-          mayChange && !editing ? (
-            <Button asChild variant="secondary">
-              <Link href={`${here}?edit=1`}>{t("costs.edit")}</Link>
-            </Button>
-          ) : null
+          <>
+            {mayChange && !editing ? (
+              <Button asChild variant="secondary">
+                <Link href={`${here}?edit=1`}>{t("costs.edit")}</Link>
+              </Button>
+            ) : null}
+            {sendsBack ? <SendBackButton /> : null}
+            {decides ? (
+              <Button type="submit" form={APPROVE_FORM} className="max-lg:hidden">
+                {t("bills.approve.approve", {
+                  amount: formatPence(bill.is_credit ? -total : total),
+                })}
+              </Button>
+            ) : null}
+          </>
         }
       />
       <FinanceTabs ws={ws} />
@@ -138,9 +171,18 @@ export default async function BillPage({
           links.length ? "grid gap-5 lg:grid-cols-[1fr_1.75fr] lg:items-start" : "flex flex-col"
         }
       >
-        {links.length ? <BillPhoto pages={links} className="lg:sticky lg:top-4" /> : null}
+        {links.length ? (
+          <div
+            id="bill-photo"
+            // On the phone of somebody who approves, the amount, the check and the buttons come first.
+            className={cn("scroll-mt-24 lg:sticky lg:top-4", decides && "max-lg:order-last")}
+          >
+            <BillPhoto pages={links} />
+          </div>
+        ) : null}
         <div className="flex min-w-0 flex-col gap-5">
-          {editing ? (
+          {decides ? <PhoneAmount bill={bill} /> : null}
+          {editing && setup ? (
             <TintBox heading="h2" tone="peach" title={title}>
               <BoxBody>
                 <BillForm
@@ -209,8 +251,11 @@ export default async function BillPage({
               />
             </>
           ) : null}
-          {beside && !editing && !checking && !bill.voided_at ? <WhatItDoes bill={bill} /> : null}
-          {!editing && !checking ? (
+          {reading ? (
+            <BillApproval bill={bill} orgSlug={slug} mayAnswer={mayChange} approves={approves} />
+          ) : null}
+          {beside && reading && !bill.voided_at ? <WhatItDoes bill={bill} /> : null}
+          {reading ? (
             <TintBox heading="h2" tone="peach" title={t("bills.one.about")}>
               <BillDetail
                 bill={bill}
@@ -228,7 +273,7 @@ export default async function BillPage({
                         credits={credits}
                         orgSlug={slug}
                         today={today}
-                        from={setup.settings.payments_from!}
+                        from={setup!.settings.payments_from!}
                       />
                     ) : null}
                     <OpenRows>

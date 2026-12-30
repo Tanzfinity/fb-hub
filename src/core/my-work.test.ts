@@ -24,7 +24,7 @@ describe("my work: one list (24/12/2026)", () => {
   it("puts every known kind in one group", () => {
     const by = { checks: 0, approve: 0, team: 0 };
     for (const kind of Object.keys(messages.actionCentre.kinds)) by[workGroupOf(kind)] += 1;
-    expect(by.approve).toBe(13);
+    expect(by.approve).toBe(14);
     expect(by.team).toBe(8);
     expect(by.checks).toBeGreaterThan(20);
   });

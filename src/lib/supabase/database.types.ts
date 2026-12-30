@@ -3364,7 +3364,16 @@ export type Database = {
           paid_pence: number | null;
           left_pence: number | null;
           pay_state: string | null;
+          approval: string;
         }[];
+      };
+      fin_bills_to_approve: {
+        Args: { p_org: string; p_location?: string | null };
+        Returns: Json;
+      };
+      fin_decide_bill: {
+        Args: { p_org: string; p_bill: string; p_seen: string; p_decision: string; p_note?: string | null };
+        Returns: undefined;
       };
       fin_pay_bills: {
         Args: {
