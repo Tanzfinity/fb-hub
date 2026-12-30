@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DEMO_LINK_COOKIE } from "@/app/demo/open/link";
 import { createClient } from "@/lib/supabase/server";
 import { publicEnv } from "@/lib/env";
 import { safeNextPath } from "@/lib/utils";
@@ -67,7 +68,12 @@ export async function signOut(formData?: FormData): Promise<void> {
   if (endpoint.success) {
     await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint.data);
   }
-  await supabase.auth.signOut();
-  (await cookies()).delete(REMEMBER_COOKIE);
+  // Several people of a business use one sign-in in an example demo: only this device leaves.
+  const { data: shared } = await supabase.rpc("my_sign_in_is_shared");
+  await supabase.auth.signOut({ scope: shared ? "local" : "global" });
+  const jar = await cookies();
+  jar.delete(REMEMBER_COOKIE);
+  // The link of a demo would sign the next person on this device in again.
+  jar.delete({ name: DEMO_LINK_COOKIE, path: "/demo" });
   redirect("/sign-in");
 }
