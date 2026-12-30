@@ -1294,6 +1294,11 @@ begin
   exception when others then
     raise warning 'demo finance days skipped: %', sqlerrm;
   end;
+  begin
+    perform private.demo_finance_bills(p_org, v_login);
+  exception when others then
+    raise warning 'demo finance bills skipped: %', sqlerrm;
+  end;
 end;
 $function$;
 revoke all on function private.demo_checklist_departments(uuid,uuid) from public, anon, authenticated;
@@ -2461,3 +2466,11 @@ drop function private.require_demo(uuid);
 drop function private.require_demo_admin();
 
 alter table private.demos rename to demos_given;
+-- Its indexes give their names free, so that the migrations can be applied again later.
+do $$
+declare r record;
+begin
+  for r in select c.relname from pg_index i join pg_class c on c.oid = i.indexrelid where i.indrelid = 'private.demos_given'::regclass and c.relname not like 'demos\_given%' loop
+    execute format('alter index private.%I rename to %I', r.relname, 'demos_given_' || r.relname);
+  end loop;
+end $$;
