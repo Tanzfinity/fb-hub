@@ -12248,12 +12248,12 @@
           },
           "order": {
             "title": "See what to order",
-            "body": "Open <b>Order list</b>. It shows each item to buy and how many <m>1</m>, grouped by supplier. Select <b>Print</b> <m>2</m> for a copy. Taventra Hub does not send orders: call, email or order online as you do now.",
+            "body": "Open <b>Order list</b>. It shows each item to buy and how many <m>1</m>, grouped by supplier. Select <b>Print</b> <m>2</m> for a copy. Taventra Hub does not send orders: call, email or order online as you do now. Then select <b>Save as ordered</b>, so that the delivery and the bill can be compared with it.",
             "alt": "The Order list, with an item to order and Print highlighted."
           },
           "delivery": {
             "title": "Book a delivery in",
-            "body": "Open <b>Stock deliveries</b>, then <b>Book a delivery</b>. Choose the supplier <m>1</m>, the item <m>2</m> and how many came <m>3</m>, then select <b>Book delivery in</b> <m>4</m>. Your stock goes up. Food temperature checks are separate, in Food safety.",
+            "body": "Open <b>Stock deliveries</b>, then <b>Book a delivery</b>. Choose the supplier <m>1</m>, the item <m>2</m> and how many came <m>3</m>, then select <b>Book delivery in</b> <m>4</m>. Did you save the order? Then select <b>Book in this order</b> instead and correct only what is different. Your stock goes up. Food temperature checks are separate, in Food safety.",
             "alt": "Booking a stock delivery, with the supplier, item, quantity and Book delivery in highlighted."
           },
           "waste": {
@@ -13291,8 +13291,8 @@
           },
           "place": {
             "title": "Say what it is for",
-            "body": "Choose what the bill is for <m>1</m>. For some costs you also choose the part of the business. If the bill covers several months, choose the first and last month <m>2</m> and Finance shares it out. Select <b>Save bill</b> <m>3</m>.",
-            "alt": "The rest of the bill form, with what it is for, the last month and Save bill highlighted."
+            "body": "Choose what the bill is for <m>1</m>. For some costs you also choose the part of the business. If the bill covers several months, choose the first and last month <m>2</m> and Finance shares it out. Select <b>Save bill</b>.",
+            "alt": "The rest of the bill form, with what it is for and the last month highlighted."
           },
           "list": {
             "title": "Check or correct a bill",
@@ -14186,6 +14186,107 @@
           "check": {
             "title": "Bring the original",
             "body": "Send a picture or PDF of your passport or other papers. A picture alone is not a check: bring the original too, or your share code from GOV.UK."
+          }
+        }
+      },
+      "send-a-bill": {
+        "title": "Send a bill",
+        "summary": "Take a photo of a bill or receipt on your phone. The office does the rest.",
+        "steps": {
+          "photo": {
+            "title": "Take the photo",
+            "body": "Open <b>Finance</b>, then <b>Send a bill</b>. Press <b>Take a photo</b> <m>1</m>. Lay the bill flat, in good light, and check that you can read the date and the total. A bill with more pages? Press <b>Add a page</b>. Then press <b>Send to the office</b>.",
+            "alt": "Send a bill on a phone, with Take a photo highlighted."
+          },
+          "help": {
+            "title": "Help the office, if you can",
+            "body": "Choose the supplier, and the delivery it came with. Nothing here is a must: choose <b>I'm not sure</b> when you don’t know. You never type an amount."
+          },
+          "signal": {
+            "title": "Without a signal",
+            "body": "The photos are kept on your phone and sent when you are back online. The page says when a bill still waits. Don’t sign out or clear the browser before it is sent."
+          },
+          "after": {
+            "title": "See what happened to it",
+            "body": "What you sent is on the same page: <b>Waiting</b>, <b>Typed in</b> or <b>Not a bill</b>. For the last one you can read why. You only see what you sent yourself."
+          },
+          "paper": {
+            "title": "Keep the paper",
+            "body": "Give the paper bill to the office, as before. HMRC lets a business keep a copy instead of the paper only if the copy keeps all the information that is on it. Your accountant decides whether the paper may go. Taventra Hub never tells you to throw it away."
+          }
+        }
+      },
+      "check-a-bill": {
+        "title": "Check a bill",
+        "summary": "Type a bill in beside its photo, and see whether you pay for what was ordered and what arrived.",
+        "steps": {
+          "type": {
+            "title": "Start from a photo or a delivery",
+            "body": "Open <b>Finance</b>, then <b>Bills</b>. Under <b>Photos to type in</b>, select <b>Type in</b> and the photo stays beside the form. Under <b>Delivered, no bill yet</b> <m>1</m>, <b>Type in the bill</b> starts from the delivery. If the same bill seems to be there already, Finance shows it and asks first.",
+            "alt": "The Bills page, with Delivered, no bill yet highlighted."
+          },
+          "delivery": {
+            "title": "Choose its delivery",
+            "body": "Choose the supplier and what the bill is for. Under <b>Which delivery is it for?</b> <m>1</m> tick every delivery on the bill. The next page starts with what arrived: change only what the bill says differently.",
+            "alt": "The form for a bill, with the list of deliveries highlighted."
+          },
+          "compare": {
+            "title": "Compare",
+            "body": "<b>Ordered, arrived, billed</b> <m>1</m> shows the three beside each other, line by line, with the difference in pounds. A line without an order is compared with the usual price in Stock.",
+            "alt": "One bill, with the table of what was ordered, arrived and billed highlighted."
+          },
+          "decide": {
+            "title": "Say what to do about a difference",
+            "body": "Something did not arrive: <b>Ask for a credit</b> <m>1</m>. A price went up: <b>Accept the new price</b> <m>2</m>, and make it the cost in Stock too if you want. Or choose <b>Don't ask</b> and say why. Taventra Hub doesn’t write to the supplier: phone or email them yourself.",
+            "alt": "The two differences of a bill, with Ask for a credit and Accept the new price highlighted."
+          },
+          "credit": {
+            "title": "When the credit note comes",
+            "body": "The credits you asked for wait under <b>Credits to chase</b>. When the credit note is there, select <b>Credit note is in</b> and save it. After that, use it on the bill, so that you pay less."
+          },
+          "cost": {
+            "title": "What it does to your profit",
+            "body": "A delivery counts once: at the price in Stock until its bill is in, then at the price on the bill. What did not arrive is no cost while you ask for a credit. If you don’t ask for it, it counts. A bill that comes after its month is closed changes nothing in that month: the difference counts in the month of the bill. Ask your accountant whether this fits your accounts."
+          },
+          "paper": {
+            "title": "Keep the bill",
+            "body": "VAT records are kept for at least 6 years. A photo of a bill that is typed in can’t be deleted, and a bill is voided with a reason, not deleted. A photo replaces the paper only if it keeps all the information on it: your accountant decides."
+          }
+        }
+      },
+      "approve-bills": {
+        "title": "Approve bills",
+        "summary": "Choose who approves bills and up to which amount, then approve them on a computer or a phone.",
+        "steps": {
+          "setup": {
+            "title": "Decide who approves",
+            "body": "Open <b>Finance</b>, <b>Set-up</b>, <b>Bills set-up</b>. For each role choose <b>Can't approve</b>, <b>Up to an amount</b> or <b>Any amount</b> <m>1</m>. Then turn on <b>Bills need approval</b> <m>2</m>. Bills that are in already stay as they are. The Owner can always approve any amount.",
+            "alt": "Bills set-up, with the roles and Bills need approval highlighted."
+          },
+          "approve": {
+            "title": "Approve a bill",
+            "body": "<b>My work</b> says when bills wait for you. Open a bill, look at the photo and at the differences with the delivery, then select <b>Approve</b> with its amount <m>1</m>. Before that, nobody can mark the bill as paid. Approving needs two-step sign-in.",
+            "alt": "One bill, with the button to approve it highlighted."
+          },
+          "back": {
+            "title": "Or ask a question",
+            "body": "Select <b>Send back</b> and type your question. The person who added the bill sees it in <b>My work</b>, answers, and asks for approval again."
+          },
+          "own": {
+            "title": "Not your own bill",
+            "body": "Nobody approves a bill that they typed in or changed. When nobody else can approve it, you can, and the record says <b>Approved alone</b>. Somebody who works in one department only can’t approve: a bill is for the whole property."
+          },
+          "together": {
+            "title": "Bills that count together",
+            "body": "Bills of one supplier for one property, with the same date or added on the same day, count together against the limit. So a bill can’t be cut in three to stay below it."
+          },
+          "changed": {
+            "title": "When a bill changes",
+            "body": "If the amount, the supplier, the due date or the photo of an approved bill changes, it waits for approval again. <b>What happened so far</b> keeps every step, with the amount at that time."
+          },
+          "left": {
+            "title": "If the page is empty",
+            "body": "You only see bills of properties where you work, and never pay if you can’t see pay. If a bill waits for somebody else, its page names who can approve it."
           }
         }
       }

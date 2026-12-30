@@ -128,6 +128,12 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     };
   const tab = (name) => (page) => press(page, (p) => main(p).getByRole("link", { name }).last());
 
+  const openBill = (supplier) => async (page) => {
+    await press(page, (p) => main(p).getByRole("link", { name: supplier }).first());
+    await page.waitForURL(/costs\/[0-9a-f-]{36}/);
+    await settle(page);
+  };
+
   return [
     // Guides: sign in, set up your business from the start
     shot(
@@ -1280,13 +1286,42 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       shot(
         "finance-bill-for",
         "/finance/costs?new=1",
-        [field("What it is for"), field("Last month"), button("Save bill")],
+        [field("What it is for"), field("Last month")],
         { ...two, run: (page) => field("What it is for")(page).selectOption("laundry") },
       ),
-      shot("finance-bills", "/finance/costs", [link("Northshore Linen")], {
-        ...two,
-        localOnly: true,
+      shot("finance-bills", "/finance/costs", [link("Gas, electricity and water")], two),
+      // Sending, checking and approving bills: the demo's own order, delivery and bill of Marlow Butchers.
+      shot("bill-send", "/finance/send-bill", [card("Take a photo")], {
+        ...phone,
+        as: "supervisor",
+        property: undefined,
       }),
+      shot("bills-list", "/finance/costs", [heading("Delivered, no bill yet")], {
+        ...two,
+        wide: true,
+      }),
+      shot("bill-delivery", "/finance/costs", [text("Which delivery is it for?")], {
+        ...two,
+        wide: true,
+        run: (page) => press(page, link(/^Type in the bill/)),
+      }),
+      ...[
+        ["bill-check", [heading("Ordered, arrived, billed")]],
+        ["bill-decide", [button("Ask for a credit"), button("Accept the new price")]],
+      ].map(([id, marks]) =>
+        shot(id, "/finance/costs", marks, { ...two, wide: true, run: openBill("Marlow Butchers") }),
+      ),
+      shot("bill-approve", "/finance/costs", [button(/^Approve £/)], {
+        ...two,
+        wide: true,
+        run: openBill("City Power"),
+      }),
+      shot(
+        "bills-setup",
+        "/finance/setup/bills",
+        [heading("Who approves bills"), heading("Approval")],
+        { ...two, wide: true },
+      ),
       shot(
         "finance-monthly",
         "/finance/costs?tab=monthly",

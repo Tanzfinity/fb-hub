@@ -264,8 +264,9 @@ export async function BillApproval({
                 : words.title
             }
             meta={[hasLimit && (canApprove && b.why === "yes" ? t("inside") : words.note), day]
-              .filter(Boolean)
-              .join(" ")}
+              .filter((part): part is string => !!part)
+              .map((part) => part.replace(/\.$/, ""))
+              .join(". ")}
             word={
               hasLimit ? (
                 <Badge tone={canApprove ? "success" : "warning"}>{words.title}</Badge>
