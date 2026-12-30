@@ -51,7 +51,9 @@ export function CheckForm({
       billedPrice: said[i].price,
     })),
   );
-  const left = bill.net_pence - checked.total.billed;
+  const left =
+    Math.max(0, bill.net_pence - checked.total.billed) ||
+    Math.min(0, bill.net_pence - checked.least);
   return (
     <ActionForm action={saveCheck} errorInView>
       <input type="hidden" name="orgSlug" value={orgSlug} />

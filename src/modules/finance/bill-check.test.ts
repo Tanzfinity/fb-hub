@@ -54,6 +54,16 @@ describe("checkBill", () => {
     expect(checkBill([line("3", "33.3333", "3", "3", "33.3333")]).total.billed).toBe(100);
   });
 
+  it("knows what the bill has to be: rounded by line or in total", () => {
+    // 100.5p twice: £2.02 by line, £2.01 in total
+    const { total, least } = checkBill([
+      line("1", "100.5", "1", "1", "100.5"),
+      line("1", "100.5", "1", "1", "100.5"),
+    ]);
+    expect([total.billed, least]).toEqual([202, 201]);
+    expect(checkBill(marlow).least).toBe(48040);
+  });
+
   it("shows a bill that is lower than expected as below zero", () => {
     expect(checkBill([line("10", "100", "10", "8", "90")]).total).toMatchObject({
       short: -180,
@@ -112,6 +122,16 @@ describe("differences", () => {
     const claim = { id: "c", part: "price" as const, pence: 640 };
     expect(differences([row({ price_pence: 640, claims: [claim] })], 1000)).toHaveLength(1);
   });
+  it("has what is left to do when a credit came in part", () => {
+    const claims = [
+      { id: "in", part: "short" as const, pence: 1000, joined: "note" },
+      { id: "open", part: "short" as const, pence: 300 },
+    ];
+    const rest = differences([row({ short_pence: 1300, claims })], 0);
+    expect(rest.map((d) => [d.claim?.id, d.pence])).toEqual([["open", 300]]);
+    const [done] = differences([row({ short_pence: 1000, claims: claims.slice(0, 1) })], 0);
+    expect([done.claim?.id, done.pence]).toEqual(["in", 1000]);
+  });
 });
 
 describe("joinable", () => {
@@ -142,6 +162,13 @@ describe("costOf", () => {
   it("leaves out what never came, asked for or not yet", () => {
     expect(costOf(48040, short())).toBe(46740);
     expect(costOf(48040, short([{ id: "c", part: "short", pence: 1300 }]))).toBe(46740);
+  });
+  it("takes off what came back in part, and not what nobody asks for", () => {
+    const claims = [
+      { id: "in", part: "short", pence: 1000, joined: "note" },
+      { id: "no", part: "short", pence: 300, dropped: "Too small" },
+    ];
+    expect(costOf(48040, short(claims))).toBe(47040);
   });
   it("is all of the bill once nobody asks for it back", () => {
     expect(

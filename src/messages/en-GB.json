@@ -26583,6 +26583,7 @@
         "arrivedWords": "Arrived {quantity}",
         "billedWords": "Billed {quantity} at {price}",
         "rest": "{amount} of the bill is on no line of the delivery, for example carriage.",
+        "linesOver": "The lines come to {lines}, and the bill is {bill}. Change the lines to what the bill says, and take off what is not on it.",
         "todo": "What to do about the differences",
         "short": "{quantity} of {item} did not arrive",
         "shortMeta": "Billed {amount} too much",
