@@ -126,6 +126,7 @@ export function CreateDemoForm({
                     name="kind"
                     value={k}
                     checked={kind === k}
+                    data-controlled={kind === k}
                     onChange={() => setKind(k)}
                     disabled={k === "sample" && copiesFull}
                     aria-describedby={`demo-kind-${k}`}

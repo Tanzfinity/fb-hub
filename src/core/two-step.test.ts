@@ -32,6 +32,10 @@ describe("two-step sign-in", () => {
     "src/app/(auth)/browser-auth.ts": "sign-in, before any business is known",
     "src/app/(auth)/reset-password/page.tsx": "the person's own password",
     "src/app/invite/[token]/actions.ts": "joining a business, before it is theirs",
+    "src/app/admin/demos/demos.ts":
+      "the Console, not a business: only administrators who gave a code see demos",
+    "src/components/app-shell/demo-note.tsx":
+      "leaves out the tip about two-step sign-in for somebody who already uses it",
     "src/app/app/[orgSlug]/reports/page.tsx":
       "the words of the prompt, only when twoStepOk says no",
     "src/app/app/[orgSlug]/reports/[key]/page.tsx":

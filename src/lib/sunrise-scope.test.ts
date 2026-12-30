@@ -147,7 +147,8 @@ describe("the Sunrise colours on public pages", () => {
     "src/app/invite/[token]/page.tsx",
     "src/app/suspended/[slug]/page.tsx",
     "src/app/not-found.tsx",
-    "src/app/demo/page.tsx",
+    "src/app/demo/demo-frame.tsx",
+    "src/app/suspended/[slug]/ended-demo.tsx",
     "src/app/help/layout.tsx",
     "src/components/site/public-shell.tsx", // legal, integrations
     "src/app/admin/layout.tsx",
@@ -173,7 +174,7 @@ describe("the Sunrise colours on public pages", () => {
       .filter((f) => /(^|\/)page\.tsx$/.test(f))
       .map((f) => join("src/app", f));
     const marked = (f: string) =>
-      /data-look=|PublicShell|GuestShell|<LandingPage|lp\//.test(read(f));
+      /data-look=|PublicShell|GuestShell|DemoFrame|<LandingPage|lp\//.test(read(f));
     const covered = (page: string) => {
       const parts = page.split("/");
       if (marked(page)) return true;
