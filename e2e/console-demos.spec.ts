@@ -109,7 +109,20 @@ const fold = async (page: Page, business: string, title: string) => {
 let ownLink = "";
 let sampleLink = "";
 
+const admin = () =>
+  (JSON.parse(readFileSync(file, "utf8")) as Person[]).find(
+    (p) => p.key === "other-business-owner",
+  )!;
+/** The seeded person as they were: no administrator, no authenticator app. */
+const resetAdmin = () =>
+  sql(
+    `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '${admin().email}');
+     delete from private.platform_admins where user_id = (select id from auth.users where email = '${admin().email}')`,
+  );
+
 test.afterAll(async () => {
+  if (!ready) return;
+  resetAdmin();
   for (const page of Object.values(contexts)) await page.context().close();
 });
 
@@ -138,26 +151,22 @@ test("nobody starts a demo by themselves: they ask for one", async ({ browser })
 });
 
 test("the owner creates an own workspace from the request", async ({ browser }) => {
-  const people = JSON.parse(readFileSync(file, "utf8")) as Person[];
-  const admin = people.find((p) => p.key === "other-business-owner")!;
+  resetAdmin();
+  const person = admin();
   sql(
-    `insert into private.platform_admins (user_id) select id from auth.users where email = '${admin.email}' on conflict do nothing`,
-  );
-  // Set up again on every run.
-  sql(
-    `delete from auth.mfa_factors where user_id = (select id from auth.users where email = '${admin.email}')`,
+    `insert into private.platform_admins (user_id) select id from auth.users where email = '${person.email}'`,
   );
   const page = await visitor(browser, "console");
   await page.goto("/sign-in?next=/admin/demos");
-  await page.getByLabel("Email address").fill(admin.email);
-  await page.getByLabel("Password").fill(admin.password);
+  await page.getByLabel("Email address").fill(person.email);
+  await page.getByLabel("Password").fill(person.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/admin/demos");
   await expect(page.getByText("Two-step sign-in needed")).toBeVisible();
   await look(page, "console-two-step");
   await page.getByRole("link", { name: "Set it up" }).click();
   await page.waitForURL("**/account/security**");
-  await page.getByLabel("Your password").fill(admin.password);
+  await page.getByLabel("Your password").fill(person.password);
   await page.getByRole("button", { name: "Set up an authenticator app" }).click();
   const secret = (await page.getByTestId("totp-secret").textContent())?.trim() ?? "";
   await page.getByLabel("6-digit code").fill(totp(secret));

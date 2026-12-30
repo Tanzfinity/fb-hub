@@ -6,7 +6,7 @@
 --   * a business's own workspace is NEVER deleted. The job of before would delete any demo whose end has passed, so own workspaces lose their
 --     end date here: open ones stay open without an end, ended ones stay closed. Bought ones are ordinary businesses and are not touched;
 --   * the record stays in private.demos_given (nobody has a grant on it), so it is known whose workspace is whose. Drop it when it isn't needed.
--- The functions below are the definitions of 20270118040040, as the database had them.
+-- The functions below are the definitions of 20270118050010 and before, as the database had them.
 
 set check_function_bodies = off;
 
