@@ -36,7 +36,7 @@ export function Hero({ copy, cards }: { copy: LandingCopy["hero"]; cards: AppCar
             <Link href="/request-access" className={cn(lp.btn, lp.btnPrimary)}>
               {copy.request}
             </Link>
-            <Link href="/demo?start=1" className={cn(lp.btn, styles.outline)}>
+            <Link href="/request-access?for=demo" className={cn(lp.btn, styles.outline)}>
               {copy.demo}
             </Link>
           </div>

@@ -304,6 +304,9 @@ begin
     end;
   end loop;
 
+  -- What is left of an example demo is a line in the Console with somebody's name and email: a year is enough.
+  delete from private.demos d where d.kind = 'sample' and d.organisation_id is null and d.login_user_id is null and d.ends_at < now() - interval '12 months';
+
   -- 2. Demos that visitors started before 30/12/2026, oldest first.
   select coalesce(array_agg(x.id order by x.demo_expires_at), '{}') into v_ids
   from (

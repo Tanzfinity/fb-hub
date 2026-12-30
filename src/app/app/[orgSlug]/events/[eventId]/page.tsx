@@ -49,6 +49,7 @@ import {
 } from "@/modules/events/data";
 import { EventsLimit } from "@/modules/events/components/events-limit";
 import { MenuCard } from "@/modules/events/components/menu-card";
+import { NotPublicNote } from "@/components/app-shell/demo-note";
 import { DocumentsTab } from "@/modules/events/documents/components/documents-tab";
 import { loadDocuments, loadDrafts } from "@/modules/events/documents/data";
 import { InvoicesTab } from "@/modules/events/invoices/components/invoices-tab";
@@ -645,6 +646,7 @@ export default async function EventPage({
         </TintBox>
       ) : null}
 
+      {sent && drafts ? <NotPublicNote ws={ws} /> : null}
       {sent && drafts ? (
         <DocumentsTab
           base={`${eventPage}/documents`}

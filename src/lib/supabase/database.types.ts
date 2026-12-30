@@ -3993,7 +3993,24 @@ export type Database = {
       my_two_step_pending: { Args: Record<string, never>; Returns: boolean };
       console_two_step: { Args: Record<string, never>; Returns: string | null };
       can_create_organisation: { Args: Record<string, never>; Returns: boolean };
-      start_demo: { Args: Record<string, never>; Returns: string };
+      demo_link: { Args: { p_token: string }; Returns: Json };
+      demo_open_sample: { Args: { p_token: string }; Returns: Json };
+      demo_make_account: { Args: { p_token: string; p_name: string; p_password: string }; Returns: string };
+      demo_claim: { Args: { p_token: string }; Returns: string | null };
+      my_demo_to_set_up: { Args: Record<string, never>; Returns: Json };
+      my_ended_demo: { Args: { p_slug: string | null }; Returns: Json };
+      admin_demos: { Args: Record<string, never>; Returns: Json };
+      admin_create_demo: {
+        Args: { p_id: string; p_kind: string; p_business: string; p_contact: string; p_email: string; p_modules: string[]; p_last_day: string; p_request: string | null };
+        Returns: string;
+      };
+      admin_demo_new_link: { Args: { p_demo: string }; Returns: string };
+      admin_demo_set_end: { Args: { p_demo: string; p_last_day: string }; Returns: undefined };
+      admin_demo_end: { Args: { p_demo: string }; Returns: undefined };
+      admin_demo_set_modules: { Args: { p_demo: string; p_modules: string[] }; Returns: undefined };
+      admin_demo_retry: { Args: { p_demo: string }; Returns: undefined };
+      admin_demo_bought: { Args: { p_demo: string }; Returns: string };
+      admin_demo_delete: { Args: { p_demo: string; p_confirm: string }; Returns: undefined };
       report_operations: {
         Args: { p_organisation_id: string; p_from: string; p_to: string; p_location_id?: string | null };
         Returns: Json;

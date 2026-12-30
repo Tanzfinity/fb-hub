@@ -28,7 +28,7 @@ export function Footer({
     [header.integrations, "/integrations"],
     [header.request, "/request-access"],
     [header.signIn, "/sign-in"],
-    [header.demo, "/demo?start=1"],
+    [header.demo, "/request-access?for=demo"],
   ];
   const column = (title: string, links: [string, string][]) => (
     <div className={styles.column}>
@@ -91,7 +91,7 @@ export function Closing({
           <Link href="/request-access" className={cn(lp.btn, styles.closingPrimary)}>
             {copy.request}
           </Link>
-          <Link href="/demo?start=1" className={cn(lp.btn, styles.closingSecondary)}>
+          <Link href="/request-access?for=demo" className={cn(lp.btn, styles.closingSecondary)}>
             {copy.demo}
           </Link>
         </div>

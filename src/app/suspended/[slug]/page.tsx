@@ -5,7 +5,9 @@ import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/brand/logo";
 import { Alert } from "@/components/ui/feedback";
 import { requireUser } from "@/core/auth";
+import { myEndedDemo } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
+import { EndedDemoPage } from "./ended-demo";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 
@@ -19,6 +21,8 @@ export default async function SuspendedPage({ params }: PageProps<"/suspended/[s
   const { slug } = await params;
   await requireUser(`/suspended/${slug}`);
   const t = await getTranslations("suspended");
+  const ended = await myEndedDemo(slug);
+  if (ended) return <EndedDemoPage demo={ended} />;
   const supabase = await createClient();
   const { data } = await loaded(supabase.rpc("my_suspended_workspace", { p_slug: slug }));
   const info = data as { name: string; reason: string | null; since: string } | null;

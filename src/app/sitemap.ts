@@ -10,7 +10,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     "",
     "/request-access",
-    "/demo",
     "/integrations",
     ...INTEGRATIONS.map((i) => `/integrations/${i.key}`),
     "/help",

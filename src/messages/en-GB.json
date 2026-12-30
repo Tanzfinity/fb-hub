@@ -51,7 +51,7 @@
       "title": "Sign in",
       "subtitle": "Use the email your business invited you with.",
       "or": "or",
-      "demo": "Try the demo workspace",
+      "demo": "Request a demo",
       "submit": "Sign in",
       "forgot": "Forgotten your password?",
       "noAccount": "New business?",
@@ -121,6 +121,7 @@
       "leave": "Holiday request · Sam K.",
       "leaveDates": "22/12 – 24/12 · 3 days",
       "approve": "Approve",
+      "createDemo": "Create a demo",
       "decline": "Decline",
       "factTwoStep": "Two-step sign-in",
       "factRoles": "Access set by role"
@@ -745,6 +746,13 @@
     },
     "demo": {
       "banner": "You're in the demo",
+      "notPublic": "During a demo, nobody outside your team can open this. Set it up now and it's ready when you buy Taventra Hub.",
+      "ownBanner": "This is your demo",
+      "sampleBanner": "You're trying a sample business",
+      "daysLeft": "{days, plural, =0 {Last day: it's open until midnight.} one {1 day left, until the end of {date}.} other {# days left, until the end of {date}.}}",
+      "keep": "Want to keep it?",
+      "more": "Like to know more?",
+      "ownNote": "This is a demo, so it opens without a sign-in code. You can add <link>two-step sign-in</link> to your account at any time; from then on we ask you for the code. We recommend it when you enter real people's details.",
       "ownRecords": "Demo with made-up people: don't enter real people's details.",
       "sharedRecords": "Shared demo with made-up people: records can be read here, not changed.",
       "expires": "It's deleted on {time}.",
@@ -2981,8 +2989,10 @@
       "haveAccount": "Already approved or invited?",
       "signIn": "Sign in",
       "sentTitle": "Thank you, we've got your request",
-      "sentBody": "We'll review it and email you when your access is ready. In the meantime, you can explore the demo.",
-      "tryDemo": "Try the demo",
+      "sentBody": "We'll look at it and be in touch.",
+      "demoTitle": "Request a demo",
+      "demoSubtitle": "Tell us about your business and we'll be in touch to agree on a demo. We set each one up personally and send you its link.",
+      "demoMessage": "I'd like a demo.",
       "errors": {
         "invalid": "Please fill in your business name, your name and a valid email address.",
         "limit": "We've already received a request from this email. We'll be in touch.",
@@ -2997,7 +3007,6 @@
       "title": "Your access isn't set up yet",
       "body": "New workspaces are set up by invitation. If you've asked for access, we'll email you when it's ready. If you were invited by your manager, open the invitation link they sent you.",
       "request": "Request access",
-      "demo": "Try the demo",
       "signOut": "Sign out"
     },
     "admin": {
@@ -3029,22 +3038,47 @@
     }
   },
   "demo": {
-    "title": "Try Taventra Hub",
-    "description": "Explore a sample hotel workspace, exactly as a manager would see it.",
+    "title": "Request a demo",
+    "description": "We set up every demo for one business and send its link to you personally.",
     "points": {
-      "hotel": "The Harbour Hotel and its bistro, with today's checklists, an out-of-range fridge reading, tasks, procedures and last night's handover.",
-      "try": "Click anything: complete checks, resolve issues, write a handover.",
-      "private": "Your demo is private to you and deleted after 24 hours. No sign-up or card needed."
+      "own": "Your own empty workspace: build it up with your team. If you go on, everything you entered stays.",
+      "sample": "Or a sample hotel with a restaurant and spa, full of made-up records, to look around in.",
+      "personal": "Your link is only for you. We agree with you how long the demo lasts."
     },
-    "start": "Start the demo",
-    "preparing": "Preparing your demo…",
-    "retrying": "This is taking longer than usual. We are trying again for you.",
-    "unavailable": "The demo isn't available right now. Please try again later, or request access.",
-    "busy": "The demo is very busy right now. Please try again in a few minutes.",
+    "request": "Request a demo",
+    "hasLink": "Already have a link? Open it exactly as we sent it, to the very end.",
     "signedIn": "You're signed in to Taventra Hub.",
     "openWorkspace": "Open your workspace",
-    "wantAccess": "Ready to use it for your business?",
-    "requestAccess": "Request access"
+    "link": {
+      "title": "Your demo",
+      "needsScript": "This page needs JavaScript and an up-to-date browser.",
+      "checking": "Opening your link…",
+      "none": "This link doesn't open a demo",
+      "noneBody": "It may have been replaced by a newer one, or part of it is missing. Open the link exactly as we sent it, or ask us for a new one.",
+      "ended": "Your demo has ended",
+      "endedOwn": "Everything you entered is kept. Get in touch to go on with it, or for more time.",
+      "endedSample": "The sample business has been deleted. Get in touch if you'd like to see more.",
+      "failed": "Your demo isn't ready yet",
+      "failedBody": "Something went wrong while we were preparing it. We can see that and will put it right. Please try your link again later.",
+      "preparing": "Getting your demo ready…",
+      "preparingBody": "We're filling a sample business for you. This usually takes 5 to 15 minutes. You can leave this page open, or come back with the same link.",
+      "opening": "Opening your demo…",
+      "sampleTitle": "Look around a sample business",
+      "sampleBody": "Oakmere is a made-up hotel with a restaurant and spa. Every person and record in it is made up, and it's only for you: change what you like. Please don't enter real people's details.",
+      "until": "Open until the end of {date}.",
+      "otherAccount": "You're signed in with another account on this device. Opening the demo signs that account out here.",
+      "openSample": "Open the demo",
+      "accountTitle": "Set up {business}",
+      "accountBody": "Choose a password for your account. Next you'll set up your workspace and read our terms.",
+      "accountEmail": "You'll sign in with {email}.",
+      "create": "Create my account",
+      "signInTitle": "Welcome back",
+      "signInBody": "You already have an account with {email}. Sign in with it to open {business}.",
+      "signIn": "Sign in",
+      "busy": "That didn't work. Please try again in a few minutes.",
+      "contact": "Get in touch",
+      "tryAgain": "Try again"
+    }
   },
   "incidents": {
     "newestKicker": "Latest reports",
@@ -6035,10 +6069,137 @@
     "since": "Suspended by Taventra Hub on {when}",
     "reason": "Reason: {reason}",
     "noReason": "No reason was given.",
+    "demoHeading": "Your demo of {name} has ended",
+    "demoSince": "The last day was {date}",
+    "demoKept": "Nothing has been deleted: everything you and your team entered is kept, but nobody can open it for now.",
+    "demoGoOn": "Would you like to go on, or do you need more time? Get in touch and we'll open it again just as it was.",
+    "sampleGone": "It was a made-up business, so its records are deleted.",
+    "demoContact": "Get in touch",
+    "signOut": "Sign out",
     "help": "Your records are kept safely while the workspace is suspended. The business owner can contact Taventra Hub to sort this out.",
     "other": "Go to my other workspaces"
   },
   "platformAdmin": {
+    "demos": {
+      "title": "Demos",
+      "description": "Demos you have given to businesses. Nobody can start one without you.",
+      "back": "All demos",
+      "copies": "{count} of {max} example demos at once",
+      "none": "No demos yet",
+      "noneBody": "Create one for a business and send them its link.",
+      "twoStepTitle": "Two-step sign-in needed",
+      "twoStepBody": "Only administrators with two-step sign-in can give demos.",
+      "twoStepLink": "Set it up",
+      "groups": { "open": "Open", "ended": "Ended", "bought": "Bought" },
+      "kinds": { "own": "Their own empty workspace", "sample": "Oakmere with example data" },
+      "kindsShort": { "own": "Own workspace", "sample": "Oakmere example" },
+      "kindHints": {
+        "own": "They set it up and fill it with their team. If they buy, they go on with everything in it.",
+        "sample": "Their own copy of the made-up hotel to look around in. It's deleted after the last day."
+      },
+      "states": {
+        "not_opened": "Link not opened yet",
+        "preparing": "Being prepared",
+        "failed": "Couldn't be prepared",
+        "running": "Running",
+        "ended": "Ended",
+        "bought": "Bought",
+        "deleting": "Being deleted"
+      },
+      "facts": {
+        "contact": "Contact",
+        "lastDay": "Last day",
+        "endedOn": "Ended",
+        "lastOpened": "Last opened",
+        "modules": "Modules",
+        "bought": "Bought"
+      },
+      "daysLeft": "{date} ({days, plural, =0 {today} one {# day left} other {# days left}})",
+      "daysAgo": "{date} ({days, plural, =0 {today} one {# day ago} other {# days ago}})",
+      "notYet": "Not yet",
+      "allModules": "All modules",
+      "toPlan": "Choose their plan",
+      "deletingBody": "This takes up to 15 minutes.",
+      "failedBody": "We tried three times. The business sees that it isn't ready yet.",
+      "retry": "Try again",
+      "create": {
+        "open": "Create a demo",
+        "title": "Create a demo for a business",
+        "description": "Fill this in once, then copy the link and send it to them.",
+        "who": "Who it's for",
+        "business": "Business name",
+        "contact": "Contact's name",
+        "email": "Contact's email",
+        "what": "What they get",
+        "kind": "Kind of demo",
+        "copiesFull": "There are already as many example demos as we allow at once. End one first.",
+        "days": "How many days",
+        "daysChoice": "{days} days",
+        "lastDay": "They can use it until the end of {date}.",
+        "modules": "Modules",
+        "plan": "Tick the modules of",
+        "allModules": "Everything",
+        "modulesHint": "Untick what they shouldn't see. If a module needs another one, that one is added.",
+        "submit": "Create the demo",
+        "readyTitle": "The demo is ready to send",
+        "sampleWait": "We're filling the example now. This usually takes 5 to 15 minutes; until then the link says so.",
+        "toList": "See all demos"
+      },
+      "link": {
+        "title": "New link",
+        "label": "Personal link",
+        "hint": "You can only see this link now. Anybody who has it can open the demo, so send it to the contact only.",
+        "nothingSent": "We haven't sent anything: copy the link into your own message.",
+        "newHint": "Makes a new link for the same demo. The old link stops working straight away.",
+        "new": "Make a new link",
+        "hasAccount": "They already chose a password, so they can also just sign in."
+      },
+      "extend": {
+        "title": "Extend or shorten",
+        "titleEnded": "Extend",
+        "lastDay": "Last day",
+        "save": "Change the last day",
+        "openAgain": "Open it again"
+      },
+      "modules": {
+        "title": "Change modules",
+        "hint": "A module you untick is hidden from them. What they entered in it is kept.",
+        "save": "Save modules"
+      },
+      "buy": {
+        "title": "They bought it",
+        "body": "Their workspace becomes a paid business straight away. Everything in it stays, the last day goes, and two-step sign-in is asked for from now on. You can't turn it back into a demo. No payment is taken here: choose their plan next.",
+        "confirm": "Yes, {business} bought it"
+      },
+      "end": {
+        "title": "End now",
+        "own": "They can't open it any more from now on. Nothing is deleted, and you can open it again.",
+        "sample": "They can't open it any more, and the example is deleted within 15 minutes. You can't undo this.",
+        "confirm": "End this demo now"
+      },
+      "delete": {
+        "title": "Delete",
+        "own": "Deletes the workspace with every record, file and account in it for good. You can't undo this.",
+        "sample": "The example itself is already deleted. This deletes the line here, with the contact's name and email.",
+        "label": "Type {business} to delete it",
+        "confirm": "Delete for good"
+      },
+      "done": {
+        "dates": "Last day changed.",
+        "modules": "Modules changed.",
+        "end": "Demo ended.",
+        "retry": "We'll prepare it again. This usually takes 5 to 15 minutes.",
+        "bought": "Done: this is a paid business now. Choose its plan next.",
+        "deleted": "It will be deleted within 15 minutes."
+      },
+      "errors": {
+        "details": "Check the business name, the contact's name and the email address.",
+        "lastDay": "Choose between 1 and 365 days.",
+        "modules": "Tick at least one module.",
+        "forbidden": "Only administrators with two-step sign-in can do that. Sign in again with your code.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
     "badge": "Taventra Hub admin",
     "twoStep": {
       "title": "Protect the Console",
@@ -6048,6 +6209,7 @@
     "tabsLabel": "Admin sections",
     "tabs": {
       "overview": "Overview",
+      "demos": "Demos",
       "businesses": "Businesses",
       "access": "Access",
       "plans": "Plans",
@@ -6140,6 +6302,8 @@
       "on": "On",
       "off": "Off",
       "demo": "Demo workspace",
+      "demoGiven": "You gave this demo. Change it on the Demos page.",
+      "toDemos": "Open Demos",
       "demoActions": {
         "extend": "Extend by 7 days",
         "end": "End the demo now"
@@ -6200,7 +6364,13 @@
       "access_revoked": "Access removed",
       "grant_add": "Grant added",
       "grant_end": "Grant ended",
-      "plan_save": "Plan saved"
+      "plan_save": "Plan saved",
+      "demo_created": "Demo created",
+      "demo_link": "New demo link made",
+      "demo_dates": "Last day of a demo changed",
+      "demo_modules": "Modules of a demo changed",
+      "demo_bought": "Demo bought",
+      "demo_deleted": "Demo deleted"
     },
     "messages": {
       "granted": "Access approved.",
@@ -11290,7 +11460,7 @@
       "label": "Help Centre",
       "home": "Help Centre",
       "signIn": "Sign in",
-      "demo": "Try the demo"
+      "demo": "Request a demo"
     },
     "title": "How can we help?",
     "intro": "Step-by-step guides with screenshots for setting up and using Taventra Hub. The screenshots show a fictional demo business, so names and figures are made up.",
@@ -11356,8 +11526,8 @@
       "step": "Step {n}",
       "onThisPage": "On this page",
       "related": "Related guides",
-      "tryDemo": "Try it in the demo",
-      "tryDemoText": "Follow the steps in a sample business with fictional people. Nothing you do there affects a real business.",
+      "tryDemo": "Request a demo",
+      "tryDemoText": "See these steps in a workspace of your own, or in a sample business with fictional people. We set it up and send you a personal link.",
       "markersNote": "The numbers on each screenshot match the numbers in the steps.",
       "enlarge": "Open the full-size screenshot",
       "tip": "Tip",
@@ -16587,7 +16757,7 @@
       "label": "Legal",
       "home": "Legal information",
       "signIn": "Sign in",
-      "demo": "Try the demo"
+      "demo": "Request a demo"
     },
     "groups": {
       "company": "About us",
@@ -20069,7 +20239,7 @@
       "whoFor": "Who it's for",
       "integrations": "Integrations",
       "help": "Help",
-      "demo": "Try the live demo",
+      "demo": "Request a demo",
       "request": "Request access",
       "menu": "Menu",
       "close": "Close menu",
@@ -20096,7 +20266,7 @@
       "kicker": "For UK restaurants, pubs, cafés and hotels",
       "body": "Taventra brings your rota, food safety records, checklists and approvals together, so managers and staff work from the same page every shift.",
       "request": "Request access",
-      "demo": "Try the live demo",
+      "demo": "Request a demo",
       "points": {
         "devices": "Works on phones, tablets and computers",
         "roles": "Each person sees what their role needs",
@@ -20498,7 +20668,7 @@
     },
     "available": "Available now",
     "request": "Request access",
-    "demo": "Try the live demo",
+    "demo": "Request a demo",
     "departments": {
       "title": "Built for the way each department works",
       "body": "Every team gets the tools for its own job, and the whole venue shares one picture of the day.",
@@ -20878,7 +21048,7 @@
     "closing": {
       "a": "Calmer",
       "b": " shifts start here",
-      "body": "Tell us about your venue and we will set up a workspace for you, or look around our demo first."
+      "body": "Tell us about your venue and we will set up a workspace for you, or a demo first."
     },
     "footer": {
       "label": "Footer",

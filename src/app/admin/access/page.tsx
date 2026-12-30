@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import Link from "@/components/ui/link";
+import { buttonVariants } from "@/components/ui/button";
 import { formatDateTime } from "@/core/time";
 import { declineRequest, grantAccess, revokeAccess } from "../actions";
 import { requireAdmin } from "../guard";
@@ -63,12 +65,22 @@ export default async function AdminAccessPage() {
                   </p>
                   {r.message ? <p className="text-muted-foreground text-sm">{r.message}</p> : null}
                   {r.status === "new" ? (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-start gap-2">
+                      <Link
+                        href={`/admin/demos/new?request=${r.id}`}
+                        className={buttonVariants({ size: "sm" })}
+                      >
+                        {t("createDemo")}
+                      </Link>
                       <ActionForm action={grantAccess}>
                         <input type="hidden" name="email" value={r.email} />
                         <input type="hidden" name="requestId" value={r.id} />
                         <input type="hidden" name="note" value={r.business_name} />
-                        <SubmitButton size="sm" disabled={granted.has(r.email.toLowerCase())}>
+                        <SubmitButton
+                          size="sm"
+                          variant="secondary"
+                          disabled={granted.has(r.email.toLowerCase())}
+                        >
                           {t("grant")}
                         </SubmitButton>
                       </ActionForm>

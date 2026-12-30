@@ -44,7 +44,7 @@ export async function PublicShell({
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
             <Button asChild variant="primary" size="sm">
-              <Link href="/demo?start=1">{t("nav.demo")}</Link>
+              <Link href="/request-access?for=demo">{t("nav.demo")}</Link>
             </Button>
           </nav>
         </div>

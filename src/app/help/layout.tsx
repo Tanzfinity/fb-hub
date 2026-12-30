@@ -36,7 +36,7 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
               <Link href="/sign-in">{t("nav.signIn")}</Link>
             </Button>
             <Button asChild variant="primary" size="sm" className="px-2.5 sm:px-4">
-              <Link href="/demo?start=1">{t("nav.demo")}</Link>
+              <Link href="/request-access?for=demo">{t("nav.demo")}</Link>
             </Button>
           </nav>
         </div>

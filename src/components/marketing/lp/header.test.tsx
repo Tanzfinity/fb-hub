@@ -34,12 +34,12 @@ function hrefFor(html: string, text: string): string[] {
 describe("landing header and hero", () => {
   it("links the calls to action to the right places", () => {
     expect(hrefFor(header, m.header.request)).toContain("/request-access");
-    expect(hrefFor(header, m.header.demo)).toContain("/demo?start=1");
+    expect(hrefFor(header, m.header.demo)).toContain("/request-access?for=demo");
     expect(hrefFor(header, m.header.signIn)).toContain("/sign-in");
     expect(hrefFor(header, m.header.integrations)).toContain("/integrations");
     expect(hrefFor(header, m.header.helpCentre)).toContain("/help");
     expect(hrefFor(hero, m.hero.request)).toEqual(["/request-access"]);
-    expect(hrefFor(hero, m.hero.demo)).toEqual(["/demo?start=1"]);
+    expect(hrefFor(hero, m.hero.demo)).toEqual(["/request-access?for=demo"]);
   });
 
   it("points the Features menu at the page sections", () => {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { NotPublicNote, closedToPublic } from "@/components/app-shell/demo-note";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -95,7 +96,8 @@ export default async function SpaOnlinePage({
         <Alert tone="danger">{ts("loadFailed")}</Alert>
       ) : (
         <>
-          <Alert tone={s?.online_enabled ? "success" : "info"} live={false}>
+          <NotPublicNote ws={ws} />
+          <Alert tone={s?.online_enabled && !closedToPublic(ws) ? "success" : "info"} live={false}>
             {t(s?.online_enabled ? "isOn" : "isOff")}
           </Alert>
           {blockers.length ? (
@@ -121,7 +123,7 @@ export default async function SpaOnlinePage({
               <p className="text-muted-foreground text-sm">{t("codesBody")}</p>
               {s?.online_slug ? (
                 <>
-                  {s.online_enabled ? (
+                  {s.online_enabled && !closedToPublic(ws) ? (
                     <Button asChild variant="secondary" className="self-start">
                       <a href={`/book/${s.online_slug}`} target="_blank" rel="noopener">
                         {t("preview")}

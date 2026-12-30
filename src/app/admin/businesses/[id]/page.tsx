@@ -7,6 +7,8 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { buttonVariants } from "@/components/ui/button";
+import Link from "@/components/ui/link";
 import { uuidSchema } from "@/core/schemas";
 import { contractEndDate, formatDate, formatDateTime, londonToday } from "@/core/time";
 import {
@@ -16,6 +18,7 @@ import {
   setBusinessDemo,
   setBusinessSuspension,
 } from "../../actions";
+import { givenDemos } from "../../demos/demos";
 import { requireAdmin } from "../../guard";
 import { scheduledGrants, type Grant } from "./scheduled-grants";
 import { loaded } from "@/lib/supabase/loaded";
@@ -72,6 +75,9 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
   ]);
   const b = data as Business | null;
   if (!b) notFound();
+  // A demo that was given is looked after on the Demos page (without two-step sign-in that page says so).
+  const demos = b.is_demo ? await givenDemos(`/admin/businesses/${id}`) : null;
+  const given = b.is_demo && (!demos || demos.demos.some((d) => d.organisation_id === b.id));
   const planModules = new Set(plans?.find((p) => p.key === b.plan?.key)?.module_keys ?? []);
   const activeExtras = b.grants.filter((g) => g.active && g.kind === "module");
   const scheduled = scheduledGrants(b.grants, new Date().toISOString());
@@ -384,8 +390,19 @@ export default async function AdminBusinessPage({ params }: PageProps<"/admin/bu
           <CardHeader>
             <CardTitle>{t("business.demo")}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
-            {(["extend", "end"] as const).map((a) => (
+          <CardContent className="flex flex-wrap items-center gap-3">
+            {given ? (
+              <>
+                <p className="text-sm">{t("business.demoGiven")}</p>
+                <Link
+                  href="/admin/demos"
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}
+                >
+                  {t("business.toDemos")}
+                </Link>
+              </>
+            ) : null}
+            {(given ? [] : (["extend", "end"] as const)).map((a) => (
               <ActionForm key={a} action={setBusinessDemo}>
                 <input type="hidden" name="organisationId" value={b.id} />
                 <input type="hidden" name="demoAction" value={a} />

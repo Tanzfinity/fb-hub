@@ -59,7 +59,7 @@ export function Header({ copy }: { copy: LandingCopy["header"] }) {
           </Link>
         </nav>
         <div className={styles.actions}>
-          <Link href="/demo?start=1" className={styles.demo}>
+          <Link href="/request-access?for=demo" className={styles.demo}>
             {copy.demo}
           </Link>
           <Link href="/request-access" className={cn(lp.btn, lp.btnPrimary, styles.request)}>
@@ -82,7 +82,7 @@ export function Header({ copy }: { copy: LandingCopy["header"] }) {
             <Link href="/request-access" className={cn(lp.btn, lp.btnPrimary)}>
               {copy.request}
             </Link>
-            <Link href="/demo?start=1" className={cn(lp.btn, lp.btnSecondary)}>
+            <Link href="/request-access?for=demo" className={cn(lp.btn, lp.btnSecondary)}>
               {copy.demo}
             </Link>
           </div>

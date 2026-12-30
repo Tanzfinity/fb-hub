@@ -196,7 +196,10 @@ begin
   perform private.cleanup_demos();
   v := concat_ws(' ', v, length(pg_temp.make(ub, d4, 'sample', 'CD Hal Hotel', 'hal-' || sfx || '@example.test', array['rota'], today + 2)), pg_temp.r(null, format('select public.demo_link(%L) ->> ''state''', t3)), (select count(*) from auth.users u where u.email like '%' || private.demo_copy_name(d3) || '%'),
     left(pg_temp.r(ua, format('select public.admin_demo_set_end(%L, %L)', d3, today + 3), 'aal2'), 9), left(pg_temp.r(ua, format('select public.admin_demo_bought(%L)', d4), 'aal2'), 9));
-  if v = '43 preparing ERR P0002 ERR P0001 There are alre 1 1 preparing 43 ended 0 ERR P0001 ERR P0001' then passed := passed + 1; else fails := fails || ('N21 ' || v); end if;
+  update private.demos set ends_at = now() - interval '13 months' where id = d3;
+  perform private.cleanup_demos();
+  v := concat_ws(' ', v, (select count(*) from private.demos where id = d3));
+  if v = '43 preparing ERR P0002 ERR P0001 There are alre 1 1 preparing 43 ended 0 ERR P0001 ERR P0001 0' then passed := passed + 1; else fails := fails || ('N21 ' || v); end if;
 
   -- N22 the change record says who did what to which business, never the link or the contact's details
   select string_agg(distinct l.action, ',' order by l.action) into v from private.platform_audit_log l where l.action like 'demo.%' and l.admin_user_id in (ua, ub);

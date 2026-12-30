@@ -20,7 +20,7 @@ export function VenueBand({ copy }: { copy: LandingCopy }) {
             <Link href="/request-access" className={cn(lp.btn, styles.whiteBtn)}>
               {copy.request}
             </Link>
-            <Link href="/demo?start=1" className={cn(lp.btn, styles.ghostBtn)}>
+            <Link href="/request-access?for=demo" className={cn(lp.btn, styles.ghostBtn)}>
               {copy.demo}
             </Link>
           </div>

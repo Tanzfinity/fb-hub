@@ -16,10 +16,13 @@ import { requestAccess, type RequestAccessState } from "./actions";
 export function RequestAccessForm({
   challenge: first,
   idPrefix = "ra",
+  demo = false,
 }: {
   challenge: AccessChallenge | null;
   /** Prefix for every field id, so two forms can share a page. */
   idPrefix?: string;
+  /** Sent here by a "Request a demo" button: the same form, already saying so. */
+  demo?: boolean;
 }) {
   const t = useTranslations("access.request");
   const { state, formAction: action, formRef } = useKeptForm<RequestAccessState>(requestAccess, {});
@@ -45,16 +48,7 @@ export function RequestAccessForm({
   if (state.status === "sent") {
     return (
       <Card>
-        <EmptyState
-          icon={Send}
-          title={t("sentTitle")}
-          body={t("sentBody")}
-          action={
-            <Link href="/demo" className="text-primary font-semibold hover:underline">
-              {t("tryDemo")}
-            </Link>
-          }
-        />
+        <EmptyState icon={Send} title={t("sentTitle")} body={t("sentBody")} />
       </Card>
     );
   }
@@ -67,9 +61,9 @@ export function RequestAccessForm({
           as="h1"
           className="text-[26px] leading-tight font-semibold tracking-[-0.025em] sm:text-[30px]"
         >
-          {t("title")}
+          {t(demo ? "demoTitle" : "title")}
         </CardTitle>
-        <CardDescription>{t("subtitle")}</CardDescription>
+        <CardDescription>{t(demo ? "demoSubtitle" : "subtitle")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form ref={formRef} action={action} className="flex flex-col gap-5">
@@ -119,7 +113,11 @@ export function RequestAccessForm({
             optionalLabel={t("optional")}
             hint={t("messageHint")}
           >
-            <Textarea name="message" maxLength={1000} defaultValue={v.message} />
+            <Textarea
+              name="message"
+              maxLength={1000}
+              defaultValue={v.message ?? (demo ? t("demoMessage") : undefined)}
+            />
           </Field>
           <div aria-hidden className="hidden">
             <label htmlFor={`${idPrefix}-website`}>Website</label>

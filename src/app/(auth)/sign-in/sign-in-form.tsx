@@ -88,7 +88,7 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
                 <span className="bg-border h-px flex-1" />
               </div>
               <Button variant="outline" asChild>
-                <Link href="/demo?start=1">{t("signIn.demo")}</Link>
+                <Link href="/request-access?for=demo">{t("signIn.demo")}</Link>
               </Button>
             </>
           )}

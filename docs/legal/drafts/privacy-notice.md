@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 25/12/2026
+> **Pilot version 1.0** · Last updated 30/12/2026
 
 # Privacy notice
 
@@ -126,11 +126,13 @@ This applies to customer staff as well as administrators, but only for running a
 
 | What we collect | Why | Lawful basis |
 |---|---|---|
-| **Personal demo:** a temporary anonymous account and a sample workspace filled with made-up data, plus anything you type into it | To let you try Taventra Hub without signing up | Legitimate interests: showing prospective customers how the product works |
+| **A demo we give your business:** your business's name, your name and email address, which demo you have, when it ends and when it was last opened. We make a personal link for you; we store it only in scrambled form | To give you the demo you asked for, and nobody else | Legitimate interests: showing prospective customers how the product works |
+| **A demo of your own workspace:** your account, and what you and your team enter. You accept our terms and data processing agreement before you start. For the records of your team your business decides, and we act for it (section 2.2) | To let you set up and try your workspace, and to go on with it if you buy | Your account: as in 3.4. The records: your business's own basis |
+| **A sample workspace:** what you change in your own copy of our made-up business | To let you look around | Legitimate interests: as above |
 | **Shared showcase demo:** what you change in the shared demo workspace. Other visitors to the same demo can see it | As above | Legitimate interests: as above |
 | Sign-in and technical information as in 3.1 and 3.4 | Security and fault-finding | Legitimate interests: security |
 
-Please do not enter real personal information into a demo. The people in the demos are fictional.
+Please do not enter real personal information into a sample workspace. The people in it are fictional.
 
 ### 3.6 Support contacts
 
@@ -227,7 +229,8 @@ We keep information only as long as we need it for the purpose we collected it f
 | Your sign-in account (name, email, password in scrambled form, two-step sign-in set-up) | While you belong to at least one workspace. If a business deletes you from its workspace, your account is kept, with no access to that workspace, for as long as the business keeps its records about you (currently 10 years), and is then deleted unless you still belong to another workspace |
 | Sign-in and security records kept by our hosting providers | Service logs: currently 7 days (database and sign-in service) and up to 1 day (app hosting). Sign-in history held in the sign-in service: up to 12 months |
 | Records of our platform staff's actions | 6 years |
-| Personal demo | Expires after 24 hours; the anonymous account, its workspace and everything in it are then deleted the next time our clean-up runs |
+| Sample workspace | Until the last day we agreed with you; the workspace and everything in it are then deleted the next time our clean-up runs. Your name, email address and the dates are kept for 12 months after that |
+| Demo of your own workspace | Closed after the last day we agreed with you, and kept so that you can go on with it. We delete it when you ask us to |
 | Shared showcase demo | Changes stay until the demo is next reset, which we do from time to time |
 | Support requests | 2 years after the request is closed |
 | Complaints | 3 years after the complaint is closed |
@@ -327,7 +330,7 @@ We will update this notice when we change how we use personal information. The d
 **Code checked (05/12/2026)** [V]
 - Request-access fields and limits: `supabase/migrations/20261202005507_access_and_demo.sql` (business name, contact name, email, optional phone, optional message; 3 per email and 100 overall per day); proof-of-work challenge `20261205002141_p8b_request_access_challenge.sql` (challenge hashes kept 3 hours, no personal data).
 - No automatic deletion of `access_requests` exists. Scheduled jobs found: `end-memberships`, `purge-ai-requests` (90 days), `action-escalations`, `purge-deleted-people` (10 years).
-- Personal demo expires after 24 hours; the `demo-cleanup` job (four times an hour, `private.cleanup_demos()`) then deletes it. Live since 26/12/2026. The anonymous account goes after 25 hours.
+- (Until 30/12/2026) Personal demo expires after 24 hours; the `demo-cleanup` job (four times an hour, `private.cleanup_demos()`) then deletes it. Live since 26/12/2026. The anonymous account goes after 25 hours.
 - Push: `push_subscriptions` stores endpoint, keys, user agent (300 chars); payload = title + link + id; TTL 6 hours; 404/410 endpoints deleted (`supabase/functions/send-push/index.ts`); subscription removed on turn-off and sign-out.
 - Sign-out uses `supabase.auth.signOut()`, whose default scope is `global` (all sessions). [V: node_modules auth-js]
 - Platform admin actions logged in `private.platform_audit_log`; MFA is Supabase TOTP; NI numbers encrypted (SECURITY.md §1n, §1o).

@@ -8,8 +8,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
-export default async function RequestAccessPage() {
+export default async function RequestAccessPage({ searchParams }: PageProps<"/request-access">) {
   // A new signed challenge for every visit; the browser solves it while the person types.
   const challenge = await newAccessChallenge();
-  return <RequestAccessForm challenge={challenge} />;
+  return <RequestAccessForm challenge={challenge} demo={(await searchParams).for === "demo"} />;
 }

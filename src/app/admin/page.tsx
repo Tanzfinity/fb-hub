@@ -38,7 +38,7 @@ export default async function AdminOverviewPage() {
     ["new_this_month"],
     ["people"],
     ["suspended", "/admin/businesses?show=suspended"],
-    ["demos", "/admin/businesses?show=demo"],
+    ["demos", "/admin/demos"],
     ["requests_waiting", "/admin/access"],
   ];
   return (
@@ -85,7 +85,10 @@ export default async function AdminOverviewPage() {
                     {t(`actions.${a.action.replace(".", "_")}` as never)}
                   </span>
                   <span>
-                    {a.organisation_name ?? (a.detail as { email?: string })?.email ?? ""}
+                    {a.organisation_name ??
+                      (a.detail as { business?: string })?.business ??
+                      (a.detail as { email?: string })?.email ??
+                      ""}
                     {(a.detail as { module?: string })?.module
                       ? ` · ${(a.detail as { module?: string }).module}`
                       : ""}

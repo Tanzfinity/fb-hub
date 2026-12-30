@@ -1,4 +1,4 @@
-> **Pilot version 1.0** · Last updated 25/12/2026
+> **Pilot version 1.0** · Last updated 30/12/2026
 
 # Website terms of use
 
@@ -52,11 +52,11 @@ You can link to our home page, as long as you do so fairly and lawfully and do n
 
 ## 6. The demo sandbox
 
-The demo sandbox lets you try Taventra Hub using a sample business. When you use it:
+The demo sandbox lets you try Taventra Hub using a sample business. We give it to one business at a time, with a personal link that you should not pass on. (A demo of your own workspace is covered by our [terms of service](/legal/terms-of-service), which you accept before you start.) When you use the demo sandbox:
 
 - **Sample data only.** The demo workspace contains fictional businesses, people and records created by us. Any resemblance to real people or businesses is not intended.
 - **Do not enter real personal data.** Please do not type in or upload real information about yourself, your staff, guests, suppliers or anyone else, including names, contact details, photos, health information or allergen information about real people. Use made-up details instead.
-- **Temporary.** Each visitor gets their own temporary demo session. Demo workspaces, and anything you add to them, are deleted automatically, usually after about 24 hours, and may be reset or removed at any time without notice. We do not keep a copy and you cannot recover it.
+- **Temporary.** Demo workspaces, and anything you add to them, are deleted automatically after the last day we agreed with you, and may be reset or removed at any time without notice. We do not keep a copy and you cannot recover it.
 - **Not your live workspace.** Some features may be limited, simulated or switched off in the demo (for example notifications or the AI assistant, which runs in practice mode). The demo is not a guide to the performance, availability or features of any paid plan.
 - **Acceptable use applies.** Our [acceptable use policy](/legal/acceptable-use-policy) applies in the demo sandbox as it does in the app.
 

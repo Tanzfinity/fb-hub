@@ -39,6 +39,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           tabs={[
             { href: "/admin", label: t("tabs.overview") },
             { href: "/admin/businesses", label: t("tabs.businesses") },
+            { href: "/admin/demos", label: t("tabs.demos") },
             { href: "/admin/plans", label: t("tabs.plans") },
             { href: "/admin/access", label: t("tabs.access") },
             { href: "/admin/regulatory", label: t("tabs.regulatory") },

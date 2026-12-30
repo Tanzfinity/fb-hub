@@ -269,7 +269,10 @@ export async function AppShell({
         <div className="flex min-h-full flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
             {workspace.organisation.is_demo ? (
-              <DemoBanner expiresAt={workspace.organisation.demo_expires_at} />
+              <DemoBanner
+                expiresAt={workspace.organisation.demo_expires_at}
+                kind={workspace.demoKind}
+              />
             ) : null}
             {/* On the first page: the person's initials, its name over the property, search (staff:
               alerts) and Manager Assistant (owner's pictures, 27/12/2026). On the others managers have

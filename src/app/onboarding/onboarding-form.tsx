@@ -14,7 +14,8 @@ import { BUSINESS_TYPES } from "@/core/modules";
 import { slugify } from "@/lib/utils";
 import { createOrganisation, type OnboardingState } from "./actions";
 
-export function OnboardingForm() {
+/** `business`: the name that a demo was made for, to start with. */
+export function OnboardingForm({ business = "" }: { business?: string }) {
   const t = useTranslations("onboarding");
   const tv = useTranslations("validation");
   const tb = useTranslations("businessTypes");
@@ -24,8 +25,8 @@ export function OnboardingForm() {
     formAction: action,
     formRef,
   } = useKeptForm<OnboardingState>(createOrganisation, {});
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
+  const [name, setName] = useState(business);
+  const [slug, setSlug] = useState(slugify(business));
   const [slugEdited, setSlugEdited] = useState(false);
 
   const slugError = state.fieldErrors?.slug;

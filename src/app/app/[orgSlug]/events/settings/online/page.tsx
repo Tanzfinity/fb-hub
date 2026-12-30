@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { NotPublicNote, closedToPublic } from "@/components/app-shell/demo-note";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
@@ -74,7 +75,8 @@ export default async function EventsOnlinePage({
         <Alert tone="danger">{te("loadError")}</Alert>
       ) : (
         <>
-          <Alert tone={s?.enabled ? "success" : "info"} live={false}>
+          <NotPublicNote ws={ws} />
+          <Alert tone={s?.enabled && !closedToPublic(ws) ? "success" : "info"} live={false}>
             {t(s?.enabled ? "isOn" : "isOff", { property: current.name })}
           </Alert>
           <TintBox heading="h2" tone="peach" title={t("formTitle")} description={t("formBody")}>
@@ -95,7 +97,7 @@ export default async function EventsOnlinePage({
               <p className="text-muted-foreground text-sm">{t("codesBody")}</p>
               {s?.slug ? (
                 <>
-                  {s.enabled ? (
+                  {s.enabled && !closedToPublic(ws) ? (
                     <Button asChild variant="secondary" className="self-start">
                       <a href={`/enquire/${s.slug}`} target="_blank" rel="noopener">
                         {t("preview")}

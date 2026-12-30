@@ -8,7 +8,6 @@ import {
   Clock,
   Lightbulb,
   Monitor,
-  Play,
   Smartphone,
   Users,
 } from "lucide-react";
@@ -171,10 +170,7 @@ export default async function HelpGuidePage({ params }: PageProps<"/help/[slug]"
           <p className="text-muted-foreground text-sm">{t("guide.tryDemoText")}</p>
         </div>
         <Button asChild variant="primary">
-          <Link href="/demo?start=1">
-            <Play aria-hidden />
-            {t("guide.tryDemo")}
-          </Link>
+          <Link href="/request-access?for=demo">{t("guide.tryDemo")}</Link>
         </Button>
       </section>
 

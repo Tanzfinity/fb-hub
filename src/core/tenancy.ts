@@ -59,7 +59,21 @@ export type Workspace = {
   acceptedAupVersions: ReadonlySet<string> | null;
   /** The example business that visitors share; undefined when the database has not said. */
   sharedDemo?: boolean;
+  /** Which demo this is; null for a real business, undefined when the database has not said. */
+  demoKind?: DemoKind | null;
 };
+
+/** own: a business tries its own workspace; sample: a private copy of the example business; shared: the example of Taventra Hub itself; visitor: from before 30/12/2026. */
+export type DemoKind = "own" | "sample" | "shared" | "visitor";
+
+export type EndedDemo = { slug: string; name: string; kind: "own" | "sample"; ended_at: string };
+
+/** A demo of mine that is over. Asking also closes it, when the job that does so hasn't been yet. */
+export async function myEndedDemo(slug: string | null = null): Promise<EndedDemo | null> {
+  const supabase = await createClient();
+  const { data } = await loaded(supabase.rpc("my_ended_demo", { p_slug: slug }));
+  return data as EndedDemo | null;
+}
 
 export type WorkspaceLocation = { id: string; name: string; created_at: string };
 
@@ -102,6 +116,10 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     if (suspended) redirect(`/suspended/${encodeURIComponent(slug)}`);
     notFound();
   }
+  // A demo that the owner gave ends to the minute; the job that closes it comes up to ten minutes later.
+  const ends = ctx.demo_kind && ctx.organisation.demo_expires_at;
+  if (ends && Date.parse(ends) <= Date.now() && (await myEndedDemo(slug)))
+    redirect(`/suspended/${encodeURIComponent(slug)}`);
   // An authenticator app, but only the password so far: the code first, then the page asked for.
   // Pages, actions and route handlers all come through here.
   if (ctx.two_step_pending) {
@@ -138,6 +156,7 @@ export const getWorkspace = cache(async (slug: string): Promise<Workspace> => {
     // A database without the 17/12/2026 migration sends neither: fall back to the old queries.
     locations: Array.isArray(ctx.locations) ? ctx.locations : null,
     sharedDemo: ctx.shared_demo,
+    demoKind: ctx.demo_kind,
     acceptedAupVersions: Array.isArray(ctx.aup_versions) ? new Set(ctx.aup_versions) : null,
   };
 });
@@ -169,6 +188,8 @@ type WorkspaceContext = {
   two_step_pending?: boolean;
   // Added 18/01/2027 (optional until the migration is applied everywhere).
   shared_demo?: boolean;
+  // Added 20/01/2027 (optional until the migration is applied everywhere).
+  demo_kind?: DemoKind | null;
 };
 
 export function can(workspace: Workspace, permission: PermissionKey): boolean {

@@ -83,9 +83,9 @@ test.describe("Landing page", () => {
       "href",
       "/request-access",
     );
-    await expect(hero.getByRole("link", { name: "Try the live demo" })).toHaveAttribute(
+    await expect(hero.getByRole("link", { name: "Request a demo" })).toHaveAttribute(
       "href",
-      "/demo?start=1",
+      "/request-access?for=demo",
     );
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
@@ -126,7 +126,7 @@ test.describe("Landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Front desk and reception" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Try the live demo" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Request a demo" }).first()).toBeVisible();
     await context.close();
   });
 

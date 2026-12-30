@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CopyText } from "@/core/visitor/copy-text";
+import { NotPublicNote } from "@/components/app-shell/demo-note";
 import { Alert } from "@/components/ui/feedback";
 import { BoxBody, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
@@ -36,6 +37,7 @@ export default async function JobPageSettings({
       {!p && !data.failed ? <Alert tone="danger">{t("failed")}</Alert> : null}
       {p?.part_on ? (
         <>
+          <NotPublicNote ws={ws} />
           <TintBox heading="h2" tone="peach" title={t("page.state")}>
             <FactRows
               phoneFit

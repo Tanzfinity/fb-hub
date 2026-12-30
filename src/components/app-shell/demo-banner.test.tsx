@@ -24,4 +24,18 @@ describe("DemoBanner", () => {
     expect(html).toMatch(new RegExp(`<span id="${id}"[^>]*>${name}</span>`));
     expect(html).toContain("data-demo-banner");
   });
+
+  it("says how long a business's own demo lasts, and offers no way out but the usual one", async () => {
+    const own = renderToStaticMarkup(
+      await DemoBanner({ expiresAt: "2030-01-16T00:00:00Z", kind: "own" }),
+    );
+    expect(own).toContain("This is your demo");
+    expect(own).toMatch(/days left, until the end of 15\/01\/2030/);
+    expect(own).not.toContain("Exit demo");
+    const sample = renderToStaticMarkup(
+      await DemoBanner({ expiresAt: "2030-01-16T00:00:00Z", kind: "sample" }),
+    );
+    expect(sample).toContain("trying a sample business");
+    expect(sample).toContain("Exit demo");
+  });
 });

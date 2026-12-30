@@ -27,7 +27,7 @@ export function CtaPair({ request, demo }: { request: string; demo: string }) {
       <Link href="/request-access" className={cn(lp.btn, lp.btnPrimary)}>
         {request}
       </Link>
-      <Link href="/demo?start=1" className={cn(lp.btn, styles.outline)}>
+      <Link href="/request-access?for=demo" className={cn(lp.btn, styles.outline)}>
         {demo}
       </Link>
     </div>

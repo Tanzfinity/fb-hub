@@ -44,10 +44,10 @@ describe("department rows", () => {
     rows.forEach((html, i) => expect(html).toContain(`id="${DEPARTMENTS[i].id}"`));
   });
 
-  it("link to request access and the demo", () => {
+  it("link to the request form, for access or a demo", () => {
     for (const html of rows) {
       expect(html).toContain('href="/request-access"');
-      expect(html).toContain('href="/demo?start=1"');
+      expect(html).toContain('href="/request-access?for=demo"');
     }
   });
 });

@@ -20,7 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OnboardingPage() {
   await requireUser("/onboarding");
   const supabase = await createClient();
-  const { data: allowed } = await loaded(supabase.rpc("can_create_organisation"));
+  const [{ data: allowed }, { data: demo }] = await Promise.all([
+    loaded(supabase.rpc("can_create_organisation")),
+    loaded(supabase.rpc("my_demo_to_set_up")),
+  ]);
+  const business = (demo as { business: string } | null)?.business;
   const t = await getTranslations("access.pending");
   return (
     <div
@@ -32,7 +36,7 @@ export default async function OnboardingPage() {
       </Link>
       <main id="main" className="w-full max-w-xl">
         {allowed ? (
-          <OnboardingForm />
+          <OnboardingForm business={business} />
         ) : (
           // New workspaces need approval; invited staff join through their invitation link.
           <Card>
@@ -44,9 +48,6 @@ export default async function OnboardingPage() {
                 <div className="flex flex-wrap justify-center gap-3">
                   <Link href="/request-access" className={buttonVariants()}>
                     {t("request")}
-                  </Link>
-                  <Link href="/demo" className={buttonVariants({ variant: "secondary" })}>
-                    {t("demo")}
                   </Link>
                   <form action={signOut}>
                     <button type="submit" className={buttonVariants({ variant: "ghost" })}>

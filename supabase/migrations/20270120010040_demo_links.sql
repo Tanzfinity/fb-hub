@@ -127,7 +127,8 @@ begin
     raise exception 'There is already an account with this email. Sign in instead.' using errcode = 'P0001', hint = 'has_account';
   end if;
   if char_length(btrim(coalesce(p_name, ''))) not between 2 and 120 then raise exception 'Enter your name.' using errcode = 'P0001'; end if;
-  if char_length(coalesce(p_password, '')) not between 10 and 128 or p_password !~ '[A-Za-z]' or p_password !~ '[0-9]' then
+  -- 72 bytes is all that the hash looks at
+  if char_length(coalesce(p_password, '')) < 10 or octet_length(p_password) > 72 or p_password !~ '[A-Za-z]' or p_password !~ '[0-9]' then
     raise exception 'Use at least 10 characters, with letters and numbers.' using errcode = 'P0001';
   end if;
   update private.demos set login_user_id = private.demo_make_user(d.contact_email::text, btrim(p_name), p_password), opened_at = now(), last_opened_at = now() where id = d.id;
