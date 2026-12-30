@@ -14,10 +14,12 @@ import { loaded } from "@/lib/supabase/loaded";
 import { displayName, listPeople } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
-import { DeliveryForm } from "@/modules/stock/components/delivery-form";
+import { formatDateTime, londonToday } from "@/core/time";
+import { DeliveryForm, type OrderToBook } from "@/modules/stock/components/delivery-form";
+import { OpenOrders } from "@/modules/stock/components/open-orders";
 import { formatQuantity } from "@/modules/stock/constants";
-import { loadStock } from "@/modules/stock/data";
+import { priceFor } from "@/modules/stock/cost";
+import { loadOpenOrders, loadStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -40,14 +42,15 @@ export default async function StockDeliveriesPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/stock/deliveries">) {
   const { orgSlug } = await params;
-  const adding = (await searchParams).new === "delivery";
+  const sp = await searchParams;
+  const adding = sp.new === "delivery";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
   const t = await getTranslations("stock");
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const [{ items, suppliers, manager, here, failed }, { data: recent }, people] = await Promise.all(
-    [
+  const [{ items, suppliers, manager, here, failed }, { data: recent }, people, open] =
+    await Promise.all([
       loadStock(ws, supabase, { locationId: current?.id ?? null }),
       loaded(
         current
@@ -65,8 +68,8 @@ export default async function StockDeliveriesPage({
           : Promise.resolve({ data: [] as DeliveryRow[] }),
       ),
       listPeople(ws),
-    ],
-  );
+      current ? loadOpenOrders(ws, supabase, current.id) : { orders: [], failed: false },
+    ]);
   const itemById = new Map(items.map((i) => [i.id, i]));
   const supplierName = new Map(suppliers.map((s) => [s.id, s.name]));
 
@@ -78,6 +81,22 @@ export default async function StockDeliveriesPage({
   }
   const base = `/app/${ws.organisation.slug}/stock/deliveries`;
   const canBook = Boolean(current) && items.length > 0;
+  const order = adding ? open.orders.find((o) => o.id === sp.order) : undefined;
+  const booking: OrderToBook | undefined = order && {
+    id: order.id,
+    supplierId: order.supplier_id,
+    lines: order.lines
+      .filter((l) => l.to_come > 0 && itemById.has(l.item_id))
+      .map((l) => {
+        const paid = l.unit_cost_exact === undefined ? null : priceFor(l.unit_cost_exact);
+        return {
+          itemId: l.item_id,
+          quantity: String(l.to_come),
+          cost: paid?.price ?? "",
+          costPer: paid?.per ?? "1",
+        };
+      }),
+  };
   const deliveries = [...batches.values()].slice(0, 20);
 
   return (
@@ -94,21 +113,28 @@ export default async function StockDeliveriesPage({
         }
       />
       <StockTabs ws={here} />
-      {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
+      {failed || open.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
 
       {!canBook && !failed ? (
         <EmptyState title={t("items.noneTitle")} body={t("deliveries.noItems")} />
+      ) : null}
+      {adding && typeof sp.order === "string" && !order && !open.failed ? (
+        <Alert tone="warning">{t("order.open.gone")}</Alert>
       ) : null}
       {current && canBook && adding ? (
         <TintBox
           heading="h2"
           id="new-delivery"
           tone="mauve"
-          title={t("deliveries.book")}
+          title={
+            order ? t("order.open.bookTitle", { supplier: order.supplier }) : t("deliveries.book")
+          }
           className="scroll-mt-24"
         >
           <BoxBody>
             <DeliveryForm
+              key={order?.id}
+              order={booking}
               orgSlug={ws.organisation.slug}
               locationId={current.id}
               manager={manager}
@@ -126,6 +152,15 @@ export default async function StockDeliveriesPage({
         </TintBox>
       ) : null}
 
+      {canBook && !adding ? (
+        <OpenOrders
+          orders={open.orders}
+          base={`/app/${ws.organisation.slug}/stock`}
+          orgSlug={ws.organisation.slug}
+          manager={manager}
+          today={londonToday()}
+        />
+      ) : null}
       <ListRows tone="peach" title={t("deliveries.recent")} count={deliveries.length}>
         {deliveries.length === 0 ? <EmptyState title={t("deliveries.none")} /> : null}
         {deliveries.map((rows) => {

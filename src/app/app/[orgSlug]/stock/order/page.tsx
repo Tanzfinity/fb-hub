@@ -7,6 +7,7 @@ import { TableScroll } from "@/components/ui/table-scroll";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import { Button } from "@/components/ui/button";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
@@ -14,27 +15,37 @@ import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { OpenOrders } from "@/modules/stock/components/open-orders";
+import { SaveOrderForm, type OrderLine } from "@/modules/stock/components/order-form";
 import { PrintButton } from "@/modules/stock/components/print-button";
 import { formatQuantity, orderList, stockLevel, valuePence } from "@/modules/stock/constants";
-import { loadStock } from "@/modules/stock/data";
+import { priceFor } from "@/modules/stock/cost";
+import { loadOpenOrders, loadStock } from "@/modules/stock/data";
+import { onOrder, stillToOrder } from "@/modules/stock/orders";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
   return { title: t("order.title") };
 }
 
-export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlug]/stock/order">) {
+export default async function StockOrderPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/stock/order">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
   requirePermission(ws, "stock.manage");
   const t = await getTranslations("stock");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
-  const { items, suppliers, here, limit, failed } = await loadStock(ws, supabase, {
-    locationId: current?.id ?? null,
-  });
+  const [{ items, suppliers, here, limit, failed }, sp, open] = await Promise.all([
+    loadStock(ws, supabase, { locationId: current?.id ?? null }),
+    searchParams,
+    current ? loadOpenOrders(ws, supabase, current.id) : { orders: [], failed: false },
+  ]);
   if (limit)
     return (
       <DepartmentLimitPage
@@ -53,6 +64,20 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
   );
   const detailById = new Map((details ?? []).map((d) => [d.id, d]));
   const groups = orderList(items, (id) => supplierById.get(id)?.name);
+  const coming = onOrder(open.orders);
+  /** The lines of one supplier that are not on their way already. */
+  const toSave = (g: (typeof groups)[number]): OrderLine[] =>
+    g.lines.flatMap((l) => {
+      const left = stillToOrder(l.suggested, coming.get(l.id));
+      const paid = priceFor(l.unit_cost_pence ?? 0);
+      return left === null
+        ? []
+        : [{ id: l.id, name: l.name, unit: l.unit, quantity: String(left), ...paid }];
+    });
+  // An order is for one property: with several on show there is no place to save it to.
+  const saving = current
+    ? groups.find((g) => g.supplierId && g.supplierId === sp.order && toSave(g).length)
+    : undefined;
   const total = groups.reduce(
     (sum, g) =>
       sum + g.lines.reduce((s, l) => s + valuePence(l.suggested, l.unit_cost_pence ?? 0), 0),
@@ -69,10 +94,43 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
       <div className="print:hidden">
         <StockTabs ws={here} />
       </div>
-      {failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
+      {failed || open.failed ? <Alert tone="danger">{t("loadError")}</Alert> : null}
       <p className="hidden text-sm print:block">
         {t("order.printedOn", { date: formatDate(londonToday()) })}
       </p>
+
+      {saving && current ? (
+        <TintBox
+          heading="h2"
+          tone="cream"
+          title={t("order.save.title", { supplier: saving.supplier ?? "" })}
+          className="print:hidden"
+        >
+          <BoxBody>
+            <SaveOrderForm
+              key={saving.supplierId}
+              orgSlug={ws.organisation.slug}
+              locationId={current.id}
+              supplierId={saving.supplierId!}
+              today={londonToday()}
+              lines={toSave(saving)}
+              cancel={
+                <Button asChild variant="secondary" size="lg">
+                  <Link href={`${base}/order`}>{tc("cancel")}</Link>
+                </Button>
+              }
+            />
+          </BoxBody>
+        </TintBox>
+      ) : (
+        <OpenOrders
+          orders={open.orders}
+          base={base}
+          orgSlug={ws.organisation.slug}
+          manager
+          today={londonToday()}
+        />
+      )}
 
       {groups.length === 0 ? (
         failed ? null : (
@@ -150,6 +208,15 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
                                 .join(" · ")}
                             </span>
                           ) : null}
+                          {current && g.supplierId && g !== saving && toSave(g).length ? (
+                            <Link
+                              href={`${base}/order?order=${g.supplierId}`}
+                              aria-label={t("order.save.titleOf", { supplier: g.supplier ?? "" })}
+                              className="text-accent-text inline-flex min-h-11 items-center font-bold underline-offset-4 hover:underline print:hidden"
+                            >
+                              {t("order.save.button")}
+                            </Link>
+                          ) : null}
                         </th>
                       </tr>
                       {g.lines.map((l) => {
@@ -167,6 +234,13 @@ export default async function StockOrderPage({ params }: PageProps<"/app/[orgSlu
                                 <span className="text-muted-foreground text-sm">
                                   {" "}
                                   {l.supplier_code}
+                                </span>
+                              ) : null}
+                              {coming.has(l.id) ? (
+                                <span className="text-accent-text block text-sm font-semibold">
+                                  {t("order.open.onOrder", {
+                                    quantity: `${formatQuantity(coming.get(l.id)!)} ${t(`units.${l.unit}`)}`,
+                                  })}
                                 </span>
                               ) : null}
                               {/* On a phone the other columns are words under the name. */}
