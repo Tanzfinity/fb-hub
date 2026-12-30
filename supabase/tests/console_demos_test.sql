@@ -41,7 +41,7 @@ begin
     if pg_temp.r(null, v2) not like 'ERR 42501%' or pg_temp.r(ue, v2, 'aal2') not like 'ERR 42501%' or pg_temp.r(ua, v2) not like 'ERR 42501%' then v := v || ' ' || k.proname; end if;
   end loop;
   select count(*) into n from pg_proc p where p.pronamespace = 'public'::regnamespace and (p.proname like 'admin\_demo%' or p.proname = 'admin_create_demo');
-  if v = '' and n = 9 and not exists (select 1 from private.demos where id = d5) then passed := passed + 1; else fails := fails || format('N1 (%s)%s', n, v); end if;
+  if v = '' and n = 10 and not exists (select 1 from private.demos where id = d5) then passed := passed + 1; else fails := fails || format('N1 (%s)%s', n, v); end if;
 
   -- N2 nobody reads the table, no inner function runs, and the public start is gone
   select string_agg(p.proname, ', ') into v from pg_proc p where p.pronamespace = 'private'::regnamespace and p.proname ~ 'demo'
