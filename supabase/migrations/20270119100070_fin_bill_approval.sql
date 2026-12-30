@@ -18,7 +18,7 @@ alter table private.fin_bills
   add column approval text not null default 'not_needed' check (approval in ('not_needed', 'waiting', 'sent_back', 'approved')),
   add column approved_alone boolean not null default false,
   add constraint fin_bills_alone_check check (not approved_alone or approval = 'approved');
-create index fin_bills_waiting_idx on private.fin_bills (organisation_id) where approval in ('waiting', 'sent_back') and voided_at is null;
+create index finance_bills_waiting_idx on private.fin_bills (organisation_id) where approval in ('waiting', 'sent_back') and voided_at is null;
 create index fin_bills_date_idx on private.fin_bills (organisation_id, bill_date);
 create index fin_bills_added_idx on private.fin_bills (organisation_id, created_at);
 
@@ -332,7 +332,7 @@ end;
 $$;
 
 /* How many this person can approve now, for the number on the menu. The Approvals page shows as many. */
-create function private.fin_bills_waiting(p_org uuid)
+create function private.finance_bills_waiting(p_org uuid)
 returns integer
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -453,7 +453,7 @@ begin
   execute v;
   s := pg_get_functiondef('public.approvals_count(uuid)'::regprocedure);
   v := replace(s, '     else 0 end)::integer', '     else 0 end
-   + private.fin_bills_waiting(p_org))::integer');
+   + private.finance_bills_waiting(p_org))::integer');
   if v = s then raise exception 'approvals_count has changed: read it again.'; end if;
   execute v;
   s := pg_get_functiondef('private.action_kind_departments()'::regprocedure);
@@ -466,7 +466,7 @@ end $p$;
 
 revoke all on function private.fin_guard_bill_steps(), private.fin_bill_together(private.fin_bills), private.fin_bill_authors(private.fin_bills), private.fin_bill_approvers(private.fin_bills, bigint),
   private.fin_bill_approval(private.fin_bills), private.fin_bill_step(private.fin_bills, text, uuid, text), private.fin_tell_bill_waits(private.fin_bills), private.fin_ask_approval(uuid),
-  private.tg_fin_ask_approval(), private.fin_check_approved(private.fin_bills), private.fin_bill_waits_for(private.fin_bills, bigint), private.finance_attention(uuid), private.fin_bills_waiting(uuid) from public, anon, authenticated, service_role;
-grant execute on function private.finance_attention(uuid), private.fin_bills_waiting(uuid) to authenticated;    -- called by action_items_for and approvals_count as the person; they check for themselves
+  private.tg_fin_ask_approval(), private.fin_check_approved(private.fin_bills), private.fin_bill_waits_for(private.fin_bills, bigint), private.finance_attention(uuid), private.finance_bills_waiting(uuid) from public, anon, authenticated, service_role;
+grant execute on function private.finance_attention(uuid), private.finance_bills_waiting(uuid) to authenticated;    -- called by action_items_for and approvals_count as the person; they check for themselves
 revoke all on function public.fin_decide_bill(uuid, uuid, text, text, text), public.fin_bills_to_approve(uuid, uuid), public.fin_bills(uuid, uuid, date, date, text) from public, anon;
 grant execute on function public.fin_decide_bill(uuid, uuid, text, text, text), public.fin_bills_to_approve(uuid, uuid), public.fin_bills(uuid, uuid, date, date, text) to authenticated;

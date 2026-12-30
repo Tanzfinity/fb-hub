@@ -1871,10 +1871,10 @@ $function$
 revoke all on function public.fin_bills(uuid, uuid, date, date, text) from public, anon;
 grant execute on function public.fin_bills(uuid, uuid, date, date, text) to authenticated;
 drop function public.fin_decide_bill(uuid, uuid, text, text, text), public.fin_bills_to_approve(uuid, uuid);
-drop function private.fin_bills_waiting(uuid), private.finance_attention(uuid), private.fin_bill_waits_for(private.fin_bills, bigint), private.fin_check_approved(private.fin_bills), private.tg_fin_ask_approval(), private.fin_ask_approval(uuid),
+drop function private.finance_bills_waiting(uuid), private.finance_attention(uuid), private.fin_bill_waits_for(private.fin_bills, bigint), private.fin_check_approved(private.fin_bills), private.tg_fin_ask_approval(), private.fin_ask_approval(uuid),
   private.fin_tell_bill_waits(private.fin_bills), private.fin_bill_step(private.fin_bills, text, uuid, text), private.fin_bill_approval(private.fin_bills), private.fin_bill_approvers(private.fin_bills, bigint),
   private.fin_bill_authors(private.fin_bills), private.fin_bill_together(private.fin_bills);
 drop table private.fin_bill_steps;
 drop function private.fin_guard_bill_steps();
-drop index private.fin_bills_waiting_idx, private.fin_bills_date_idx, private.fin_bills_added_idx;
+drop index private.finance_bills_waiting_idx, private.fin_bills_date_idx, private.fin_bills_added_idx;
 alter table private.fin_bills drop constraint fin_bills_alone_check, drop column approval, drop column approved_alone;
