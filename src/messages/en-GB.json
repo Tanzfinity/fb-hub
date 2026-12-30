@@ -6433,6 +6433,7 @@
   "hr": {
     "changes": {
       "failed": "Your plans could not be loaded. Try again.",
+      "off": "New plans can't be started: this is switched off in HR set-up. Your earlier plans stay here.",
       "openTitle": "Open",
       "closedTitle": "Closed",
       "none": "No open plans",
@@ -7552,7 +7553,7 @@
       "understood": "I understand that older records are deleted",
       "save": "Save",
       "safe": {
-        "title": "Speak up, cases and accidents",
+        "title": "Speak up, cases, accidents and changes",
         "on": "Speak up is on: everybody finds it under Me.",
         "off": "Speak up is off. It needs cases switched on and at least two people who read reports.",
         "readers": "Who reads reports",
@@ -7565,16 +7566,19 @@
         "namelessHint": "People can keep their name out of a report and read the answer with a code",
         "dpia": {
           "cases": "Our DPIA for cases was signed on",
-          "accidents": "Our DPIA for accidents was signed on"
+          "accidents": "Our DPIA for accidents was signed on",
+          "changes": "Our DPIA for changes was signed on"
         },
         "dpiaHint": "Your own data protection check. Without its date this part stays off.",
         "parts": {
           "cases": "Cases",
-          "accidents": "Accident record"
+          "accidents": "Accident record",
+          "changes": "Changes in the HR plan"
         },
         "partsHint": {
           "cases": "While this is off, nobody can send a report or open a new case",
-          "accidents": "While this is off, no new accidents are recorded here"
+          "accidents": "While this is off, no new accidents are recorded here",
+          "changes": "While this is off, nobody can start a plan"
         },
         "save": "Save",
         "saved": "Saved."
@@ -13732,8 +13736,8 @@
           },
           "locked": {
             "title": "Why some parts are locked",
-            "body": "Cases, the accident record, surveys and hiring start switched off. They hold very personal details, so your business does its own data protection check (a DPIA) first. When it is signed, type its date <m>1</m> and tick the part <m>2</m>. Taventra Hub does not do this check for you and does not judge it.",
-            "alt": "Speak up, cases and accidents in HR set-up, with the date of the data protection check for cases and the Cases switch highlighted.",
+            "body": "Cases, the accident record, changes, surveys and hiring start switched off. They hold very personal details, so your business does its own data protection check (a DPIA) first. When it is signed, type its date <m>1</m> and tick the part <m>2</m>. Taventra Hub does not do this check for you and does not judge it.",
+            "alt": "Speak up, cases, accidents and changes in HR set-up, with the date of the data protection check for cases and the Cases switch highlighted.",
             "tip": "Ask your solicitor or data protection adviser if you are not sure how to do the check."
           },
           "readers": {

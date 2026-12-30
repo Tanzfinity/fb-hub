@@ -43,9 +43,10 @@ export default async function ChangesPage({
   }
   const t = await getTranslations("hr.changes");
   const supabase = await createClient();
-  const [{ data, error }, { properties }] = await Promise.all([
+  const [{ data, error }, { properties }, on] = await Promise.all([
     supabase.rpc("hr_changes", { p_org: ws.organisation.id }),
     getCurrentProperty(ws),
+    supabase.rpc("hr_changes_on", { p_org: ws.organisation.id }),
   ]);
   const all = data as unknown as ChangeRow[] | null;
   const list = (state: ChangeRow["state"]) => all?.filter((c) => c.state === state) ?? [];
@@ -82,6 +83,11 @@ export default async function ChangesPage({
         <Alert tone="danger">{t("failed")}</Alert>
       ) : (
         <>
+          {on.data === false ? (
+            <Alert tone="info" live={false}>
+              {t("off")}
+            </Alert>
+          ) : null}
           {open.length ? (
             <ListRows title={t("openTitle")} count={open.length}>
               {rows(open)}
@@ -89,17 +95,19 @@ export default async function ChangesPage({
           ) : (
             <EmptyState title={t("none")} body={t("noneHint")} />
           )}
-          <TintBox heading="h2" tone="cream" title={t("add.title")}>
-            <OpenRows>
-              <OpenRow title={t("add.row")} meta={t("add.hint")}>
-                <OpenChangeForm
-                  orgSlug={slug}
-                  locations={properties.map(({ id, name }) => ({ id, name }))}
-                  everywhere={can(ws, "locations.access_all")}
-                />
-              </OpenRow>
-            </OpenRows>
-          </TintBox>
+          {on.data === false ? null : (
+            <TintBox heading="h2" tone="cream" title={t("add.title")}>
+              <OpenRows>
+                <OpenRow title={t("add.row")} meta={t("add.hint")}>
+                  <OpenChangeForm
+                    orgSlug={slug}
+                    locations={properties.map(({ id, name }) => ({ id, name }))}
+                    everywhere={can(ws, "locations.access_all")}
+                  />
+                </OpenRow>
+              </OpenRows>
+            </TintBox>
+          )}
           {closed.length ? (
             <ListRows title={t("closedTitle")} count={closed.length} tone="mauve">
               {rows(closed)}

@@ -137,7 +137,14 @@ export default async function HrSetupPage({ params }: PageProps<"/app/[orgSlug]/
                 c.outside_name,
                 c.outside_phone,
                 c.reports_without_name,
-                [c.dpia.cases, c.dpia.accidents, c.parts.cases, c.parts.accidents],
+                [
+                  c.dpia.cases,
+                  c.dpia.accidents,
+                  c.dpia.changes,
+                  c.parts.cases,
+                  c.parts.accidents,
+                  c.parts.changes,
+                ],
                 s.people,
               )}
               orgSlug={slug}

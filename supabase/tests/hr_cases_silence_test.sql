@@ -61,7 +61,7 @@ begin
   insert into public.employee_assignments (organisation_id, membership_id, location_id)
   select org_a, m.id, case when m.user_id = ul then loc2 else loc end from public.memberships m where m.organisation_id = org_a and m.user_id in (um, us, ut, ul);
   v := pg_temp.r(h2, format('select public.hr_save_setup(%L, 0, %L)', org_a, jsonb_build_object(
-    'dpia', jsonb_build_object('cases', d, 'accidents', d, 'surveys', d), 'parts', '{"cases": true, "accidents": true, "surveys": true}'::jsonb,
+    'dpia', jsonb_build_object('cases', d, 'accidents', d, 'surveys', d, 'changes', d), 'parts', '{"cases": true, "accidents": true, "surveys": true, "changes": true}'::jsonb,
     'report_readers', jsonb_build_array(mh, mj), 'outside_name', 'Ruth Bell', 'outside_phone', '01632 960112')));
   if v like 'ERR%' then raise exception 'HR CASES SILENCE TEST FAILED: set-up %', v; end if;
 

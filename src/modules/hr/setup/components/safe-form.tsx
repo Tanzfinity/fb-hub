@@ -6,16 +6,21 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { londonToday } from "@/core/time";
 import { saveSafeToSpeak } from "../actions";
 
+const PARTS = ["cases", "accidents", "changes"] as const;
+type Part = (typeof PARTS)[number];
+const DATES = { cases: "dpiaCases", accidents: "dpiaAccidents", changes: "dpiaChanges" } as const;
+
 export type SafeSettings = {
   report_readers: string[];
   outside_name: string | null;
   outside_phone: string | null;
   reports_without_name: boolean;
-  dpia: Partial<Record<"cases" | "accidents", { on: string }>>;
-  parts: Record<"cases" | "accidents", boolean>;
+  dpia: Partial<Record<Part, { on: string }>>;
+  /** Changes is missing until its migration is live. */
+  parts: Record<"cases" | "accidents", boolean> & { changes?: boolean };
 };
 
-/** Speak up, cases and accidents: who reads reports, and each part's switch with its DPIA date. */
+/** Speak up, cases, accidents and changes: who reads reports, and each part's switch with its DPIA date. */
 export function SafeForm({
   orgSlug,
   version,
@@ -71,11 +76,11 @@ export function SafeForm({
         hint={t("namelessHint")}
         defaultChecked={settings.reports_without_name}
       />
-      {(["cases", "accidents"] as const).map((part) => (
+      {PARTS.filter((part) => settings.parts[part] !== undefined).map((part) => (
         <div key={part} className="grid items-start gap-4 md:grid-cols-2">
           <Field id={`safe-${part}`} label={t(`dpia.${part}`)} hint={t("dpiaHint")}>
             <Input
-              name={part === "cases" ? "dpiaCases" : "dpiaAccidents"}
+              name={DATES[part]}
               type="date"
               max={today}
               defaultValue={settings.dpia[part]?.on ?? ""}

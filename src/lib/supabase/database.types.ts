@@ -4305,6 +4305,7 @@ export type Database = {
       hr_listening_mine: { Args: { p_org: string }; Returns: Json };
       hr_changes: { Args: { p_org: string }; Returns: Json };
       hr_changes_plan: { Args: { p_change: string }; Returns: Json };
+      hr_changes_on: { Args: { p_org: string }; Returns: boolean };
       hr_changes_open: { Args: { p_org: string; p_payload: Json }; Returns: string };
       hr_changes_save: { Args: { p_change: string; p_seen: number; p_payload: Json }; Returns: undefined };
       hr_changes_state: { Args: { p_change: string; p_state: string }; Returns: undefined };

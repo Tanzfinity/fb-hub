@@ -63,6 +63,17 @@ begin
   perform pg_temp.need(v is null, 'X5 functions', v);
   passed := passed + 1;
 
+  -- L1 locked until the business records its own DPIA, as Cases are: the same words for everybody who may handle cases, and nothing for the others
+  q := 'select public.hr_changes_open(%L, ''{"kind": "other"}'')';
+  perform pg_temp.need(pg_temp.r(h2, format(q, org_a)) = 'ERR P0001 Changes are not set up yet. See HR set-up.' and pg_temp.r(a2, format(q, org_a)) = pg_temp.r(h2, format(q, org_a))
+    and pg_temp.r(s2, format(q, org_a)) like 'ERR 42501%' and pg_temp.r(h2, format('select public.hr_changes_on(%L)', org_a)) = 'false' and pg_temp.r(s2, format('select public.hr_changes_on(%L)', org_a)) like 'ERR 42501%'
+    and pg_temp.r(h2, format('select public.hr_changes(%L)', org_a)) = '[]', 'L1 locked', pg_temp.r(h2, format(q, org_a)));
+  w := pg_temp.r(h2, format('select public.hr_save_setup(%L, coalesce((select 0), 0), ''{"parts": {"changes": true}}'')', org_a));
+  perform pg_temp.need(w like 'ERR P0001 Record the date of your DPIA first%', 'L1 without a date', w);
+  w := pg_temp.r(h2, format('select public.hr_save_setup(%L, 0, %L)', org_a, jsonb_build_object('dpia', jsonb_build_object('changes', (now() at time zone 'Europe/London')::date - 1), 'parts', '{"changes": true}'::jsonb)));
+  perform pg_temp.need(w !~ '^ERR' and pg_temp.r(h2, format('select public.hr_changes_on(%L)', org_a)) = 'true', 'L1 opened', w);
+  passed := passed + 1;
+
   -- O1 opening one: hr.cases, two-step sign-in, one's own property; the opener is the first who can open it
   q := 'select public.hr_changes_open(%L, %L)';
   perform pg_temp.need(pg_temp.r(s2, format(q, org_a, '{"kind": "redundancy"}')) like 'ERR 42501%', 'O1 staff');
@@ -173,7 +184,7 @@ begin
       n := n + 1;
     end loop;
   end loop;
-  perform pg_temp.need(n = 6 * (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname ~ '^hr_changes_' and proname <> 'hr_changes_open'), 'X3 not every function', n::text);
+  perform pg_temp.need(n = 6 * (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname ~ '^hr_changes_' and proname not in ('hr_changes_open', 'hr_changes_on')), 'X3 not every function', n::text);
   perform pg_temp.need(pg_temp.r(a2, format('select public.hr_changes(%L)', org_a)) = '[]' and pg_temp.r(j2, format('select public.hr_changes(%L)', org_a)) = '[]'
     and pg_temp.r(l2, format('select public.hr_changes(%L)', org_a)) = '[]' and pg_temp.r(s2, format('select public.hr_changes(%L)', org_a)) like 'ERR 42501%', 'X3 lists');
   passed := passed + 1;
@@ -210,7 +221,7 @@ begin
   perform pg_temp.need(pg_temp.r(h2, format('select public.hr_changes_state(%L, ''open'')', c)) !~ '^ERR', 'W1 open again');
   perform pg_temp.need(not exists (select 1 from unnest(array['created', 'opened', 'saved', 'person_added', 'person_removed', 'handler_added', 'handler_removed', 'step_saved', 'note_added',
     'hold_started', 'closed', 'opened_again']) a where not exists (select 1 from private.hr_changes_log g where g.change_id = c and g.action = a)), 'W1 its own log');
-  perform pg_temp.need(not exists (select 1 from private.hr_access_log where organisation_id = org_a) and not exists (select 1 from public.audit_logs l where l.organisation_id = org_a
+  perform pg_temp.need(not exists (select 1 from private.hr_access_log where organisation_id = org_a and action <> 'save_setup') and not exists (select 1 from public.audit_logs l where l.organisation_id = org_a
     and (l::text like '%' || c || '%' or l::text ilike '%zebra%')), 'W1 no other log');
   perform pg_temp.need(exists (select 1 from private.hr_holds where record_id = c and membership_id is null and reason = 'See the record' and kind = 'changes'), 'W1 the hold says nothing');
   passed := passed + 1;
@@ -262,10 +273,15 @@ begin
 
   -- Z1 with HR & Pay off nobody opens or lists anything
   c3 := pg_temp.r(j2, format('select public.hr_changes_open(%L, ''{"kind": "other"}'')', org_a))::uuid;
+  -- switched off again: no new plan, and those that exist can still be read and worked on, as with cases
+  update private.hr_settings set parts_on = array_remove(parts_on, 'changes') where organisation_id = org_a;
+  perform pg_temp.need(pg_temp.r(j2, format('select public.hr_changes_open(%L, ''{"kind": "other"}'')', org_a)) like 'ERR P0001 Changes are not set up%'
+    and pg_temp.r(j2, format('select public.hr_changes_plan(%L)', c3)) like '{%' and pg_temp.r(j2, format('select public.hr_changes_add_note(%L, ''Still here'')', c3)) = '', 'L1 switched off again');
+  update private.hr_settings set parts_on = parts_on || 'changes'::text where organisation_id = org_a;
   delete from public.organisation_modules where organisation_id = org_a and module_key = 'hr_pay';
   perform pg_temp.need(pg_temp.r(j2, format('select public.hr_changes_plan(%L)', c3)) = 'ERR P0002 Not found.' and pg_temp.r(j2, format('select public.hr_changes(%L)', org_a)) like 'ERR 42501%', 'Z1');
   passed := passed + 1;
 
-  raise exception 'HR CHANGES TESTS PASSED (%/16)', passed;
+  raise exception 'HR CHANGES TESTS PASSED (%/17)', passed;
 end;
 $t$;

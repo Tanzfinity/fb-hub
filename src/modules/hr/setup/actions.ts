@@ -52,6 +52,8 @@ export async function saveSafeToSpeak(_: ActionResult, fd: FormData) {
         outsidePhone: z.string().trim().max(30),
         dpiaCases: day,
         dpiaAccidents: day,
+        // no such field on the page: not asked, so not changed
+        dpiaChanges: day.nullable(),
       })
       .safeParse({
         seen: fd.get("seen"),
@@ -60,6 +62,7 @@ export async function saveSafeToSpeak(_: ActionResult, fd: FormData) {
         outsidePhone: fd.get("outsidePhone"),
         dpiaCases: fd.get("dpiaCases"),
         dpiaAccidents: fd.get("dpiaAccidents"),
+        dpiaChanges: fd.get("dpiaChanges"),
       });
     if (!parsed.success) return invalidInput();
     const p = parsed.data;
@@ -71,8 +74,16 @@ export async function saveSafeToSpeak(_: ActionResult, fd: FormData) {
         outside_name: p.outsideName,
         outside_phone: p.outsidePhone,
         reports_without_name: fd.get("nameless") === "on",
-        dpia: { cases: p.dpiaCases, accidents: p.dpiaAccidents },
-        parts: { cases: fd.get("cases") === "on", accidents: fd.get("accidents") === "on" },
+        dpia: {
+          cases: p.dpiaCases,
+          accidents: p.dpiaAccidents,
+          ...(p.dpiaChanges === null ? {} : { changes: p.dpiaChanges }),
+        },
+        parts: {
+          cases: fd.get("cases") === "on",
+          accidents: fd.get("accidents") === "on",
+          ...(p.dpiaChanges === null ? {} : { changes: fd.get("changes") === "on" }),
+        },
       },
     });
     if (error) await throwDbError(error);

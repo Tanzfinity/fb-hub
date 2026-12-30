@@ -79,18 +79,18 @@ begin
      or r -> 'settings' ->> 'survey_min_answers' <> '5' or r -> 'settings' ->> 'survey_written' <> 'false'
      or r -> 'settings' ->> 'service_reminder' <> 'true' or r -> 'settings' ->> 'service_reminder_days' <> '30'
      or r -> 'settings' ->> 'one_to_one_every_weeks' is not null or r -> 'settings' ->> 'tips_by' is not null
-     or r -> 'settings' -> 'job_page' ->> 'on' <> 'false' or r -> 'settings' -> 'parts' <> '{"cases":false,"accidents":false,"surveys":false,"applicants":false}'
+     or r -> 'settings' -> 'job_page' ->> 'on' <> 'false' or r -> 'settings' -> 'parts' <> '{"cases":false,"accidents":false,"surveys":false,"applicants":false,"changes":false}'
      or r -> 'settings' -> 'report_readers' <> '[]' or r -> 'settings' -> 'help_lines' <> '[]' or r -> 'settings' -> 'key_figures' <> '{}'
      or jsonb_array_length(r -> 'retention') <> 10 then
     raise exception 'HR SETUP TEST FAILED: S1b starting choices %', r; end if;
-  foreach v in array array['cases', 'accidents', 'surveys', 'applicants', 'speak_up', 'nameless', 'job_page'] loop
+  foreach v in array array['cases', 'accidents', 'surveys', 'applicants', 'changes', 'speak_up', 'nameless', 'job_page'] loop
     if private.hr_part_on(org_a, v) then raise exception 'HR SETUP TEST FAILED: S1b % starts on', v; end if;
   end loop;
   passed := passed + 1;
 
   -- S2 a part needs its DPIA date; its date can't be in the future or go while the part is on; turning on works after
   perform set_config('request.jwt.claims', h2, true); set local role authenticated;
-  foreach v in array array['cases', 'accidents', 'surveys', 'applicants'] loop
+  foreach v in array array['cases', 'accidents', 'surveys', 'applicants', 'changes'] loop
     ok := false;
     begin perform public.hr_save_setup(org_a, 0, jsonb_build_object('parts', jsonb_build_object(v, true)));
     exception when raise_exception then ok := sqlerrm like '%DPIA%'; end;

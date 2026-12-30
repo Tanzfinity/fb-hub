@@ -135,6 +135,9 @@ begin
   if q = '[]' and q2 = '[]' and jsonb_array_length(pg_temp.r(uh, format('select public.hr_partner_history(%L)', org))::jsonb) >= 3 then npass := npass + 1; else fails := fails || ('C4 ' || q || left(q2, 200)); end if;
 
 
+  insert into private.hr_settings as h (organisation_id, parts_on, dpia) values (org, '{changes}', jsonb_build_object('changes', jsonb_build_object('on', current_date)))
+  on conflict (organisation_id) do update set parts_on = array_append(h.parts_on, 'changes'), dpia = h.dpia || excluded.dpia;
+
   -- W2 A case and a change about the same person. The change shuts out the case's handler who is affected too, and the case says nothing of it;
   -- somebody whose name was typed before they were hired can't be let in afterwards.
   k0 := pg_temp.r(uo, format('select public.hr_changes_open(%L, ''{"kind": "redundancy"}'')', org))::uuid;

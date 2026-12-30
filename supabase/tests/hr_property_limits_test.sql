@@ -116,7 +116,7 @@ declare
   -- The HR plan (20270117070100, …0200): the people of hr.view or pay.manage, or the property (hr_plan_test T1, S2, H1, B1).
   by_plan text[] := '{hr_plan,hr_plan_cost,hr_add_hr_goal,hr_headcount,hr_save_headcount,hr_headcount_to_budget}';
   -- A change that affects people (L19c): the case rule, by the plan's property. Every function: hr_changes_test X3.
-  by_changes text[] := '{hr_changes,hr_changes_plan,hr_changes_open,hr_changes_save,hr_changes_state,hr_changes_save_step,hr_changes_remove_step,hr_changes_add_person,
+  by_changes text[] := '{hr_changes,hr_changes_on,hr_changes_plan,hr_changes_open,hr_changes_save,hr_changes_state,hr_changes_save_step,hr_changes_remove_step,hr_changes_add_person,
     hr_changes_remove_person,hr_changes_add_handler,hr_changes_remove_handler,hr_changes_add_note,hr_changes_hold}';
   -- About a payroll file, a property's tips, a band or a decision: their limits are in pay_runs_test (W8), pay_tips_test (T5, T11, T13),
   -- pay_bands_test (C2, C5, C8) and pay_requests_test (B6). Switching off the second person: pay_second_off_test (D3, D5). HR connections: hr_partners_test (F4, F5) and hr_partner_send_test; the last three are the server's.
