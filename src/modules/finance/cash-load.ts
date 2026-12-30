@@ -19,14 +19,14 @@ const load = cache(
   },
 );
 
-/** null: another request is working the months out. */
+/** null: another request is working the months out, or there were too many of them for one visit (57014). */
 export async function loadCashFlow(ws: Workspace, company: unknown): Promise<CashFlow | null> {
   const { data, error } = await load(
     ws.organisation.id,
     "fin_cash_flow",
     isId(company) ? company : null,
   );
-  if (error?.code === "55P03") return null;
+  if (error?.code === "55P03" || error?.code === "57014") return null;
   if (error) throw new Error(`The cash flow could not be loaded: ${error.message}`);
   return data as unknown as CashFlow;
 }

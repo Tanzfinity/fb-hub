@@ -62,7 +62,8 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [ ] Connect real integration providers (Both): Each needs a partner agreement, credentials and a DPA.
 
 - [x] Console: demos given only by the owner, own workspace or a copy of Oakmere (Claude): done, live 30/12/2026.
-- [ ] Try both kinds of demo once on the real system, before giving one away (Claude).
+- [x] Try both kinds of demo once on the real system, before giving one away (Claude). Done 30/12/2026, except the Console's own buttons, which need the owner's two-step sign-in.
+- [ ] Put the Finance fix for new demo copies live (`20270122010010`), before giving a copy away (You: approve; Claude: publish).
 - [ ] Switch off anonymous sign-ins after the last visitor demo has run out (You).
 - [ ] Taventra Console (/admin): first build (Claude): On hold, agreed 10/12/2026; plan page https://claude.ai/artifact/6vuxQ8ccV2695tTqiinC4A. "Request a demo" replaces "Try the demo" (new form fields); personal demo links and free trials of the business's own workspace, each 3–14 days, trials pause at the end with nothing deleted; morning view; lead notes and follow-ups; business details page with trial controls; record of Console changes. Written plan for approval before building.
 - [ ] Taventra Console: later ideas (Claude): Sales pipeline, lead sources, account health (counts only), plan prices and payments recorded by hand, banner message, form on/off, limits settings, support tools; automatic emails and card payments need paid services.

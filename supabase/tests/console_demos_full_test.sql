@@ -1,7 +1,7 @@
 -- Taventra Hub · A demo with every module filled: the private copy of the example business, and "they bought it" with every table compared.
 -- One copy is built by the job, used, handed on as a business's own workspace that is bought (undone again), and deleted at its end.
 -- LOCAL HARNESS AND CI ONLY: it builds a whole business (about 40 s); never run it on live.
--- Self-rolling-back. success → "CONSOLE DEMOS FULL TESTS PASSED (11/12)".
+-- Self-rolling-back. success → "CONSOLE DEMOS FULL TESTS PASSED (13/13)".
 do $t$
 declare
   ua uuid := gen_random_uuid(); ue uuid := gen_random_uuid(); u uuid; sfx text := substr(md5(random()::text), 1, 8);
@@ -45,6 +45,10 @@ begin
   if o is null then raise exception 'CONSOLE DEMOS FULL TESTS FAILED: the copy was not built (%); see the warning above', v; end if;
   select x.slug into slug from public.organisations x where x.id = o;
   if v = 'ready' and (select x.build_state from private.demos x where x.id = d_next) = 'waiting' and (select x.is_demo and x.demo_expires_at = private.uk_day_start(today + 5, true) and x.name not like '%Gus%' from public.organisations x where x.id = o) then passed := passed + 1; else fails := fails || ('C1 ' || v); end if;
+
+  -- C13 the months of Finance are already worked out: the first visit doesn't have to do all of them within its time limit
+  n := private.fin_ensure(o, null, date_trunc('year', today)::date, today, null);
+  if n = 0 and exists (select 1 from private.fin_month_runs x where x.organisation_id = o) then passed := passed + 1; else fails := fails || format('C13 %s months left to work out', n); end if;
 
   -- C2 nothing in the business says whose demo it is; every module is there with records
   n := 0; v := '';
@@ -151,6 +155,6 @@ begin
   v := concat_ws(' ', v, (select concat(x.build_state, x.build_tries) from private.demos x where x.id = d_next));
   if v = 'waiting2 failed3  waiting0' then passed := passed + 1; else fails := fails || ('C11 ' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'CONSOLE DEMOS FULL TESTS FAILED (%/12):\n  %', passed, array_to_string(fails, E'\n  '); end if;
-  raise exception 'CONSOLE DEMOS FULL TESTS PASSED (%/12)', passed;
+  if cardinality(fails) > 0 then raise exception E'CONSOLE DEMOS FULL TESTS FAILED (%/13):\n  %', passed, array_to_string(fails, E'\n  '); end if;
+  raise exception 'CONSOLE DEMOS FULL TESTS PASSED (%/13)', passed;
 end $t$;
