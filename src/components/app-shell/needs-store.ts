@@ -52,8 +52,13 @@ export type NeedsState =
       late: string[];
     };
 
-/** An answer (or a failure) is kept this long, to spare the database. */
-export const NEEDS_FRESH_MS = 60_000;
+/**
+ * An answer is kept this long, to spare the database (owner, 31/12/2026: five minutes). Pages that
+ * show the list itself read it afresh each time and hand it over, so the number follows them.
+ */
+export const NEEDS_FRESH_MS = 5 * 60_000;
+/** A failure is kept only this long: there is no number to show meanwhile. */
+export const NEEDS_RETRY_MS = 60_000;
 /** Longer than the database's own limit, so a request that never ends still becomes a failure. */
 const GIVE_UP_MS = 20_000;
 
@@ -97,7 +102,7 @@ export function createNeedsStore(
     box?.write(JSON.stringify({ key, at, count: workCount(items, at), counts, late } as Kept));
   }
 
-  /** The numbers left by the last page load, less than a minute ago. */
+  /** The numbers left by the last page load, less than five minutes ago. */
   function recall(): boolean {
     let was: Kept | null = null;
     try {
@@ -173,13 +178,14 @@ export function createNeedsStore(
       if (state.status === "ready" && result.readAt <= state.readAt) return;
       publish(result);
     },
-    /** Reads once: shares a read under way and keeps an answer for a minute, unless `fresh`. */
+    /** Reads once: shares a read under way and keeps an answer for five minutes (a failure for one), unless `fresh`. */
     ensure(url: string, opts: { fresh?: boolean } = {}): Promise<void> {
       if (inFlight) return inFlight;
       if (opts.fresh) return read(url);
       const kept =
-        (state.status === "ready" || state.status === "failed" || state.status === "kept") &&
-        now() - state.at < NEEDS_FRESH_MS;
+        ((state.status === "ready" || state.status === "kept") &&
+          now() - state.at < NEEDS_FRESH_MS) ||
+        (state.status === "failed" && now() - state.at < NEEDS_RETRY_MS);
       return kept || (state.status === "idle" && recall()) ? Promise.resolve() : read(url);
     },
     /** Forgets everything (another business, or signed out). */

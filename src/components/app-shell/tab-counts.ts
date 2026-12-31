@@ -54,7 +54,7 @@ export function pageReadsActionCentre(pathname: string): boolean {
 /**
  * How the shell reads the list for a page: not at all where the page does it, afresh on the first
  * page after Approvals (so the red number follows the person's own decisions), else at most once
- * a minute.
+ * in five minutes.
  */
 export function needsReadFor(
   previous: string | undefined,

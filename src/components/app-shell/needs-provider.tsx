@@ -18,7 +18,7 @@ const NeedsContext = createContext("");
 
 /**
  * The shell's one read of the person's Action Centre items, for the red number and the staff
- * tabs: after the page has drawn, at most once a minute and never on a timer. Pages that read the
+ * tabs: after the page has drawn, at most once in five minutes and never on a timer. Pages that read the
  * list themselves hand it over instead (NeedsFromPage), so no page view reads it twice.
  */
 export function NeedsProvider({
@@ -50,7 +50,7 @@ export function NeedsProvider({
 export type SharedNeeds = {
   /** What is known now: idle, pending, ready (items, counts, late) or failed. */
   state: NeedsState;
-  /** Reads the items unless they are being read or were read in the last minute (`fresh`: always). */
+  /** Reads the items unless they are being read or were read in the last five minutes (`fresh`: always). */
   ensure: (opts?: { fresh?: boolean }) => Promise<void>;
   /** "Try again". */
   retry: () => Promise<void>;

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## My work number every 5 minutes (31/12/2026, not published yet)
+
+- The red My work number and the numbers on the tabs are kept for 5 minutes instead of 1 (owner, 31/12/2026), to spare the database. Pages that show the list itself still read it fresh and update the number at once, and so does the first page after Approvals. After a failure it is tried again after 1 minute.
+
 ## Lighter access checks for My work (31/12/2026, live the same day)
 
 - Ten small access checks keep their query plans between statements, and a module check looks up the one module it is asked about. Who may see what does not change.

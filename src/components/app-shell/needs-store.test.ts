@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { createNeedsStore, NEEDS_FRESH_MS, type ActionItemSummary } from "./needs-store";
+import {
+  createNeedsStore,
+  NEEDS_FRESH_MS,
+  NEEDS_RETRY_MS,
+  type ActionItemSummary,
+} from "./needs-store";
 
 const item = (over: Partial<ActionItemSummary> = {}): ActionItemSummary => ({
   kind: "task_overdue",
@@ -20,7 +25,7 @@ const ok = async () => Response.json(body);
 const URL_ = "/app/x/needs";
 
 describe("the shared needs store", () => {
-  it("reads once for everyone who asks, then keeps the answer for a minute", async () => {
+  it("reads once for everyone who asks, then keeps the answer for five minutes", async () => {
     let now = 0;
     const get = vi.fn(ok);
     const s = createNeedsStore(get, () => now);
@@ -30,6 +35,9 @@ describe("the shared needs store", () => {
     await s.ensure(URL_);
     expect(get).toHaveBeenCalledTimes(1);
     expect(s.get()).toMatchObject({ status: "ready", counts: { "/app/x/tasks": 1 } });
+    now = 5 * 60_000 - 1;
+    await s.ensure(URL_);
+    expect(get).toHaveBeenCalledTimes(1);
     now = NEEDS_FRESH_MS;
     const again = s.ensure(URL_);
     expect(s.get().status).toBe("ready");
@@ -52,6 +60,19 @@ describe("the shared needs store", () => {
     get.mockImplementation(ok);
     await s.ensure(URL_, { fresh: true });
     expect(s.get().status).toBe("ready");
+  });
+
+  it("asks again a minute after a failure, not five", async () => {
+    let now = 0;
+    const get = vi.fn(async () => Response.json({ ok: false }, { status: 503 }));
+    const s = createNeedsStore(get, () => now);
+    await s.ensure(URL_);
+    now = NEEDS_RETRY_MS - 1;
+    await s.ensure(URL_);
+    expect(get).toHaveBeenCalledTimes(1);
+    now = 60_000;
+    await s.ensure(URL_);
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it("takes the list a page has read, tells listeners, and drops an older answer on its way", async () => {
@@ -124,12 +145,12 @@ describe("the numbers between two full page loads", () => {
     return { s, get };
   };
 
-  it("are kept for a minute for the same person, as numbers only", async () => {
+  it("are kept for five minutes for the same person, as numbers only", async () => {
     let now = 1_000;
     const box = boxed();
     await load(box, "org:me", () => now).s.ensure(URL_);
     expect(box.read()).not.toMatch(/Deep clean|tasks\/1/);
-    now += 59_000;
+    now += 299_000;
     const next = load(box, "org:me", () => now);
     await next.s.ensure(URL_);
     expect(next.get).not.toHaveBeenCalled();
