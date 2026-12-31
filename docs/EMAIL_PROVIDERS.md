@@ -4,6 +4,26 @@ _This replaces the first pass of 04/12/2026 (owner: "Research free providers fir
 
 _Researched 04/12/2026 (all "accessed" dates below are 04/12/2026). Research only: nothing was signed up for, no account was created, no form was submitted and nothing was paid._
 
+## Update 31/12/2026: Resend looked at again (owner's question)
+
+Resend's site could not be opened from this session; these are search extracts of its own pages [S-off].
+
+| | Resend | Scaleway |
+|---|---|---|
+| Free | 3,000 a month, at most 100 a day, 3 domains | 300 a month |
+| Next step | US$20 a month: 50,000, no daily limit, 10 domains | €0.40 for each further 1,000 from 01/01/2027, no monthly fee |
+| Where addresses and email logs are kept | United States, whatever sending region is chosen; no setting changes it. Kept 30 days | Paris only |
+| UK transfer | UK Addendum, and the UK Extension to the EU-US Data Privacy Framework | UK to France is covered by the UK's adequacy rules |
+| Supabase sign-in emails | Own guide | Standard SMTP |
+
+- About 5,000 emails in a month: US$20 with Resend, about €1.90 with Scaleway [A, our sum].
+- Not found: whether Resend's free plan may be used commercially. Two of its pages disagree on the price of 100,000 emails (US$35 and US$90).
+- **Recommendation unchanged: Scaleway**, because staff and guest addresses stay in Europe and there is no 100-a-day limit. Resend is a sound second choice, easier to set up. App email goes through one small part of the code, so changing provider later is a small job.
+- Either needs a domain of our own. Nothing has been opened or bought.
+- Sources: https://resend.com/pricing, https://resend.com/docs/dashboard/domains/regions, https://resend.com/security/gdpr, https://resend.com/changelog/three-domains-on-the-free-tier, https://www.scaleway.com/en/transactional-email-tem/pricing-update-january-2027/
+
+---
+
 ## 0. Read this first: verification status
 
 **No fact in this report is [V].** This session's network blocked the providers' own websites again:
