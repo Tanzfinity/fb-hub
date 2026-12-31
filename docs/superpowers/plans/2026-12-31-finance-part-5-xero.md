@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** Waiting for the owner's approval. Nothing is built, bought or opened.
+**Status:** Approved by the owner 31/12/2026, to be built on a side copy with a practice Xero. Nothing is bought or opened.
 
 **Goal:** A business signs in to its own Xero once. Taventra Hub then reads its accounts each night, so a finished month in Taventra agrees with Xero, and approved bills can go to Xero as drafts without being typed twice.
 

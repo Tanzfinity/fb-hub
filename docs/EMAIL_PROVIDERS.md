@@ -20,6 +20,18 @@ Resend's site could not be opened from this session; these are search extracts o
 - Not found: whether Resend's free plan may be used commercially. Two of its pages disagree on the price of 100,000 emails (US$35 and US$90).
 - **Recommendation unchanged: Scaleway**, because staff and guest addresses stay in Europe and there is no 100-a-day limit. Resend is a sound second choice, easier to set up. App email goes through one small part of the code, so changing provider later is a small job.
 - Either needs a domain of our own. Nothing has been opened or bought.
+- **Owner's decision, 31/12/2026: Scaleway.** The domain and the account still need a yes when they are bought.
+
+**Many businesses on one Scaleway account** (search extracts of Scaleway's pages, 31/12/2026 [S-off]):
+
+| Way | Sender a guest sees | Needs |
+|---|---|---|
+| 1. One Taventra domain for all (starts here) | "Oakmere House", from an address on our domain; Reply goes to the business's own address | One domain; no limit on how many businesses use it [A] |
+| 2. The business's own domain (later, for those that want it) | The business's own address | Records added to its domain; more than 5 domains needs the Scale plan, €80 a month with 100,000 emails |
+
+- The account starts at 10,000 emails a month and is raised on request. Scaleway only sends: replies go to each business's own mailbox.
+- A domain whose reputation score falls below 50 is locked, which would stop every business that shares it. So: staff and guest emails on separate sub-domains, a daily cap per business, dead addresses never tried again, no marketing.
+- Not found: Scaleway's rule for software companies that send for their customers. Ask Scaleway before the first real business. Its pages also disagree on the number of domains.
 - Sources: https://resend.com/pricing, https://resend.com/docs/dashboard/domains/regions, https://resend.com/security/gdpr, https://resend.com/changelog/three-domains-on-the-free-tier, https://www.scaleway.com/en/transactional-email-tem/pricing-update-january-2027/
 
 ---
