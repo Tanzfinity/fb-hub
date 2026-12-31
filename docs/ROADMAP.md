@@ -65,6 +65,7 @@ What is left to do, ticked off as we go. The same list is on the shared checklis
 - [x] Try both kinds of demo once on the real system, before giving one away (Claude). Done 30/12/2026, except the Console's own buttons, which need the owner's two-step sign-in.
 - [x] Put the Finance fix for new demo copies live (`20270122010010`), before giving a copy away. Done 30/12/2026.
 - [x] Put the faster Finance overview and the calmer My work of a new business live (`20270123010010`, `20270123010020`). Done 30/12/2026.
+- [ ] Put the lighter access checks for My work live (`20270124010000`).
 - [ ] Automatic emails: needs a domain and a Scaleway account (owner). Order: password reset and sign-up, a sending queue with a test mode, staff invitations, demo links, spa confirmations, rota notices, invoices.
 - [ ] Switch off anonymous sign-ins after the last visitor demo has run out (You).
 - [ ] Taventra Console (/admin): first build (Claude): On hold, agreed 10/12/2026; plan page https://claude.ai/artifact/6vuxQ8ccV2695tTqiinC4A. "Request a demo" replaces "Try the demo" (new form fields); personal demo links and free trials of the business's own workspace, each 3–14 days, trials pause at the end with nothing deleted; morning view; lead notes and follow-ups; business details page with trial controls; record of Console changes. Written plan for approval before building.

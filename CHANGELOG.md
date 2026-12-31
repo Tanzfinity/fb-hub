@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Lighter access checks for My work (31/12/2026, not live yet)
+
+- Ten small access checks keep their query plans between statements, and a module check looks up the one module it is asked about. Who may see what does not change.
+- On the test database My work takes 49 ms instead of 68 ms on repeat visits, and 163 ms instead of 184 ms on a new connection.
+- Migration `20270124010000`. Rollback: `docs/rollback/2027-01-24-access-checks-keep-plans.sql`.
+
 ## Faster Finance overview, and a calmer start (30/12/2026, live the same day)
 
 - The Finance overview works out what it shows with less work: budgeted costs without anything entered no longer look up the modules for every line, and depreciation is worked out once for each month. The answers are the same.
