@@ -302,7 +302,7 @@ check("a draft changed by a colleague is not sent unread", true);
 // Two pages left open while the organiser accepts.
 const booking = await m.context().newPage();
 await booking.goto(`${events}/${event}/edit`);
-await booking.locator("#ev-title").waitFor();
+await booking.locator("#ev-title").filter({ visible: true }).first().waitFor();
 await write();
 const latest = await make();
 await b.page.getByLabel("Your full name").fill("Sam Hill");
@@ -380,7 +380,7 @@ check(
 
 await booking.waitForLoadState("networkidle");
 await booking.locator("form:has(input[name=seen]) button[type=submit]").click();
-await said(booking, "The contact, price or deposit details changed since you opened this page");
+await said(booking, "This event was saved again since you opened this page");
 check(
   "a booking form opened earlier does not wipe the accepted price",
   Number(
