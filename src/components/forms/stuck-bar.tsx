@@ -1,24 +1,67 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { STUCK_EVENT, type Stuck } from "@/lib/stuck";
 
-/** The way on when trying again is no use: load the page again after a release or when somebody else signed in, or sign in again. What was typed stays until then. */
+/** The way on when trying again is no use: load the page again after a release, or sign in again. What was typed stays until then. */
 export function StuckBar() {
   const [stuck, setStuck] = useState<Stuck | null>(null);
   useEffect(() => {
-    const show = (e: Event) => setStuck((e as CustomEvent<Stuck>).detail);
+    const show = (e: Event) => setStuck((e as CustomEvent<Stuck | null>).detail);
     window.addEventListener(STUCK_EVENT, show);
     return () => window.removeEventListener(STUCK_EVENT, show);
   }, []);
+  if (stuck === "otherPerson") return <OtherPersonLock />;
   return stuck ? <StuckMessage stuck={stuck} onClose={() => setStuck(null)} /> : null;
 }
 
-export function StuckMessage({ stuck, onClose }: { stuck: Stuck; onClose: () => void }) {
+/**
+ * Covers the page while somebody else is signed in. It can't be closed: an answer given here would wait under the name of the person
+ * who opened the page. It goes by itself when that person is back (lib/device-person.ts), with what they typed still there.
+ */
+export function OtherPersonLock() {
+  const t = useTranslations("actions");
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    // A browser lets the back gesture close it the second time: open it again.
+    const again = () => dialog?.showModal();
+    dialog?.addEventListener("close", again);
+    return () => {
+      dialog?.removeEventListener("close", again);
+      dialog?.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="other-person"
+      onCancel={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") e.preventDefault();
+      }}
+      className="bg-surface text-foreground backdrop:bg-background m-auto w-[calc(100%-2rem)] max-w-md rounded-xl p-6 shadow-lg print:hidden"
+    >
+      <p id="other-person">{t("otherPerson")}</p>
+      <Button type="button" className="mt-4 w-full" onClick={() => window.location.reload()}>
+        {t("reload")}
+      </Button>
+    </dialog>
+  );
+}
+
+export function StuckMessage({
+  stuck,
+  onClose,
+}: {
+  stuck: Exclude<Stuck, "otherPerson">;
+  onClose: () => void;
+}) {
   const t = useTranslations("actions");
   const tc = useTranslations("common");
   return (

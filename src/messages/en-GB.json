@@ -2061,7 +2061,7 @@
     "reload": "Load the page again",
     "signedOut": "You're signed out. Sign in in a new tab, then come back here and try again. What you typed is still here.",
     "signIn": "Open the sign-in page",
-    "otherPerson": "Somebody else is signed in on this device now. This page belongs to the person who opened it, so nothing was saved. Answers on this device wait until that person signs in again.",
+    "otherPerson": "Somebody else is signed in on this device now. This page belongs to the person who opened it, so it is locked. Answers that are not sent yet wait on this device until that person signs in again. For your own work, load the page again.",
     "saved": "Saved.",
     "forbidden": "You don't have permission to do that.",
     "generic": "Something went wrong. Please try again.",

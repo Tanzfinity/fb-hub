@@ -11,6 +11,10 @@ export type Stuck = "updated" | "signedOut" | "otherPerson";
 
 export const STUCK_EVENT = "fbhub:stuck";
 
+/** Shows the bar, or with null takes it away. */
+export const showStuck = (stuck: Stuck | null) =>
+  void window.dispatchEvent(new CustomEvent<Stuck | null>(STUCK_EVENT, { detail: stuck }));
+
 /**
  * Says which it was, and shows the bar with the way on (components/forms/stuck-bar.tsx).
  * For every place that catches the error of a server action; null for any other error.
@@ -23,7 +27,6 @@ export function tellStuck(error: unknown): Stuck | null {
       : error instanceof Error && error.message === OTHER_PERSON
         ? "otherPerson"
         : null;
-  if (stuck && typeof window !== "undefined")
-    window.dispatchEvent(new CustomEvent<Stuck>(STUCK_EVENT, { detail: stuck }));
+  if (stuck && typeof window !== "undefined") showStuck(stuck);
   return stuck;
 }
