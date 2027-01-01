@@ -41,9 +41,9 @@ export default async function EquipmentPage({
   const { current } = await getCurrentProperty(ws);
   const slug = ws.organisation.slug;
   const limitWords = {
-    range: t("limits.range"),
-    below: t("limits.below"),
-    above: t("limits.above"),
+    range: t.raw("limits.range") as string,
+    below: t.raw("limits.below") as string,
+    above: t.raw("limits.above") as string,
   };
 
   const tc = await getTranslations("common");
