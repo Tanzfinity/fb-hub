@@ -16,8 +16,10 @@ export type KeyStore = {
 };
 
 export class LinkEnded extends Error {
-  constructor(readonly why: "off" | "sign_in_again") {
+  readonly why: "off" | "sign_in_again";
+  constructor(why: "off" | "sign_in_again") {
     super(why);
+    this.why = why;
     this.name = "LinkEnded";
   }
 }

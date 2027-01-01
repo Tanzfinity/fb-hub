@@ -4,12 +4,14 @@
 import type { SyncErrorCode } from "./types.ts";
 
 export class IntegrationError extends Error {
-  constructor(
-    readonly code: SyncErrorCode,
-    /** Short, data-free explanation (at most 200 characters are kept). */
-    readonly detail: string | null = null,
-  ) {
+  // Plain fields, so that the local app can run this file as it is (Node strips types only).
+  readonly code: SyncErrorCode;
+  /** Short, data-free explanation (at most 200 characters are kept). */
+  readonly detail: string | null;
+  constructor(code: SyncErrorCode, detail: string | null = null) {
     super(code);
+    this.code = code;
+    this.detail = detail;
     this.name = "IntegrationError";
   }
 }

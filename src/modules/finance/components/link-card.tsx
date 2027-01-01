@@ -27,12 +27,17 @@ export async function LinkCard({
       tone={link && !again ? "peach" : "cream"}
       title={company.name}
       action={
-        <span className="flex flex-wrap justify-end gap-1">
-          {practice ? <Badge tone="neutral">{t("practice")}</Badge> : null}
-          <Badge tone={again ? "warning" : link ? "success" : "neutral"}>
-            {t(again ? "toSignIn" : link ? "connected" : "notConnected")}
-          </Badge>
-        </span>
+        <Badge tone={again ? "warning" : link ? "success" : "neutral"}>
+          {t(
+            again
+              ? "toSignIn"
+              : link
+                ? practice
+                  ? "connectedPractice"
+                  : "connected"
+                : "notConnected",
+          )}
+        </Badge>
       }
     >
       {link ? (
