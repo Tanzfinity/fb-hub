@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Eight small ideas, stream C: tabs, bottom bar and buttons (01/01/2027, not live)
+
+- **Staff phones:** Food safety and Stock pages have one row of tabs instead of two. It holds every page the two rows had, each once, and the open page is marked. Managers and computers stay as they were.
+- **Bottom bar on a phone:** the lit button is the one the page belongs to. Every rota page lights Rota (also Timesheets, Rota set-up, My requests, Team requests and Clock in and out, unless Clock has a button of its own); Me is lit only on a person's own pages and Menu only on All pages and while the menu is open. A page that belongs to none of the buttons lights nothing.
+- **Buttons:** Publish rota has the business's main colour, like every other main button. So have Show in the rota's view list and Save in the choice of header background. Download is the plain second button everywhere: Finance, a report's page, the payroll file and the invitation links had it in the main colour.
+
 ## Faults found by the end-to-end check (01/01/2027, live 01/01/2027)
 
 - **Shared tablets:** when somebody signs in while a page of a colleague is still open in another tab, nothing from that page is saved under the wrong name. The page says so, and answers waiting on the device (checklists, temperatures, cleaning, audits, counts, bills) wait until that colleague signs in again. The colleague's page is locked until they are back, so nobody can go on answering on it.
