@@ -43,7 +43,7 @@ begin
 end;
 $function$;
 drop function private.keep_nameless(uuid);
-drop function private.blank_person_audit(uuid, uuid, uuid);
+drop function private.blank_person_audit(uuid, uuid, uuid, uuid[]);
 drop function private.shift_details_nameless(jsonb, uuid, uuid);
 drop index public.audit_logs_membership_idx;
 CREATE OR REPLACE FUNCTION private.audit_row_change()

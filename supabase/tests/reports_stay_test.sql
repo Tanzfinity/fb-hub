@@ -100,6 +100,8 @@ begin
   update public.memberships set status = 'suspended', ends_on = d0 + 365, deleted_at = (d0 + 366)::timestamp + interval '12 hours' where id = mp;
   insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, email, reason, deleted_at, retain_until)
   select org, mp, up, 'Petra Uniquename', u.email, 'Uniquenote reason', (d0 + 366)::timestamp, today - 1 from auth.users u where u.id = up;
+  insert into public.invitations (organisation_id, email, full_name, role_id, token_hash, accepted_at, accepted_by)
+  select org, u.email, 'Petra Uniquename', m.role_id, encode(sha256(convert_to(sfx, 'UTF8')), 'hex'), now(), up from auth.users u, public.memberships m where u.id = up and m.id = mp;
   delete from public.notifications where organisation_id = org;
   -- the second property was open in those years and closed since
   insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at, break_minutes, status)
@@ -183,7 +185,8 @@ begin
   if un is not null and un <> up and mn <> mp
      and exists (select 1 from auth.users u where u.id = un and u.email is null and u.phone is null and u.encrypted_password is null and u.email_confirmed_at is null)
      and not exists (select 1 from auth.identities i where i.user_id = un)
-     and exists (select 1 from public.profiles p where p.id = un and p.full_name = 'Former colleague' and p.email is null) then npass := npass + 1;
+     and exists (select 1 from public.profiles p where p.id = un and p.full_name = 'Former colleague' and p.email is null)
+     and not exists (select 1 from public.notifications x1 where x1.recipient_id = un) then npass := npass + 1;
   else fails := fails || 'R5 no nameless colleague, or one who could sign in'::text; end if;
 
   -- R6 What moved carries no place, note or day of birth; the month of birth only because they were under 21

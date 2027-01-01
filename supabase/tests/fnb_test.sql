@@ -467,20 +467,20 @@ begin
   reset role;
   passed := passed + 1;
 
-  -- F17 Retention: only refusals and 86 entries older than 12 months are deleted (with their notes)
-  insert into public.fnb_refusals (organisation_id, location_id, occurred_at, area, product, reason, recorded_by)
-  values (org_a, loc, now() - interval '13 months', 'bar', 'alcohol', 'no_id', us) returning id into ref_old;
-  insert into public.fnb_refusal_notes (organisation_id, location_id, refusal_id, body, created_by)
-  values (org_a, loc, ref_old, 'Old note', um);
+  -- F17 Retention: after 12 months only the words about a guest go (description and notes); the refusal and the 86 entry stay
+  insert into public.fnb_refusals (organisation_id, location_id, occurred_at, area, product, reason, description, recorded_by)
+  values (org_a, loc, now() - interval '13 months', 'bar', 'alcohol', 'no_id', 'Red coat', us) returning id into ref_old;
+  insert into public.fnb_refusal_notes (organisation_id, location_id, refusal_id, body, created_by, created_at)
+  values (org_a, loc, ref_old, 'Old note', um, now() - interval '13 months');
   insert into public.fnb_eighty_six (organisation_id, location_id, name, area, reason, marked_by, marked_at, expires_at)
   values (org_a, loc, 'Old special', 'kitchen', 'ran_out', us, now() - interval '13 months', now() - interval '13 months' + interval '6 hours');
   perform private.fnb_retention_sweep();
-  select count(*) into n from public.fnb_refusals where id = ref_old;
-  if n <> 0 then raise exception 'FNB TEST FAILED: F17 old refusal kept'; end if;
+  select count(*) into n from public.fnb_refusals where id = ref_old and description is null and reason = 'no_id';
+  if n <> 1 then raise exception 'FNB TEST FAILED: F17 old refusal deleted, or its description kept'; end if;
   select count(*) into n from public.fnb_refusal_notes where refusal_id = ref_old;
   if n <> 0 then raise exception 'FNB TEST FAILED: F17 old note kept'; end if;
   select count(*) into n from public.fnb_eighty_six where organisation_id = org_a and name = 'Old special';
-  if n <> 0 then raise exception 'FNB TEST FAILED: F17 old 86 kept'; end if;
+  if n <> 1 then raise exception 'FNB TEST FAILED: F17 old 86 deleted'; end if;
   select count(*) into n from public.fnb_refusals where id in (ref, ref2);
   if n <> 2 then raise exception 'FNB TEST FAILED: F17 recent refusals deleted'; end if;
   select count(*) into n from public.fnb_eighty_six where id in (e86, e86b);

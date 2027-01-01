@@ -15,11 +15,11 @@ declare
     'keep pay_runs: private.pay_requests', 'keep pay_runs: private.pay_run_items', 'keep pay_runs: private.pay_runs', 'keep questions: private.hr_questions',
     'keep right_to_work: private.hr_starter_papers', 'keep right_to_work: private.staff_documents',
     'keep tips: private.pay_run_items', 'keep tips: private.tip_periods', 'keep tips: private.tip_policies', 'keep tips: private.tip_requests',
-    'staff-documents-sweep: private.staff_documents', 'ev-enquiries-purge: public.ev_enquiries', 'spa-consult-purge: public.spa_blocks',
+    'staff-documents-sweep: private.staff_documents', 'ev-enquiries-purge: public.ev_enquiries', 'spa-consult-purge: public.spa_blocks', 'fnb-retention: public.fnb_refusal_notes',
     -- a business's own records, at a time that is the same for everybody
-    'purge-deleted-people: auth.users', 'purge-deleted-people: public.deleted_members', 'purge-deleted-people: public.memberships',
+    'purge-deleted-people: auth.users', 'purge-deleted-people: public.deleted_members', 'purge-deleted-people: public.memberships', 'purge-deleted-people: public.invitations',
     'ev-documents-purge: public.ev_document_drafts', 'ev-documents-purge: public.ev_documents', 'ev-documents-purge: public.ev_invoice_drafts',
-    'fnb-retention: public.fnb_eighty_six', 'fnb-retention: public.fnb_refusals', 'hk-lost-owner-purge: private.hk_lost_owners',
+    'hk-lost-owner-purge: private.hk_lost_owners',
     'ns-purge: public.ns_checkins', 'ns-purge: public.ns_plans', 'hr-listening-night: private.hr_activities', 'hr-listening-night: private.hr_activity_coming', 'hr-listening-night: private.hr_thanks',
     'hr-survey-night: private.hr_survey_answers', 'hr-survey-night: private.hr_survey_done', 'spa-consult-purge: public.spa_waitlist',
     'integrations-purge: private.hr_partner_batches', 'integrations-purge: private.hr_partner_inbox', 'integrations-purge: private.hr_partner_outbox', 'purge-ai-requests: public.ai_requests',
@@ -31,17 +31,17 @@ declare
     'shift-notices: private.shift_notices_sent', 'spa-consult-purge: private.spa_public_slots', 'staff-documents-sweep: private.storage_purge_queue',
     'weather-sync: private.weather_jobs', 'weather-sync: public.weather_forecasts',
     -- fingerprints: read what the function deletes and when, compare it with docs/WHAT_IS_DELETED.md and the Help guide, then put the new one here
-    'private.action_escalation_sweep 4176f75c', 'private.ai_close_stale_runs 4677a34d', 'private.business_events_ensure_partitions 881a3abd', 'private.clock_photos_purge 7d9de04f',
-    'private.ev_documents_purge 4b3a005d', 'private.ev_enquiries_purge b6d22a48', 'private.fnb_retention_sweep 7711171a', 'private.hk_lost_owner_purge 56659059',
+    'private.action_escalation_sweep 4176f75c', 'private.ai_close_stale_runs 4677a34d', 'private.blank_person_audit a08f7183', 'private.business_events_ensure_partitions 881a3abd', 'private.clock_photos_purge 7d9de04f',
+    'private.ev_documents_purge 4b3a005d', 'private.ev_enquiries_purge ad4ee068', 'private.fnb_retention_sweep d942dfce', 'private.hk_lost_owner_purge 56659059',
     'private.hr_applicant_until be76cdd5', 'private.hr_case_morning 551532c6', 'private.hr_drop_applicants 364d005c', 'private.hr_growing_delete a3c0b00d', 'private.hr_held 8586ca1c',
     'private.hr_keep_months e5b10ceb', 'private.hr_keep_until 27038f6a', 'private.hr_listening_night c4fa0809', 'private.hr_purge 21cee62e', 'private.hr_purge_accidents 40462c4b',
     'private.hr_purge_applicants d61fbd37', 'private.hr_purge_benefits 4ab3e872', 'private.hr_purge_cases 17cb0577', 'private.hr_purge_changes ab65d204',
     'private.hr_purge_contracts a47596b2', 'private.hr_purge_documents 38ce2634', 'private.hr_purge_growing 7ad2b3f2', 'private.hr_purge_papers_and_growing a84b8a56',
     'private.hr_purge_pay_runs ef63be3b', 'private.hr_purge_questions c56d7e75', 'private.hr_purge_right_to_work a0dc7584', 'private.hr_purge_surveys 446bb1aa',
     'private.hr_purge_tips ccdb00c6', 'private.hr_survey_finish b8392c7e', 'private.hr_survey_night ccd4783f', 'private.integration_purge 5e1882bd', 'private.ns_purge 6efed6f2',
-    'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
-    'private.purge_deleted_members 3251835b', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
-    'private.spa_blank_booking_guest 17c3f855', 'private.spa_consult_purge 5fa837df', 'private.spa_guest_purge 2f823b6f', 'private.staff_documents_sweep 235fbfa0',
+    'private.keep_nameless 06268133', 'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
+    'private.purge_deleted_members 18b8dba9', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
+    'private.spa_blank_booking_guest 17c3f855', 'private.spa_consult_purge 5fa837df', 'private.spa_guest_purge 23fabd9a', 'private.staff_documents_sweep 235fbfa0',
     'private.storage_purge 5c7c6a34', 'private.weather_queue d396467d'];
   found text[]; fails text[] := '{}'; x text;
 begin
@@ -63,7 +63,7 @@ begin
   select (select coalesce(array_agg(distinct t.root || ': ' || m[1]), '{}')
           from texts t cross join lateral regexp_matches(t.src, '(?:delete from|truncate(?: table)?|drop table(?: if exists)?|merge into) (?:only )?"?([a-z_0-9.%]+)', 'g') m)
       || (select coalesce(array_agg(distinct f.name || ' ' || left(md5(f.src), 8)), '{}')
-          from walk w join fns f using (name) where (f.src ~ '(delete from|truncate|drop table|merge into)' or f.name ~ '(purge|blank|retention|hr_keep|hr_held|hr_applicant_until)') and f.name not in ('private.fin_work_out_month', 'private.metrics_refresh'))
+          from walk w join fns f using (name) where (f.src ~ '(delete from|truncate|drop table|merge into)' or f.name ~ '(purge|blank|retention|hr_keep|hr_held|hr_applicant_until|keep_nameless)') and f.name not in ('private.fin_work_out_month', 'private.metrics_refresh'))
   $b$ $f$;
   found := pg_temp.clean_ups();
 
@@ -76,7 +76,7 @@ begin
   execute 'create or replace function private.purge_jobs() returns integer language plpgsql security definer set search_path = '''' as ''begin perform private.zz_new_clean_up(); return 0; end''';
   if not 'purge-jobs: public.tasks' = any (pg_temp.clean_ups()) then raise exception 'CLEAN-UPS LISTED TESTS FAILED: a new clean-up was not found'; end if;
   -- and so is a time that somebody made shorter
-  execute replace(pg_get_functiondef('private.fnb_retention_sweep()'::regprocedure), '12 months', '1 day');
-  if not exists (select 1 from unnest(pg_temp.clean_ups()) a where a like 'private.fnb_retention_sweep %' and a <> all (listed)) then raise exception 'CLEAN-UPS LISTED TESTS FAILED: a shorter time was not found'; end if;
+  execute replace(pg_get_functiondef('private.ev_enquiries_purge()'::regprocedure), '30 days', '1 day');
+  if not exists (select 1 from unnest(pg_temp.clean_ups()) a where a like 'private.ev_enquiries_purge %' and a <> all (listed)) then raise exception 'CLEAN-UPS LISTED TESTS FAILED: a shorter time was not found'; end if;
   raise exception 'CLEAN-UPS LISTED TESTS PASSED (3/3)';
 end $t$;

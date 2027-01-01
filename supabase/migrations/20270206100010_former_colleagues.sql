@@ -2,7 +2,7 @@
 -- Ten years after somebody is deleted they are erased, and everything hung on them went along: their hours, shifts, leave, pay rates and place of work. So the
 -- hours, labour cost, sickness, staff turnover, wages in Finance and read briefings of old years became smaller at night.
 -- Now a colleague without a name takes over what the reports count, and the person is erased as before. Only what is named in private.keep_nameless() moves:
--- everything else about the person goes, in a table made tomorrow too. Notes, places of clock-ins and contact details don't move, and the person's lines in the
+-- everything else about the person goes, in a table made tomorrow too. Notes, places of clock-ins and contact details don't move, the invitation they came in with goes too, and the person's lines in the
 -- audit log lose everything but times, places and states. Who may see hours or pay doesn't change: the same role, property and department.
 -- Roll back: docs/rollback/2027-02-06-former-colleagues.sql
 
@@ -102,7 +102,7 @@ revoke all on function private.keep_nameless(uuid) from public, anon, authentica
 -- The audit log keeps that something was changed, when and by whom. Of an erased person's lines only times, places and states stay.
 -- Lines are found by index (20 years of them are too many to read through at night): a full line names the membership, a change is found by its record.
 create index audit_logs_membership_idx on public.audit_logs ((changes ->> 'membership_id')) where changes ? 'membership_id';
-create function private.blank_person_audit(p_org uuid, p_old uuid, p_new uuid) returns void
+create function private.blank_person_audit(p_org uuid, p_old uuid, p_new uuid, p_invitations uuid[]) returns void
 language sql security definer set search_path = '' as $$
   with about as materialized (
     select a.entity_type, a.entity_id, a.id from public.audit_logs a
@@ -112,6 +112,7 @@ language sql security definer set search_path = '' as $$
     union select 'memberships', p_old
     union select 'staff_profiles', p_old
     union select 'rota_people', p_old
+    union select 'invitations', i from unnest(p_invitations) i
     union select 'shifts', s.id from public.shifts s where s.membership_id = p_new
     union select 'time_entries', t.id from public.time_entries t where t.membership_id = p_new
     union select 'leave_requests', r.id from public.leave_requests r where r.membership_id = p_new
@@ -126,7 +127,7 @@ language sql security definer set search_path = '' as $$
                  'clock_in_at', 'clock_out_at', 'starts_on', 'ends_on', 'leave_type_id', 'published_at', 'approved_at', 'deleted_at', 'created_at']))
   from lines l where l.id = a.id
 $$;
-revoke all on function private.blank_person_audit(uuid, uuid, uuid) from public, anon, authenticated;
+revoke all on function private.blank_person_audit(uuid, uuid, uuid, uuid[]) from public, anon, authenticated;
 
 -- A change to somebody's staff record says whose it is, so that it can be found when they are erased (the table has no id of its own).
 do $p$
@@ -152,6 +153,7 @@ declare
   r record;
   n integer := 0;
   v_new uuid;
+  v_invitations uuid[];
   v_state text;
 begin
   for r in
@@ -170,11 +172,14 @@ begin
       v_new := private.keep_nameless(r.membership_id);
       perform set_config('taventra.erasing_person', '', true);
       delete from public.memberships where id = r.membership_id; -- cascades to the archive row
+      -- the invitation they came in with has their name and address too
+      with gone as (delete from public.invitations i where i.organisation_id = r.organisation_id and i.accepted_by = r.user_id returning i.id)
+      select coalesce(array_agg(g.id), '{}') into v_invitations from gone g;
       if not exists (select 1 from public.memberships where user_id = r.user_id)
          and not exists (select 1 from private.platform_admins where user_id = r.user_id) then
         delete from auth.users where id = r.user_id;
       end if;
-      perform private.blank_person_audit(r.organisation_id, r.membership_id, v_new);
+      perform private.blank_person_audit(r.organisation_id, r.membership_id, v_new, v_invitations);
       n := n + 1;
     exception when others then
       v_state := sqlstate;
