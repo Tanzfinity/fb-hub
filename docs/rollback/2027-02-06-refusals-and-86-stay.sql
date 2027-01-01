@@ -9,7 +9,7 @@ declare
   v_links constant text[] := array['recorded_by', 'reviewed_by', 'witness_id', 'created_by'];
 begin
   -- Somebody is erased: a colleague without a name takes over the record (20270206100010).
-  if tg_op = 'UPDATE' and private.erasing_person() then return new; end if;
+  if tg_op = 'UPDATE' and current_setting('taventra.erasing_person', true) = 'on' and session_user <> 'authenticator' then return new; end if;
   if tg_op = 'UPDATE' then
     -- A person's account or membership deleted: the link is cleared (cascading, depth > 1).
     if pg_trigger_depth() > 1 and (to_jsonb(new) - v_links) = (to_jsonb(old) - v_links) then

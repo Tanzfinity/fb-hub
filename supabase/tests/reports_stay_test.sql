@@ -2,10 +2,10 @@
 -- A business of 20 years: somebody who left 14 years ago is erased, guests' details reach the end of their time, every nightly clean-up runs,
 -- and the reports of those years say the same as before. What makes a person known is gone, and nobody sees more than before.
 -- Dates count back from today, in whole days at noon, so the suite does not depend on the day or the hour. All failures are listed, not only the first one.
--- Self-rolling-back. success → "REPORTS STAY TESTS PASSED (22/22)".
+-- Self-rolling-back. success → "REPORTS STAY TESTS PASSED (24/24)".
 do $t$
 declare
-  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid(); up uuid := gen_random_uuid(); uq uuid := gen_random_uuid();
+  uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid(); up uuid := gen_random_uuid(); uq uuid := gen_random_uuid(); ua uuid := gen_random_uuid(); ma uuid; i1 uuid;
   sfx text := substr(md5(random()::text), 1, 8);
   org uuid; loc uuid; loc2 uuid; dep uuid; mg uuid; mt uuid; mp uuid; mq uuid; mn uuid; un uuid; t_sick uuid; t_hol uuid; br uuid; sh uuid; sg uuid; te uuid; ev uuid; rf uuid; rf2 uuid; e1 uuid;
   today date := (now() at time zone 'Europe/London')::date;
@@ -20,7 +20,8 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
   select z.u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rs-' || substr(z.u::text, 1, 8) || '-' || sfx || '@example.test', now(),
          jsonb_build_object('full_name', z.nm), now(), now()
-  from (values (uo, 'Olive Owner'), (ug, 'Gita Manager'), (ut, 'Tom Member'), (up, 'Petra Uniquename'), (uq, 'Quinn Stays')) z(u, nm);
+  from (values (uo, 'Olive Owner'), (ug, 'Rosemary Manager'), (ut, 'Tom Member'), (up, 'Petra Uniquename'), (uq, 'Quinn Stays'), (ua, 'Alan Sagegreen')) z(u, nm);
+  update public.profiles set preferred_name = case id when up then 'Rosemary' else 'Al' end where id in (up, ua);
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
@@ -113,6 +114,27 @@ begin
   insert into public.invitations (organisation_id, email, full_name, role_id, token_hash, accepted_at, accepted_by)
   select org, u.email, 'Petra Uniquename', m.role_id, encode(sha256(convert_to(sfx, 'UTF8')), 'hex'), now(), up from auth.users u, public.memberships m where u.id = up and m.id = mp;
   delete from public.notifications where organisation_id = org;
+  -- Alan, called Al, goes too. Food, a supplier and messages have words like Al's names and Petra's pet name Rosemary
+  insert into public.memberships (organisation_id, user_id, role_id, status, deleted_at, joined_at) select org, ua, m.role_id, 'suspended', (d0 + 366)::timestamp, (s0 + 30)::timestamp from public.memberships m where m.id = mp returning id into ma;
+  insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, email, deleted_at, retain_until) select org, ma, ua, 'Alan Sagegreen', u.email, (d0 + 366)::timestamp, today - 1 from auth.users u where u.id = ua;
+  insert into public.allergen_ingredients (organisation_id, name, created_by) values (org, 'Rosemary', up) returning id into i1;
+  insert into public.allergen_recipes (organisation_id, name, created_by) values (org, 'Alan Sagegreen', ua);
+  insert into public.audit_logs (organisation_id, actor_id, action, entity_type, entity_id, changes)
+  select org, z.who, 'update', z.t, i1, z.c from (values
+    (up, 'allergen_ingredients', jsonb_build_object('k', 'food 1', 'name', 'Rosemary', 'allergens', '["celery"]'::jsonb, 'created_by', up)),
+    (ua, 'allergen_recipes', jsonb_build_object('k', 'food 2', 'name', jsonb_build_object('old', 'Al', 'new', 'Alan Sagegreen'), 'created_by', ua)),
+    (uo, 'suppliers', jsonb_build_object('k', 'food 3', 'name', 'Alan Sagegreen', 'contact_name', 'Alan Sagegreen', 'email', (select email from auth.users where id = ua))),
+    (ua, 'st_items', jsonb_build_object('k', 'food 4', 'name', 'Alan Sagegreen', 'created_by', ua)),
+    (up, 'invitations', jsonb_build_object('k', 'other person', 'full_name', 'Rosemary', 'invited_by', up)),
+    (uo, 'allergen_dish_versions', jsonb_build_object('k', 'theirs 1', 'name', 'Alan Sagegreen', 'approved_by', jsonb_build_object('old', null, 'new', ua), 'approved_by_name', jsonb_build_object('old', null, 'new', 'Al'))),
+    (uo, 'staff_notes', jsonb_build_object('k', 'theirs 2', 'user_id', ua, 'name', 'Al', 'full_name', 'Alan Sagegreen')),
+    (uo, 'tasks', jsonb_build_object('k', 'theirs 3', 'closed_by_name', 'Alan Sagegreen'))) z(who, t, c);
+  insert into public.notifications (organisation_id, recipient_id, kind, title, body, link)
+  select org, uo, z.kind, z.title, z.body, z.link from (values
+    ('leave.submitted', 'Al asked for leave', 'goes', null), ('rota.late', 'Late: Al''s shift', 'goes', null), ('task.assigned', 'New task: show Alan Sagegreen out', 'goes', null), ('audit.submitted', 'By Al', 'goes', '/app/x/staff/' || ma),
+    ('leave.submitted', 'Alina asked for leave', 'stays', null), ('shift.changed', 'Also changed: Saturday', 'stays', null), ('task.assigned', 'New task: order Al foil', 'stays', null),
+    ('allergen.updated', 'Allergen information changed: Alan Sagegreen', 'stays', null), ('finance.purchase_asked', 'Alan Sagegreen', 'stays', null), ('leave.submitted', 'Rosemary Manager asked for leave', 'stays', null),
+    ('task.assigned', 'New task: chop Rosemary', 'stays', null)) z(kind, title, body, link);
   -- the second property was open in those years and closed since
   insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at, break_minutes, status)
   values (org, loc2, null, (d0 + 1)::timestamp + interval '9 hours', (d0 + 1)::timestamp + interval '15 hours', 0, 'published');
@@ -345,6 +367,26 @@ begin
   execute 'select $1 * 1000 + count(*) from private.break_totals($2, $3, $4)' into n using n, org, s0::timestamptz, now();
   reset role;
   if h > 0 and h = h2 and n = 10000 then npass := npass + 1; else fails := fails || format('R22 minutes worked %s, in the report %s, breaks read %s', h, h2, n); end if;
+
+  -- R23 Food, suppliers and other people keep their names in the log, whatever somebody who was erased was called; next to their id the name goes
+  ntot := ntot + 1;
+  select string_agg(a.changes::text, '; ') into x from public.audit_logs a where a.organisation_id = org and a.changes ? 'k' and case a.changes ->> 'k'
+    when 'food 1' then a.changes ->> 'name' <> 'Rosemary' or a.changes -> 'allergens' <> '["celery"]' or a.changes ->> 'created_by' is not null
+    when 'food 2' then a.changes -> 'name' <> '{"old": "Al", "new": "Alan Sagegreen"}' or a.changes ->> 'created_by' is not null
+    when 'food 3' then a.changes ->> 'name' <> 'Alan Sagegreen' or a.changes ->> 'contact_name' <> 'Alan Sagegreen' or a.changes ->> 'email' is null
+    when 'food 4' then a.changes ->> 'name' <> 'Alan Sagegreen' or a.changes ->> 'created_by' is not null
+    when 'other person' then a.changes ->> 'full_name' <> 'Rosemary'
+    when 'theirs 1' then a.changes ->> 'name' <> 'Alan Sagegreen' or a.changes -> 'approved_by_name' ->> 'new' <> 'Former colleague' or a.changes -> 'approved_by' ->> 'new' is not null
+    when 'theirs 2' then a.changes ->> 'name' <> 'Former colleague' or a.changes ->> 'full_name' <> 'Former colleague'
+    else a.changes ->> 'closed_by_name' <> 'Former colleague' end;
+  select count(*) into n from public.audit_logs a where a.organisation_id = org and a.changes ? 'k';
+  if x is null and n = 8 and exists (select 1 from public.allergen_ingredients where id = i1 and name = 'Rosemary') and exists (select 1 from public.allergen_recipes where organisation_id = org and name = 'Alan Sagegreen') then npass := npass + 1;
+  else fails := fails || format('R23 %s lines, wrong: %s', n, x); end if;
+
+  -- R24 Of the messages only those about the person go: Al is not in "also", "Alina" or a dish
+  ntot := ntot + 1;
+  select string_agg(z.title, '; ') filter (where z.body = 'goes'), count(*) filter (where z.body = 'stays') into x, n from public.notifications z where z.organisation_id = org and z.body in ('goes', 'stays');
+  if x is null and n = 7 then npass := npass + 1; else fails := fails || format('R24 %s of 7 stayed, should have gone: %s', n, x); end if;
 
   if cardinality(fails) > 0 then raise exception E'REPORTS STAY TESTS FAILED (%/%):\n  %', npass, ntot, array_to_string(fails, E'\n  '); end if;
   raise exception 'REPORTS STAY TESTS PASSED (%/%)', npass, ntot;

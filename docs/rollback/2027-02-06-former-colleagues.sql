@@ -1,6 +1,7 @@
 -- Rollback of 20270206100010_former_colleagues.sql: a person who is erased takes their hours, shifts, leave and pay rates along again, and reports of old years shrink.
 -- The colleagues without a name made so far stay, with their records.
-CREATE OR REPLACE FUNCTION private.purge_deleted_members()
+drop function private.purge_deleted_members(integer);
+CREATE FUNCTION private.purge_deleted_members()
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -42,11 +43,14 @@ begin
   return n;
 end;
 $function$;
+revoke all on function private.purge_deleted_members() from public, anon, authenticated;
 select cron.schedule('purge-deleted-people', '17 3 * * *', $$select private.purge_deleted_members()$$);
 drop function private.keep_nameless(uuid);
 drop function private.forget_person(uuid, uuid, uuid, uuid, uuid, text[], text[]);
 drop function private.blank_person_audit(uuid, uuid, uuid, uuid, uuid, uuid[], text[], text[]);
-drop function private.json_nameless(jsonb, uuid, uuid, uuid, uuid, text[], text[]);
+drop function private.json_nameless(jsonb, uuid, uuid, uuid, uuid, text[], text[], boolean);
+drop function private.whole_words(text);
+alter table public.deleted_members drop column erase_tried_on;
 drop function private.rows_of_a_business(regclass);
 drop function private.shift_details_nameless(jsonb, uuid, uuid);
 -- The line that let an erasure through goes from every check again.
@@ -54,8 +58,8 @@ do $p$
 declare
   r record;
 begin
-  for r in select p.oid from pg_catalog.pg_proc p where p.pronamespace = 'private'::regnamespace and p.prosrc like '%private.erasing_person() then return new; end if;%' loop
-    execute regexp_replace(pg_get_functiondef(r.oid), E'  -- Somebody is erased: a colleague without a name takes over the record \\(20270206100010\\)\\.\n  if [^\n]*private\\.erasing_person\\(\\) then return new; end if;\n', '');
+  for r in select p.oid from pg_catalog.pg_proc p where p.pronamespace = 'private'::regnamespace and p.prosrc like '%taventra.erasing_person%' loop
+    execute regexp_replace(pg_get_functiondef(r.oid), E'  -- Somebody is erased: a colleague without a name takes over the record \\(20270206100010\\)\\.\n  if [^\n]*taventra\\.erasing_person[^\n]* then return new; end if;\n', '');
   end loop;
 end $p$;
 CREATE OR REPLACE FUNCTION private.audit_row_change()
@@ -141,4 +145,3 @@ begin
   order by g.gone_at desc, g.user_id;
 end;
 $function$;
-drop function private.erasing_person();

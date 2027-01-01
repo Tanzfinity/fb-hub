@@ -11,13 +11,9 @@
 -- Who may see hours or pay doesn't change: the same role, property and department.
 -- Roll back: docs/rollback/2027-02-06-former-colleagues.sql
 
--- While somebody is being erased, the checks and notes of an ordinary change don't run: nothing of the record itself changes.
-create function private.erasing_person() returns boolean
-language sql stable set search_path = '' as $$ select coalesce(current_setting('taventra.erasing_person', true), '') = 'on' and session_user <> 'authenticator' $$;
-revoke all on function private.erasing_person() from public, anon;
--- Some checks run as the person who saves, so they have to be able to ask. For a connection of the app the answer is always no.
-grant execute on function private.erasing_person() to authenticated, service_role;
-comment on function private.erasing_person() is 'True only inside private.purge_deleted_members(). Asked by triggers. Never true for a connection of the app (authenticator).';
+-- While somebody is being erased (taventra.erasing_person, set by private.purge_deleted_members only), the checks and notes of an ordinary change don't run: nothing of
+-- the record itself changes. The checks ask for the setting themselves, not through a function: some run as whoever saves, and service_role may not open this schema.
+-- For a connection of the app (authenticator) the answer is always no.
 
 -- Every check that can refuse a change of a record lets the erasure through: it changes only whose record it is, never what it says.
 -- Left out: checks on businesses, places in a business, roles and modules, which an erasure never changes. erase_walk_test.sql fails when a new check forgets this line.
@@ -36,10 +32,10 @@ begin
     order by p.proname
   loop
     d := pg_get_functiondef(r.oid);
-    if (length(d) - length(replace(d, was, ''))) / length(was) <> 1 or d like '%erasing_person%' then raise exception 'private.% has changed: read it again.', r.proname; end if;
+    if (length(d) - length(replace(d, was, ''))) / length(was) <> 1 or d like '%taventra.erasing_person%' then raise exception 'private.% has changed: read it again.', r.proname; end if;
     -- a role that was archived since may go along, so that one asks nothing about the kind of change
     execute replace(d, was, was || '  -- Somebody is erased: a colleague without a name takes over the record (20270206100010).' || E'\n'
-      || case when r.proname = 'ensure_role_assignable' then '  if ' else '  if tg_op = ''UPDATE'' and ' end || 'private.erasing_person() then return new; end if;' || E'\n');
+      || case when r.proname = 'ensure_role_assignable' then '  if ' else '  if tg_op = ''UPDATE'' and ' end || 'current_setting(''taventra.erasing_person'', true) = ''on'' and session_user <> ''authenticator'' then return new; end if;' || E'\n');
   end loop;
 end $p$;
 
@@ -126,30 +122,36 @@ begin
 end $$;
 revoke all on function private.keep_nameless(uuid) from public, anon, authenticated;
 
--- Somebody's ids and name inside a value, at any depth. A name only as a whole value, never a part of a sentence. Where a colleague has the same name, only
--- next to the person's own id (p_all); elsewhere the names nobody else here has (p_names). An e-mail address is emptied, and so is the payroll number next to their id.
-create function private.json_nameless(p jsonb, p_old uuid, p_new uuid, p_old_user uuid, p_new_user uuid, p_names text[], p_all text[]) returns jsonb
+-- Somebody's ids and name inside a value, at any depth. A name only as a whole value, and only where the key says that it is a person's name, so an ingredient or a dish
+-- that is called like them keeps its name. Any of their names (p_all, a pet name too) goes next to their own id; without an id only p_names: full names and e-mail
+-- addresses that nobody else here has. An e-mail address is emptied, and so is their payroll number.
+create function private.json_nameless(p jsonb, p_old uuid, p_new uuid, p_old_user uuid, p_new_user uuid, p_names text[], p_all text[], p_name boolean default false) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
-  v text; v_names text[] := p_names; v_mine boolean;
+  v text; v_near boolean; v_theirs boolean;
 begin
   case jsonb_typeof(p)
   when 'object' then
-    v_mine := exists (select 1 from jsonb_each(p) e where e.value in (to_jsonb(p_old), to_jsonb(p_old_user)));
-    if v_mine then v_names := p_all; end if;
+    -- v_near: they did or hold it; v_theirs: it is about them. A change in the audit log is {"old": …, "new": …}
+    select coalesce(bool_or(true), false), coalesce(bool_or(e.key in ('membership_id', 'user_id')), false) into v_near, v_theirs
+    from jsonb_each(p) e where array[e.value, e.value -> 'old', e.value -> 'new'] && array[to_jsonb(p_old), to_jsonb(p_old_user)];
     return (select coalesce(jsonb_object_agg(replace(replace(e.key, p_old::text, p_new::text), p_old_user::text, coalesce(p_new_user, p_new)::text),
-      case when v_mine and e.key = 'payroll_id' then 'null'::jsonb else private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, v_names, p_all) end), '{}') from jsonb_each(p) e);
+      case when v_theirs and e.key = 'payroll_id' then 'null'::jsonb
+        when e.key ~ '^(.*_)?by_name$|^(holder|actor|from|agreed)_name$|^signed_for_by$' then private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, case when v_near then p_all else p_names end, p_all, true)
+        when e.key ~ '^(full|preferred|legal|person)_name$|^(person|email)$' then private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, case when v_theirs then p_all else p_names end, p_all, true)
+        when e.key = 'name' and v_theirs then private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, p_all, p_all, true)
+        else private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, p_names, p_all, p_name and e.key in ('old', 'new')) end), '{}') from jsonb_each(p) e);
   when 'array' then
     return (select coalesce(jsonb_agg(private.json_nameless(x.v, p_old, p_new, p_old_user, p_new_user, p_names, p_all) order by x.i), '[]') from jsonb_array_elements(p) with ordinality x(v, i));
   when 'string' then
     v := p #>> '{}';
-    if v = any (p_names) then return case when strpos(v, '@') > 0 then 'null'::jsonb else '"Former colleague"'::jsonb end; end if;
+    if p_name and v = any (p_names) then return case when strpos(v, '@') > 0 then 'null'::jsonb else '"Former colleague"'::jsonb end; end if;
     if v = p_old_user::text then return coalesce(to_jsonb(p_new_user), 'null'::jsonb); end if;
     return to_jsonb(replace(replace(v, p_old::text, p_new::text), p_old_user::text, coalesce(p_new_user, p_new)::text));
   else return p;
   end case;
 end $$;
-revoke all on function private.json_nameless(jsonb, uuid, uuid, uuid, uuid, text[], text[]) from public, anon, authenticated;
+revoke all on function private.json_nameless(jsonb, uuid, uuid, uuid, uuid, text[], text[], boolean) from public, anon, authenticated;
 
 -- Which rows of a table belong to business $1: by its own column, or by the record a row is part of. Null for a table that is not about a business.
 create function private.rows_of_a_business(p_table regclass) returns text
@@ -168,15 +170,20 @@ language sql stable set search_path = '' as $$
 $$;
 revoke all on function private.rows_of_a_business(regclass) from public, anon, authenticated;
 
+-- A pattern for a name as whole words: "Al" is not in "also" or "Alina".
+create function private.whole_words(p text) returns text
+language sql immutable set search_path = '' as $$ select '(^|[^[:alnum:]])' || regexp_replace(p, '([^[:alnum:][:space:]])', '\\\1', 'g') || '($|[^[:alnum:]])' $$;
+revoke all on function private.whole_words(text) from public, anon, authenticated;
+
 -- Takes an erased person out of everything else in one business, as if their account were deleted, whether or not they still work in another one.
 -- Ids: every column of every table that belongs to the business, from the catalogue. What is deleted or emptied with an account is deleted or emptied here;
--- an id without a foreign key becomes the one of the colleague without a name. Names: the list below; a new column that holds a name fails reports_stay_test.sql.
+-- an id without a foreign key becomes the one of the colleague without a name. Names: the list below; a new column that holds a name fails erase_walk_test.sql.
 create function private.forget_person(p_org uuid, p_old uuid, p_new uuid, p_old_user uuid, p_new_user uuid, p_names text[], p_all text[]) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   t record; c record; v_mine text; v_set text[]; v_any text[]; v_gone text[];
 begin
-  -- Names first, while the ids next to them still say whose they are. Without an id next to it, a name counts when nobody else here has it.
+  -- Names first, while the ids next to them still say whose they are. Without an id next to it, a full name or an e-mail address counts when nobody else here has it.
   for c in select * from (values
       ('public.deleted_members', 'deleted_by_name', 'deleted_by'), ('public.reg_licences', 'holder_name', 'holder_membership_id'),
       ('private.hr_case_people', 'name', 'user_id'), ('private.hr_case_handlers', 'name', 'user_id'), ('private.hr_case_steps', 'by_name', 'by_user'), ('private.hr_case_notes', 'by_name', 'by_user'),
@@ -268,7 +275,9 @@ language sql security definer set search_path = '' as $$
       (select coalesce(jsonb_object_agg(c.key, c.value), '{}') from jsonb_each(a.changes) c
        where c.key = any (array['id', 'organisation_id', 'location_id', 'department_id', 'membership_id', 'shift_id', 'status', 'starts_at', 'ends_at', 'break_minutes', 'is_training',
          'clock_in_at', 'clock_out_at', 'starts_on', 'ends_on', 'leave_type_id', 'published_at', 'approved_at', 'deleted_at', 'created_at'])) end,
-      p_old, p_new, p_old_user, null, case when a.actor_id = p_old_user then p_all else p_names end, p_all)
+      p_old, p_new, p_old_user, null, 
+      -- lines about food and suppliers: no name or address without their id next to it
+      case when a.entity_type ~ '^(allergen|fnb|fs|st)_|^suppliers$' then '{}' else p_names end, p_all)
   from lines l where l.id = a.id
 $$;
 revoke all on function private.blank_person_audit(uuid, uuid, uuid, uuid, uuid, uuid[], text[], text[]) from public, anon, authenticated;
@@ -287,7 +296,11 @@ begin
   execute replace(d, $q$al.action = 'delete'$q$, $q$al.action = 'delete' and not exists (select 1 from public.memberships k where k.id = al.entity_id)$q$);
 end $p$;
 
-CREATE OR REPLACE FUNCTION private.purge_deleted_members()
+-- One person at a time: each is a transaction of its own, so nobody's work waits longer than one erasure. Who could not be erased is tried again the next night.
+alter table public.deleted_members add column erase_tried_on date;
+comment on column public.deleted_members.erase_tried_on is 'The last night on which erasing this person failed.';
+drop function private.purge_deleted_members();
+CREATE FUNCTION private.purge_deleted_members(p_most integer DEFAULT NULL)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -296,7 +309,7 @@ AS $function$
 declare
   r record;
   n integer := 0;
-  v_new uuid; v_new_user uuid; v_all text[]; v_names text[];
+  v_new uuid; v_new_user uuid; v_all text[]; v_own text[]; v_names text[];
   v_invitations uuid[];
   v_state text;
 begin
@@ -310,26 +323,30 @@ begin
       and not exists (select 1 from private.hr_holds h where h.membership_id = m.id and h.released_at is null)
       -- somebody who is invited back may still accept
       and not exists (select 1 from public.invitations i where i.organisation_id = d.organisation_id and lower(i.email) = lower(d.email) and i.accepted_at is null and i.revoked_at is null and i.expires_at > now())
+      and (p_most is null or d.erase_tried_on is distinct from (now() at time zone 'Europe/London')::date)
     order by d.retain_until, d.id
+    limit p_most
   loop
-    exit when clock_timestamp() > statement_timestamp() + interval '5 minutes';   -- the others tomorrow night
     begin
-      -- their names and addresses; those that nobody else here has can be looked for without an id
+      -- v_all: their names and addresses. v_own: no colleague has that name, or a name with that word in it. v_names: of those, full names and addresses; they can be
+      -- looked for without an id. A single word can't: it may be an ingredient, or part of another word
       select array_agg(distinct btrim(z.n)) into v_all from (
         select r.full_name union select r.email union select u.email from auth.users u where u.id = r.user_id
         union select unnest(array[p.full_name, p.preferred_name, private.person_name(p.preferred_name, p.full_name)]) from public.profiles p where p.id = r.user_id) z(n)
       where char_length(btrim(z.n)) > 1 and z.n <> 'Former colleague';
       v_all := coalesce(v_all, '{}');
-      select coalesce(array_agg(z.n), '{}') into v_names from unnest(v_all) z(n) where not exists (
-        select 1 from public.memberships k join public.profiles p on p.id = k.user_id where k.organisation_id = r.organisation_id and k.id <> r.membership_id and z.n in (p.full_name, p.preferred_name));
+      select coalesce(array_agg(z.n), '{}') into v_own from unnest(v_all) z(n) where not exists (
+        select 1 from public.memberships k join public.profiles p on p.id = k.user_id where k.organisation_id = r.organisation_id and k.id <> r.membership_id and concat_ws(' | ', p.full_name, p.preferred_name) ~ private.whole_words(z.n));
+      select coalesce(array_agg(z.n), '{}') into v_names from unnest(v_own) z(n) where z.n ~ '[ @]';
       -- what the reports count goes to a colleague without a name; everything else about the person goes with them
       perform set_config('taventra.erasing_person', 'on', true);
       v_new := private.keep_nameless(r.membership_id);
       select k.user_id into v_new_user from public.memberships k where k.id = v_new;
-      -- old messages that name them are of no use any more
-      delete from public.notifications x where x.organisation_id = r.organisation_id and exists (
-        select 1 from unnest(v_all) w where (w = any (v_names) and strpos(w, ' ') > 0 or strpos(w, '@') > 0 or x.created_at < r.deleted_at + interval '1 year')
-          and (strpos(x.title, w) > 0 or strpos(x.body, w) > 0));
+      -- old messages that name them are of no use any more: those that lead to them, those of the staff lists, and for a full name or address all others
+      -- but the ones about dishes, stock, purchases and bills
+      delete from public.notifications x using unnest(v_all) w where x.organisation_id = r.organisation_id and concat_ws(' | ', x.title, x.body) ~ private.whole_words(w)
+        and (strpos(x.link, r.membership_id::text) > 0 or strpos(x.link, r.user_id::text) > 0 or w = any (v_own) and x.kind ~ '^(availability|hr|leave|people|rota|shift|time)\.'
+          or w = any (v_names) and x.kind !~ '^(allergen|stock)\.|^finance\.(bill|purchase)');
       perform private.forget_person(r.organisation_id, r.membership_id, v_new, r.user_id, v_new_user, v_names, v_all);
       perform set_config('taventra.erasing_person', '', true);
       delete from public.memberships where id = r.membership_id; -- cascades to the archive row
@@ -350,6 +367,7 @@ begin
       insert into private.app_faults as f (on_day, kind, route, digest, release, seen)
       values ((now() at time zone 'Europe/London')::date, 'part', 'Erasing deleted people', v_state, 'database', 1)
       on conflict (on_day, kind, route, digest) do update set seen = f.seen + 1, last_at = clock_timestamp();
+      update public.deleted_members set erase_tried_on = (now() at time zone 'Europe/London')::date where id = r.id;
     end;
   end loop;
   -- Archive rows of people who came back are history only; drop them on the same clock.
@@ -358,5 +376,6 @@ begin
   return n;
 end;
 $function$;
--- Looking through the whole log of a big business takes longer than an ordinary job may.
-select cron.schedule('purge-deleted-people', '17 3 * * *', $$set statement_timeout to '10min'; select private.purge_deleted_members()$$);
+revoke all on function private.purge_deleted_members(integer) from public, anon, authenticated;
+-- One person per run, 32 a night, before the first shifts start. Looking through the whole log of a big business takes longer than an ordinary job may.
+select cron.schedule('purge-deleted-people', '0,10,15,30,40,45,50,55 1-4 * * *', $$set statement_timeout to '10min'; select private.purge_deleted_members(1)$$);
