@@ -2,7 +2,7 @@ export type JumpItem = {
   label: string;
   href: string;
   group?: string;
-  /** Other words people use for the page ("holiday" for Leave), separated by commas. */
+  /** Other words people use for the page ("holiday" for Leave), the likeliest first, with commas. */
   words?: string;
 };
 
@@ -12,7 +12,7 @@ const startsWord = (text: string, q: string) => ` ${text}`.includes(` ${q}`);
 
 /**
  * Pages matching what someone typed in the jump box: label starts with it, then label contains
- * it, then one of the page's other words, then every word typed is found somewhere, then the
+ * it, then one of the page's other words (its first one before the rest), then every word typed is found somewhere, then the
  * page's group contains it. Help articles come after every page. Case-insensitive; the menu
  * order is kept within each rank.
  */
@@ -27,10 +27,11 @@ export function filterPages(items: JumpItem[], query: string, limit = 8): JumpIt
     if (label.startsWith(q)) return 0;
     if (label.includes(q)) return 1;
     // One letter would match nearly every page's other words.
-    if (q.length > 1 && startsWord(words, q)) return 2;
+    if (q.length > 1 && words.startsWith(q)) return 2;
+    if (q.length > 1 && startsWord(words, q)) return 3;
     if (typed.length > 1 && typed.every((w) => startsWord(`${label} ${words} ${group}`, w)))
-      return 3;
-    if (group.includes(q)) return 4;
+      return 4;
+    if (group.includes(q)) return 5;
     return -1;
   };
   const help = (item: JumpItem) => (item.href.startsWith("/help/") ? 1 : 0);

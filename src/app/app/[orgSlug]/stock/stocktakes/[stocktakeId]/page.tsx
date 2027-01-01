@@ -281,7 +281,7 @@ export default async function StocktakePage({
                         </td>
                       ) : null}
                       {manager ? (
-                        <td className="py-2 text-right tabular-nums">
+                        <td className="py-2 text-right whitespace-nowrap tabular-nums">
                           {r.value_pence !== null ? formatPence(r.value_pence) : "—"}
                         </td>
                       ) : null}

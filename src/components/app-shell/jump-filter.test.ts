@@ -157,6 +157,8 @@ describe("the words people use", () => {
     const found = first(q);
     expect(found).toContain(path);
     expect(found[0]).not.toMatch(/^\/help\//);
+    // The page most people mean is near the top, not last of eight.
+    expect(found.indexOf(path)).toBeLessThan(3);
   });
 
   it("only names pages that exist", () => {

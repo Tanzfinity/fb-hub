@@ -30,6 +30,16 @@ async function open(page: Page, path: string, width = 360) {
   await page.goto(path);
 }
 
+/** The property with the rooms and the most handovers; the demo opens at the first by name. */
+async function chooseProperty(page: Page, name: string) {
+  const choice = page.locator("select").filter({ hasText: name }).first();
+  if ((await choice.locator("option:checked").innerText()) === name) return;
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST"),
+    choice.selectOption({ label: name }),
+  ]);
+}
+
 const sideways = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -51,11 +61,20 @@ const cutOrSqueezed = (page: Page) =>
     return bad;
   });
 
+for (const path of ["/handovers", "/housekeeping"]) {
+  test(`${path}: nothing is cut or squeezed at a busy property at 360 px`, async ({ page }) => {
+    await open(page, app + path);
+    await chooseProperty(page, "Oakmere House");
+    await page.goto(app + path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    expect(await cutOrSqueezed(page)).toEqual([]);
+    expect(await sideways(page)).toBe(0);
+  });
+}
+
 for (const path of [
-  "/handovers",
   "/maintenance/equipment",
   "/checklists/history",
-  "/housekeeping",
   "/rota/today",
   "/today",
   "/staff",
@@ -139,4 +158,14 @@ test("a refused save is on the screen on a long phone form", async ({ page }) =>
   await expect(error).toBeVisible();
   await expect(error).toBeInViewport();
   expect(new URL(page.url()).pathname).toBe(`${app}/events/new`);
+});
+
+test("Notifications counts every unread one, as My work does", async ({ page }) => {
+  await open(page, `${app}/inbox`);
+  const updates = await page.locator('main nav a[href$="tab=updates"]').innerText();
+  const all = Number(/\d+/.exec(updates)?.[0] ?? 0);
+  // The page lists 50; the demo's owner has more.
+  expect(all).toBeGreaterThan(50);
+  await page.goto(`${app}/notifications`);
+  await expect(page.getByText(`${all} unread`, { exact: true })).toBeVisible();
 });
