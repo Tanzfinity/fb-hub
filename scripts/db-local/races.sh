@@ -252,9 +252,9 @@ else
 fi
 # An own workspace that ran out is deleted while the owner says that they bought it, or keeps it: one of the two wins, and what was bought stays.
 run_out="update private.demos set bought_at = null, created_at = now() - interval '300 days', ends_at = private.uk_day_start(current_date - 120, true) where id = '$demo';
-  alter table public.organisations disable trigger real_stays_real;
+  alter table public.organisations disable trigger real_stays_real; alter table public.organisations disable trigger a_same_business;
   update public.organisations o set is_demo = true, created_at = now() - interval '299 days', demo_expires_at = d.ends_at from private.demos d where d.id = '$demo' and o.id = d.organisation_id;
-  alter table public.organisations enable trigger real_stays_real;
+  alter table public.organisations enable trigger real_stays_real; alter table public.organisations enable trigger a_same_business;
   delete from private.platform_audit_log where action = 'demo.bought' and organisation_id = (select organisation_id from private.demos where id = '$demo');
   update private.demos set delete_warned_at = now() - interval '20 days', keep_until = null where id = '$demo'"
 state="select (select count(*) from public.organisations where slug like 'race-demo-%-$sfx') || ' ' || (select count(*) from private.demos where id = '$demo')"
