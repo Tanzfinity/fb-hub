@@ -14,6 +14,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-26-finance-commercial-design.md` §5 and §7.
 
+> **Being built again from 01/01/2027.** Read [the rebuild notes](2027-01-01-finance-part-5-rebuild-notes.md) first: faults the reviews of the lost first build found, and the rule that every commit is pushed at once.
+
 ## What is already there, and what is missing
 
 | Found by reading the code | What this plan does |
