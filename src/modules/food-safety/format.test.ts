@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   daysBetween,
@@ -61,5 +62,15 @@ describe("dates", () => {
   it("counts days", () => {
     expect(daysBetween("2026-12-01", "2026-12-03")).toBe(2);
     expect(daysBetween("2026-10-24", "2026-10-26")).toBe(2);
+  });
+});
+
+describe("the words of the limits on the pages", () => {
+  it("are read raw: t() without the numbers is an error and shows a key in place of the limit", () => {
+    for (const page of ["page", "records/page", "equipment/page"]) {
+      const code = readFileSync(`src/app/app/[orgSlug]/food-safety/${page}.tsx`, "utf8");
+      expect(code.match(/t\.raw\("limits\.(range|below|above)"\)/g)).toHaveLength(3);
+      expect(code).not.toMatch(/[^.]t\("limits\.(range|below|above)"\)/);
+    }
   });
 });

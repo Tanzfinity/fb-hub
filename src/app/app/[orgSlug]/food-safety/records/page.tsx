@@ -236,9 +236,9 @@ export default async function FoodSafetyRecordsPage({
   );
   const sectionFailed = <Alert tone="danger">{t("loadFailed")}</Alert>;
   const limitWords = {
-    range: t("limits.range"),
-    below: t("limits.below"),
-    above: t("limits.above"),
+    range: t.raw("limits.range") as string,
+    below: t.raw("limits.below") as string,
+    above: t.raw("limits.above") as string,
   };
   const outOfRange = (logs ?? []).filter((l) => !l.in_range).length;
   const missed = cleaning.filter((c) => c.status === "missed").length;
