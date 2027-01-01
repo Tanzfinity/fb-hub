@@ -38,6 +38,7 @@ import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { withServicePages } from "./nav-model";
 import { phoneTabs } from "./phone-tabs";
+import { staffPhoneSections } from "./section-pages";
 import { managerTiles } from "./phone-tiles-shape";
 import { NeedsProvider } from "./needs-provider";
 
@@ -80,9 +81,13 @@ export async function AppShell({
   // Phones: Home, My work, Rota and Menu. Staff-level people keep their own set (Today, Rota,
   // Checklists, Me), by level.
   const isStaff = workspace.workspaceLevel === "staff";
-  const tm = await getTranslations("app.menus");
+  const [tm, ts] = await Promise.all([
+    getTranslations("app.menus"),
+    getTranslations("app.sectionTabs"),
+  ]);
   const tabs = phoneTabs(
     nav,
+    menus,
     base,
     {
       home: tm("home"),
@@ -354,6 +359,8 @@ export async function AppShell({
                       menus.find((m) => m.key === "fnb")?.columns.find((c) => c.key === "service")
                         ?.pages ?? [],
                     )}
+                    // Food safety and Stock pages hide their own tabs on a staff phone.
+                    sections={staffPhoneSections(base, (p) => can(workspace, p), ts)}
                     labels={{
                       overview: t.raw("nav.areaDashboard") as string,
                       // Keeps the {area} placeholder for the client to fill in.

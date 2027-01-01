@@ -8,8 +8,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { CountPill } from "./count-pill";
 import { NavIcon, type NavItem } from "./nav-link";
-import { isNavItemActive } from "./nav-model";
-import { activePhoneTab } from "./phone-tabs";
+import { activePhoneTab, type PhoneTab } from "./phone-tabs";
 import { MenuSheet, type MenuSheetProps } from "./phone-menu-sheet";
 import {
   closeForThisPage,
@@ -31,7 +30,7 @@ export function PhoneTabBar({
   label,
   menu,
 }: {
-  tabs: NavItem[];
+  tabs: PhoneTab[];
   label: string;
   /**
    * Managers: the Menu tab opens this sheet. The tab keeps its link to /more, so it still works
@@ -58,9 +57,6 @@ export function PhoneTabBar({
   const here = activePhoneTab(tabs, pathname);
   // While the menu is open, Menu is the lit tab.
   const lit = open ? last : here;
-  // "page" when the tab is the page shown (or holds it, like Rota's pages); "true" when Menu
-  // only stands for the section of a page without a tab of its own.
-  const current = here < 0 ? undefined : isNavItemActive(tabs[here], pathname) ? "page" : "true";
   return (
     <>
       <nav
@@ -78,7 +74,7 @@ export function PhoneTabBar({
             <li key={tab.href} className="flex min-w-0 flex-1">
               <Link
                 href={tab.href}
-                aria-current={i === here ? current : undefined}
+                aria-current={i === here ? "page" : undefined}
                 {...(menu && i === last
                   ? {
                       "aria-controls": sheetId,

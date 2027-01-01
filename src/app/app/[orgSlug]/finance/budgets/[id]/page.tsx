@@ -145,7 +145,7 @@ export default async function BudgetPage({
                   {t("budgets.import.title")}
                 </a>
               ) : null}
-              <DownloadMenu href={`${base}/download?v=${b.version}`} name={b.name} quiet />
+              <DownloadMenu href={`${base}/download?v=${b.version}`} name={b.name} />
             </>
           ) : undefined
         }

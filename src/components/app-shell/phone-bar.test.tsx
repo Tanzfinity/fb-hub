@@ -63,12 +63,10 @@ describe("PhoneTabBar", () => {
     expect(current[0]).toContain('aria-current="page"');
   });
 
-  it("lights More as the section (not the page) on a page without a tab", () => {
-    const current = links(html("/app/x/rota")).filter((a) => a.includes("aria-current"));
-    expect(current).toHaveLength(1);
-    expect(current[0]).toContain('href="/app/x/more"');
-    expect(current[0]).toContain('aria-current="true"');
-    expect(current[0]).toContain("phone-tab-open");
+  it("lights nothing on a page that belongs to none of the buttons (owner, 01/01/2027)", () => {
+    const bar = html("/app/x/stock");
+    expect(bar).not.toContain("aria-current");
+    expect(bar).not.toContain("phone-tab-open");
   });
 
   it("lights nothing outside the workspace", () => {

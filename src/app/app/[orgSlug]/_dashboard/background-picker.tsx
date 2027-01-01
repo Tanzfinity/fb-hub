@@ -293,7 +293,7 @@ export function BackgroundPicker({
             <Button type="button" variant="outline" onClick={() => ref.current?.close()}>
               {labels.cancel}
             </Button>
-            <Button type="submit" variant="ink" disabled={state !== "idle"}>
+            <Button type="submit" disabled={state !== "idle"}>
               {state === "saving" ? labels.saving : labels.save}
             </Button>
           </div>

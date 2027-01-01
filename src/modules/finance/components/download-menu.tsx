@@ -4,17 +4,17 @@ import { downloadHref } from "@/lib/report-file/download-href";
 import { REPORT_FORMATS } from "@/lib/report-file/model";
 import { cn } from "@/lib/utils";
 
-/** A page of Finance as Excel, CSV or PDF. `href` is the file's address, with or without a query. */
+/**
+ * A page of Finance as Excel, CSV or PDF. `href` is the file's address, with or without a query. A
+ * download is always the plain second button, never the page's main one (owner, 01/01/2027).
+ */
 export async function DownloadMenu({
   href,
   name,
-  quiet = false,
   atRight = false,
 }: {
   href: string;
   name: string;
-  /** Beside another main button. */
-  quiet?: boolean;
   /** The button is at the right of a phone's screen too, so the list opens to the left of it. */
   atRight?: boolean;
 }) {
@@ -23,7 +23,7 @@ export async function DownloadMenu({
     <details className="group relative print:hidden">
       <summary
         className={cn(
-          buttonVariants({ variant: quiet ? "secondary" : "primary" }),
+          buttonVariants({ variant: "secondary" }),
           "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
         )}
       >

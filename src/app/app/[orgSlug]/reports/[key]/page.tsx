@@ -130,7 +130,7 @@ export default async function ReportScreen({
             <details className="group relative">
               <summary
                 className={cn(
-                  buttonVariants(),
+                  buttonVariants({ variant: "secondary" }),
                   "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
                 )}
               >

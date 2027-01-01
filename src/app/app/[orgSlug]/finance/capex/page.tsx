@@ -213,7 +213,6 @@ export default async function CapexPage({
             <DownloadMenu
               href={`${base}/download?what=purchases&year=${year.year}&property=${place ?? "all"}`}
               name={t("download")}
-              quiet={mayAsk}
             />
             {mayAsk ? (
               <Button asChild>
