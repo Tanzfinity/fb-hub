@@ -46,8 +46,8 @@ g2="$(q 'select gen_random_uuid()')"
 p="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
-  q "delete from private.platform_admins where user_id in ('$o1', '$o2'); delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where business_name = 'Race demo'; delete from auth.users where id = '$v'" >/dev/null || true
-  [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
+  q "delete from private.platform_admins where user_id in ('$o1', '$o2'); alter table public.organisations disable trigger a_business_stays; delete from public.organisations where slug like 'race-demo-%-$sfx'; alter table public.organisations enable trigger a_business_stays; delete from private.demos where business_name = 'Race demo'; delete from auth.users where id = '$v'" >/dev/null || true
+  [[ -n "$org" ]] && q "alter table public.organisations disable trigger a_business_stays; delete from public.organisations where id = '$org'; alter table public.organisations enable trigger a_business_stays" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
      delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p') or email like 'race-%-$sfx@example.test'" >/dev/null || true
 }
@@ -277,7 +277,7 @@ demo_race "R39 a demo that ran out is kept just before the job deletes it" "$(as
 q "$run_out" >/dev/null
 demo_race "R40 a demo is bought just after the job began to delete it" "$delete" "$(as "$o1") select public.admin_demo_bought('$demo')" "0 0 *not there any more*"
 q "delete from private.platform_admins where user_id in ('$o1', '$o2');
-   delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where id = '$demo'" >/dev/null
+   alter table public.organisations disable trigger a_business_stays; delete from public.organisations where slug like 'race-demo-%-$sfx'; alter table public.organisations enable trigger a_business_stays; delete from private.demos where id = '$demo'" >/dev/null
 
 site2="$(q "insert into public.locations (organisation_id, name) values ('$org', 'Site two') returning id")"
 q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)

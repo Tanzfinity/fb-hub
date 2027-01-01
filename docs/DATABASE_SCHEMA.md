@@ -910,6 +910,8 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270121020040_own_demos_console` | 30/12/2026 | "Keep 90 more days" (`admin_demo_keep`) and the warning in the Console |
 | `20270121020050_own_demos_kept_until` | 30/12/2026 | The business sees until when its ended workspace is kept |
 | `20270121020060_own_demo_colours` | 30/12/2026 | A business chooses its own colours in its own workspace |
+| `20270205100010_business_stays` | 01/01/2027, not live | A real business, its properties and its people can't be deleted, emptied or turned into a demo; `private.pms_purge()` keeps the daily hotel figures. Suites `business_stays_test.sql` 10/10, `clean_ups_listed_test.sql` 2/2 |
+| `20270205100020_demo_start_of_month` | 01/01/2027, not live | `private.demo_hr()`: last month's tips are shared among everybody at the property, so a demo can be built in the first days of a month. Suite `showcase_demo_test.sql` 15/15 on 1, 4, 15 and 31 January |
 | `20270122010010_demo_months_ready` | 30/12/2026 | A new copy of Oakmere has its Finance months worked out by the build |
 | `20270123010010_library_start` | 30/12/2026 | My work of a business without a decision about a regulation lists only those verified since it joined |
 | `20270123010020_finance_overview_faster` | 30/12/2026 | `fin_unentered` and `fin_asset_rows` with less work, same answers; new `private.fin_source_none` |

@@ -119,6 +119,8 @@ See docs/superpowers/specs/2026-12-18-competitor-gap-report.md.
 ## Paid services
 
 - [ ] Vercel Pro (hosting that allows commercial use) (You): Hobby is personal and non-commercial only.
+- [ ] Data safety, stage 1 (Claude): built 01/01/2027 on `claude/backup-plan`, waiting for the owner's yes to go live.
+- [ ] Data safety, stages 2 to 4 (Claude): locked copy, practised restore, "Download everything". Before any real business enters data; needs the choice between A and B, and a Scaleway account.
 - [ ] Supabase Pro and a bigger database (You): Backups, no pausing; today's slowdowns come from the free instance.
 - [ ] Email provider for invitations and password resets (You)
 - [ ] Domain (You)

@@ -6102,9 +6102,19 @@
       "twoStepTitle": "Two-step sign-in needed",
       "twoStepBody": "Only administrators with two-step sign-in can give demos.",
       "twoStepLink": "Set it up",
-      "groups": { "open": "Open", "ended": "Ended", "bought": "Bought" },
-      "kinds": { "own": "Their own empty workspace", "sample": "Oakmere with example data" },
-      "kindsShort": { "own": "Own workspace", "sample": "Oakmere example" },
+      "groups": {
+        "open": "Open",
+        "ended": "Ended",
+        "bought": "Bought"
+      },
+      "kinds": {
+        "own": "Their own empty workspace",
+        "sample": "Oakmere with example data"
+      },
+      "kindsShort": {
+        "own": "Own workspace",
+        "sample": "Oakmere example"
+      },
       "kindHints": {
         "own": "They set it up and fill it with their team. If they buy, they go on with everything in it.",
         "sample": "Their own copy of the made-up hotel to look around in. It's deleted after the last day."
@@ -13428,6 +13438,35 @@
           "forgot": {
             "title": "If you forgot, or the time is wrong",
             "body": "Tell your manager. They can correct your time and add a note. You cannot change it yourself."
+          }
+        }
+      },
+      "how-long-records-are-kept": {
+        "title": "How long records are kept",
+        "summary": "What stays, what you choose, and the few things that are deleted by themselves.",
+        "steps": {
+          "stays": {
+            "title": "What stays",
+            "body": "Your records stay for as long as your business uses Taventra Hub: rotas and timesheets, checklists, SOPs, allergens, food safety, maintenance, stock, events, issued invoices, bills and finance. Food safety records are only deleted when somebody you trust with them chooses a time and presses the button.",
+            "tip": "A property can be archived, not deleted, so its records stay."
+          },
+          "choose": {
+            "title": "Choose times for HR and pay",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. When the time is over, the records are deleted at night.",
+            "alt": "How long records are kept in HR set-up, highlighted, with a time for each kind of record."
+          },
+          "places": {
+            "title": "Choose times for enquiries and spa guests",
+            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too."
+          },
+          "itself": {
+            "title": "What is deleted by itself",
+            "body": "Some personal details are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; refusals and the 86 list after 12 months; a new starter's plan and check-ins about 15 months after they start, or a year after they leave; event drafts, and proposals nobody accepted, a year after the event.",
+            "tip": "If you need any of these for longer, for example refusals for a licensing review, download them before."
+          },
+          "people": {
+            "title": "When somebody leaves",
+            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then they are deleted together with their records in your business. HR and pay records follow the times in HR set-up."
           }
         }
       },

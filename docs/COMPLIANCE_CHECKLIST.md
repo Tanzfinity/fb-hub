@@ -471,6 +471,14 @@ Built on the local harness only; the migrations are not yet on the live database
 - [ ] Money held, gross profit and the daily close are for managing. VAT on deposits, on vouchers and on vouchers that run out, service charges, the way stock is valued, and staff meals are for the customer's accountant. An accountant should read this part before the first real business relies on it. [A]
 - [ ] A till, a reference of a banking or something that was paid out can carry a person's name. Say so in the privacy notice. [A]
 
+### Keeping and deleting records (01/01/2027; not live)
+
+- [x] Every automatic deletion is listed with its time and who chooses it, and a test fails when one is missing. [V] `docs/WHAT_IS_DELETED.md`, `clean_ups_listed_test.sql`
+- [x] A real business, a property or a person can't be deleted by a fault in our code. [V] `business_stays_test.sql`
+- [ ] Owner: may a business choose how long refusals and new-starter check-ins are kept? Both go after about a year today. [A]
+- [ ] A way to close and delete a business that leaves, within the contract's times. Until then it is a change written by hand. [A]
+- [ ] No copy of the live data exists outside Supabase yet, and the free plan has no automatic backup. [V] Plan `2027-01-01-data-safety-and-backups.md`, before any real business enters data.
+
 ### Redundancy and other big changes (29/12/2026; live 30/12/2026)
 
 - [ ] Collective consultation: 20 to 99 redundancies within 90 days at one establishment 30 days, 100 or more 45 days, before the first dismissal; form HR1 to the Redundancy Payments Service. [V] [GOV.UK](https://www.gov.uk/staff-redundant/redundancy-consultations), 29/12/2026.

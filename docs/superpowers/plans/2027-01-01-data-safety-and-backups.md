@@ -15,7 +15,7 @@ Evidence: [V] read on the official page or checked in our own database on 01/01/
 | Supabase's database backups **never include uploaded files**, on any plan. Restoring an old backup does not bring back a deleted file. | [V] Supabase backups page |
 | If the Supabase project is deleted, **its backups are deleted too**. | [V] same page |
 | National Insurance numbers, spa health answers, clock-in PINs and the hotel system password are encrypted. Their four keys are in Supabase's Vault, and an ordinary export leaves them out. **Without the keys a copy of those details can't be read.** | [V] our database; Supabase guides |
-| Nothing in the database stops a whole real business being deleted by a fault in server code or a database change. People using the app can't do it. | [V] triggers and permissions |
+| Nothing in the live database stops a whole real business being deleted by a fault in server code or a database change (stage 1 fixes it). People using the app can't do it. | [V] triggers and permissions |
 | The contract promises a 30-day export when a business leaves. There is no "download everything" yet. | [V] draft DPA, section 10 |
 | The code and the database's structure are on GitHub and match live. | [V] compared 01/01/2027 |
 
@@ -77,10 +77,11 @@ Stages 1 to 3 must be finished, and the practice passed, **before any real busin
 
 ### Stage 1: no accidental deletion (free)
 
-- **Task 1. A real business can't be deleted by accident.**
-  Migration `org_delete_guard`: a trigger on `public.organisations` refuses `DELETE` unless the business is a demo or carries a written closing request approved by a platform admin at least 30 days earlier; another refuses `TRUNCATE`. Suite `org_delete_guard_test.sql`: refused for the service role and for the table's owner; ended demos are still cleaned up; a demo that was bought is refused.
-- **Task 2. What the app deletes by itself.**
-  Read all nightly clean-up jobs and every permanent delete button. List each with what goes, when, and who chose it. Fix any that removes a record the business has not chosen to remove, or that the law says to keep. Add `deletions_listed_test.sql`, which fails when a new clean-up job is not in the list. Show the list in Help as "How long Taventra Hub keeps your records".
+- **Task 1. A real business can't be deleted by accident.** *Built 01/01/2027, not live.*
+  Migration `20270205100010_business_stays`, suite `business_stays_test.sql`: a real business, its properties and its people can't be deleted, not even by the service role or the table's owner, and the three tables can't be emptied. Ended demos still go; a demo that was bought is a real business; a real business can't be turned into a demo. A deleted person is still erased after 10 years.
+  Simpler than first planned: there is no approved closing request yet. A business that leaves is closed by a change written for it, until stage 4 adds the proper steps.
+- **Task 2. What the app deletes by itself.** *Built 01/01/2027, not live.*
+  `docs/WHAT_IS_DELETED.md` lists every clean-up, `clean_ups_listed_test.sql` fails when one is missing, and the Help guide "How long records are kept" tells the customers. Fixed: hotel figures were deleted after 400 days, although Finance needs them. Left for the owner: the records in section 2 of that document that go at a time the business can't change.
 
 ### Stage 2: the locked copy
 
