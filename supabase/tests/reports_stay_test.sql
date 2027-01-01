@@ -50,8 +50,6 @@ begin
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, job_title, is_primary)
   values (org, mg, loc, null, null, true), (org, mt, loc, dep, null, true), (org, mp, loc, dep, 'Uniquetitle', true), (org, mq, loc, dep, null, true);
   update public.memberships set starts_on = s0 + 30 where organisation_id = org and id in (mg, mt, mq);
-  -- Petra came back later: their start was typed again
-  update public.memberships set starts_on = d0 + 300, joined_at = (d0 + 300)::timestamp where id = mp;
   insert into public.staff_profiles (membership_id, organisation_id, phone, employment_type, start_date) values (mp, org, '07700900123', 'part_time', s0 + 30)
   on conflict (membership_id) do update set phone = excluded.phone, employment_type = excluded.employment_type, start_date = excluded.start_date;
   update public.staff_profiles set phone = '07700900456' where membership_id = mp;
@@ -105,6 +103,9 @@ begin
   insert into public.fnb_refusal_notes (organisation_id, location_id, refusal_id, body, created_at) values (org, loc, rf, 'Uniqueguest came back', d0::timestamp + interval '13 hours');
   insert into public.fnb_eighty_six (organisation_id, location_id, name, area, reason, marked_at, expires_at) values (org, loc, 'Lobster', 'kitchen', 'ran_out', d0::timestamp + interval '12 hours', d0::timestamp + interval '20 hours');
 
+  -- Petra came back for a second time here: the start in both places was typed again, at an age over 21
+  update public.staff_profiles set start_date = d0 + 300 where membership_id = mp;
+  update public.memberships set starts_on = d0 + 300, joined_at = (d0 + 300)::timestamp + interval '12 hours' where id = mp;
   -- Petra left 14 years ago and was deleted then
   update public.memberships set status = 'suspended', ends_on = d0 + 365, deleted_at = (d0 + 366)::timestamp + interval '12 hours' where id = mp;
   insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, email, reason, deleted_at, retain_until)
@@ -213,11 +214,11 @@ begin
      and not exists (select 1 from public.notifications x1 where x1.recipient_id = un) then npass := npass + 1;
   else fails := fails || 'R5 no nameless colleague, or one who could sign in'::text; end if;
 
-  -- R6 What moved carries no place, note or day of birth; the month of birth only because they were under 21
+  -- R6 What moved carries no place, note or day of birth; the month of birth only because they were under 21 on their first paid day, whatever start date was typed later
   if exists (select 1 from public.time_entries t where t.membership_id = mn) and not exists (select 1 from public.time_entries t where t.membership_id = mn and (t.in_latitude is not null or t.manager_note is not null))
      and not exists (select 1 from public.leave_requests l where l.membership_id = mn and l.note is not null)
      and (select date_of_birth from private.staff_personal where membership_id = mn) = date_trunc('month', s0 - 17 * 365)::date
-     and (select sp.phone is null and sp.employment_type = 'part_time' and sp.start_date = s0 + 30 from public.staff_profiles sp where sp.membership_id = mn) then npass := npass + 1;
+     and (select sp.phone is null and sp.employment_type = 'part_time' and sp.start_date = d0 + 300 from public.staff_profiles sp where sp.membership_id = mn) then npass := npass + 1;
   else fails := fails || 'R6 more than needed moved, or too little'::text; end if;
 
   -- R7 A refused leave request is not kept, nor one that nobody answered: it would wait in the Action Centre for ever

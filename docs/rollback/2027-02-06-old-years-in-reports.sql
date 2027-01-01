@@ -796,3 +796,4 @@ begin
     || case when v_cost is not null then jsonb_build_object('cost', v_cost || jsonb_build_object('rates_until', case when v_until < (v_y + interval '1 year')::date then v_until end)) else '{}' end;
 end;
 $function$;
+drop function private.break_totals(uuid, timestamptz, timestamptz);

@@ -18,7 +18,7 @@ revoke all on function private.erasing_person() from public, anon, authenticated
 comment on function private.erasing_person() is 'True only inside private.purge_deleted_members(). Asked by triggers, which run as the owner.';
 
 -- Every check that can refuse a change of a record lets the erasure through: it changes only whose record it is, never what it says.
--- Left out: checks on businesses, places in a business, roles and modules, which an erasure never changes. reports_stay_test.sql fails when a new check forgets this line.
+-- Left out: checks on businesses, places in a business, roles and modules, which an erasure never changes. erase_walk_test.sql fails when a new check forgets this line.
 do $p$
 declare
   r record; d text; was constant text := E'\nbegin\n';
