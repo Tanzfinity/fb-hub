@@ -78,7 +78,7 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
   await test.step("team member submits a handover", async () => {
     await staffPage.goto(`/app/${slug}/handovers/new`);
     await staffPage.getByLabel("Summary").fill("Quiet evening, fryer oil changed.");
-    await staffPage.getByRole("button", { name: "Submit handover" }).click();
+    await staffPage.getByRole("button", { name: "Submit shift handover" }).click();
     await expect(
       staffPage.getByText("Waiting for the incoming manager to acknowledge."),
     ).toBeVisible();
@@ -137,7 +137,7 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await expect(page.getByRole("heading", { name: "Today at Main site" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Do now" })).toBeVisible();
     await expect(page.getByText("Handover to acknowledge: ")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Latest handover" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Latest shift handover" })).toBeVisible();
     await expect(page.getByText(/Quiet evening, fryer oil changed\./)).toBeVisible();
     await shot(page, "6b-today");
   });

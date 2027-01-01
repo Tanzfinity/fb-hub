@@ -115,12 +115,22 @@ export function isPermissionKey(value: string): value is PermissionKey {
 }
 
 export const FORBIDDEN_DIGEST = "FORBIDDEN";
+/** The same, for allergen records: only the Head Chef role may edit and approve them (role_save), not even the owner's. */
+export const FORBIDDEN_ALLERGENS_DIGEST = "FORBIDDEN_ALLERGENS";
+
+/** "You don't have access": an answer, not a fault. */
+export const isRefusal = (digest: unknown): boolean =>
+  digest === FORBIDDEN_DIGEST || digest === FORBIDDEN_ALLERGENS_DIGEST;
 
 export class ForbiddenError extends Error {
   /** Next.js hides a server error's message from the browser but keeps its digest: src/app/error.tsx reads it. */
-  readonly digest = FORBIDDEN_DIGEST;
+  readonly digest: string;
   constructor(public readonly permission: PermissionKey) {
     super(`Missing permission: ${permission}`);
+    this.digest =
+      permission === "allergens.manage" || permission === "allergens.approve"
+        ? FORBIDDEN_ALLERGENS_DIGEST
+        : FORBIDDEN_DIGEST;
     this.name = "ForbiddenError";
   }
 }

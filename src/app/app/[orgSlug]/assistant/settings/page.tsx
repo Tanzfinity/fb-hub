@@ -9,11 +9,11 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import { BoxBody, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
+import { tierFor } from "@/core/ai/models";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { saveAssistantSettings } from "@/modules/assistant/actions";
 import { AUTOMATION_LEVELS } from "@/modules/assistant/constants";
 import { loadSettings } from "@/modules/assistant/data";
-import { LIVE_MODELS } from "@/modules/assistant/live";
 
 const MODE_ROW =
   "flex min-h-11 cursor-pointer items-start gap-3 py-1 has-disabled:cursor-not-allowed has-disabled:opacity-60";
@@ -86,7 +86,10 @@ export default async function AssistantSettingsPage({
                 <span className="flex flex-col">
                   <span className="font-medium">{t("modeLive")}</span>
                   <span className="text-muted-foreground">
-                    {t("modeLiveHint", { sop: LIVE_MODELS.sop, copilot: LIVE_MODELS.copilot })}
+                    {t("modeLiveHint", {
+                      sop: t(`answers.${tierFor("sop_answer")}`),
+                      copilot: t(`answers.${tierFor("copilot")}`),
+                    })}
                   </span>
                 </span>
               </label>

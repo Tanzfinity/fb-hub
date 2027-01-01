@@ -56,6 +56,7 @@ vi.mock("@/core/tenancy", () => ({
     organisation: { id: "o1", slug: "test", name: "Test" },
     user: { id: "u1", aal: state.seesPay ? "aal2" : "aal1" },
     membershipId: "m-me",
+    permissions: new Set(["locations.access_all"]),
     enabledModules: new Set([
       ...["allergens", "food_safety", "incidents", "rota", "time_attendance"],
       ...(state.seesPay ? ["hr_pay"] : []),
@@ -956,9 +957,9 @@ describe("timesheets", () => {
 
   it("does not say clocking is not set up when the clock's status fails to load", async () => {
     const clock = m.time.clock;
-    expect(await render(ClockPage, {})).toContain(clock.notSetUp);
+    expect(await render(ClockPage, {})).toContain("Clocking hasn");
     const out = await render(ClockPage, { clock_status: FAILED });
-    expect(out).not.toContain(clock.notSetUp);
+    expect(out).not.toContain("Clocking hasn");
     expect(out).toContain(clock.loadFailed);
   });
 

@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { loadMyRequests } from "@/modules/rota/requests/data";
 import { groupMyRequests } from "@/modules/rota/requests/logic";
@@ -118,6 +118,11 @@ export default async function MyRequestsPage({
               orgSlug={slug}
               today={data.today}
               closeHref={base}
+              typesHref={
+                can(ws, "rota.manage") && can(ws, "locations.access_all")
+                  ? `/app/${slug}/rota/leave`
+                  : undefined
+              }
               leaveYear={
                 data.balance?.hasBalance ? { from: data.balance.from, to: data.balance.to } : null
               }

@@ -14,6 +14,9 @@ const plain = (s: string) => s.replace(/<[^>]+>/g, "");
 export default async function HelpPage() {
   const t = await getTranslations("help");
 
+  // Words people used before a page or button got its present name.
+  const words = t.raw("words") as Record<string, string>;
+
   const items: HelpSearchItem[] = helpGuides.map((g) => ({
     slug: g.slug,
     title: t(`guides.${g.slug}.title`),
@@ -24,6 +27,7 @@ export default async function HelpPage() {
         (s) =>
           `${t(`guides.${g.slug}.steps.${s.key}.title`)} ${plain(t.raw(`guides.${g.slug}.steps.${s.key}.body`) as string)}`,
       )
+      .concat(words[g.slug] ?? "")
       .join(" "),
   }));
 

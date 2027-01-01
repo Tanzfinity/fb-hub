@@ -75,8 +75,8 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await page.goto(base);
     const reading = page.getByLabel("Reading for Walk-in fridge (°C)");
     await reading.fill("3.5");
-    await page.getByRole("button", { name: "Log", exact: true }).click();
-    await expect(page.getByText("Temperature logged.").last()).toBeVisible();
+    await page.getByRole("button", { name: "Record", exact: true }).click();
+    await expect(page.getByText("Temperature recorded.").last()).toBeVisible();
     await expect(reading).toHaveValue("");
     // Wait for the refreshed page (and React's form reset) before the next reading.
     await expect(page.getByText(/^Last today: 3\.5°C/)).toBeVisible();
@@ -84,7 +84,7 @@ test("Phase 5b: temperatures, deliveries, cleaning, issues and inspection record
     await reading.fill("9");
     await expect(page.getByText("This is outside the limits.")).toBeVisible();
     await page.getByLabel("What did you do?").fill("Moved stock to the reach-in fridge");
-    await page.getByRole("button", { name: "Log", exact: true }).click();
+    await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(page.getByText(/corrective action has been opened/).last()).toBeVisible();
     await page.goto(`${base}?tab=recent`);
     await expect(page.getByText("Moved stock to the reach-in fridge")).toBeVisible();

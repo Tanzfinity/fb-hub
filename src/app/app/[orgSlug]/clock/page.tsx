@@ -3,9 +3,11 @@ import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChangeHere } from "@/components/site/change-here";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
+import { coversWholeProperty } from "@/modules/rota/scope";
 import { getCurrentProperty } from "@/core/properties";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ClockPanel } from "@/modules/time/components/clock-panel";
@@ -78,7 +80,13 @@ export default async function ClockPage({
       {error ? (
         <Alert tone="danger">{t("loadFailed")}</Alert>
       ) : !status?.configured ? (
-        <Alert tone="info">{t("notSetUp")}</Alert>
+        can(ws, "time.manage") && coversWholeProperty(ws, place.id) ? (
+          <ChangeHere link={t("openSettings")} href={`/app/${slug}/rota/clocking`}>
+            {t("notSetUpYou")}
+          </ChangeHere>
+        ) : (
+          <Alert tone="info">{t("notSetUp")}</Alert>
+        )
       ) : status.method === "kiosk" ? (
         <Card>
           <CardHeader>

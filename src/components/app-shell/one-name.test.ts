@@ -105,6 +105,7 @@ const PAGES: [string, string][] = [
   ["workforceReports", "workforceReports.title"],
   ["takings", "takings.title"],
   ["finance", "finance.start.title"],
+  ["financeSetup", "finance.setup.title"],
 ];
 
 describe("one name for each page", () => {
@@ -128,6 +129,62 @@ describe("one name for each page", () => {
     ["spaSettings", "spaSetup"],
   ])("%s in the rows of links", (page, nav) => {
     expect(word(`app.nav.${nav}`)).toBe(word(`app.menus.pages.${page}`));
+  });
+});
+
+// One word per action (owner, 01/01/2027): the button that leads to a page says what the page is called.
+describe("one word per action", () => {
+  it.each([
+    ["app.newMenu.items.issue", "incidents.report"],
+    ["app.hubs.actions.logIssue", "incidents.report"],
+    ["workspaceCustomise.staffCards.report_issue", "incidents.report"],
+    ["staffHome.reportIssue", "incidents.report"],
+    ["app.newMenu.items.temperature", "app.hubs.actions.recordTemperature"],
+    ["app.newMenu.items.handover", "handovers.write"],
+    ["app.hubs.actions.handover", "handovers.write"],
+    ["departmentHome.buttons.handover", "handovers.write"],
+    ["todayScreen.writeHandover", "handovers.write"],
+    ["time.sheets.setup", "time.setup.title"],
+    ["rota.tools.planning", "rota.planning.title"],
+    ["competency.setupLink", "competency.setup.title"],
+    ["app.sectionTabs.spaSetup", "app.sectionTabs.hkSetup"],
+    ["app.sectionTabs.spaSetup", "app.sectionTabs.fiSetup"],
+  ])("%s", (button, page) => {
+    expect(word(button)).toBeTypeOf("string");
+    expect(word(button)).toBe(word(page));
+  });
+
+  it("the report pages have names of their own", () => {
+    const names = ["reportsHub", "reports", "performance", "workforceReports"].map((k) =>
+      word(`${k}.title`),
+    );
+    expect(new Set(names).size).toBe(names.length);
+    // The menu entry people know.
+    expect(word("reportsHub.title")).toBe(word("app.menus.names.reports"));
+  });
+
+  it("set-up is only the first-time guide of Finance, and things that are laid out or opened", () => {
+    const found: string[] = [];
+    const walk = (value: unknown, key: string) => {
+      if (typeof value === "string") {
+        if (/set-up|\bsetup\b/i.test(value.replace(/<[^>]+>/g, ""))) found.push(key);
+      } else if (value && typeof value === "object")
+        for (const [k, v] of Object.entries(value)) walk(v, key ? `${key}.${k}` : k);
+    };
+    walk(messages, "");
+    const meant = [
+      /^finance\.start\.setUp/,
+      /^finance\.setup\.(stepsLabel|noProperty\.)/,
+      /^help\.guides\.set-up-finance\./,
+      // The key of an authenticator app.
+      /^mfa\.|^help\.guides\.turn-on-two-step-sign-in\./,
+      // The bar made ready for the day, and the room for an event.
+      /^app\.hubs\.|^help\.guides\.restaurant-kitchen-and-bar\./,
+      /^events\.(sections|sheet)\./,
+      // What people type in the search box.
+      /^app\.jump\.words\.|^help\.words\./,
+    ];
+    expect(found.filter((k) => !meant.some((m) => m.test(k)))).toEqual([]);
   });
 });
 

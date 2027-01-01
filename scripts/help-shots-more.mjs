@@ -457,7 +457,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         field("Expiring within"),
         field("Only people with gaps"),
         button("Show"),
-        link("Set up requirements"),
+        link("Qualification requirements"),
       ],
       { wide: true },
     ),
@@ -1457,7 +1457,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "kitchen-page",
       "/kitchen",
-      [link("Record temperature"), link("Record a delivery"), link("Add to prep list")],
+      [link("Record a temperature"), link("Record a delivery"), link("Add to prep list")],
       { ...brasserie, wide: true },
     ),
     shot("bar-page", "/bar", [link(/set-up/i), link("Record a refusal"), link("Record waste")], {

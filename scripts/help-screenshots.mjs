@@ -513,9 +513,9 @@ const SHOTS = [
     device: "desktop",
     reuse: "handover-new",
     async prepare(page) {
-      await centre(page.getByRole("button", { name: "Submit handover" }));
+      await centre(page.getByRole("button", { name: "Submit shift handover" }));
     },
-    markers: (page) => [page.getByRole("button", { name: "Submit handover" })],
+    markers: (page) => [page.getByRole("button", { name: "Submit shift handover" })],
   },
 
   // Guide: report an issue (phone)
@@ -656,7 +656,7 @@ const SHOTS = [
       page
         .getByLabel("Reading for Prep fridge (°C)")
         .locator("xpath=ancestor::form[1]")
-        .getByRole("button", { name: "Log" }),
+        .getByRole("button", { name: "Record" }),
     ],
   },
   {

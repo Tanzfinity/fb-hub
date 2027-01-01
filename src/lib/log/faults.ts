@@ -4,6 +4,7 @@
  * never a message, an address, a person or a business. It can never slow or break the work it reports:
  * it gives up after two seconds and swallows every failure.
  */
+import { isRefusal } from "@/core/permissions";
 import type { LogFields } from "./logger";
 
 export type FaultKind = "page" | "route" | "action" | "proxy" | "part";
@@ -38,8 +39,8 @@ export function faultOf(msg: string, fields: LogFields): Fault | null {
     text(error.code) ??
     text(error.name) ??
     "none";
-  // A redirect, "not found" or "You don't have access" (FORBIDDEN_DIGEST): the app worked.
-  if (digest.startsWith("NEXT_") || digest === "FORBIDDEN") return null;
+  // A redirect, "not found" or "You don't have access" (isRefusal): the app worked.
+  if (digest.startsWith("NEXT_") || isRefusal(digest)) return null;
   const kind = text(fields.kind);
   return {
     kind: kind && KINDS.has(kind) ? (kind as FaultKind) : fields.module ? "action" : "part",

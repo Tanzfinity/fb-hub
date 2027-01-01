@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { ChangeHere } from "@/components/site/change-here";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ListRow } from "@/components/ui/list-row";
@@ -115,7 +116,13 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
       />
       <FnbTabs ws={ws} page={`/${kind}`} />
       {data.failed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
-      {plan.empty ? <Alert tone="info">{t("empty")}</Alert> : null}
+      {!plan.empty ? null : can(ws, "modules.manage") ? (
+        <ChangeHere link={t("openModules")} href={`${base}/settings/modules`}>
+          {t("emptyYou")}
+        </ChangeHere>
+      ) : (
+        <Alert tone="info">{t("empty")}</Alert>
+      )}
 
       {plan.cards.length ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
