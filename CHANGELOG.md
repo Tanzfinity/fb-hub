@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Temperature limits can be read again (01/01/2027, not live)
+## Temperature limits can be read again (01/01/2027)
 
 - **Food safety:** the limits beside a fridge, freezer or hot-holding unit showed a code word instead of the temperatures. They say, for example, "5°C or below" again, on the temperatures, records and equipment pages.
 
