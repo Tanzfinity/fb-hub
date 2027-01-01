@@ -5,7 +5,7 @@ import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { deletesTonight, KEEP_BUILT } from "./keep";
 
-/** HR set-up. hr.view here; the database also asks for two-step sign-in and, to change a choice, the whole business. */
+/** HR settings. hr.view here; the database also asks for two-step sign-in and, to change a choice, the whole business. */
 const OPTIONS = {
   namespace: "hr.setup",
   module: "hr_pay" as const,

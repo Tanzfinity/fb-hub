@@ -41,7 +41,7 @@ type On<T> = Extract<T, { on: true }>;
 export type HiringData = {
   vacancies: On<Vacancies> | null;
   board: On<Board> | null;
-  /** Hiring isn't switched on in HR set-up. */
+  /** Hiring isn't switched on in HR settings. */
   off: boolean;
   /** A read failed: said on the page, never shown as "nothing here". */
   failed: boolean;

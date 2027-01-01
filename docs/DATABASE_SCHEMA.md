@@ -927,6 +927,9 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270207100070_cash_check_own_day` | 01/01/2027, live 01/01/2027 | `private.fin_cash_check()` uses the day of the business, not of the server |
 | `20270207100080_cash_events_own_day` | 01/01/2027, live 01/01/2027 | `private.fin_cash_events()` counts its 400 days from the day of the business |
 | `20270209100010_hours_without_rate` | 01/01/2027, live 01/01/2027 | `hours_without_rate()`: how many days of approved hours or paid leave of a person have no pay rate yet, for the warning before they are deleted. Suite `payroll_left_test.sql` 11/11 |
+| `20270210100010_unsigned_days` | 01/01/2027, not live | `fin_unsigned_days()`: days of the last six ended months that nobody signed, where daily close is on and the month isn't closed. Action Centre kind `day_unsigned`. Suite `fin_unsigned_days_test.sql` 8/8 |
+| `20270210100020_new_starter_keeping_time` | 01/01/2027, not live | Kind `new_starters` in `hr_retention_kinds` (3 to 72 months, starts at today's time); `ns_over()`, `ns_keep_months()`, `ns_set_keep_months()`; `ns_purge()` follows them and a hold. Suite `new_starter_keeping_test.sql` 6/6 |
+| `20270210100030_papers_reminder` | 01/01/2027, not live | Action Centre kind `starter_papers_unchecked`, from 14 days before unchecked right-to-work papers are deleted. Suite `hr_papers_reminder_test.sql` 6/6 |
 | `20270122010010_demo_months_ready` | 30/12/2026 | A new copy of Oakmere has its Finance months worked out by the build |
 | `20270123010010_library_start` | 30/12/2026 | My work of a business without a decision about a regulation lists only those verified since it joined |
 | `20270123010020_finance_overview_faster` | 30/12/2026 | `fin_unentered` and `fin_asset_rows` with less work, same answers; new `private.fin_source_none` |

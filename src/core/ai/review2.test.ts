@@ -162,5 +162,6 @@ describe("Tools whose titles can name people (N4)", () => {
     expect(MASKED_ACTION_KINDS.has("qualification_missing")).toBe(true);
     expect(MASKED_ACTION_KINDS.has("qualification_expired")).toBe(true);
     expect(MASKED_ACTION_KINDS.has("new_starter_checkin")).toBe(true);
+    expect(MASKED_ACTION_KINDS.has("starter_papers_unchecked")).toBe(true);
   });
 });

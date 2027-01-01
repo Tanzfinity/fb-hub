@@ -311,7 +311,7 @@ export async function removeSuccessor(_: ActionResult, fd: FormData) {
   });
 }
 
-/** HR set-up: how often one-to-ones happen, the six-month reminder, and the key figures of each position. */
+/** HR settings: how often one-to-ones happen, the six-month reminder, and the key figures of each position. */
 export async function saveGrowingChoices(_: ActionResult, fd: FormData) {
   return runAction(fd, HR, async ({ ws, supabase, t }) => {
     const parsed = z

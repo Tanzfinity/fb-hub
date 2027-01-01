@@ -21,7 +21,7 @@ export function SendSurveyForm({
 }: {
   orgSlug: string;
   places: Place[];
-  /** Written answers are on in HR set-up. */
+  /** Written answers are on in HR settings. */
   written: boolean;
   least: number;
 }) {

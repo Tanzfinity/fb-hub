@@ -2146,6 +2146,14 @@ export type Database = {
         Args: { p_org: string; p_months?: number };
         Returns: { location_id: string; leavers: number; starters: number }[];
       };
+      ns_keep_months: {
+        Args: { p_org: string };
+        Returns: number;
+      };
+      ns_set_keep_months: {
+        Args: { p_org: string; p_months: number };
+        Returns: undefined;
+      };
       ns_my_plan: {
         Args: { p_org: string };
         Returns: {
@@ -3611,6 +3619,10 @@ export type Database = {
       };
       fin_close_left: {
         Args: { p_org: string; p_month: string };
+        Returns: Json;
+      };
+      fin_unsigned_days: {
+        Args: { p_org: string; p_location?: string | null; p_except?: string | null };
         Returns: Json;
       };
       fin_save_day: {

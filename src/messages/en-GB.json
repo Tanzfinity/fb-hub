@@ -2225,7 +2225,9 @@
       "six_months_soon": "Six months soon",
       "one_to_one_due": "One-to-ones due",
       "bill_to_approve": "Bills to approve",
-      "bill_question": "A question about a bill"
+      "bill_question": "A question about a bill",
+      "day_unsigned": "Days not signed in the daily close",
+      "starter_papers_unchecked": "Papers of a new starter to check"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -3040,7 +3042,20 @@
       "leaversTitle": "Early leavers",
       "leaversHint": "Per site over the last 12 months: people who left within 90 days of starting, against everyone who started. Counts only.",
       "leaversLine": "{leavers} left early of {starters} started",
-      "noLeavers": "No starters in the last 12 months."
+      "noLeavers": "No starters in the last 12 months.",
+      "keep": {
+        "title": "How long check-ins are kept",
+        "now": "The buddy, the check-ins and their notes are kept for {months} months after the first 90 days, or after the person leaves if that is sooner.",
+        "label": "Keep them for",
+        "months": "{months} months",
+        "hint": "Counted from the end of the first 90 days, or from leaving if that is sooner. After that they are deleted at night.",
+        "shorter": "Older check-ins than this are deleted tonight. They can't be brought back.",
+        "understood": "I understand that older check-ins are deleted",
+        "notUnderstood": "Tick that you understand that older check-ins are deleted.",
+        "save": "Save",
+        "saved": "Saved. Check-ins are kept for {months} months.",
+        "inHr": "Change it in HR settings"
+      }
     },
     "profileTabs": {
       "details": "Details",
@@ -7870,7 +7885,8 @@
         "tips": "Tips and everybody's share, from the day they were paid",
         "surveys": "Survey answers, from the day the survey ends (the totals stay)",
         "questions": "Questions to HR, from the last answer",
-        "applicants": "Applicants, from the day of the decision"
+        "applicants": "Applicants, from the day of the decision",
+        "new_starters": "New starters' buddy and check-ins, from the end of the first 90 days (from leaving, if that is sooner)"
       },
       "time": {
         "months": "{n, plural, one {# month} other {# months}}",
@@ -13620,17 +13636,17 @@
           },
           "choose": {
             "title": "Choose times for HR and pay",
-            "body": "Open <b>HR & Payroll</b>, then <b>HR settings</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, and tips from the day they were paid. When the time is over, the records are deleted at night.",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR settings</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, tips from the day they were paid, and a new starter's check-ins from the end of their first 90 days. When the time is over, the records are deleted at night.",
             "alt": "How long records are kept in HR settings, highlighted, with a time for each kind of record.",
             "tip": "Is a claim open? Add the person under Kept for longer. Their HR records, and closed cases that name them, stay until you end it."
           },
           "places": {
             "title": "Choose times for guests' details",
-            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too. At the bottom of the <b>Refusals log</b>, choose how long descriptions and notes stay. It starts at 12 months."
+            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too. At the bottom of the <b>Refusals log</b>, choose how long descriptions and notes stay. It starts at 12 months. Without HR & Payroll, the time for a new starter's check-ins is at the bottom of <b>New starters</b>."
           },
           "itself": {
             "title": "What is deleted by itself",
-            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; a new starter's plan and check-ins about 15 months after they start, or a year after they leave; right-to-work papers a new starter sent and nobody checked, after 90 days; event drafts, and proposals nobody accepted, a year after the event.",
+            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; right-to-work papers a new starter sent and nobody checked, after 90 days (<b>My work</b> reminds people who may see them, from 14 days before); event drafts, and proposals nobody accepted, a year after the event.",
             "tip": "The numbers in your reports stay the same when a name is deleted: the reports count without the person or the guest."
           },
           "people": {
@@ -13842,7 +13858,7 @@
           },
           "month": {
             "title": "See which days are left",
-            "body": "Open <b>Finance</b>, then <b>Daily close</b>. The top of the page shows the days closed, those that wait for a signature, the cash differences and what is not banked. The button <m>1</m> goes to the next day that needs you. Every day is in the list <m>2</m>.",
+            "body": "Open <b>Finance</b>, then <b>Daily close</b>. The top of the page shows the days closed, those that wait for a signature, the cash differences and what is not banked. The button <m>1</m> goes to the next day that needs you. Every day is in the list <m>2</m>. Days of earlier months that nobody signed are in a list of their own, also on the Finance overview and in <b>My work</b>, for people who may sign.",
             "alt": "The daily close of a month, with the next day to sign and the list of days highlighted."
           },
           "fill": {
@@ -17644,6 +17660,7 @@
       "availability_pending": "An availability change waiting",
       "timesheets_to_approve": "Timesheets to approve",
       "new_starter_checkin": "A new starter check-in due",
+      "starter_papers_unchecked": "Papers of a new starter to check",
       "letter_to_sign": "A letter to read",
       "six_months_soon": "Somebody reaches six months soon",
       "one_to_one_due": "One-to-ones due"
@@ -26497,6 +26514,7 @@
           "closed": "Days closed",
           "of": "{closed} of {of}",
           "toSign": "Waiting for a signature",
+          "earlier": "{n, plural, one {# day} other {# days}} of other months not signed",
           "changed": "{n, plural, one {# day} other {# days}} changed after closing",
           "cash": "Cash differences",
           "cashNote": "Of the days that are closed",
@@ -26559,6 +26577,17 @@
         "countMeta": "So that the gross profit is counted, not an estimate",
         "countTitle": "Stock count",
         "countFailed": "The stock counts did not load. Open this page again in a moment."
+      },
+      "earlier": {
+        "title": "Earlier days not signed",
+        "hint": "Days of other months, oldest first. A day of a closed month is not in this list.",
+        "count": "{n, plural, one {# day} other {# days}}",
+        "other": "Somebody else has to sign, because you counted a till or handed it in",
+        "oldest": "{n} days. The oldest is {day}",
+        "more": "{n, plural, one {# more day} other {# more days}} in {month}",
+        "places": "{n} more properties",
+        "placesHint": "My work has a line for each of them",
+        "failed": "The earlier days that nobody signed did not load. Open this page again in a moment."
       }
     },
     "used": {

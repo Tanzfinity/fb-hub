@@ -18,7 +18,7 @@ export type GrowingChoices = {
   key_figures: Record<string, Figure[]>;
 };
 
-/** HR set-up, "Goals and reviews". */
+/** HR settings, "Goals and reviews". */
 export async function GrowingChoicesBox({
   slug,
   version,

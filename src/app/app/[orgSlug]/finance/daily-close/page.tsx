@@ -8,9 +8,10 @@ import Link from "@/components/ui/link";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
-import { loadCloseSetup, loadMonthOfDays } from "@/modules/finance/close-load";
+import { loadCloseSetup, loadMonthOfDays, loadUnsigned } from "@/modules/finance/close-load";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { Answer, type Headline } from "@/modules/finance/components/dash/headline";
+import { EarlierDays } from "@/modules/finance/components/earlier-days";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { BankBox, MonthOfDaysList } from "@/modules/finance/components/month-of-days";
 import { loadSetup } from "@/modules/finance/data";
@@ -62,7 +63,11 @@ export default async function DailyClosePage({
       </div>
     );
 
-  const { settings } = await loadCloseSetup(ws, place.id);
+  const [{ settings }, unsigned] = await Promise.all([
+    loadCloseSetup(ws, place.id),
+    loadUnsigned(ws, place.id, month),
+  ]);
+  const earlier = unsigned?.[0]?.total ?? 0;
   const summary = summaryOf(data.days, data.today, {
     sign: can(ws, "finance.close_day"),
     secondPerson: settings.second_person,
@@ -77,7 +82,15 @@ export default async function DailyClosePage({
         ? { words: t("figures.changed", { n: summary.changed.length }), tone: "bad" }
         : undefined,
     },
-    { key: "sign", label: t("figures.toSign"), value: String(summary.toSign.length) },
+    {
+      key: "sign",
+      label: t("figures.toSign"),
+      value: String(summary.toSign.length),
+      // Otherwise "0" on the 1st says that all is done, while the last day of the month before is not signed.
+      against: earlier
+        ? { words: t("figures.earlier", { n: earlier }), tone: "bad" as const }
+        : undefined,
+    },
     {
       key: "cash",
       label: t("figures.cash"),
@@ -127,6 +140,7 @@ export default async function DailyClosePage({
       />
       <FinanceTabs ws={ws} />
       <div>{switcher}</div>
+      <EarlierDays ws={ws} location={place.id} month={month} base={base} />
       {off ? (
         <EmptyState
           title={t("offTitle", { property: place.name })}

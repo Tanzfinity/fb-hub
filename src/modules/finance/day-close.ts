@@ -266,6 +266,30 @@ export type CloseLeft = {
   not_banked_pence: number;
   to_sign: { day: string; mine: boolean }[];
 };
+/** What public.fin_unsigned_days() returns: one for each property with days of earlier months that nobody signed. */
+export type UnsignedDays = {
+  id: string;
+  name: string;
+  total: number;
+  /** How many of them this person can sign; the others wait for somebody else. */
+  mine: number;
+  /** The oldest day that this person can sign, otherwise the oldest. */
+  first: string;
+  /** The five oldest. */
+  days: { day: string; status: Exclude<DayStatus, "closed">; mine: boolean }[];
+  months: { month: string; n: number }[];
+};
+/** The days that are not named, by month. */
+export function restOfMonths({ days, months }: Pick<UnsignedDays, "days" | "months">) {
+  const named = new Map<string, number>();
+  for (const { day } of days) {
+    const month = `${day.slice(0, 7)}-01`;
+    named.set(month, (named.get(month) ?? 0) + 1);
+  }
+  return months
+    .map((m) => ({ month: m.month, n: m.n - (named.get(m.month) ?? 0) }))
+    .filter((m) => m.n > 0);
+}
 
 export type NextStep =
   | "fill"
