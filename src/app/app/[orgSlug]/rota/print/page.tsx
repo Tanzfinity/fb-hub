@@ -141,13 +141,15 @@ export default async function PrintRotaPage({
             key={s.id}
             className={cn(
               deptClass(s.department_id ? colourOf.get(s.department_id) : null),
-              "dept-tint dept-edge mb-0.5 block rounded-sm px-1 py-0.5 text-[11px] leading-tight",
+              "dept-tint dept-edge mb-0.5 block rounded-sm px-1 py-0.5 text-[11px] leading-tight print:px-0.5",
             )}
           >
             <span className="font-semibold tabular-nums">
               {hhmm(s.starts_at)}–{hhmm(s.ends_at)}
             </span>
-            {s.role_label ? <span className="block truncate">{s.role_label}</span> : null}
+            {s.role_label ? (
+              <span className="block text-[10px] break-words">{s.role_label}</span>
+            ) : null}
             {s.status === "draft" ? <span className="block italic">{tr("draft")}</span> : null}
           </span>
         ))}

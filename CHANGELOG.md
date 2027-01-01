@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Faults found by the screen check (01/01/2027, not live)
+
+- **Printing:** no table is cut on A4 any more. The HACCP plan, the HACCP and suppliers report and every other report print all their columns, upright and sideways; a table with more than 12 columns prints in parts. The printed rota shows whole job titles. The demo notice stays off the paper.
+
 ## Nothing is deleted by accident (01/01/2027, not live)
 
 - A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
