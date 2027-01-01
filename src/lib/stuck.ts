@@ -1,17 +1,18 @@
 import { unstable_isUnrecognizedActionError } from "next/navigation";
-import { SIGNED_OUT } from "./signed-out";
+import { OTHER_PERSON, SIGNED_OUT } from "./signed-out";
 
 /**
  * Why a server action can't work from this page, however often it is tried:
  * - `updated`: the page was opened before a release, and the server doesn't know its actions any more;
- * - `signedOut`: the sign-in ended (src/lib/supabase/proxy.ts answers so).
+ * - `signedOut`: the sign-in ended (src/lib/supabase/proxy.ts answers so);
+ * - `otherPerson`: somebody else signed in since (src/lib/page-person.ts). Nothing was saved, and it may be sent once the person is back.
  */
-export type Stuck = "updated" | "signedOut";
+export type Stuck = "updated" | "signedOut" | "otherPerson";
 
 export const STUCK_EVENT = "fbhub:stuck";
 
 /**
- * Says which of the two it was, and shows the bar with the way on (components/forms/stuck-bar.tsx).
+ * Says which it was, and shows the bar with the way on (components/forms/stuck-bar.tsx).
  * For every place that catches the error of a server action; null for any other error.
  */
 export function tellStuck(error: unknown): Stuck | null {
@@ -19,7 +20,9 @@ export function tellStuck(error: unknown): Stuck | null {
     ? "updated"
     : error instanceof Error && error.message === SIGNED_OUT
       ? "signedOut"
-      : null;
+      : error instanceof Error && error.message === OTHER_PERSON
+        ? "otherPerson"
+        : null;
   if (stuck && typeof window !== "undefined")
     window.dispatchEvent(new CustomEvent<Stuck>(STUCK_EVENT, { detail: stuck }));
   return stuck;

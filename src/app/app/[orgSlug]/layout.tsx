@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { PagePerson } from "@/components/forms/page-person";
 import { NoticeProvider } from "@/components/forms/notices";
 import { getWorkspace } from "@/core/tenancy";
 import { readBusinessColours } from "@/core/business-colours/choice";
@@ -61,6 +62,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       {...(colours ? { "data-colours": "" } : {})}
       className="flex min-h-full flex-1 flex-col"
     >
+      <PagePerson id={workspace.user.id} />
       {colours ? <style dangerouslySetInnerHTML={{ __html: colours.css }} /> : null}
       <AppShell
         workspace={workspace}

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { TintBox } from "@/components/ui/tint-box";
 import { compressImage } from "@/lib/images";
+import { OTHER_PERSON, SIGNED_OUT } from "@/lib/signed-out";
 import { createClient } from "@/lib/supabase/client";
 import {
   BILL_BUCKET,
@@ -32,9 +33,14 @@ async function readPage(file: File): Promise<PageFile | PageProblem> {
 
 /** Puts one page in the private bucket. Null: it was refused. Throws without a connection. */
 export async function uploadPage(orgId: string, userId: string, page: PageFile) {
+  const supabase = createClient();
+  // The bucket would refuse the page, and the bill with it, only because its person isn't signed in now: it waits for them.
+  const { data, error: unknown } = await supabase.auth.getSession();
+  if (unknown) throw unknown; // no connection to renew the sign-in
+  if (data.session?.user.id !== userId) throw new Error(data.session ? OTHER_PERSON : SIGNED_OUT);
   const path = pagePath(orgId, userId, page.kind);
-  const { error } = await createClient()
-    .storage.from(BILL_BUCKET)
+  const { error } = await supabase.storage
+    .from(BILL_BUCKET)
     .upload(path, page.blob, { contentType: pageMime(page.kind), upsert: false });
   if (!error) return path;
   // Storage gives a status when it answered; without one there was no connection.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { FileCheck2 } from "lucide-react";
+import { PagePerson } from "@/components/forms/page-person";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -46,6 +47,7 @@ export default async function AcceptTermsPage({ searchParams }: PageProps<"/acco
       data-look="sunrise"
       className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16"
     >
+      <PagePerson id={user.id} />
       <Link href="/" className="mb-8" aria-label="Taventra Hub home">
         <Logo />
       </Link>
