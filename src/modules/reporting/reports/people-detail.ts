@@ -1,7 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import { formatPence } from "@/core/money";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { addDays, isoToLondonLocal } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -41,7 +41,7 @@ export async function buildLeave(ctx: BuildContext): Promise<ReportFile> {
   const supabase = await createClient();
   const org = ctx.ws.organisation.id;
   const { from, to } = ctx.scope;
-  const [leave, types, lost, team] = await Promise.all([
+  const [leave, types, lost, team, former] = await Promise.all([
     fetchAll<Leave>((a, b) =>
       supabase
         .from("leave_requests")
@@ -60,10 +60,11 @@ export async function buildLeave(ctx: BuildContext): Promise<ReportFile> {
       .eq("organisation_id", org),
     supabase.rpc("absence_report", { p_org: org, p_from: from, p_to: to }),
     listTeam(ctx.ws),
+    listFormerPeople(ctx.ws),
   ]);
   check("leave", leave, types, lost);
   const type = new Map((types.data ?? []).map((x) => [x.id, x]));
-  const name = new Map(team.map((p) => [p.membershipId, p.name]));
+  const name = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
   let holidayDays = 0;
   let absences = 0;
   let pending = 0;

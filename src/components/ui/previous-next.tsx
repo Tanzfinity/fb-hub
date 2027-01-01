@@ -14,7 +14,7 @@ type Step = {
 
 /**
  * Moving between days, weeks or months: "‹ Previous" and "Next ›", as on the rota. On a phone the
- * two share the row. Put the date beside it, not between them. `next` is null at the end of what
+ * two share the row. Put the date beside it, not between them. Either is null at the end of what
  * can be opened: the word stays, greyed, so the buttons do not jump.
  */
 export function PreviousNext({
@@ -22,17 +22,28 @@ export function PreviousNext({
   next,
   className,
 }: {
-  previous: Step;
+  previous: Step | null;
   next: Step | null;
   className?: string;
 }) {
   const t = useTranslations("common");
   return (
     <div className={cn("grid grid-cols-2 gap-2 max-sm:w-full sm:flex", className)}>
-      <Link href={previous.href} aria-label={previous.label} className={stepClass}>
-        <span aria-hidden>‹</span>
-        {t("previous")}
-      </Link>
+      {previous ? (
+        <Link href={previous.href} aria-label={previous.label} className={stepClass}>
+          <span aria-hidden>‹</span>
+          {t("previous")}
+        </Link>
+      ) : (
+        <span
+          role="link"
+          aria-disabled="true"
+          className={cn(stepClass, "pointer-events-none opacity-50")}
+        >
+          <span aria-hidden>‹</span>
+          {t("previous")}
+        </span>
+      )}
       {next ? (
         <Link href={next.href} aria-label={next.label} className={stepClass}>
           {t("next")}

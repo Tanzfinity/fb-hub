@@ -57,7 +57,49 @@ export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 });
 
-export function displayName(people: Person[], userId: string | null | undefined) {
+export type FormerPerson = { userId: string; membershipId: string; name: string };
+
+/**
+ * People who no longer work here, for reports of earlier years only: never offer them in a picker.
+ * Somebody erased ten years after they were deleted is called "Former colleague".
+ */
+export const listFormerPeople = cache(async (ws: Workspace): Promise<FormerPerson[]> => {
+  const supabase = await createClient();
+  const { data: gone } = await loaded(
+    fetchAll((from, to) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", ws.organisation.id)
+        .neq("status", "active")
+        .order("id")
+        .range(from, to),
+    ),
+  );
+  if (!gone?.length) return [];
+  const { data: profiles } = await loaded(
+    fetchInChunks(
+      gone.map((m) => m.user_id),
+      200,
+      (chunk) => supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+    ),
+  );
+  const t = await getTranslations("common");
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  return gone.map((m) => {
+    const p = byId.get(m.user_id);
+    return {
+      userId: m.user_id,
+      membershipId: m.id,
+      name: p?.preferred_name || p?.full_name || t("unnamedColleague"),
+    };
+  });
+});
+
+export function displayName(
+  people: { userId: string; name: string }[],
+  userId: string | null | undefined,
+) {
   if (!userId) return "";
   return people.find((p) => p.userId === userId)?.name ?? "";
 }

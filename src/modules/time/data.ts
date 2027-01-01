@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, nowMs } from "@/core/time";
 import { visitorsAway } from "@/modules/rota/visitors-away";
@@ -203,6 +203,13 @@ export async function loadTimesheetRange(
     };
   });
   const names = new Map(team.map((m) => [m.membershipId, m.name]));
+  // An earlier period: whoever has left since is named too (read only when somebody is missing).
+  if (
+    [...rows.map((r) => r.entry), ...shifts].some(
+      (x) => x.membershipId && !names.has(x.membershipId),
+    )
+  )
+    for (const p of await listFormerPeople(ws)) names.set(p.membershipId, p.name);
   const people = [
     ...new Set([
       ...rows.map((r) => r.entry.membershipId),

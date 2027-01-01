@@ -13,13 +13,13 @@ import { getMfaLevel } from "@/core/mfa";
 import { getWorkspace } from "@/core/tenancy";
 import { twoStepOk } from "@/core/two-step";
 import { isoToLondonLocal, londonToday } from "@/core/time";
-import type { ReportFormat } from "@/lib/report-file/model";
+import type { ReportFile, ReportFormat } from "@/lib/report-file/model";
 import { ReportPeriod } from "@/modules/reporting/components/report-period";
 import { PropertyPicker, scopeQuery } from "@/modules/reporting/components/property-picker";
 import { ReportView } from "@/modules/reporting/components/report-view";
 import { CALENDAR, type Period } from "@/modules/reporting/report";
 import { resolveScope } from "@/modules/reporting/reports/context";
-import { ReportBusy } from "@/modules/reporting/reports/covers";
+import { checkPeriod, ReportBusy, ReportTooLong } from "@/modules/reporting/reports/covers";
 import { findReport } from "@/modules/reporting/reports/registry";
 import { PrintButton } from "@/modules/time/components/print-button";
 
@@ -94,10 +94,16 @@ export default async function ReportScreen({
     );
   }
   const scope = access.scope;
-  const report = await def.build({ ws, scope, generatedAt: new Date() }).catch((error) => {
-    if (error instanceof ReportBusy) return null;
-    throw error;
-  });
+  let report: ReportFile | null = null;
+  let refused = t("common.busy");
+  try {
+    checkPeriod(def.maxDays, scope.from, scope.to);
+    report = await def.build({ ws, scope, generatedAt: new Date() });
+  } catch (error) {
+    if (error instanceof ReportTooLong)
+      refused = error.maxDays ? t("common.tooLong", { days: error.maxDays }) : t("common.tooMany");
+    else if (!(error instanceof ReportBusy)) throw error;
+  }
 
   const query = (extra: Record<string, string>) => scopeQuery(scope, extra);
   const href = (p: Period) => {
@@ -173,7 +179,7 @@ export default async function ReportScreen({
       {report ? (
         <ReportView report={report} problemWord={t("common.problem")} />
       ) : (
-        <Alert tone="warning">{t("common.busy")}</Alert>
+        <Alert tone="warning">{refused}</Alert>
       )}
     </div>
   );

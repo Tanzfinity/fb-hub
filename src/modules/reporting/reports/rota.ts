@@ -1,6 +1,7 @@
 import "server-only";
+import { check } from "./list";
 import { getTranslations } from "next-intl/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { addDays, isoToLondonLocal } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -32,8 +33,9 @@ export async function buildRota(ctx: BuildContext): Promise<ReportFile> {
   const { ws, scope } = ctx;
   const supabase = await createClient();
   const ids = scope.locations.map((l) => l.id);
-  const [team, shiftsRes, departments] = await Promise.all([
+  const [team, former, shiftsRes, departments] = await Promise.all([
     listTeam(ws),
+    listFormerPeople(ws),
     ids.length
       ? fetchAll<ShiftRow>((a, b) =>
           supabase
@@ -52,8 +54,8 @@ export async function buildRota(ctx: BuildContext): Promise<ReportFile> {
       : Promise.resolve({ data: [] as ShiftRow[], error: null }),
     supabase.from("departments").select("id, name").eq("organisation_id", ws.organisation.id),
   ]);
-  if (shiftsRes.error || departments.error) throw new Error("rota report failed");
-  const name = new Map(team.map((p) => [p.membershipId, p.name]));
+  check("rota", shiftsRes, departments);
+  const name = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
   const dept = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
   const place = new Map(scope.locations.map((l) => [l.id, l.name]));
   const many = scope.locations.length > 1;

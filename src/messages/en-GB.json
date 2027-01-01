@@ -1676,7 +1676,7 @@
       "suspend": "Suspend access",
       "reactivate": "Restore access",
       "deleteTitle": "Delete this person",
-      "deleteDescription": "Use this when someone has left. Their access ends straight away and they disappear from staff lists. Their rota, time, pay, leave and food-safety records stay in place for your records. A copy of their name, email, role and properties is kept on the Deleted people page for 10 years, then removed automatically with their records. To bring them back, invite them again.",
+      "deleteDescription": "Use this when someone has left. Their access ends straight away and they disappear from staff lists. Their rota, time, pay, leave and food-safety records stay in place for your records. A copy of their name, email, role and properties is kept on the Deleted people page for 10 years, then removed automatically. Their hours, shifts, leave and pay rates stay without their name, so that your reports don't change. To bring them back, invite them again.",
       "deleteReason": "Reason (optional)",
       "deleteReasonHint": "For example \"Left the business\". Visible to people who manage staff.",
       "deleteConfirm": "I understand {name} will lose access and be listed under Deleted people for 10 years.",
@@ -1684,7 +1684,7 @@
       "deletePerson": "Delete person",
       "deletedLink": "Deleted people",
       "deletedTitle": "Deleted people",
-      "deletedDescription": "People deleted from your business. Their details are kept for 10 years from the day they were deleted, then removed automatically together with their records in this business. Only people who manage staff can see this page.",
+      "deletedDescription": "People deleted from your business. Their details are kept for 10 years from the day they were deleted, then removed automatically. Their hours, shifts, leave and pay rates stay without their name, so that your reports don't change. Only people who manage staff can see this page.",
       "deletedEmpty": "No one has been deleted.",
       "deletedLoadFailed": "Deleted people couldn't be loaded. Refresh the page to try again.",
       "deletedOn": "Deleted {date} by {by}",
@@ -3908,7 +3908,7 @@
       "byType": "By event type",
       "typeLine": "{enquiries} asked, {won} won",
       "none": "No website enquiries in this period.",
-      "note": "Time to answer is the middle value: half were answered faster. Won means that the booking is confirmed or completed. Enquiries already deleted under your retention period are not counted."
+      "note": "Time to answer is the middle value: half were answered faster. Won means that the booking is confirmed or completed. Enquiries whose details were deleted at the end of their time are still counted."
     }
   },
   "requests": {
@@ -12975,7 +12975,7 @@
           },
           "review": {
             "title": "Review refusals (managers)",
-            "body": "New refusals appear in the Action Centre. On <b>Bar & drinks</b>, under <b>Today's figures</b>, open <b>Refusals log</b>. Select a refusal <m>1</m> to mark it as reviewed or add a note. <b>Download CSV</b> <m>2</m> gives the whole log for a licensing visit; each download is recorded. Refusals are deleted after 12 months.",
+            "body": "New refusals appear in the Action Centre. On <b>Bar & drinks</b>, under <b>Today's figures</b>, open <b>Refusals log</b>. Select a refusal <m>1</m> to mark it as reviewed or add a note. <b>Download CSV</b> <m>2</m> gives the whole log for a licensing visit; each download is recorded. Refusals stay in the log. Their descriptions and notes are deleted after 12 months, unless your business chooses another time at the bottom of the page.",
             "alt": "The refusals log, with a refusal and Download CSV highlighted."
           }
         }
@@ -13457,17 +13457,17 @@
             "tip": "Is a claim open? Add the person under Kept for longer. Their HR records, and closed cases that name them, stay until you end it."
           },
           "places": {
-            "title": "Choose times for enquiries and spa guests",
-            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too."
+            "title": "Choose times for guests' details",
+            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too. At the bottom of the <b>Refusals log</b>, choose how long descriptions and notes stay. It starts at 12 months."
           },
           "itself": {
             "title": "What is deleted by itself",
-            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; refusals and the 86 list after 12 months; a new starter's plan and check-ins about 15 months after they start, or a year after they leave; right-to-work papers a new starter sent and nobody checked, after 90 days; event drafts, and proposals nobody accepted, a year after the event.",
-            "tip": "If you need refusals for longer, for example for a licensing review, download them before."
+            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; a new starter's plan and check-ins about 15 months after they start, or a year after they leave; right-to-work papers a new starter sent and nobody checked, after 90 days; event drafts, and proposals nobody accepted, a year after the event.",
+            "tip": "The numbers in your reports stay the same when a name is deleted: the reports count without the person or the guest."
           },
           "people": {
             "title": "When somebody leaves",
-            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their personal details, pay rates and other records are deleted. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR set-up."
+            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their name, personal details, documents and notes are deleted. Their hours, shifts, leave, pay rates and place of work stay under the name \"Former colleague\", so that the figures of earlier years don't change. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR set-up."
           }
         }
       },
@@ -18509,6 +18509,8 @@
   "reportScreens": {
     "common": {
       "busy": "Somebody else is working these figures out just now. Try again in a minute.",
+      "tooLong": "This report shows up to {days} days at a time. Choose a shorter period. You can go back to any year.",
+      "tooMany": "This period has too many records for one report. Choose a shorter period. You can go back to any year.",
       "allProperties": "All properties",
       "noProperty": "No property",
       "property": "Property",
@@ -19888,7 +19890,21 @@
       "saveNote": "Add note",
       "noteAdded": "Note added.",
       "download": "Download CSV",
-      "retention": "Refusals are kept for 12 months, then deleted automatically.",
+      "retention": "Refusals stay in the log. Their description and notes are deleted after {months, plural, one {# month} other {# months}}.",
+      "monthBefore": "Previous month",
+      "monthAfter": "Next month",
+      "listMonth": "Refusals in {month}",
+      "listOwnMonth": "Your refusals in {month}",
+      "noneMonth": "No refusals recorded in this month.",
+      "keep": {
+        "title": "Descriptions and notes",
+        "label": "Delete them after",
+        "hint": "They describe guests, so they can't stay for ever. The refusals stay, and so do their numbers.",
+        "months": "{months} months",
+        "save": "Save",
+        "saved": "Saved. Descriptions and notes are deleted after {months} months.",
+        "refused": "You can't change this setting."
+      },
       "areas": {
         "bar": "Bar",
         "restaurant": "Restaurant",

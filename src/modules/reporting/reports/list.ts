@@ -1,9 +1,11 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { listPeople } from "@/core/people";
+import { listFormerPeople, listPeople } from "@/core/people";
 import { addDays, isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
 import type { Cell, Column, Figure, Finding, ReportFile, Section } from "@/lib/report-file/model";
 import { reportBase, shortDate, type BuildContext } from "./context";
+import { TOO_MANY_ROWS } from "@/lib/supabase/fetch-all";
+import { ReportTooLong } from "./covers";
 
 /** One table row; `bad` lists the columns (before the property column is added) shown in red. */
 export type ListRow = { locationId: string | null; cells: Cell[]; bad?: number[] };
@@ -90,10 +92,10 @@ export const locationIds = (ctx: BuildContext) => ctx.scope.locations.map((l) =>
 /** Today in London when the report was produced. */
 export const reportToday = (ctx: BuildContext) => londonToday(ctx.generatedAt);
 
-/** User id → display name for everyone in the business the person may see. */
+/** User id → display name for everyone in the business, people who have left included. */
 export async function nameLookup(ctx: BuildContext): Promise<(id: string | null) => string> {
-  const people = await listPeople(ctx.ws);
-  const map = new Map(people.map((p) => [p.userId, p.name]));
+  const [people, former] = await Promise.all([listPeople(ctx.ws), listFormerPeople(ctx.ws)]);
+  const map = new Map([...former, ...people].map((p) => [p.userId, p.name]));
   return (id) => (id ? (map.get(id) ?? "") : "");
 }
 
@@ -112,5 +114,7 @@ export function day(value: string | null | undefined): string {
 
 /** Throws a short error naming the report when any query failed (the page shows its error). */
 export function check(name: string, ...results: { error: unknown }[]) {
+  if (results.some((r) => (r.error as { code?: string } | null)?.code === TOO_MANY_ROWS))
+    throw new ReportTooLong();
   if (results.some((r) => r.error)) throw new Error(`${name} report failed`);
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import type { PostgrestError } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ForbiddenError, type PermissionKey } from "@/core/permissions";
 import {
@@ -14,6 +15,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, type Workspace } from "@/core/tenancy";
 import {
   DB_CODES,
+  REFUSAL_TEXT_MONTHS,
   buildListInput,
   eightySixInput,
   prepItemInput,
@@ -281,6 +283,27 @@ export async function reviewRefusal(_: ActionResult, fd: FormData) {
       });
       if (error) await dbError(error, t);
       return { message: t("refusals.reviewedDone") };
+    },
+  );
+}
+
+/** How long the words about a guest stay; the refusals themselves always do. */
+export async function setRefusalTextMonths(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: MODULE, permissions: ["org.manage"] },
+    async ({ ws, supabase, t }) => {
+      const months = z.coerce.number().safeParse(fd.get("months"));
+      if (!months.success || !REFUSAL_TEXT_MONTHS.some((m) => m === months.data))
+        return invalidInput();
+      const { data, error } = await supabase
+        .from("organisations")
+        .update({ refusal_text_months: months.data })
+        .eq("id", ws.organisation.id)
+        .select("id");
+      if (error) await dbError(error, t);
+      if (!data?.length) throw new ActionError(t("refusals.keep.refused"));
+      return { message: t("refusals.keep.saved", { months: months.data }) };
     },
   );
 }

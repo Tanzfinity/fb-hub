@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PostgrestError } from "@supabase/supabase-js";
-import { fetchAll, fetchAllInWindows, fetchInChunks, PAGE_SIZE } from "./fetch-all";
+import { fetchAll, fetchAllInWindows, fetchInChunks, PAGE_SIZE, TOO_MANY_ROWS } from "./fetch-all";
 
 const table = (n: number) => Array.from({ length: n }, (_, i) => i);
 const source = (rows: number[]) => {
@@ -29,6 +29,13 @@ describe("fetchAll", () => {
     const { page, calls } = source(table(PAGE_SIZE));
     expect((await fetchAll(page)).data).toHaveLength(PAGE_SIZE);
     expect(calls).toHaveLength(2);
+  });
+
+  it("never gives a part as the whole: more rows than it reads is an error", async () => {
+    const full = Array.from({ length: PAGE_SIZE }, () => 1);
+    const r = await fetchAll(() => Promise.resolve({ data: full, error: null }));
+    expect(r.data).toBeNull();
+    expect(r.error?.code).toBe(TOO_MANY_ROWS);
   });
 
   it("returns the error and no rows when a page fails", async () => {

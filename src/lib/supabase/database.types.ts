@@ -588,6 +588,7 @@ export type Database = {
           demo_expires_at: string | null;
           dashboard_widgets: string[];
           food_safety_retention_months: number | null;
+          refusal_text_months: number;
           id: string;
           locale: string;
           name: string;
@@ -610,6 +611,7 @@ export type Database = {
           demo_expires_at?: string | null;
           dashboard_widgets?: string[];
           food_safety_retention_months?: number | null;
+          refusal_text_months?: number;
           id?: string;
           locale?: string;
           name: string;
@@ -628,6 +630,7 @@ export type Database = {
           currency?: string;
           dashboard_widgets?: string[];
           food_safety_retention_months?: number | null;
+          refusal_text_months?: number;
           id?: string;
           locale?: string;
           name?: string;

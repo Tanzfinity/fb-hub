@@ -18,6 +18,8 @@ export type ReportDef = {
   exportKind: ExportKind;
   /** False for the current state (allergen chart, certificates). */
   usesPeriod: boolean;
+  /** The longest period in days that its figures can be asked for at once (the database refuses more). Any year is fine. */
+  maxDays?: number;
   /** False for business-wide reports (allergen chart): no property picker. */
   scoped?: false;
   /** Needs a two-step (aal2) session; without one the row is locked and says how to turn it on. */
@@ -114,6 +116,7 @@ export const REPORTS: ReportDef[] = [
     group: "operations",
     exportKind: "spa",
     usesPeriod: true,
+    maxDays: 366,
     allowed: (ws) => mod(ws, "spa") && can(ws, "spa.manage"),
     build: async (c) => (await import("./module-detail")).buildSpa(c),
   },
@@ -182,6 +185,7 @@ export const REPORTS: ReportDef[] = [
     group: "foodSafety",
     exportKind: "haccp",
     usesPeriod: true,
+    maxDays: 366,
     allowed: (ws) =>
       mod(ws, "food_safety") && (can(ws, "food_safety.record") || can(ws, "food_safety.manage")),
     build: async (c) => (await import("./haccp")).buildHaccpSuppliers(c),
@@ -207,6 +211,7 @@ export const REPORTS: ReportDef[] = [
     group: "people",
     exportKind: "workforce",
     usesPeriod: true,
+    maxDays: 92,
     allowed: (ws) =>
       mod(ws, "staff") &&
       ((mod(ws, "time_attendance") && can(ws, "time.manage")) ||
@@ -226,6 +231,7 @@ export const REPORTS: ReportDef[] = [
     group: "people",
     exportKind: "leave",
     usesPeriod: true,
+    maxDays: 366,
     scoped: false,
     allowed: (ws) => mod(ws, "rota") && can(ws, "rota.manage"),
     build: async (c) => (await import("./people-detail")).buildLeave(c),
@@ -252,6 +258,7 @@ export const REPORTS: ReportDef[] = [
     group: "rotaTime",
     exportKind: "labour_budget",
     usesPeriod: true,
+    maxDays: 366,
     allowed: (ws) => mod(ws, "rota") && can(ws, "rota.manage"),
     build: async (c) => (await import("./people-detail")).buildLabourBudget(c),
   },
@@ -260,6 +267,7 @@ export const REPORTS: ReportDef[] = [
     group: "pay",
     exportKind: "payroll",
     usesPeriod: true,
+    maxDays: 62,
     pay: true,
     allowed: pay,
     build: async (c) => (await import("./payroll")).buildPayroll(c),
@@ -269,6 +277,7 @@ export const REPORTS: ReportDef[] = [
     group: "pay",
     exportKind: "labour_cost",
     usesPeriod: true,
+    maxDays: 92,
     pay: true,
     allowed: pay,
     build: async (c) => (await import("./labour-cost")).buildLabourCost(c),

@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { uuidSchema } from "@/core/schemas";
-import { displayName, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeople, listTeam } from "@/core/people";
 import { formatDateTime, londonToday } from "@/core/time";
 import { can, getWorkspace } from "@/core/tenancy";
 import { exportNotRecorded, logExport } from "@/core/export-audit";
@@ -13,7 +13,7 @@ import type { Refusal } from "@/modules/fnb/data";
 import { memberName } from "@/modules/fnb/rules";
 
 /**
- * CSV of one property's refusals log (everything still kept: up to 12 months). Viewers of the log
+ * CSV of one property's refusals log (every refusal ever recorded). Viewers of the log
  * only. Recorded in the audit log (who, when, how many rows; never the contents) before anything
  * is sent.
  */
@@ -34,7 +34,7 @@ export async function GET(
     return new Response(null, { status: 403 });
 
   const supabase = await createClient();
-  const [{ data, error }, people, team] = await Promise.all([
+  const [{ data, error }, active, team, former] = await Promise.all([
     fetchAll<Refusal>((a, b) =>
       supabase
         .from("fnb_refusals")
@@ -47,9 +47,11 @@ export async function GET(
     ),
     listPeople(ws),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   if (error || !data) return new Response(null, { status: 503 });
 
+  const people = [...active, ...former];
   const t = await getTranslations("fnb.refusals");
   const header = [
     t("csv.occurred"),
@@ -71,7 +73,7 @@ export async function GET(
     r.id_type_seen ? t(`idTypes.${r.id_type_seen}`) : t("noId"),
     r.description ?? "",
     displayName(people, r.recorded_by),
-    memberName(team, r.witness_id),
+    memberName([...team, ...former], r.witness_id),
     displayName(people, r.reviewed_by),
     r.reviewed_at ? formatDateTime(r.reviewed_at) : "",
   ]);

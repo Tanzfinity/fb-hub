@@ -930,7 +930,14 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
           .eq("organisation_id", org)
           .in("location_id", ids)
       : Promise.resolve(none),
-    supabase.from("memberships").select("id, user_id").eq("organisation_id", org),
+    fetchAll<{ id: string; user_id: string }>((a, b) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", org)
+        .order("id")
+        .range(a, b),
+    ),
     nameLookup(ctx),
     ids.length
       ? supabase.rpc("spa_booking_summary", {

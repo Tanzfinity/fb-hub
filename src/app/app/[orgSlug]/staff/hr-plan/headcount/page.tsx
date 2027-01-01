@@ -9,6 +9,7 @@ import { getHrWorkspace } from "@/modules/hr/access";
 import { HeadcountCost, HeadcountList, PlanPosition } from "@/modules/hr/components/headcount";
 import { PlanHeader } from "@/modules/hr/components/plan-header";
 import { monthOn, type Headcount } from "@/modules/hr/headcount";
+import { isoToLondonLocal } from "@/core/time";
 import { twoStepOk } from "@/core/two-step";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,6 +45,7 @@ export default async function HeadcountPage({
     }),
   );
   const plan = data as unknown as Headcount;
+  const since = isoToLondonLocal(ws.organisation.created_at).slice(0, 10);
   const [before, after] = [monthOn(plan.year, -12), monthOn(plan.year, 12)];
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +58,12 @@ export default async function HeadcountPage({
           })}
         </h2>
         <PreviousNext
-          previous={{ href: `${path}?year=${before}`, label: t("yearBefore") }}
+          previous={
+            // back to the year the business started here, and at least to last year
+            plan.year > since || plan.year > monthOn(plan.today, -12)
+              ? { href: `${path}?year=${before}`, label: t("yearBefore") }
+              : null
+          }
           next={
             after <= monthOn(plan.today, 24)
               ? { href: `${path}?year=${after}`, label: t("yearAfter") }

@@ -1,4 +1,4 @@
-import type { PostgrestError } from "@supabase/supabase-js";
+import { PostgrestError } from "@supabase/supabase-js";
 
 /**
  * Supabase (PostgREST) returns at most 1,000 rows per request (the project's
@@ -7,8 +7,18 @@ import type { PostgrestError } from "@supabase/supabase-js";
  * every page with this helper. The query needs a stable order that ends with
  * a unique column (for example `.order("starts_at").order("id")`).
  */
+export const TOO_MANY_ROWS = "too_many_rows";
 export const PAGE_SIZE = 1000;
 const MAX_ROWS = 100_000;
+
+/** More rows than one page can hold: an error, so that no report ever shows a part as the whole. */
+const tooMany = () =>
+  new PostgrestError({
+    message: "Too many rows for one page",
+    details: "",
+    hint: "",
+    code: TOO_MANY_ROWS,
+  });
 
 export async function fetchAll<T>(
   page: (
@@ -21,9 +31,9 @@ export async function fetchAll<T>(
     const { data, error } = await page(from, from + PAGE_SIZE - 1);
     if (error) return { data: null, error };
     rows.push(...(data ?? []));
-    if (!data || data.length < PAGE_SIZE) break;
+    if (!data || data.length < PAGE_SIZE) return { data: rows, error: null };
   }
-  return { data: rows, error: null };
+  return { data: null, error: tooMany() };
 }
 
 /**

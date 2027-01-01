@@ -2,6 +2,7 @@ import "server-only";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 import type { Database } from "@/lib/supabase/database.types";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import { loaded } from "@/lib/supabase/loaded";
 
 type T = Database["public"]["Tables"];
@@ -96,29 +97,34 @@ export async function loadRefusals(
   supabase: Supabase,
   locationId: string,
   sinceIso: string,
+  untilIso?: string,
 ) {
-  const { data, error } = await supabase
-    .from("fnb_refusals")
-    .select("*")
-    .eq("organisation_id", ws.organisation.id)
-    .eq("location_id", locationId)
-    .gte("occurred_at", sinceIso)
-    .order("occurred_at", { ascending: false })
-    .order("id")
-    .limit(500);
-  const rows = (data ?? []) as Refusal[];
-  const ids = rows.map((r) => r.id);
-  const { data: notes } = ids.length
-    ? await loaded(
+  const { data, error } = await fetchAll<Refusal>((from, to) => {
+    const q = supabase
+      .from("fnb_refusals")
+      .select("*")
+      .eq("organisation_id", ws.organisation.id)
+      .eq("location_id", locationId)
+      .gte("occurred_at", sinceIso);
+    return (untilIso ? q.lt("occurred_at", untilIso) : q)
+      .order("occurred_at", { ascending: false })
+      .order("id")
+      .range(from, to);
+  });
+  const rows = data ?? [];
+  const { data: notes } = await loaded(
+    fetchInChunks<RefusalNote>(
+      rows.map((r) => r.id),
+      100,
+      (chunk) =>
         supabase
           .from("fnb_refusal_notes")
           .select("*")
           .eq("organisation_id", ws.organisation.id)
-          .in("refusal_id", ids)
+          .in("refusal_id", chunk)
           .order("created_at")
-          .order("id")
-          .limit(1000),
-      )
-    : { data: [] as RefusalNote[] };
-  return { rows, notes: (notes ?? []) as RefusalNote[], failed: Boolean(error) };
+          .order("id"),
+    ),
+  );
+  return { rows, notes: notes ?? [], failed: Boolean(error) };
 }

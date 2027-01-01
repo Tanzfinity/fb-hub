@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { downloadOf, ReportBusy } from "./covers";
+import { checkPeriod, downloadOf, ReportBusy, ReportTooLong } from "./covers";
 
 const scope = {
   from: "2025-03-10",
@@ -32,5 +32,10 @@ describe("what a download says it holds", () => {
   });
   it("a report that is still being worked out is not a broken page", () => {
     expect(new ReportBusy()).toBeInstanceOf(Error);
+  });
+  it("a period that is too long is refused with the longest one, an old year never", () => {
+    expect(() => checkPeriod(92, "2007-01-01", "2026-12-31")).toThrow(ReportTooLong);
+    expect(() => checkPeriod(366, "2007-01-01", "2007-12-31")).not.toThrow();
+    expect(() => checkPeriod(undefined, "2007-01-01", "2026-12-31")).not.toThrow();
   });
 });
