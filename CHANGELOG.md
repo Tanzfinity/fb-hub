@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Faults found by the end-to-end check (01/01/2027, not live)
+## Faults found by the end-to-end check (01/01/2027, live 01/01/2027)
 
 - **Shared tablets:** when somebody signs in while a page of a colleague is still open in another tab, nothing from that page is saved under the wrong name. The page says so, and answers waiting on the device (checklists, temperatures, cleaning, audits, counts, bills) wait until that colleague signs in again. The colleague's page is locked until they are back, so nobody can go on answering on it.
 - **Payroll:** a missing pay rate of somebody who left or was deleted can be added from the payroll check ("Add the pay rate"), also for a "Former colleague". Before, their hours stopped payroll for good. It needs pay access and two-step sign-in, as for anybody else, and is in the HR access log. "Delete person" warns when approved hours or paid leave have no rate yet.
@@ -12,7 +12,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Words in the Finance set-up that were out of date, and "a Taventra Hub workspace". A page that somebody may not open is no longer written in the log as an error.
 - Migration `20270209100010`. Rollback: `docs/rollback/2027-02-09-hours-without-rate.sql`. The app needs the migration first.
 
-## Reports of old years stay (01/01/2027, not live)
+## Reports of old years stay (01/01/2027, live 01/01/2027)
 
 - The figures of reports no longer shrink for as long as a business uses Taventra Hub (owner, 01/01/2027). When a deleted person is erased after 10 years, their hours, shifts, approved leave and pay rates stay under "Former colleague". Their name, contact details, documents, notes and photos are gone, in the records of others, in the audit log and for somebody who still works in another business too. Who approved an allergen sheet and issued event sheets keep the name.
 - Refusals and the 86 list stay. Only the descriptions and notes of refusals go, after 12 months; each business can choose 3 to 72 months on the Refusals log.
@@ -23,7 +23,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The hours report over 20 years adds up breaks once: about a third faster, with the same figures.
 - Migrations `20270206100010` to `20270206100040`. Rollbacks: `docs/rollback/2027-02-06-*.sql`, in the opposite order.
 
-## Faults found by the code check (01/01/2027, not live)
+## Faults found by the code check (01/01/2027, live 01/01/2027)
 
 - **Rota:** a shift of somebody who left no longer stops the week from being published. The board shows their row with "(left)" so the shifts can be moved. Publishing turns the coming ones that nobody can work into open shifts and says whose they were. Swaps of those shifts are closed, and the colleague is told. Two managers who publish at once make one publication.
 - **Names:** records keep the name of who did the work after that person left. Somebody who was erased is called "Former colleague". Lists to choose from still have active people only.
@@ -36,7 +36,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Two Finance checks count days from the business's own day. Test suites that depended on the date were corrected.
 - Migrations `20270207100010` to `20270207100080`. Rollbacks: `docs/rollback/2027-02-07-*.sql`, in reverse order. The app needs the migrations first.
 
-## Faults found by the screen check (01/01/2027, not live)
+## Faults found by the screen check (01/01/2027, live 01/01/2027)
 
 - **Printing:** no table is cut on A4 any more. The HACCP plan, the HACCP and suppliers report and every other report print all their columns, upright and sideways; a table with more than 12 columns prints in parts. The printed rota shows whole job titles. The demo notice stays off the paper.
 - **Forms:** a save that is refused is shown, also when the message is above the screen on a phone, and the keyboard focus stays near the button that was used.
@@ -49,7 +49,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The week's rota shows whole meal names; a missing number of guests is a dash, in words for screen readers. Small words corrected.
 - Migration `20270208100010`. Rollback: `docs/rollback/2027-02-08-briefing-notice-words.sql`.
 
-## Nothing is deleted by accident (01/01/2027, not live)
+## Nothing is deleted by accident (01/01/2027, live 01/01/2027)
 
 - A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
 - Hotel figures (rooms and guests a day, no names) are no longer deleted after 400 days: Finance counts old months from them.

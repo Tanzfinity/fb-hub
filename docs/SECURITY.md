@@ -670,7 +670,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
   - maintenance asset lists.
 - An independent penetration test needs budget approval (LAUNCH_REMINDERS §2).
 
-### 1zz. Nothing is deleted by accident (01/01/2027, not live)
+### 1zz. Nothing is deleted by accident (live 01/01/2027)
 
 - **What:** triggers on `organisations`, `locations`, `departments` and `memberships` (20270205100010) refuse to delete a real business, a property or department of one, or a person's place in one, for every role, the service role and the table's owner included. 337 tables go with a business and 124 with a property. The four tables can't be emptied with `TRUNCATE`, and a real row can't change its business or the day it was made.
 - **What may go:** a demo that was not bought; rows made in the same transaction; a deleted person whose kept-until date has passed and who isn't on hold (`private.purge_deleted_members`).
@@ -679,7 +679,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - **Closing a business on purpose** needs a migration written for it that switches `a_business_stays` off and on again around one named business, with the owner's written yes, until stage 4 exists.
 - **Clean-ups:** each is listed in `docs/WHAT_IS_DELETED.md`. Suites: `business_stays_test.sql` 14/14, `clean_ups_listed_test.sql` 3/3.
 
-### 1aaa. The figures of reports stay, the person doesn't (01/01/2027, not live)
+### 1aaa. The figures of reports stay, the person doesn't (live 01/01/2027)
 
 - **What:** `private.purge_deleted_members` first calls `private.keep_nameless` (20270206100010). It makes a new suspended membership with a new id, on a new account without an email or a password, called "Former colleague". What reports count moves to it (of leave, only what was approved). `private.forget_person` then walks every table of that business through the catalogue, tables made later too, and replaces or empties the old user and membership id in id, list, JSON and text columns; names go by an explicit list of columns. In JSON a name goes only where the key says that it is a person's name, and a single word (a pet name) only next to the person's own id, so an ingredient, dish or supplier with the same name doesn't change. Then the real membership, the invitations (by account or email address) and, if nobody else needs it, the account are deleted. Free text, photos and payroll details don't move.
 - **The audit log** (`private.blank_person_audit`, last): `actor_id` is emptied for everything the person did, because one id on all lines would lead from a nameless clock-in to an approval with a name. Lines about the person keep only times, places and states; in all others ids and names go.
@@ -695,7 +695,7 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - **Breaks in the hours report:** `private.break_totals` adds them up once, for callers with `reports.view`; the report joins them to the clock-ins the caller can see under RLS, so nobody sees more.
 - Suites: `reports_stay_test.sql` 24/24; `erase_walk_test.sql` 12/12 (local and CI only) gives somebody a hand in every table, erases them and searches every text, JSON and id column.
 
-### 1zzb. Work of people who left (01/01/2027, not live)
+### 1zzb. Work of people who left (live 01/01/2027)
 
 - **Giving work** to a person is checked when they are given it, in the database: a shift needs somebody who works at that property on that day (`private.member_works_on()`), a task an active member who may see it. What was given before they left doesn't stop later changes by others.
 - **`publish_rota_week()`** is `SECURITY DEFINER` with an empty `search_path`; it checks `rota.manage`, the property and the caller's departments, and names only people whose shifts the caller may manage. **`assign_open_shift()`** runs as the caller, so RLS and the triggers of the rota decide; it locks the shift and its claims.
