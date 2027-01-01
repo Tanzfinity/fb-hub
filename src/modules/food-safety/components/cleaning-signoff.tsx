@@ -73,7 +73,9 @@ export function CleaningSignoff({
     startTransition(async () => {
       try {
         const result = await saveCleaningSignoff(entry);
-        if (result.status === "error") setError(result.message ?? null);
+        // The server could not save it now: kept on this device and sent again, as without a connection.
+        if (result.retry) queue();
+        else if (result.status === "error") setError(result.message ?? null);
         else notice?.(result.message ?? t("signedOff"));
       } catch {
         queue();

@@ -153,10 +153,12 @@ export default async function MemberPage({
   // The reason for leaving comes only from the function that checks who may set the date.
   const { data: dates } =
     tab === "leaving"
-      ? await supabase
-          .rpc("member_dates_list", { p_org: workspace.organisation.id })
-          .eq("membership_id", member.id)
-          .maybeSingle()
+      ? await loaded(
+          supabase
+            .rpc("member_dates_list", { p_org: workspace.organisation.id })
+            .eq("membership_id", member.id)
+            .maybeSingle(),
+        )
       : { data: null };
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useKeptForm } from "@/components/forms/use-kept-form";
+import { useKeep } from "@/components/forms/use-keep";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarSync, Copy, FileUp, LayoutTemplate, Repeat, Wand2 } from "lucide-react";
@@ -55,6 +56,7 @@ export function BuildDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("rota.build");
+  const keep = useKeep();
   const ref = useRef<HTMLDialogElement>(null);
   const [source, setSource] = useState<Source | null>(null);
   const [built, setBuilt] = useState<BuildProposal | null>(null);
@@ -100,41 +102,53 @@ export function BuildDialog({
     start(async () => {
       const r =
         s === "fill"
-          ? await proposeFill({
-              orgSlug,
-              locationId,
-              week,
-              open: open.map((x) => ({
-                id: x.id,
-                startsAt: x.startsAt,
-                endsAt: x.endsAt,
-                breakMinutes: x.breakMinutes,
-              })),
-              busy,
-            })
+          ? await keep(
+              () =>
+                proposeFill({
+                  orgSlug,
+                  locationId,
+                  week,
+                  open: open.map((x) => ({
+                    id: x.id,
+                    startsAt: x.startsAt,
+                    endsAt: x.endsAt,
+                    breakMinutes: x.breakMinutes,
+                  })),
+                  busy,
+                }),
+              { repeatable: true },
+            )
           : s === "template"
-            ? await proposeTemplate({
-                orgSlug,
-                locationId,
-                week,
-                templateId,
-                busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
-                  membershipId,
-                  startsAt,
-                  endsAt,
-                })),
-              })
-            : await proposeWeek({
-                orgSlug,
-                locationId,
-                week,
-                source: s,
-                busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
-                  membershipId,
-                  startsAt,
-                  endsAt,
-                })),
-              });
+            ? await keep(
+                () =>
+                  proposeTemplate({
+                    orgSlug,
+                    locationId,
+                    week,
+                    templateId,
+                    busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
+                      membershipId,
+                      startsAt,
+                      endsAt,
+                    })),
+                  }),
+                { repeatable: true },
+              )
+            : await keep(
+                () =>
+                  proposeWeek({
+                    orgSlug,
+                    locationId,
+                    week,
+                    source: s,
+                    busy: busy.map(({ membershipId, startsAt, endsAt }) => ({
+                      membershipId,
+                      startsAt,
+                      endsAt,
+                    })),
+                  }),
+                { repeatable: true },
+              );
       if (r.status === "error") setRunError(r.message ?? t("failed"));
       else setBuilt(r.data as BuildProposal);
     });

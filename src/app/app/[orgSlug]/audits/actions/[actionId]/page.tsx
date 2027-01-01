@@ -12,7 +12,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { LoadProblem } from "@/components/load-problem";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver, withCurrent } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -47,38 +47,46 @@ export default async function AuditActionPage({
   );
   if (!action) notFound();
 
-  const [{ data: question }, { data: run }, { data: location }, people, photo, failPhoto] =
-    await Promise.all([
-      loaded(
-        supabase
-          .from("au_questions")
-          .select("section, label, guidance")
-          .eq("id", action.question_id)
-          .maybeSingle(),
-      ),
-      // Only visible to people who can see the audit itself.
-      loaded(
-        supabase
-          .from("au_runs")
-          .select("id, template_id, submitted_at, started_by")
-          .eq("id", action.run_id)
-          .maybeSingle(),
-      ),
-      loaded(supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle()),
-      listPeople(ws),
-      action.photo_path
-        ? supabase.storage.from("audit-photos").createSignedUrl(action.photo_path, 600)
-        : Promise.resolve({ data: null }),
+  const [
+    { data: question },
+    { data: run },
+    { data: location },
+    people,
+    everyone,
+    photo,
+    failPhoto,
+  ] = await Promise.all([
+    loaded(
       supabase
-        .from("au_answers")
-        .select("photo_path")
-        .eq("run_id", action.run_id)
-        .eq("question_id", action.question_id)
-        .order("answered_at", { ascending: false })
-        .order("received_at", { ascending: false })
-        .limit(1)
+        .from("au_questions")
+        .select("section, label, guidance")
+        .eq("id", action.question_id)
         .maybeSingle(),
-    ]);
+    ),
+    // Only visible to people who can see the audit itself.
+    loaded(
+      supabase
+        .from("au_runs")
+        .select("id, template_id, submitted_at, started_by")
+        .eq("id", action.run_id)
+        .maybeSingle(),
+    ),
+    loaded(supabase.from("locations").select("name").eq("id", action.location_id).maybeSingle()),
+    listPeople(ws),
+    listPeopleEver(ws),
+    action.photo_path
+      ? supabase.storage.from("audit-photos").createSignedUrl(action.photo_path, 600)
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("au_answers")
+      .select("photo_path")
+      .eq("run_id", action.run_id)
+      .eq("question_id", action.question_id)
+      .order("answered_at", { ascending: false })
+      .order("received_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
   const failPhotoUrl = failPhoto.data?.photo_path
     ? (await supabase.storage.from("audit-photos").createSignedUrl(failPhoto.data.photo_path, 600))
         .data?.signedUrl
@@ -95,7 +103,8 @@ export default async function AuditActionPage({
   const owner = action.assigned_to === ws.user.id;
   const open = action.status === "open";
   const overdue = open && action.due_on < londonToday();
-  const who = (id: string | null) => displayName(people, id) || t("someone");
+  const who = (id: string | null) => displayName(everyone, id) || t("someone");
+  const owners = await withCurrent(ws, people, action.assigned_to);
   const fixUrl = photo.data?.signedUrl ?? null;
 
   return (
@@ -233,7 +242,7 @@ export default async function AuditActionPage({
                         {action.assigned_to ? null : (
                           <option value="">{t("action.chooseOwner")}</option>
                         )}
-                        {people.map((p) => (
+                        {owners.map((p) => (
                           <option key={p.userId} value={p.userId}>
                             {p.name}
                           </option>

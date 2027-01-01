@@ -168,22 +168,22 @@ export function ChecklistRunner({
       ((item.min !== null && local.valueNumber < item.min) ||
         (item.max !== null && local.valueNumber > item.max));
 
-    if (!navigator.onLine) {
+    // On this device until it can be saved: no connection, or the server asked to try again.
+    const keepForLater = () => {
       addToOutbox(userId, entry);
       patch(item.id, { ...local, outOfRange, status: "offline", error: undefined });
       refreshQueue();
-      return;
-    }
+    };
+    if (!navigator.onLine) return keepForLater();
     patch(item.id, { ...local, outOfRange, status: "saving", error: undefined });
     try {
       const result = await recordResponse(entry);
       if (result.ok)
         patch(item.id, { status: "saved", outOfRange: result.outOfRange || outOfRange });
+      else if (result.retry) keepForLater();
       else patch(item.id, { status: "error", error: result.error });
     } catch {
-      addToOutbox(userId, entry);
-      patch(item.id, { status: "offline" });
-      refreshQueue();
+      keepForLater();
     }
   }
 

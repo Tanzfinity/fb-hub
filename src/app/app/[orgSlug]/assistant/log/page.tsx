@@ -5,7 +5,7 @@ import { AssistantTabs } from "@/components/app-shell/section-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { logRowTone } from "@/modules/assistant/log-row";
@@ -44,7 +44,7 @@ export default async function AssistantLogPage({
       .order("created_at", { ascending: false })
       .order("id")
       .limit(200),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
   const rows = data ?? [];
 

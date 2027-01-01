@@ -11,7 +11,7 @@ import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
@@ -67,7 +67,7 @@ export default async function StockDeliveriesPage({
               .limit(150)
           : Promise.resolve({ data: [] as DeliveryRow[] }),
       ),
-      listPeople(ws),
+      listPeopleEver(ws),
       current ? loadOpenOrders(ws, supabase, current.id) : { orders: [], failed: false },
     ]);
   const itemById = new Map(items.map((i) => [i.id, i]));

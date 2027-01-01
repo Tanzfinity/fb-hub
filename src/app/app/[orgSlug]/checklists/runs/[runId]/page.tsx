@@ -119,7 +119,7 @@ export default async function RunPage({
 
   const completed = run.status === "completed";
   const people = [run.completed_by, verification?.verified_by].filter((id): id is string => !!id);
-  const nameOf = new Map<string, string>();
+  const nameOf = new Map<string, string>([["", tc("formerColleague")]]);
   if (completed && people.length) {
     const { data: ps } = await loaded(
       supabase.from("profiles").select("id, full_name, preferred_name").in("id", people),
@@ -149,7 +149,7 @@ export default async function RunPage({
           {verification ? (
             <Alert tone="info" title={t("countersign.doneTitle")}>
               {t("countersign.by", {
-                name: nameOf.get(verification.verified_by) ?? "",
+                name: nameOf.get(verification.verified_by ?? "") ?? "",
                 time: formatDateTime(verification.verified_at),
               })}
               {verification.note ? ` · ${verification.note}` : ""}

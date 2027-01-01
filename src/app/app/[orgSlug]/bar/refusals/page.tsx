@@ -14,7 +14,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeopleEver, listTeam } from "@/core/people";
 import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
@@ -72,10 +72,11 @@ export default async function RefusalsPage({
   const now = nowMs();
   const since = new Date(now - 30 * 24 * 60 * 60_000).toISOString();
   const supabase = await createClient();
-  const [log, people, team] = await Promise.all([
+  const [log, people, team, former] = await Promise.all([
     loadRefusals(ws, supabase, current.id, since),
-    listPeople(ws),
+    listPeopleEver(ws),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   // The one a link names comes first, so it is never behind "Show more".
   const rows = [...log.rows].sort(
@@ -202,7 +203,7 @@ export default async function RefusalsPage({
         {!log.failed && log.rows.length === 0 ? <EmptyState title={t("refusals.none")} /> : null}
         {rows.map((r) => {
           const notes = log.notes.filter((n) => n.refusal_id === r.id);
-          const witness = memberName(team, r.witness_id);
+          const witness = memberName([...team, ...former], r.witness_id);
           const canNote = view || r.recorded_by === ws.user.id;
           return (
             <OpenRow

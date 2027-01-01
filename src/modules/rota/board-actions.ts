@@ -1,5 +1,6 @@
 "use server";
 
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import {
@@ -12,6 +13,7 @@ import {
 import { can } from "@/core/tenancy";
 import { addDays } from "@/core/time";
 import { checkRota, eachDay, gate, readRules, type CheckShift, type Issue } from "./checks";
+import { publishedMessage } from "./published";
 import { londonParts, REFERENCE_WEEKS } from "./working-time";
 import { weekBounds, weekDays } from "./week";
 import { loadBlackouts } from "./calendar";
@@ -526,13 +528,14 @@ export async function publishRotaWeek(input: z.input<typeof weekSchema>): Promis
       );
       if (error) await throwDbError(error);
     }
-    const { data, error } = await supabase.rpc("publish_rota", {
+    const { data, error } = await supabase.rpc("publish_rota_week", {
       p_organisation_id: org,
       p_location_id: d.locationId,
       p_week_start: d.week,
     });
     if (error) await throwDbError(error);
-    return { message: t("published", { count: data ?? 0 }), data: review };
+    const tc = await getTranslations("common");
+    return { message: publishedMessage(t, data, tc("formerColleague")), data: review };
   });
 }
 

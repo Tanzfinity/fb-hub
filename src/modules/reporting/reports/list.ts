@@ -1,6 +1,6 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { listPeople } from "@/core/people";
+import { listFormerPeople, listPeople } from "@/core/people";
 import { addDays, isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
 import type { Cell, Column, Figure, Finding, ReportFile, Section } from "@/lib/report-file/model";
 import { reportBase, shortDate, type BuildContext } from "./context";
@@ -90,11 +90,21 @@ export const locationIds = (ctx: BuildContext) => ctx.scope.locations.map((l) =>
 /** Today in London when the report was produced. */
 export const reportToday = (ctx: BuildContext) => londonToday(ctx.generatedAt);
 
-/** User id → display name for everyone in the business the person may see. */
-export async function nameLookup(ctx: BuildContext): Promise<(id: string | null) => string> {
-  const people = await listPeople(ctx.ws);
-  const map = new Map(people.map((p) => [p.userId, p.name]));
-  return (id) => (id ? (map.get(id) ?? "") : "");
+/**
+ * User id → display name for everyone in the business, people who have left included. `did` is for
+ * something that somebody certainly did: without an id that person was erased since.
+ */
+export async function nameLookup(
+  ctx: BuildContext,
+): Promise<(id: string | null, did?: boolean) => string> {
+  const [people, former, t] = await Promise.all([
+    listPeople(ctx.ws),
+    listFormerPeople(ctx.ws),
+    getTranslations("common"),
+  ]);
+  const erased = t("formerColleague");
+  const map = new Map([...former, ...people].map((p) => [p.userId, p.name]));
+  return (id, did = false) => (id ? (map.get(id) ?? erased) : did ? erased : "");
 }
 
 /** "Mon 01/12/2026 14:05" from an instant, in London time. */

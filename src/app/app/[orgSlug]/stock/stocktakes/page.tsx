@@ -15,7 +15,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -54,7 +54,7 @@ export default async function StocktakesPage({
           .order("id")
           .limit(50)
       : Promise.resolve({ data: [], error: null }),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
   const open = takes?.find((s) => s.status === "in_progress");
 

@@ -53,7 +53,14 @@ vi.mock("@/core/tenancy", async (original) => ({
   }),
 }));
 vi.mock("@/components/app-shell/workspace-menus", () => ({ loadMenus: async () => ({}) }));
-vi.mock("@/core/people", () => ({ listTeam: async () => [], listPeople: async () => [] }));
+vi.mock("@/core/people", () => ({
+  listTeam: async () => [],
+  listPeople: async () => [],
+  listPeopleEver: async () => [],
+  listFormerPeople: async () => [],
+  withCurrent: async () => [],
+  displayName: () => "",
+}));
 
 type Results = Record<string, FakeResult>;
 type AnyPage = (props: never) => Promise<ReactNode>;

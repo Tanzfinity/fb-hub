@@ -11,7 +11,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -66,7 +66,7 @@ export default async function HandoverPage({
         ? supabase.from("departments").select("name").eq("id", h.department_id).maybeSingle()
         : Promise.resolve({ data: null }),
     ),
-    listPeople(ws),
+    listPeopleEver(ws),
     // Repair jobs already raised from this handover's notes.
     loaded(
       maintenanceOn

@@ -14,7 +14,7 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -92,7 +92,7 @@ export default async function StocktakePage({
           ),
         ).then(({ data }) => data ?? []),
     loaded(supabase.from("locations").select("name").eq("id", take.location_id).maybeSingle()),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
 
   // A count without its items would look finished.

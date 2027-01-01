@@ -8,7 +8,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cappedTotal } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
@@ -60,7 +60,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       loaded(
         supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
       ),
-      listPeople(ws),
+      listPeopleEver(ws),
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const open = openRes.data ?? [];

@@ -15,7 +15,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { assertLoaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { addDays, formatDate, londonToday } from "@/core/time";
 import { BANK_HOLIDAY_REGIONS } from "@/modules/rota/bank-holidays";
 import { leaveYearNote } from "@/modules/rota/entitlement";
@@ -75,7 +75,7 @@ export default async function RotaLeavePage({
   const year = Number(today.slice(0, 4));
   const orgWide = can(ws, "locations.access_all");
 
-  const [types, holidays, settings, recorded, team] = await Promise.all([
+  const [types, holidays, settings, recorded, team, former] = await Promise.all([
     supabase
       .from("leave_types")
       .select(
@@ -106,6 +106,7 @@ export default async function RotaLeavePage({
       .order("starts_on", { ascending: false })
       .limit(30),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   // Settings shown here can be saved: never defaults in place of ones that could not be read.
   assertLoaded(types, holidays, settings, recorded);
@@ -113,7 +114,7 @@ export default async function RotaLeavePage({
   const active = allTypes.filter((x) => !x.archived_at);
   const typeName = new Map(allTypes.map((x) => [x.id, x.name]));
   const people = team.filter((p) => p.inReach && p.membershipId !== ws.membershipId);
-  const personName = new Map(team.map((p) => [p.membershipId, p.name]));
+  const personName = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
   const region = settings.data?.bank_holiday_region ?? "england_wales";
   const thisLeaveYear = leaveYear(today, settings.data?.leave_year_start_month ?? 1);
   const yearNote = (l: { kind: string; starts_on: string; ends_on: string }) => {

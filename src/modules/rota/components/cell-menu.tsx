@@ -477,7 +477,9 @@ export function ShiftMenu({
   const t = useTranslations("rota.quick");
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState("");
-  const [toWho, setToWho] = useState(currentId ?? "");
+  const [toWho, setToWho] = useState(
+    people.some((p) => p.membershipId === currentId) ? (currentId ?? "") : "",
+  );
   const [toDay, setToDay] = useState(date);
   const id = useId();
   const others = people.filter((p) => p.membershipId !== currentId);

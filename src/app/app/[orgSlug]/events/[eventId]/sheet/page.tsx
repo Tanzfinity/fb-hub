@@ -6,7 +6,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -63,7 +63,7 @@ export default async function EventSheetPage({
         .eq("organisation_id", org)
         .order("version", { ascending: false }),
     ),
-    listPeople(ws),
+    listPeopleEver(ws),
     departmentCover(ws),
   ]);
   if (!event) notFound();

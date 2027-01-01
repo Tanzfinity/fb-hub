@@ -143,7 +143,7 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
     const { data: handover } = await loaded(
       supabase
         .from("handovers")
-        .select("location_id")
+        .select("location_id, department_id")
         .eq("id", item.handover_id)
         .eq("organisation_id", ws.organisation.id)
         .maybeSingle(),
@@ -155,6 +155,8 @@ export async function convertItemToTask(_: ActionResult, fd: FormData) {
       .insert({
         organisation_id: ws.organisation.id,
         location_id: handover.location_id,
+        // The task is for the department of the handover, as the note was.
+        department_id: handover.department_id,
         title: item.body.slice(0, 200),
         priority:
           item.severity === "urgent" ? "urgent" : item.severity === "important" ? "high" : "normal",

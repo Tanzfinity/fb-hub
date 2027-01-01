@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
@@ -65,7 +65,7 @@ export default async function StockWastePage({
               .limit(30)
           : Promise.resolve({ data: [] }),
       ),
-      listPeople(ws),
+      listPeopleEver(ws),
       // The last four weeks of waste here, for the often-wasted buttons (no costs).
       loaded(
         current

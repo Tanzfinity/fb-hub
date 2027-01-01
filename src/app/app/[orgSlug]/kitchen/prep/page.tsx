@@ -13,7 +13,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { WordFilter } from "../../_hubs/word-filter";
 import { createClient } from "@/lib/supabase/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { ForbiddenError } from "@/core/permissions";
 import { DepartmentLimit } from "@/components/department-limit";
 import { kitchenBoards } from "@/core/kitchen-boards";
@@ -73,12 +73,13 @@ export default async function PrepPage({
   }
 
   const supabase = await createClient();
-  const [boards, day, library, departments, team] = await Promise.all([
+  const [boards, day, library, departments, team, former] = await Promise.all([
     kitchenBoards(ws, current.id),
     loadPrepDay(ws, supabase, current.id, today),
     mayManage ? loadPrepLibrary(ws, supabase, current.id) : Promise.resolve(null),
     mayManage ? loadDepartments(ws, supabase, current.id) : Promise.resolve([]),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   // Prep is the kitchen's to change; others read the list and mark what was given to them.
   const manage = mayManage && boards.prep;
@@ -241,7 +242,7 @@ export default async function PrepPage({
           {tasks.length === 0 ? <EmptyState title={t("prep.noTasks")} /> : null}
           {tasks.map((task) => {
             const status = task.status as TaskStatus;
-            const who = memberName(team, task.assigned_to);
+            const who = memberName([...team, ...former], task.assigned_to);
             const change = !closed && (boards.prep || (mine && task.assigned_to === mine));
             return (
               <li

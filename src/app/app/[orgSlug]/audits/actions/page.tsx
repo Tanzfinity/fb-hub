@@ -8,7 +8,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -54,7 +54,7 @@ export default async function AuditActionsPage({
             .limit(100)
         : query.eq("status", "open").order("due_on").order("id").limit(500);
   }
-  const [{ data: actions }, people] = await Promise.all([loaded(query), listPeople(ws)]);
+  const [{ data: actions }, people] = await Promise.all([loaded(query), listPeopleEver(ws)]);
   const site = new Map(properties.map((p) => [p.id, p.name]));
   const today = londonToday();
 
