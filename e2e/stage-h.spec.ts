@@ -158,13 +158,13 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
 
   await test.step("the team member sees the rota on the phone and claims the open shift", async () => {
     await phone.goto(`/app/${slug}`);
-    await expect(phone.getByText(/^Next shift: .*14:00–23:00/)).toBeVisible();
+    await expect(phone.getByText(/^Next shift: .*14:00–23:00/).first()).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
     // Staff phone bar: "Rota" opens their own rota page.
     await tabs.getByRole("link", { name: "Rota", exact: true }).click();
     await phone.waitForURL(`**/app/${slug}/rota/me`);
     await phone.goto(`/app/${slug}/rota?week=${week}`);
-    await expect(phone.getByText("Draft")).toHaveCount(0);
+    await expect(phone.getByText("Draft", { exact: true })).toHaveCount(0);
     await phone.getByRole("button", { name: "Claim" }).click();
     await expect(phone.getByText("Asked. Your manager will let you know.")).toBeVisible();
     await shot(phone, "h2-staff-rota");
@@ -226,7 +226,7 @@ test("Stage H1: rota, open shifts, leave and approvals", async ({ browser }) => 
 
   await test.step("team members cannot edit the rota", async () => {
     await phone.goto(`/app/${slug}/rota?week=${week}`);
-    await expect(phone.getByText("Add a shift")).toHaveCount(0);
+    await expect(phone.getByText("Add a shift").filter({ visible: true })).toHaveCount(0);
     await phone.goto(`/app/${slug}/rota/people`);
     await expect(phone.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });

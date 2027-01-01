@@ -247,7 +247,11 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     const allowanceDays = (await sentence.textContent())!.match(/\(([\d.]+) days\)/)![1];
     const leftDays = phone.locator("dt", { hasText: "Left" }).locator("~ dd").nth(1);
     await expect(leftDays).toHaveText(`${allowanceDays} days`);
-    await phone.getByText("Can't make it? Offer this shift").first().click();
+    await phone
+      .getByText("Can't make it? Offer this shift")
+      .filter({ visible: true })
+      .first()
+      .click();
     await phone.getByLabel("Note (optional)").first().fill("Dentist");
     await phone.getByRole("button", { name: "Offer shift" }).first().click();
     await expect(phone.getByText(/Shift offered/)).toBeVisible();
