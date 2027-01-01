@@ -161,6 +161,32 @@ describe("the words people use", () => {
     expect(found.indexOf(path)).toBeLessThan(3);
   });
 
+  // One word per action (owner, 01/01/2027): the words that went are still found.
+  it.each([
+    ["rota set-up", "/rota/planning"],
+    ["rota setup", "/rota/planning"],
+    ["HR set-up", "/staff/hr-setup"],
+    ["hr set up", "/staff/hr-setup"],
+    ["finance set-up", "/finance/setup"],
+    ["bills set-up", "/finance/setup"],
+    ["daily close set-up", "/finance/setup"],
+    ["rooms set-up", "/housekeeping/setup"],
+    ["spa set-up", "/spa/setup"],
+    ["clocking set-up", "/rota/timesheets"],
+    ["all reports", "/reports"],
+    ["log an issue", "/issues"],
+    ["report an issue", "/issues"],
+    ["record temperature", "/food-safety"],
+    ["log a temperature", "/food-safety"],
+    ["temperature check", "/food-safety"],
+    ["write handover", "/handovers"],
+    ["handover note", "/handovers"],
+    ["handovers", "/handovers"],
+    ["set up requirements", "/staff/competency"],
+  ])("the earlier words %s still find their page", (q, path) => {
+    expect(first(q)[0]).toBe(path);
+  });
+
   it("only names pages that exist", () => {
     const known = new Set([...pages.map((p) => p.href.replace("/app/x", "")), "/settings/people"]);
     expect(Object.keys(words).filter((path) => !known.has(path))).toEqual([]);

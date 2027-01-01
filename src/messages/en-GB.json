@@ -197,7 +197,7 @@
       "more": "More",
       "checklists": "Checklists",
       "tasks": "Tasks",
-      "handovers": "Handovers",
+      "handovers": "Shift handovers",
       "issues": "Issues",
       "sops": "SOPs",
       "procedures": "SOPs",
@@ -249,7 +249,7 @@
       "kitchen": "Kitchen",
       "bar": "Bar & drinks",
       "suppliers": "Stock suppliers",
-      "labour": "Rota set-up",
+      "labour": "Rota settings",
       "pay": "Pay & payroll",
       "finance": "Finance overview",
       "haccp": "HACCP plans",
@@ -343,7 +343,7 @@
         "food_safety": "Record your first temperature",
         "allergens": "Add your first dish and its allergens",
         "tasks": "Set your first task",
-        "handovers": "Write your first handover",
+        "handovers": "Write your first shift handover",
         "sop_library": "Write your first procedure",
         "stock": "Add your first stock item",
         "events": "Add your first event",
@@ -357,10 +357,10 @@
       "greetingLead": "Good {period},",
       "noDepartments": "No departments yet. Add them under Properties & Departments.",
       "openIssues": "{count, plural, one {# open issue} other {# open issues}}",
-      "noHandovers": "No handovers yet.",
+      "noHandovers": "No shift handovers yet.",
       "acknowledged": "Acknowledged",
       "awaiting": "Awaiting",
-      "openHandovers": "Open handovers",
+      "openHandovers": "Open shift handovers",
       "birthdays": {
         "title": "Birthdays coming up",
         "today": "Today",
@@ -699,7 +699,7 @@
       "evSettings": "Settings",
       "hkBoard": "Room board",
       "hkAssign": "Assign",
-      "hkSetup": "Set-up",
+      "hkSetup": "Settings",
       "housekeepingLabel": "Housekeeping sections",
       "fsSuppliers": "Approved suppliers",
       "fsHaccp": "HACCP",
@@ -721,7 +721,7 @@
       "fiBudgets": "Budgets",
       "fiKey": "Key figures",
       "fiCosts": "Cash and bills",
-      "fiSetup": "Set-up",
+      "fiSetup": "Settings",
       "fiCapex": "CAPEX",
       "fiCount": "Count a till",
       "joinersLeavers": "Joiners and leavers",
@@ -791,18 +791,18 @@
         "/requests": "holiday, annual leave, time off, book holiday, day off",
         "/approvals/requests": "time off, holiday, annual leave, shift swap",
         "/approvals": "shift swap, holiday, sign off",
-        "/rota/planning": "labour, opening hours, cover, budget",
-        "/rota/timesheets": "hours worked, wages, clock-ins",
+        "/rota/planning": "labour, opening hours, cover, budget, rota set-up, rota setup, rota set up",
+        "/rota/timesheets": "hours worked, wages, clock-ins, clocking set-up, clocking setup, clocking settings",
         "/rota/week-plan": "labour, forecast, wages",
         "/clock": "sign in, start work, break",
         "/staff": "team, people, employees",
         "/staff/pay": "wages, salary, payslip, labour",
         "/staff/pay/bands": "wages, salary",
         "/staff/reports": "staff report, people report, turnover, headcount",
-        "/staff/competency": "training, certificates",
+        "/staff/competency": "training, certificates, set up requirements, qualification requirements",
         "/finance/profit-and-loss": "labour, wages, costs, sales",
         "/rota/takings": "sales, revenue, labour",
-        "/food-safety": "fridge, freezer, temperature, probe",
+        "/food-safety": "fridge, freezer, temperature, probe, record a temperature, record temperature, log a temperature, temperature check",
         "/maintenance/equipment": "fridge, freezer, oven, appliance",
         "/maintenance": "repair, broken, fault",
         "/stock/waste": "waste report, food waste, spoilage",
@@ -810,12 +810,17 @@
         "/stock/deliveries": "goods in",
         "/food-safety/deliveries": "goods in",
         "/eighty-six": "sold out, out of stock",
-        "/issues": "accident, incident, near miss",
-        "/reports": "waste report, staff report, labour report, sales report, export",
+        "/issues": "accident, incident, near miss, log an issue, report an issue",
+        "/reports": "waste report, staff report, labour report, sales report, export, all reports",
         "/reports/performance": "sales, labour",
         "/briefings": "announcement, news, message",
         "/sops": "procedures, policies",
         "/allergens": "dishes, menu",
+        "/staff/hr-setup": "HR set-up, HR setup, HR set up",
+        "/finance/setup": "finance set-up, finance setup, finance set up, bills set-up, daily close set-up",
+        "/housekeeping/setup": "rooms set-up, rooms setup, rooms set up, housekeeping set-up",
+        "/spa/setup": "spa set-up, spa setup, spa set up",
+        "/handovers": "write a handover, write handover, handover note, shift handover",
         "/settings/people": "invite, users, logins"
       }
     },
@@ -827,9 +832,9 @@
         "issue": "Report an issue",
         "fault": "Report a fault",
         "leave": "Leave request",
-        "temperature": "Temperature check",
+        "temperature": "Record a temperature",
         "waste": "Waste",
-        "handover": "Handover note",
+        "handover": "Write a shift handover",
         "briefing": "Briefing",
         "event": "Event"
       }
@@ -869,9 +874,9 @@
       },
       "actions": {
         "startChecks": "Start opening checks",
-        "logIssue": "Log an issue",
-        "handover": "Shift handover",
-        "recordTemperature": "Record temperature",
+        "logIssue": "Report an issue",
+        "handover": "Write a shift handover",
+        "recordTemperature": "Record a temperature",
         "recordDelivery": "Record a delivery",
         "startBarSetUp": "Start bar set-up",
         "recordWaste": "Record waste",
@@ -1078,7 +1083,7 @@
         "allergens": "Menus and allergens",
         "stock": "Stock",
         "spaDay": "Spa day",
-        "spaSetup": "Spa set-up",
+        "spaSetup": "Treatments and settings",
         "rota": "Rota and time",
         "growing": "Growing and listening",
         "team": "Team",
@@ -1090,7 +1095,7 @@
       "pages": {
         "checklists": "Checklists",
         "tasks": "Tasks",
-        "handovers": "Handovers",
+        "handovers": "Shift handovers",
         "briefings": "Briefings",
         "issues": "Issues",
         "maintenance": "Maintenance",
@@ -1131,7 +1136,7 @@
         "spaSettings": "Spa settings",
         "rota": "Rota",
         "weekPlan": "Week plan",
-        "labour": "Rota set-up",
+        "labour": "Rota settings",
         "requests": "My requests",
         "clock": "Clock in and out",
         "timesheets": "Timesheets",
@@ -1151,7 +1156,7 @@
         "financeSales": "Monthly sales",
         "financeCosts": "Cash and bills",
         "financeImport": "Accounts from a spreadsheet",
-        "financeSetup": "Finance set-up",
+        "financeSetup": "Finance settings",
         "foodSafety": "Food safety",
         "cleaning": "Cleaning",
         "deliveryChecks": "Delivery checks",
@@ -1162,7 +1167,7 @@
         "regulatory": "Regulatory Intelligence",
         "licences": "Your licences",
         "martynsLaw": "Martyn's Law",
-        "reports": "All reports",
+        "reports": "Reports",
         "performance": "Performance summary",
         "workforceReports": "Workforce reports",
         "takings": "Takings",
@@ -1176,7 +1181,7 @@
         "refusals": "Refusals log",
         "stockOrder": "Order list",
         "eventSettings": "Event settings",
-        "roomsSetup": "Rooms set-up",
+        "roomsSetup": "Room settings",
         "teamRequests": "Team requests",
         "shiftNotice": "Shift notice",
         "onboardingSteps": "Onboarding steps",
@@ -1194,7 +1199,7 @@
         "activities": "Activities",
         "hrQuestions": "Questions for HR",
         "successors": "Who could take over",
-        "hrSetup": "HR set-up",
+        "hrSetup": "HR settings",
         "cases": "Cases",
         "payBands": "Pay bands and bonuses",
         "tips": "Tips",
@@ -1417,7 +1422,7 @@
     "photo": "There is a photo here, but it could not be loaded. Refresh the page to try again.",
     "part": "Part of this page could not be loaded. Refresh the page to try again.",
     "weekFigures": "Hotel figures, expected covers or the weather could not be loaded, so “No data” in the rota may be wrong. Refresh the page to try again.",
-    "handovers": "Handovers could not be loaded. This does not mean there are none. Refresh the page to try again.",
+    "handovers": "Shift handovers could not be loaded. This does not mean there are none. Refresh the page to try again.",
     "departments": "Issues and tasks by department could not be loaded. Refresh the page to try again."
   },
   "settings": {
@@ -2029,7 +2034,7 @@
     "tasks": "Tasks",
     "takings": "Takings",
     "sops": "SOPs",
-    "handovers": "Handovers",
+    "handovers": "Shift handovers",
     "staff": "Team",
     "incidents": "Issues and incidents",
     "briefings": "Daily briefings",
@@ -2123,7 +2128,7 @@
       "sop_acknowledgement": "Read and acknowledge",
       "sop_review": "Approve procedure",
       "task_overdue": "Overdue task",
-      "handover_unacknowledged": "Handover to acknowledge",
+      "handover_unacknowledged": "Shift handover to acknowledge",
       "certificate_expiring": "Certificate expiring",
       "incident_open": "Issue",
       "briefing_unread": "Read today's briefing",
@@ -2131,7 +2136,7 @@
       "allergen_unapproved": "Dish to approve",
       "allergen_unread": "Allergen change to read",
       "cleaning_missed": "Cleaning not signed off",
-      "temperature_missing": "No temperature logged today",
+      "temperature_missing": "No temperature recorded today",
       "checklist_countersign": "Checklist to countersign",
       "clock_in_missing": "Not clocked in",
       "open_shift_soon": "Open shift to fill",
@@ -2624,28 +2629,28 @@
     "status": "Status"
   },
   "handovers": {
-    "title": "Handovers",
+    "title": "Shift handovers",
     "description": "What the next shift needs to know. Issues stay open until someone resolves them.",
-    "write": "Write handover",
+    "write": "Write a shift handover",
     "writeDescription": "Record what happened and what the next shift needs to know.",
     "openIssues": "Open issues",
     "openIssuesDescription": "Issues from earlier shifts that haven't been resolved yet.",
     "noOpenIssues": "No open issues.",
-    "recent": "Recent handovers",
-    "none": "No handovers yet",
-    "noneBody": "Write the first handover at the end of your shift.",
+    "recent": "Recent shift handovers",
+    "none": "No shift handovers yet",
+    "noneBody": "Write the first shift handover at the end of your shift.",
     "acknowledgedBadge": "Acknowledged",
     "awaiting": "Awaiting acknowledgement",
     "taskCreated": "Task created",
     "noLocations": "Add a property first (Properties & Departments).",
     "byline": "By {name} at {time}",
-    "submitted": "Handover submitted. Managers on the next shift have been notified.",
+    "submitted": "Shift handover submitted. Managers on the next shift have been notified.",
     "acknowledgedBy": "Acknowledged by {name} at {time}.",
     "ackTitle": "Incoming manager",
     "ackBody": "Acknowledge once you have read this handover and taken ownership of the open issues.",
-    "acknowledge": "Acknowledge handover",
-    "acknowledged": "Handover acknowledged.",
-    "acknowledgedMany": "{count, plural, =0 {Nothing to mark: they had already been read.} one {# handover marked as read.} other {# handovers marked as read.}}",
+    "acknowledge": "Acknowledge shift handover",
+    "acknowledged": "Shift handover acknowledged.",
+    "acknowledgedMany": "{count, plural, =0 {Nothing to mark: they had already been read.} one {# shift handover marked as read.} other {# shift handovers marked as read.}}",
     "awaitingAck": "Waiting for the incoming manager to acknowledge.",
     "noItems": "No issues recorded.",
     "resolve": "Resolve",
@@ -2693,12 +2698,12 @@
       "severity": "Priority",
       "details": "Details",
       "removeItem": "Remove",
-      "submit": "Submit handover"
+      "submit": "Submit shift handover"
     },
     "errors": {
       "shift": "Say which shift this is.",
       "empty": "Add a summary or at least one issue.",
-      "generic": "Please check the handover details.",
+      "generic": "Please check the shift handover details.",
       "tasksOff": "Switch on Task Management to turn issues into tasks."
     },
     "reportAsFault": "Report as a fault",
@@ -2709,7 +2714,7 @@
       "link": "See the open issues"
     },
     "openIssuesError": "Open issues could not be loaded. Try again.",
-    "recentError": "Recent handovers could not be loaded. Try again.",
+    "recentError": "Recent shift handovers could not be loaded. Try again.",
     "itemsError": "The issues in this handover could not be loaded. Try again.",
     "ackBox": "Acknowledgement"
   },
@@ -3583,10 +3588,10 @@
     "description": "Everything waiting for your decision, in one place.",
     "waiting": "{count, plural, one {# item waiting for you} other {# items waiting for you}}",
     "empty": "Nothing waiting for you",
-    "emptyBody": "SOPs and bills to approve, handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
+    "emptyBody": "SOPs and bills to approve, shift handovers to acknowledge, issues without an owner, leave requests, open-shift claims and shift swaps will appear here.",
     "sops": "SOPs to approve",
     "sopsHint": "Read the procedure, then approve it or send it back with what to change.",
-    "handovers": "Handovers to acknowledge",
+    "handovers": "Shift handovers to acknowledge",
     "handoversHint": "Acknowledge once you've read it and taken over the open issues.",
     "issues": "Issues without an owner",
     "issuesHint": "Take an issue to own it, or open it to assign someone else.",
@@ -3637,7 +3642,7 @@
     "propertyWide": "Whole property"
   },
   "reportsHub": {
-    "title": "All reports",
+    "title": "Reports",
     "range": "{from} – {to}",
     "empty": "No reports are available to you yet. Your manager can give you access.",
     "open": "Open",
@@ -3698,7 +3703,7 @@
     "turnOnLabel": "Turn on two-step sign-in, {name}"
   },
   "reports": {
-    "title": "Reports",
+    "title": "Trends and comparisons",
     "download": "Download CSV",
     "filters": "Report period and property",
     "lastDays": "Last {n} days",
@@ -4483,7 +4488,7 @@
     "tools": {
       "title": "Planning tools",
       "hint": "Staffing levels, templates, contracted hours and a CSV of this week.",
-      "planning": "Rota set-up",
+      "planning": "Rota settings",
       "csv": "Download this week (CSV)",
       "timesheets": "Timesheets",
       "leave": "Leave and absence",
@@ -4515,7 +4520,7 @@
       "free": "Free"
     },
     "planning": {
-      "title": "Rota set-up",
+      "title": "Rota settings",
       "description": "How many people you need, saved templates and how the rota works.",
       "remove": "Remove",
       "levels": {
@@ -5458,8 +5463,8 @@
       "salesFor": "Expected sales on {day}",
       "noteFor": "Note for {day}",
       "hours": "{n} h",
-      "ratioUsed": "Suggested hours use {n} covers per staff hour (Rota set-up).",
-      "noRatio": "Set covers per staff hour under Rota set-up to see suggested hours.",
+      "ratioUsed": "Suggested hours use {n} covers per staff hour (Rota settings).",
+      "noRatio": "Set covers per staff hour under Rota settings to see suggested hours.",
       "save": "Save week plan",
       "costBudgetNow": "Labour cost budget: {amount}. People who can see pay compare it with the estimated cost on the rota.",
       "commentsTitle": "Comments",
@@ -5857,7 +5862,7 @@
     "kiosk": {
       "title": "Clock in",
       "invalidTitle": "This tablet isn't set up",
-      "invalid": "The link is not valid any more. A manager can make a new tablet link in Clocking set-up.",
+      "invalid": "The link is not valid any more. A manager can make a new tablet link in Clocking settings.",
       "failed": "That didn't work. Please try again.",
       "timeNow": "The time is {time}",
       "padTitle": "Enter your PIN",
@@ -5901,7 +5906,7 @@
       "privacy": "Taventra Hub records the time, this tablet's location and a photo when you clock in, take a break or clock out. Photos are kept for 60 days."
     },
     "setup": {
-      "title": "Clocking set-up",
+      "title": "Clocking settings",
       "description": "How staff clock in and out at this property, and where it is.",
       "backToTimesheets": "Back to timesheets",
       "howTitle": "How staff clock in",
@@ -5958,7 +5963,7 @@
     "sheets": {
       "title": "Timesheets",
       "description": "Clocked time against the rota. Correct anything that's wrong, then approve.",
-      "setup": "Clocking set-up",
+      "setup": "Clocking settings",
       "csv": "Download (CSV)",
       "approveAll": "{count, plural, one {Approve # entry} other {Approve # entries}}",
       "allApproved": "Nothing to approve",
@@ -6708,7 +6713,7 @@
   "hr": {
     "changes": {
       "failed": "Your plans could not be loaded. Try again.",
-      "off": "New plans can't be started: this is switched off in HR set-up. Your earlier plans stay here.",
+      "off": "New plans can't be started: this is switched off in HR settings. Your earlier plans stay here.",
       "openTitle": "Open",
       "closedTitle": "Closed",
       "none": "No open plans",
@@ -7056,7 +7061,7 @@
     "listening": {
       "pagesLabel": "Surveys and activities",
       "off": "This is off.",
-      "toSetup": "Switch it on in HR set-up",
+      "toSetup": "Switch it on in HR settings",
       "gone": "This isn't here any more.",
       "tabs": {
         "surveys": "Surveys",
@@ -7798,7 +7803,7 @@
       }
     },
     "setup": {
-      "title": "HR set-up",
+      "title": "HR settings",
       "description": "What your business chooses for HR.",
       "failed": "This couldn't be loaded. Try again.",
       "readOnly": "You can look at this page. Changing it needs somebody who looks after the whole business.",
@@ -7898,7 +7903,7 @@
         "secondHint": "Somebody asks, and somebody else who may approve agrees. Nobody agrees to their own.",
         "secondOn": "Pay changes need a second person: on",
         "offRule": "Switching it off takes two people as well: one asks, another confirms.",
-        "offCounts": "Only people who can open HR set-up, may approve and work for every property count. Somebody who approves for one property doesn't.",
+        "offCounts": "Only people who can open HR settings, may approve and work for every property count. Somebody who approves for one property doesn't.",
         "offWho": "Can confirm: {names}.",
         "offNobody": "Nobody else can confirm.",
         "offAsk": "Ask to switch it off",
@@ -8162,7 +8167,7 @@
         "save_union_details": "Changed the trade union statement's details",
         "give_union_statement": "Gave the trade union statement",
         "view_union_list": "Viewed who has the trade union statement",
-        "save_setup": "Changed HR set-up",
+        "save_setup": "Changed HR settings",
         "ask_second_off": "Asked to switch off an approval step",
         "hold_records": "Kept someone's records for longer",
         "release_hold": "Stopped keeping someone's records for longer",
@@ -8255,7 +8260,7 @@
       "gone": "This isn't here any more.",
       "saved": "Saved.",
       "off": "Hiring is switched off. It needs the date of your own data protection check (DPIA).",
-      "offLink": "Open HR set-up",
+      "offLink": "Open HR settings",
       "offAsk": "Ask whoever looks after HR.",
       "addApplicant": "Add an applicant",
       "askVacancy": "Ask for a vacancy",
@@ -8332,7 +8337,7 @@
         "title": "Applicants' details",
         "deleted": "Deleted",
         "after": "{months, plural, one {# month} other {# months}} after the decision",
-        "hint": "Your choice in HR set-up. The form tells applicants.",
+        "hint": "Your choice in HR settings. The form tells applicants.",
         "change": "Change"
       },
       "vacancies": {
@@ -8625,8 +8630,8 @@
       },
       "keep": {
         "title": "Their details",
-        "on": "Deleted on {date}, as you chose in HR set-up.",
-        "undecided": "Deleted on {date} if nothing happens before that. Your time after a decision is in HR set-up.",
+        "on": "Deleted on {date}, as you chose in HR settings.",
+        "undecided": "Deleted on {date} if nothing happens before that. Your time after a decision is in HR settings.",
         "asked": "They asked you to keep them in mind. Deleted on {date}.",
         "hired": "The application is deleted on {date}. Their staff record stays.",
         "held": "Kept for longer: {reason}",
@@ -8864,7 +8869,7 @@
       "title": "Cases",
       "description": "Only the cases you handle. Nobody else sees that they exist.",
       "failed": "Your cases could not be loaded. Try again.",
-      "off": "New cases can't be opened: this is switched off in HR set-up. Your earlier cases stay here.",
+      "off": "New cases can't be opened: this is switched off in HR settings. Your earlier cases stay here.",
       "openTitle": "Open",
       "closedTitle": "Closed",
       "none": "No open cases",
@@ -9076,7 +9081,7 @@
       "me": "Me",
       "description": "Who was hurt, how, and what was decided about reporting it. Issues never show this.",
       "failed": "The records could not be loaded. Try again.",
-      "off": "New accidents aren't recorded here: this is switched off in HR set-up. Earlier records stay.",
+      "off": "New accidents aren't recorded here: this is switched off in HR settings. Earlier records stay.",
       "waiting": "Decide about reporting",
       "waitingHint": "What was written matches something that usually has to be reported to HSE.",
       "all": "All records",
@@ -9533,8 +9538,8 @@
       "description": "What came in, everybody's share, and when it has to be paid.",
       "failed": "This couldn't be loaded. Try again.",
       "notChosen": "Choose first who shares the tips, and how.",
-      "setup": "Open HR set-up",
-      "setupWho": "Somebody who looks after HR set-up chooses it.",
+      "setup": "Open HR settings",
+      "setupWho": "Somebody who looks after HR settings chooses it.",
       "months": "Months",
       "none": "No tips have been recorded yet.",
       "start": "Add a month",
@@ -9625,7 +9630,7 @@
         "equal": "the same for everybody who worked",
         "points": "by points of the position, times hours"
       },
-      "change": "Change in HR set-up",
+      "change": "Change in HR settings",
       "pointsTitle": "Points of each position",
       "pointsHint": "More points, a bigger share for each hour. 0 means the position gets no tips: give a fair reason in your policy.",
       "pointsHintOther": "0 means the position gets no tips: give a fair reason in your policy. Any other number counts the same here.",
@@ -9920,7 +9925,7 @@
         "empty": "There is nothing in this file.",
         "tooMany": "This file has more than 5,000 rows. Ask for it in parts."
       },
-      "hiringOff": "Switch on applicants in HR set-up first.",
+      "hiringOff": "Switch on applicants in HR settings first.",
       "notYours": "You need another permission for this. Ask somebody who has it.",
       "sent": "What was sent",
       "sentHint": "No copy of what was sent is kept here: only counts, times and results. A name shows only where a line was refused.",
@@ -10683,9 +10688,9 @@
     "setup": {
       "kitchenOnly": "The equipment, cleaning schedule and food safety plan here are for the kitchen and the people who run the whole property to change. You can read them and record checks as usual.",
       "suppliersOnly": "Supplier approval, documents and details are for the kitchen and the people who run the whole property to change. You can read them and record deliveries as usual.",
-      "checkFailed": "We could not check whether you look after food safety set-up here, so the controls are hidden. Reload the page to try again.",
+      "checkFailed": "We could not check whether you look after food safety settings here, so the controls are hidden. Reload the page to try again.",
       "planByKitchen": "No plan yet. The kitchen, or the people who run the whole property, start the plan here.",
-      "refused": "You can't do this. Food safety set-up here is for the kitchen and the people who run the whole property.",
+      "refused": "You can't do this. Food safety settings here are for the kitchen and the people who run the whole property.",
       "refusedSuppliers": "You can't do this. Supplier approval is for the kitchen and the people who run the whole property."
     },
     "limits": {
@@ -10712,16 +10717,16 @@
     },
     "temperatures": {
       "title": "Food safety",
-      "description": "Log fridge, freezer and hot-holding temperatures. A reading outside the limits opens a corrective action.",
+      "description": "Record fridge, freezer and hot-holding temperatures. A reading outside the limits opens a corrective action.",
       "readingFor": "Reading for {name} (°C)",
-      "log": "Log",
-      "logged": "Temperature logged.",
-      "loggedOut": "Temperature logged. It is outside the limits, so a corrective action has been opened and managers have been told.",
+      "log": "Record",
+      "logged": "Temperature recorded.",
+      "loggedOut": "Temperature recorded. It is outside the limits, so a corrective action has been opened and managers have been told.",
       "outsideWarning": "This is outside the limits. Say what you did; a corrective action will be opened.",
       "actionTaken": "What did you do?",
       "actionPlaceholder": "For example: moved food to another fridge and called the engineer",
       "lastToday": "Last today: {reading} at {time}",
-      "noneToday": "Nothing logged today.",
+      "noneToday": "Nothing recorded today.",
       "readingsFailed": "Today's readings could not be loaded. Refresh the page to try again.",
       "inRange": "Within limits",
       "outOfRange": "Outside limits",
@@ -10764,7 +10769,7 @@
       "add": "Record delivery",
       "recorded": "Delivery recorded.",
       "recordedIssue": "Delivery recorded and a corrective action opened.",
-      "frozenNotSaved": "The frozen temperature was not saved with the delivery. Log it in Temperatures or in a checklist.",
+      "frozenNotSaved": "The frozen temperature was not saved with the delivery. Record it in Temperatures or in a checklist.",
       "tooWarm": "You accepted chilled food recorded above 8°C, and no issue was noted. Ask your manager before it is used, and report an issue so that the decision is on record.",
       "recentTitle": "Recent deliveries",
       "none": "No deliveries recorded at this property yet.",
@@ -11518,7 +11523,7 @@
     "stats": {
       "urgent": "Critical items",
       "checks": "Checklists",
-      "temperatures": "Temperatures logged",
+      "temperatures": "Temperatures recorded",
       "cleaning": "Cleaning signed off",
       "issues": "Open issues",
       "staff": "People on the rota",
@@ -11561,11 +11566,11 @@
     "overdueSince": "Due {when}",
     "dueAt": "Due {time}",
     "late": "Overdue",
-    "handoverTitle": "Latest handover",
-    "noHandover": "No handovers here yet.",
+    "handoverTitle": "Latest shift handover",
+    "noHandover": "No shift handovers here yet.",
     "acknowledged": "Acknowledged",
     "awaiting": "Waiting",
-    "writeHandover": "Write a handover",
+    "writeHandover": "Write a shift handover",
     "loadFailed": "Some of this page couldn't be loaded just now, so it may be incomplete. Refresh the page to try again.",
     "hero": {
       "title": "Checks to do today",
@@ -11726,7 +11731,7 @@
           },
           "everyDay": {
             "title": "Use it every day",
-            "body": "From now on, managers open <b>My work</b> each morning and clear what is waiting. Staff open <b>Today</b> on their phone to see their shifts and tasks. At the end of a shift, managers write a handover."
+            "body": "From now on, managers open <b>My work</b> each morning and clear what is waiting. Staff open <b>Today</b> on their phone to see their shifts and tasks. At the end of a shift, managers write a shift handover."
           }
         }
       },
@@ -11943,7 +11948,7 @@
           },
           "publish": {
             "title": "Publish the week",
-            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Rota set-up</b>.",
+            "body": "When the week is ready, select <b>Publish rota</b> <m>1</m>. The next window shows how many shifts are new, changed or removed. Once published, everyone gets a reminder before their shift; choose when (or turn reminders off) under <b>HR & Payroll</b>, <b>Rota settings</b>.",
             "alt": "The rota for a week with changes, with the Publish rota button highlighted."
           },
           "confirm": {
@@ -11964,7 +11969,7 @@
         "steps": {
           "levels": {
             "title": "Say how many people you need",
-            "body": "Open <b>HR & Payroll</b>, then <b>Rota set-up</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
+            "body": "Open <b>HR & Payroll</b>, then <b>Rota settings</b>. On <b>Staffing levels</b>, select <b>Add staffing level</b> <m>1</m> and say how many people a department needs and when. The rota then shows gaps. Under <b>Forecast guide</b>, set the covers one hour of staff time serves <m>2</m>. Opening hours have their own tab <m>3</m>.",
             "alt": "Staffing levels, with Add staffing level, Covers per staff hour and the Opening hours tab highlighted."
           },
           "settings": {
@@ -12143,14 +12148,14 @@
             "alt": "The New task form, with the task, Assign to, Repeats and Create task controls highlighted."
           },
           "handover": {
-            "title": "Write a handover",
-            "body": "At the end of a shift, open <b>Handovers</b> under <b>Operations</b> and press <b>Write handover</b>. Choose the shift <m>1</m>, write a short summary <m>2</m>, then add anything to follow up <m>3</m>: a note, an incident, maintenance, stock, a guest or a to do.",
-            "alt": "The Write handover page, with the shift buttons, the summary and the follow-up types highlighted."
+            "title": "Write a shift handover",
+            "body": "At the end of a shift, open <b>Shift handovers</b> under <b>Operations</b> and press <b>Write a shift handover</b>. Choose the shift <m>1</m>, write a short summary <m>2</m>, then add anything to follow up <m>3</m>: a note, an incident, maintenance, stock, a guest or a to do.",
+            "alt": "The Write a shift handover page, with the shift buttons, the summary and the follow-up types highlighted."
           },
           "submit": {
             "title": "Submit it",
-            "body": "Select <b>Submit handover</b> <m>1</m>. The next manager on duty sees it in <b>My work</b> and in <b>Approvals</b>, and selects <b>Acknowledge</b>, so you know it was read.",
-            "alt": "The bottom of the handover form, with the Submit handover button highlighted."
+            "body": "Select <b>Submit shift handover</b> <m>1</m>. The next manager on duty sees it in <b>My work</b> and in <b>Approvals</b>, and selects <b>Acknowledge</b>, so you know it was read.",
+            "alt": "The bottom of the handover form, with the Submit shift handover button highlighted."
           }
         }
       },
@@ -12242,9 +12247,9 @@
         "steps": {
           "setup": {
             "title": "Choose how staff clock in",
-            "body": "Open <b>Timesheets</b>, then <b>Clocking set-up</b>. Staff can scan a QR poster with their phone <m>1</m>, or use a shared tablet at the property <m>2</m> with their own PIN. Set the allowed distance from the property <m>3</m>; clocking further away is still recorded but flagged. You can also approve time that matches the rota automatically <m>4</m>.",
+            "body": "Open <b>Timesheets</b>, then <b>Clocking settings</b>. Staff can scan a QR poster with their phone <m>1</m>, or use a shared tablet at the property <m>2</m> with their own PIN. Set the allowed distance from the property <m>3</m>; clocking further away is still recorded but flagged. You can also approve time that matches the rota automatically <m>4</m>.",
             "tip": "The location is only recorded when someone clocks in or out, never in between, and staff are told this.",
-            "alt": "Clocking set-up, with the QR code and tablet options, the allowed distance and automatic approval highlighted."
+            "alt": "Clocking settings, with the QR code and tablet options, the allowed distance and automatic approval highlighted."
           },
           "timesheets": {
             "title": "Check and approve the week",
@@ -12297,7 +12302,7 @@
         "steps": {
           "needs": {
             "title": "Say who needs what",
-            "body": "Open <b>HR & Payroll</b>, <b>Qualifications</b>, then <b>Set up requirements</b>. Under <b>Qualification types</b> <m>2</m>, add the certificates your business uses. Under <b>Who needs what</b> <m>1</m>, choose a role, a department or everyone.",
+            "body": "Open <b>HR & Payroll</b>, <b>Qualifications</b>, then <b>Qualification requirements</b>. Under <b>Qualification types</b> <m>2</m>, add the certificates your business uses. Under <b>Who needs what</b> <m>1</m>, choose a role, a department or everyone.",
             "alt": "Qualification requirements, with the Who needs what and Qualification types tabs highlighted."
           },
           "add": {
@@ -12307,8 +12312,8 @@
           },
           "gaps": {
             "title": "See who has a gap",
-            "body": "Open <b>Qualifications</b>. Choose how far ahead to look <m>1</m>, tick <b>Only people with gaps</b> <m>2</m> and select <b>Show</b> <m>3</m>. Each person shows what is valid, expiring, expired or missing. To change what is needed, select <b>Set up requirements</b> <m>4</m>.",
-            "alt": "Qualifications, with Expiring within, Only people with gaps, Show and Set up requirements highlighted.",
+            "body": "Open <b>Qualifications</b>. Choose how far ahead to look <m>1</m>, tick <b>Only people with gaps</b> <m>2</m> and select <b>Show</b> <m>3</m>. Each person shows what is valid, expiring, expired or missing. To change what is needed, select <b>Qualification requirements</b> <m>4</m>.",
+            "alt": "Qualifications, with Expiring within, Only people with gaps, Show and Qualification requirements highlighted.",
             "tip": "This shows what you have recorded. It does not show that your business meets its legal duties."
           },
           "skills": {
@@ -12356,7 +12361,7 @@
       },
       "record-temperatures-cleaning-and-deliveries": {
         "title": "Record temperatures, cleaning and deliveries",
-        "summary": "Log fridge and freezer readings, sign off cleaning and check in deliveries.",
+        "summary": "Record fridge and freezer readings, sign off cleaning and check in deliveries.",
         "steps": {
           "equipment": {
             "title": "Add your equipment first (managers)",
@@ -12364,9 +12369,9 @@
             "alt": "Food safety equipment, with Add equipment and the department, lowest and highest temperature of a fridge highlighted."
           },
           "temperatures": {
-            "title": "Log a temperature",
-            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and select <b>Log</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager.",
-            "alt": "Food safety temperatures, with the tabs, a reading field and the Log button highlighted."
+            "title": "Record a temperature",
+            "body": "Open <b>Food safety</b>. The tabs <m>1</m> lead to temperatures, cleaning, deliveries and equipment. Type the reading for each fridge, freezer or hot-holding unit <m>2</m> and select <b>Record</b> <m>3</m>. A reading outside the set range raises a corrective action for a manager.",
+            "alt": "Food safety temperatures, with the tabs, a reading field and the Record button highlighted."
           },
           "schedule": {
             "title": "Set the cleaning tasks (managers)",
@@ -12380,7 +12385,7 @@
           },
           "deliveries": {
             "title": "Check in a delivery",
-            "body": "Under <b>Delivery checks</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the temperature of chilled food <m>2</m>. Frozen temperatures are logged in the kitchen's own checks, under <b>Temperatures</b> or in a checklist. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
+            "body": "Under <b>Delivery checks</b>, press <b>Record a delivery</b>. Choose the supplier <m>1</m> and record the temperature of chilled food <m>2</m>. Frozen temperatures are recorded in the kitchen's own checks, under <b>Temperatures</b> or in a checklist. Say whether it was accepted, accepted with an issue <m>3</m> or rejected, then press <b>Record delivery</b>.",
             "tip": "Follow your own food safety procedures for what to accept. Taventra Hub keeps the record; it does not decide what is safe.",
             "alt": "The Record a delivery form, with the supplier, chilled temperature and Accepted with an issue highlighted."
           }
@@ -12764,7 +12769,7 @@
         "summary": "Set up your prices and terms once, then send a priced document the organiser can read and accept online.",
         "steps": {
           "open": {
-            "title": "Find the set-up pages",
+            "title": "Find the settings pages",
             "body": "Choose the property at the top of the screen. Open <b>Events</b>, then <b>Event settings</b>. Under <b>Selling events</b>, open <b>Business details and contract terms</b> <m>1</m> first, then <b>Price list</b> <m>2</m>. Each property has its own.",
             "alt": "Event settings, with the Open buttons for the business details and the price list highlighted.",
             "tip": "Only people who can manage events at the property see any of this. Team members never see prices, proposals or contracts."
@@ -13302,12 +13307,12 @@
         "steps": {
           "settings": {
             "title": "Choose how your property works (managers)",
-            "body": "Open <b>Rooms</b>, <b>Housekeeping</b>, then <b>Set-up</b>. Choose whether a clean room must be inspected before it is ready <m>1</m> and how long you keep lost property <m>2</m>, then select <b>Save settings</b> <m>3</m>.",
+            "body": "Open <b>Rooms</b>, <b>Housekeeping</b>, then <b>Settings</b>. Choose whether a clean room must be inspected before it is ready <m>1</m> and how long you keep lost property <m>2</m>, then select <b>Save settings</b> <m>3</m>.",
             "alt": "Housekeeping settings, with inspection, how long to keep lost property and Save settings highlighted."
           },
           "setup": {
             "title": "Add your rooms (managers)",
-            "body": "In <b>Set-up</b>, open <b>Room types</b> <m>1</m> and add types such as Double or Suite. Then open <b>Rooms</b> and select <b>Add rooms</b>. Type the room numbers <m>2</m>; 101-112 adds them all at once. Choose the room type <m>3</m> and select <b>Add rooms</b> <m>4</m>.",
+            "body": "In <b>Settings</b>, open <b>Room types</b> <m>1</m> and add types such as Double or Suite. Then open <b>Rooms</b> and select <b>Add rooms</b>. Type the room numbers <m>2</m>; 101-112 adds them all at once. Choose the room type <m>3</m> and select <b>Add rooms</b> <m>4</m>.",
             "alt": "Adding rooms, with Room types, the room numbers, the room type and Add rooms highlighted."
           },
           "choose": {
@@ -13369,13 +13374,13 @@
         "steps": {
           "method": {
             "title": "Choose how staff clock in",
-            "body": "Open <b>HR & Payroll</b>, <b>Timesheets</b>, then <b>Clocking set-up</b>. Each property chooses one way: <b>QR code on their phone</b> <m>1</m> or <b>Tablet at the property</b> <m>2</m>. For the QR code, set how far away someone may be <m>3</m>. You can also have time that matches the rota approved for you <m>4</m>.",
-            "alt": "Clocking set-up, with the QR code and tablet choices, the allowed distance and automatic approval highlighted."
+            "body": "Open <b>HR & Payroll</b>, <b>Timesheets</b>, then <b>Clocking settings</b>. Each property chooses one way: <b>QR code on their phone</b> <m>1</m> or <b>Tablet at the property</b> <m>2</m>. For the QR code, set how far away someone may be <m>3</m>. You can also have time that matches the rota approved for you <m>4</m>.",
+            "alt": "Clocking settings, with the QR code and tablet choices, the allowed distance and automatic approval highlighted."
           },
           "link": {
             "title": "Set up the tablet",
             "body": "Select <b>Save</b> <m>1</m>. Then select <b>Make tablet link</b> <m>2</m>; after the first time it says <b>Make a new tablet link</b>. Open the link in the tablet's browser and add it to the home screen. The link is shown once. Making a new one stops the old link working.",
-            "alt": "The bottom of Clocking set-up, with Save and the tablet link button highlighted.",
+            "alt": "The bottom of Clocking settings, with Save and the tablet link button highlighted.",
             "tip": "Using the QR code instead? Select <b>Open the poster to print</b>, print it and put it where staff arrive."
           },
           "pins": {
@@ -13405,8 +13410,8 @@
           },
           "kitchen": {
             "title": "Kitchen",
-            "body": "<b>Kitchen</b> brings together temperatures, deliveries, cleaning, recipes and stock for today. The buttons at the top let you <b>Record temperature</b> <m>1</m>, <b>Record a delivery</b> <m>2</m> or <b>Add to prep list</b> <m>3</m>.",
-            "alt": "The Kitchen page, with Record temperature, Record a delivery and Add to prep list highlighted."
+            "body": "<b>Kitchen</b> brings together temperatures, deliveries, cleaning, recipes and stock for today. The buttons at the top let you <b>Record a temperature</b> <m>1</m>, <b>Record a delivery</b> <m>2</m> or <b>Add to prep list</b> <m>3</m>.",
+            "alt": "The Kitchen page, with Record a temperature, Record a delivery and Add to prep list highlighted."
           },
           "bar": {
             "title": "Bar & drinks",
@@ -13541,8 +13546,8 @@
           },
           "choose": {
             "title": "Choose times for HR and pay",
-            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, and tips from the day they were paid. When the time is over, the records are deleted at night.",
-            "alt": "How long records are kept in HR set-up, highlighted, with a time for each kind of record.",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR settings</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, and tips from the day they were paid. When the time is over, the records are deleted at night.",
+            "alt": "How long records are kept in HR settings, highlighted, with a time for each kind of record.",
             "tip": "Is a claim open? Add the person under Kept for longer. Their HR records, and closed cases that name them, stay until you end it."
           },
           "places": {
@@ -13556,7 +13561,7 @@
           },
           "people": {
             "title": "When somebody leaves",
-            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their name, personal details, documents and notes are deleted. Their hours, shifts, approved leave, pay rates and place of work stay under the name \"Former colleague\", so that the figures of earlier years don't change. Two records keep their name, because they never change: the allergen details of a dish they approved, and event sheets as they were issued. A name that a colleague typed in a note stays too. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR set-up."
+            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their name, personal details, documents and notes are deleted. Their hours, shifts, approved leave, pay rates and place of work stay under the name \"Former colleague\", so that the figures of earlier years don't change. Two records keep their name, because they never change: the allergen details of a dish they approved, and event sheets as they were issued. A name that a colleague typed in a note stays too. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR settings."
           }
         }
       },
@@ -13571,7 +13576,7 @@
           },
           "approvals": {
             "title": "See everything to approve",
-            "body": "At the bottom of My work, select <b>Open Approvals</b>. It holds SOPs to approve, handovers to acknowledge, issues without an owner and leave requests <m>1</m>. For leave, the button at the top right <m>2</m> lets you tick the requests you want and approve them together.",
+            "body": "At the bottom of My work, select <b>Open Approvals</b>. It holds SOPs to approve, shift handovers to acknowledge, issues without an owner and leave requests <m>1</m>. For leave, the button at the top right <m>2</m> lets you tick the requests you want and approve them together.",
             "alt": "The Approvals page, with the list of everything waiting and the button for choosing several requests highlighted."
           },
           "waiting": {
@@ -13627,7 +13632,7 @@
         "steps": {
           "open": {
             "title": "Choose the month",
-            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
+            "body": "Open <b>Finance</b>, then <b>Settings</b> and <b>Sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
             "alt": "Monthly sales, with the month buttons highlighted."
           },
           "type": {
@@ -13637,7 +13642,7 @@
           },
           "elsewhere": {
             "title": "When there is no box",
-            "body": "Sales that come from takings, Events or Spa have no box, so they are never counted twice. Someone who manages Finance can change this under <b>Where each figure comes from</b> in the set-up."
+            "body": "Sales that come from takings, Events or Spa have no box, so they are never counted twice. Someone who manages Finance can change this under <b>Where each figure comes from</b> in Finance settings."
           }
         }
       },
@@ -13671,7 +13676,7 @@
           },
           "paid": {
             "title": "Record what is paid",
-            "body": "First choose in <b>Set-up</b>, <b>Paying bills</b>, from which month you record payments. Then open <b>Bills</b> and the <b>To pay</b> tab: late bills come first. Tick what you have paid. To record a part payment, change the amount. Then choose the day and how it was paid. Taventra Hub only records payments; it never sends money."
+            "body": "First choose in <b>Finance settings</b>, <b>Paying bills</b>, from which month you record payments. Then open <b>Bills</b> and the <b>To pay</b> tab: late bills come first. Tick what you have paid. To record a part payment, change the amount. Then choose the day and how it was paid. Taventra Hub only records payments; it never sends money."
           },
           "undo": {
             "title": "Undo a payment or use a credit note",
@@ -13758,8 +13763,8 @@
         "steps": {
           "setup": {
             "title": "Set it up once for each property",
-            "body": "Somebody who manages Finance opens <b>Daily close set-up</b>. Choose the first day to close <m>1</m>, add every till with its float <m>2</m>, and say whether a different person must sign. That is the best choice: nobody then checks their own count. If your team is too small for it, one person can do both, and the day says so.",
-            "alt": "Daily close set-up, with the first day and the tills highlighted."
+            "body": "Somebody who manages Finance opens <b>Daily close settings</b>. Choose the first day to close <m>1</m>, add every till with its float <m>2</m>, and say whether a different person must sign. That is the best choice: nobody then checks their own count. If your team is too small for it, one person can do both, and the day says so.",
+            "alt": "Daily close settings, with the first day and the tills highlighted."
           },
           "month": {
             "title": "See which days are left",
@@ -13816,7 +13821,7 @@
           },
           "count": {
             "title": "Count your stock at the month end",
-            "body": "Count everything in food and drink near the last day of the month and have it signed off. One count is the end of one month and the start of the next. Finance set-up says how many days before or after still count; deliveries and waste in between are added or taken off."
+            "body": "Count everything in food and drink near the last day of the month and have it signed off. One count is the end of one month and the start of the next. Finance settings say how many days before or after still count; deliveries and waste in between are added or taken off."
           },
           "type": {
             "title": "If you count on paper",
@@ -13845,7 +13850,7 @@
           },
           "type": {
             "title": "Write down the rest",
-            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none. Once a month is closed, reopen it before you change an amount in it or before it. Tips that were typed for the whole company show their amount only to people who can see the cash flow. They are typed in the cash flow set-up, and each day keeps its own amount.",
+            "body": "Choose one property. Deposits for rooms, other vouchers and tips are typed under <b>Write down what you hold</b> <m>1</m>: what you held at the end of a day, not what came in. £0 means none. Once a month is closed, reopen it before you change an amount in it or before it. Tips that were typed for the whole company show their amount only to people who can see the cash flow. They are typed in the cash flow settings, and each day keeps its own amount.",
             "alt": "Write down what you hold highlighted."
           },
           "cancelled": {
@@ -13922,11 +13927,11 @@
           },
           "status": {
             "title": "Compare the properties",
-            "body": "<b>Properties</b> puts the one furthest below its budget first. <b>Profit the manager controls</b> leaves out the costs that your business chose in the set-up, such as rent. <b>Central costs</b> belong to no property. Open a property to see its month. If you can’t see pay, sales and the food and drink margin are shown instead of the profit."
+            "body": "<b>Properties</b> puts the one furthest below its budget first. <b>Profit the manager controls</b> leaves out the costs that your business chose in Finance settings, such as rent. <b>Central costs</b> belong to no property. Open a property to see its month. If you can’t see pay, sales and the food and drink margin are shown instead of the profit."
           },
           "needs": {
             "title": "See what needs you",
-            "body": "<b>Needs you</b> lists what is worse than budget, profit and costs, the largest first and five at most. Under that come days without sales, budgets that wait for your approval and a month that can be closed. The smallest difference that is listed is set in the set-up. “Next 14 days” has rooms, covers, events and bills that are due. If you record payments, bills that are paid are left out. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0."
+            "body": "<b>Needs you</b> lists what is worse than budget, profit and costs, the largest first and five at most. Under that come days without sales, budgets that wait for your approval and a month that can be closed. The smallest difference that is listed is chosen in Finance settings. “Next 14 days” has rooms, covers, events and bills that are due. If you record payments, bills that are paid are left out. Further down, <b>Still needed</b> names each missing cost. Add it, or choose <b>Nothing was spent</b> if it was £0."
           },
           "key": {
             "title": "Open the key figures",
@@ -13957,7 +13962,7 @@
           },
           "upload": {
             "title": "Choose the place and the file",
-            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Accounts</b>. Choose the property, or the whole business <m>1</m>, and the file <m>2</m>. Choose the month <m>3</m> only when the file has one month and doesn't name it. Select <b>Check the file</b> <m>4</m>. Nothing is saved yet.",
+            "body": "Open <b>Finance</b>, then <b>Settings</b> and <b>Accounts</b>. Choose the property, or the whole business <m>1</m>, and the file <m>2</m>. Choose the month <m>3</m> only when the file has one month and doesn't name it. Select <b>Check the file</b> <m>4</m>. Nothing is saved yet.",
             "alt": "The upload form, with the property, the file, the month and Check the file highlighted."
           },
           "check": {
@@ -14051,7 +14056,7 @@
           },
           "own": {
             "title": "Keep a list of what the business owns",
-            "body": "In <b>Set-up</b>, <b>What you own</b>, choose the month the list starts. Then, in <b>CAPEX</b>, open <b>See everything</b> and add each item with its cost and the years it will be used. From that month, depreciation in the profit and loss comes from the list. When something is sold or scrapped, open it and say so. Your accountant decides the tax treatment."
+            "body": "In <b>Finance settings</b>, <b>What you own</b>, choose the month the list starts. Then, in <b>CAPEX</b>, open <b>See everything</b> and add each item with its cost and the years it will be used. From that month, depreciation in the profit and loss comes from the list. When something is sold or scrapped, open it and say so. Your accountant decides the tax treatment."
           }
         }
       },
@@ -14060,13 +14065,13 @@
         "summary": "Choose which HR parts your business uses, who reads reports and how long records are kept.",
         "steps": {
           "open": {
-            "title": "Open HR set-up",
-            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. You need the HR permission and two-step sign-in. Only somebody who looks after the whole business can change it."
+            "title": "Open HR settings",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR settings</b>. You need the HR permission and two-step sign-in. Only somebody who looks after the whole business can change it."
           },
           "locked": {
             "title": "Why some parts are locked",
             "body": "Cases, the accident record, changes, surveys and hiring start switched off. They hold very personal details, so your business does its own data protection check (a DPIA) first. When it is signed, type its date <m>1</m> and tick the part <m>2</m>. Taventra Hub does not do this check for you and does not judge it.",
-            "alt": "Speak up, cases, accidents and changes in HR set-up, with the date of the data protection check for cases and the Cases switch highlighted.",
+            "alt": "Speak up, cases, accidents and changes in HR settings, with the date of the data protection check for cases and the Cases switch highlighted.",
             "tip": "Ask your solicitor or data protection adviser if you are not sure how to do the check."
           },
           "readers": {
@@ -14229,7 +14234,7 @@
         "steps": {
           "policy": {
             "title": "Before the first month",
-            "body": "Choose in <b>HR set-up</b> who shares the tips and how. Then open <b>HR & Payroll</b>, <b>Tips</b>, and record your <b>Tips policy</b>. Ask the team first. Everybody who works here can read it."
+            "body": "Choose in <b>HR settings</b> who shares the tips and how. Then open <b>HR & Payroll</b>, <b>Tips</b>, and record your <b>Tips policy</b>. Ask the team first. Everybody who works here can read it."
           },
           "start": {
             "title": "Add a month",
@@ -14621,8 +14626,8 @@
         "steps": {
           "setup": {
             "title": "Decide who approves",
-            "body": "Open <b>Finance</b>, <b>Set-up</b>, <b>Bills set-up</b>. For each role choose <b>Can't approve</b>, <b>Up to an amount</b> or <b>Any amount</b> <m>1</m>. Then turn on <b>Bills need approval</b> <m>2</m>. Bills that are in already stay as they are. The Owner can always approve any amount.",
-            "alt": "Bills set-up, with the roles and Bills need approval highlighted."
+            "body": "Open <b>Finance</b>, <b>Settings</b>, <b>Bills</b>. For each role choose <b>Can't approve</b>, <b>Up to an amount</b> or <b>Any amount</b> <m>1</m>. Then turn on <b>Bills need approval</b> <m>2</m>. Bills that are in already stay as they are. The Owner can always approve any amount.",
+            "alt": "Bill settings, with the roles and Bills need approval highlighted."
           },
           "approve": {
             "title": "Approve a bill",
@@ -14788,7 +14793,7 @@
       "add": "Add equipment",
       "import": "Copy from food safety",
       "importDone": "{count, plural, =0 {Nothing new to copy.} one {# item copied from food safety.} other {# items copied from food safety.}}",
-      "importHint": "Adds fridges, freezers and hot-holding units you already log temperatures for.",
+      "importHint": "Adds fridges, freezers and hot-holding units you already record temperatures for.",
       "none": "No equipment listed yet",
       "noneBody": "Add the equipment you want to keep service dates and repair history for.",
       "nextService": "Next service {date}",
@@ -17579,7 +17584,7 @@
     "title": "Qualifications",
     "description": "Who holds the qualifications their role or department requires: valid, expiring soon, expired or missing.",
     "tab": "Qualifications",
-    "setupLink": "Set up requirements",
+    "setupLink": "Qualification requirements",
     "filters": {
       "location": "Property",
       "department": "Department",
@@ -17944,7 +17949,7 @@
       "chooseRooms": "Tick at least one room."
     },
     "setup": {
-      "title": "Rooms set-up",
+      "title": "Room settings",
       "description": "Room types, rooms and this property's housekeeping settings.",
       "optional": "optional",
       "settingsTitle": "Property settings",
@@ -18269,7 +18274,7 @@
       "refusal": "Refusals log",
       "roomsBoard": "Rooms board",
       "lostItem": "Log lost item",
-      "handover": "Write handover",
+      "handover": "Write a shift handover",
       "jobs": "Repairs",
       "reportFault": "Report a fault",
       "events": "Events",
@@ -18297,7 +18302,7 @@
       "faults": "Room faults",
       "lost_property": "Lost property",
       "arrivals": "Arrivals and departures",
-      "handovers": "Handovers",
+      "handovers": "Shift handovers",
       "jobs": "Urgent and overdue repairs",
       "services": "Services due",
       "events_upcoming": "Coming up",
@@ -18331,7 +18336,7 @@
       "emptyOwn": "You have no open issues in this department."
     },
     "handovers": {
-      "empty": "No handovers written yet.",
+      "empty": "No shift handovers written yet.",
       "unread": "Not acknowledged"
     },
     "covers": {
@@ -21158,7 +21163,7 @@
       "body": "Staff open Taventra in the browser. There is no app store and no hardware to buy.",
       "items": [
         {
-          "name": "Log a fridge temperature",
+          "name": "Record a fridge temperature",
           "alt": "The temperatures page on a phone with the latest fridge, freezer and hot cupboard readings."
         },
         {
@@ -21247,7 +21252,7 @@
           "result": "£4,280 of £4,500"
         },
         {
-          "label": "Log fridge and hot-hold temperatures from a phone",
+          "label": "Record fridge and hot-hold temperatures from a phone",
           "result": "Walk-in fridge 3.7°C"
         },
         {
@@ -21289,7 +21294,7 @@
       "title": "Your whole venue, one sign-in away",
       "points": [
         "See today's rota and who's in",
-        "Log temperatures and checks from your phone",
+        "Record temperatures and checks from your phone",
         "Approve holiday and swaps in a tap",
         "Hand over to the next shift"
       ]
@@ -21712,7 +21717,7 @@
       "guestRetention": "Keep guest contact details for (months)",
       "guestRetentionHint": "After this, guest names, emails and phone numbers on finished bookings are removed. Takings figures are kept.",
       "saved": "Saved.",
-      "tabsLabel": "Set-up pages",
+      "tabsLabel": "Settings pages",
       "tabs": {
         "general": "General",
         "rooms": "Rooms and equipment",
@@ -21799,7 +21804,7 @@
       "nextWeek": "Next week",
       "nextDay": "Next day",
       "emptyTitle": "Nothing to show yet",
-      "emptyBody": "Add rooms and treatments in set-up, then book from this page.",
+      "emptyBody": "Add rooms in Spa settings and treatments under Treatments, then book from this page.",
       "noTherapist": "No therapist",
       "noRoom": "No room",
       "imported": "Imported",
@@ -21819,7 +21824,7 @@
       "importRules": "Taventra takes only the booking's time, length, treatment code, status and therapist and room names. Anything else the system sends, such as notes or health details, is dropped.",
       "bookTitle": "New booking",
       "bookBody": "Add guests and treatments, or choose a package. Find a free time first if you need one.",
-      "setupFirst": "Add a room, a treatment and a therapist in set-up first.",
+      "setupFirst": "Add a room in Spa settings, then a treatment and its therapist under Treatments.",
       "book": "Book",
       "bookWith": "Book with {name}",
       "turnoverAfter": "then {minutes} minutes to get the room ready",
@@ -21860,7 +21865,7 @@
       "moveTitle": "Move this booking",
       "consentTitle": "Consent",
       "consentForm": "{title}, version {version}",
-      "noConsentForm": "Publish a consent form in set-up first.",
+      "noConsentForm": "Publish a consent form in Spa settings first.",
       "consentGiven": "Consent given, recorded {when} by {who}.",
       "consentWithdrawnAt": "Consent withdrawn, recorded {when} by {who}.",
       "consentMissing": "Consent not recorded yet.",
@@ -22836,7 +22841,7 @@
       "event_invoice_overdue": "Overdue invoice: {title}",
       "event_numbers_due": "Final numbers: {title}",
       "event_sheet_unissued": "Function sheet: {title}",
-      "handover_unacknowledged": "Handover: {title}",
+      "handover_unacknowledged": "Shift handover: {title}",
       "haccp_change_recorded": "HACCP plan: {title}",
       "haccp_no_plan": "HACCP plan: {title}",
       "haccp_review_due": "HACCP plan: {title}",
@@ -23168,11 +23173,11 @@
       "why": {
         "choose_source": "Two places have an amount. Choose which one counts.",
         "sales": "Type the month's sales without VAT.",
-        "takings": "No takings for this month. Enter them, or choose to type sales in the set-up.",
+        "takings": "No takings for this month. Enter them, or choose to type sales in Finance settings.",
         "costs": "Add a bill or a monthly cost, or say it isn't used.",
         "pay": "Some hours have no pay rate or no department.",
-        "payConnect": "No hours or pay yet. Choose where pay comes from in the set-up. If only agency staff worked here, say that nothing was spent.",
-        "connect": "Its source isn't connected. Check it in the set-up.",
+        "payConnect": "No hours or pay yet. Choose where pay comes from in Finance settings. If only agency staff worked here, say that nothing was spent.",
+        "connect": "Its source isn't connected. Check it in Finance settings.",
         "events": "Some events have no price.",
         "spa": "Some treatments have no price.",
         "stock": "Some deliveries have no cost.",
@@ -23180,7 +23185,7 @@
         "stockNone": "No deliveries this month. Add them in Stock.",
         "business": "The whole business pays this for the property. Enter it once, for the whole business.",
         "businessAsk": "The whole business pays this for the property. Someone who covers the whole business can enter it.",
-        "below": "Enter it, or say in the set-up that there is none.",
+        "below": "Enter it, or say in Finance settings that there is none.",
         "choose_sourceAsk": "Two places have an amount. Someone who manages Finance needs to say which one counts.",
         "takingsAsk": "No takings for this month. Enter them.",
         "costsAsk": "Add a bill or a monthly cost. If there is none, someone who manages Finance can record that.",
@@ -23189,16 +23194,16 @@
         "payConnectAsk": "No hours or pay yet. Someone who manages Finance needs to say where pay comes from.",
         "connectAsk": "Its source isn't connected. Someone who manages Finance needs to check it.",
         "belowAsk": "Enter it. If there is none, someone who manages Finance can record that.",
-        "belowSome": "No answer for {places}. Enter it, or say in the set-up that there is none.",
+        "belowSome": "No answer for {places}. Enter it, or say in Finance settings that there is none.",
         "belowSomeAsk": "No answer for {places}. Enter it. If there is none, someone who manages Finance can record that.",
         "accountsMatch": "Some accounts aren't matched to a line yet. Match them, or every profit figure stays open.",
         "accountsMatchAsk": "Some accounts aren't matched to a line yet. Someone who manages Finance and can see pay can match them.",
-        "accountsNone": "The accounts have no amount for it. Match an account to it, or say in the set-up that it isn't used.",
+        "accountsNone": "The accounts have no amount for it. Match an account to it, or say in Finance settings that it isn't used.",
         "accountsNoneAsk": "The accounts have no amount for it. Someone who manages Finance and can see pay can match an account to it.",
-        "accountsBusiness": "The accounts have it, and the business pays it for the property too. Say in the set-up who pays it: if both do, choose that. Or leave the account out.",
+        "accountsBusiness": "The accounts have it, and the business pays it for the property too. Say in Finance settings who pays it: if both do, choose that. Or leave the account out.",
         "accountsBusinessAsk": "The accounts have it, and the business pays it for the property too. Someone who manages Finance needs to say who pays it.",
-        "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in the set-up of each property that it isn't used.",
-        "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in the set-up of each property who pays it, or leave the account out.",
+        "accountsNoneAll": "The accounts have no amount for it. Match an account to it, or say in Finance settings, for each property, that it isn't used.",
+        "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in Finance settings, for each property, who pays it, or leave the account out.",
         "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it.",
         "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it.",
         "budgeted": "It is in the budget and nothing is entered. Add a bill or a monthly cost, or say that nothing was spent.",
@@ -23437,7 +23442,7 @@
         "none": "There is nothing left to pay in this list.",
         "startTitle": "Keep track of what is paid",
         "start": "Say from which month you record payments, and every bill that is still to be paid is listed here, late ones first.",
-        "startAsk": "This business doesn’t record payments yet. Someone who manages Finance for the whole business can start it in the set-up.",
+        "startAsk": "This business doesn’t record payments yet. Someone who manages Finance for the whole business can start it in Finance settings.",
         "startAction": "Choose the month",
         "oldTitle": "This bill is still to be paid",
         "oldBody": "It was due before {month}, when payments started to be recorded, so it counts as settled. Say so if it isn’t.",
@@ -23512,7 +23517,7 @@
       "notApproved": "Not approved yet"
     },
     "setup": {
-      "title": "Finance set-up",
+      "title": "Finance settings",
       "description": "Your answers decide where each figure comes from. You can change them at any time.",
       "stepsLabel": "Set-up questions",
       "stepOf": "Question {n} of {total}",
@@ -23645,7 +23650,7 @@
       "costsPay": "Pay",
       "costsPayHint": "Only needed when the accounts of this property and the whole business both have pay. Where pay comes from is under \"Where each figure comes from\".",
       "pages": {
-        "label": "Set-up pages",
+        "label": "Settings pages",
         "setup": "Questions",
         "sales": "Sales",
         "import": "Accounts",
@@ -24581,7 +24586,7 @@
         "ask": "Ask a department",
         "person": "Who fills it in",
         "personHint": "People whose role can draft budgets and who work in the department. They see the lines of their part and nothing else.",
-        "nobody": "Nobody can be asked yet. The person needs a role that can draft budgets, and their department needs a part of the business in the Finance set-up.",
+        "nobody": "Nobody can be asked yet. The person needs a role that can draft budgets, and their department needs a part of the business in Finance settings.",
         "askButton": "Ask for this part",
         "asked": "Asked. They have a notification.",
         "remove": "Stop asking",
@@ -24985,7 +24990,7 @@
         "markPaid": "Mark bills as paid",
         "nothingToPay": "There is nothing left to pay in this list.",
         "startPayments": "Say from which month you record payments, and the bills still to be paid are listed here.",
-        "askPayments": "This business doesn’t record payments yet. Someone who manages Finance can start it in the set-up.",
+        "askPayments": "This business doesn’t record payments yet. Someone who manages Finance can start it in Finance settings.",
         "openSetup": "Choose the month",
         "owedToUs": "Owed to the business",
         "eventInvoices": "Event invoices",
@@ -25041,7 +25046,7 @@
         "paid": "Paid so far",
         "paidNote": "From bills marked as paid",
         "paidNone": "Not recorded",
-        "paidNoneNote": "Paying bills is off in Set-up",
+        "paidNoneNote": "Paying bills is off in Finance settings",
         "over": "Over budget",
         "under": "Under budget",
         "overNote": "Mostly because of {name}",
@@ -25111,8 +25116,8 @@
         "left": "Years left",
         "all": "See everything",
         "none": "Nothing is in the list yet.",
-        "off": "Taventra can work out depreciation from a list of what the business owns. The list starts in Set-up.",
-        "setup": "Open Set-up",
+        "off": "Taventra can work out depreciation from a list of what the business owns. The list starts in Finance settings.",
+        "setup": "Open Finance settings",
         "written": "Written down"
       },
       "foot": "Every amount is without VAT. Estimates for managing the business, not statutory accounts.",
@@ -25424,7 +25429,7 @@
         "done": "Written down",
         "none": "Nothing is in the list yet. Add what the business uses for more than a year.",
         "off": "The list has not started",
-        "offBody": "Choose in Set-up the month from which depreciation comes from this list. Until then it is typed as a monthly cost.",
+        "offBody": "Choose in Finance settings the month from which depreciation comes from this list. Until then it is typed as a monthly cost.",
         "gone": "Sold, scrapped or lost",
         "goneMeta": "{how}, {date}",
         "goneWords": {
@@ -25799,7 +25804,7 @@
       "setup": {
         "title": "Set up the cash flow",
         "description": "Five questions give a first forecast. You can answer them in any order and change them later.",
-        "change": "Change the cash flow set-up",
+        "change": "Change the cash flow settings",
         "open": "Open the cash flow",
         "first": "Five questions for a first forecast",
         "firstCount": "{n} of 5 answered",
@@ -25987,7 +25992,7 @@
         "other": "Other"
       },
       "setup": {
-        "title": "Daily close set-up",
+        "title": "Daily close settings",
         "description": "Choose how each property counts its tills and signs its day. Change it whenever you like.",
         "box": "How {property} closes its day",
         "save": "Save",
@@ -26072,7 +26077,7 @@
         "previousDay": "Previous day",
         "nextDay": "Next day",
         "none1": "No till to count here",
-        "none2": "Tills are added in Finance set-up, under Daily close. Ask whoever manages Finance.",
+        "none2": "Tills are added in Finance settings, under Daily close. Ask whoever manages Finance.",
         "closed": "This day is closed. Ask a manager to open it again if a count is wrong.",
         "mine": "You counted {amount} at {time}",
         "byOther": "Counted by somebody else",
@@ -26265,7 +26270,7 @@
           "waiting": "Not counted",
           "added": "Added after this day",
           "count": "Count a till",
-          "none": "There is no till yet. Somebody who manages Finance adds one in the set-up.",
+          "none": "There is no till yet. Somebody who manages Finance adds one in Finance settings.",
           "reports": "The till reports: {reason}",
           "notUsed": "Not used that day: “{reason}”"
         },
@@ -26305,12 +26310,12 @@
         "stops": {
           "sale": "Sales of {stream} are missing",
           "spa_price": "A finished treatment in Spa has no price",
-          "choose": "Two systems sent sales of {stream}. Choose one in Finance set-up",
+          "choose": "Two systems sent sales of {stream}. Choose one in Finance settings",
           "vat": "The VAT on {stream} is missing",
           "split": "Food and drink do not add up to their sales",
           "no_sales": "No sales are entered",
           "payment_undone": "An event payment was undone in Events. Take it out of the day",
-          "no_tills": "There is no till to count. Add one in Finance set-up",
+          "no_tills": "There is no till to count. Add one in Finance settings",
           "no_count": "No till is counted",
           "count": "{name} is not counted",
           "cash_report": "The cash on the till report of {name} is missing",
@@ -26336,7 +26341,7 @@
           "drink": "Of which drink",
           "splitHint": "Without VAT. Leave both empty if you don't split them.",
           "fromTill": "{stream}: {amount} without VAT, from the connected till",
-          "monthly": "{stream}: typed once a month in Finance, so it is not asked here. To close days with it, take the month’s amount away or choose Takings as its source in Finance set-up.",
+          "monthly": "{stream}: typed once a month in Finance, so it is not asked here. To close days with it, take the month’s amount away or choose Takings as its source in Finance settings.",
           "other": "Tips, vouchers and deposits",
           "otherMeta": "Money taken that is not a sale of this day.",
           "tips": "Optional tips",
@@ -26416,14 +26421,14 @@
           "open": "See every day"
         },
         "handIn": "{name}, {when}",
-        "nobodySigns": "Nobody is left who may sign this day: each of them counted a till or handed it in. Somebody who manages Finance can let another person sign, or let one person close a day in Finance set-up."
+        "nobodySigns": "Nobody is left who may sign this day: each of them counted a till or handed it in. Somebody who manages Finance can let another person sign, or let one person close a day in Finance settings."
       },
       "month": {
         "title": "Daily close",
         "description": "What was sold, how it was paid and what is in the till, signed each day.",
         "offTitle": "{property} does not use daily close yet",
         "offBody": "It takes a few questions: the first day, the tills and who signs.",
-        "offAsk": "Somebody who manages Finance can start it in the set-up.",
+        "offAsk": "Somebody who manages Finance can start it in Finance settings.",
         "offButton": "Set up daily close",
         "before": "Daily close starts on {day} here.",
         "figures": {
@@ -27039,7 +27044,7 @@
         "deliveryOnly": "Delivery {when}"
       },
       "setup": {
-        "title": "Bills set-up",
+        "title": "Bill settings",
         "description": "Who approves bills, and what to ask about. Every choice is yours.",
         "save": "Save",
         "whole": "These choices are for the whole business. Ask somebody who can see all of it.",
@@ -27097,7 +27102,7 @@
         "over": "Over your limit",
         "author": "You added or changed it",
         "waitsFor": "{n, plural, one {{names} can approve it} other {One of these can approve it: {names}}}",
-        "waitsForNobody": "Nobody can approve it yet. The owner decides that in Set-up.",
+        "waitsForNobody": "Nobody can approve it yet. The owner decides that in Bill settings.",
         "asked": "Question asked",
         "askedYou": "For you to answer",
         "seePhoto": "{n, plural, one {See the photo} other {See the photo, # pages}}",
