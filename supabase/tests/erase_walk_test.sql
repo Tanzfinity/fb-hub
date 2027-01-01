@@ -202,10 +202,10 @@ begin
       if before = after and exists (select 1 from auth.users where id = m.user_id and email = v_email) and exists (select 1 from public.memberships where id = m2 and status = 'active') then npass := npass + 1;
       else fails := fails || 'W10 the other business changed'::text; end if;
 
-      -- W11 A colleague with the same name keeps it, next to their own id
+      -- W11 A colleague with the same name keeps it, next to their own id (in the share added above: the demo's own tips can have them under their first name)
       ntotal := ntotal + 1;
       if (select full_name from public.profiles where id = twin) = 'Zelda Uniquename2'
-         and not exists (select 1 from private.tip_steps t, jsonb_array_elements(t.shares) e where t.period_id = tp and e ->> 'membership_id' = mt::text and e ->> 'person' <> 'Zelda Uniquename2') then npass := npass + 1;
+         and (select count(*) from private.tip_steps t, jsonb_array_elements(t.shares) e where t.period_id = tp and e ->> 'membership_id' = mt::text and e ->> 'pence' = '777' and e ->> 'person' = 'Zelda Uniquename2') = 1 then npass := npass + 1;
       else fails := fails || 'W11 a colleague with the same name lost it'::text; end if;
     end if;
   end loop;
