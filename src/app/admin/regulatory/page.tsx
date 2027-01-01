@@ -11,6 +11,8 @@ import Link from "@/components/ui/link";
 import { NATIONS } from "@/core/nations";
 import { formatDate, formatDateTime } from "@/core/time";
 import { DOC_TYPES, REG_CATEGORIES } from "@/modules/regulatory/categories";
+import { getSessionClaims } from "@/core/auth";
+import { TwoStepNeeded } from "../demos/two-step-needed";
 import { requireAdmin } from "../guard";
 import { formatPence } from "@/core/money";
 import {
@@ -48,7 +50,10 @@ export default async function AdminRegulatoryPage() {
       .order("created_at")
       .order("id")
       .limit(200),
-    loaded(supabase.rpc("reg_admin_ai_status")),
+    // Only with two-step sign-in, as every decision here: without it the rest of the page still opens.
+    (await getSessionClaims())?.aal === "aal2"
+      ? loaded(supabase.rpc("reg_admin_ai_status"))
+      : Promise.resolve({ data: null }),
   ]);
   const failed = queue.error || sources.error || candidates.error;
   const queueRows = queue.data ?? [];
@@ -77,30 +82,36 @@ export default async function AdminRegulatoryPage() {
           <CardDescription>{t("analysis.description")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <ul className="flex flex-col gap-1 text-sm">
-            <li>
-              {t("analysis.mode", {
-                mode: live ? t("analysis.modeLive") : t("analysis.modePractice"),
-              })}
-            </li>
-            <li>
-              {t("analysis.budget", {
-                used: formatPence(Math.ceil((ai?.used_millipence_this_month ?? 0) / 1000)),
-                budget: formatPence(ai?.budget_pence ?? 0),
-              })}
-            </li>
-            <li>
-              {t("analysis.waiting", {
-                count: (live ? ai?.waiting_live : ai?.waiting_practice) ?? 0,
-              })}
-            </li>
-          </ul>
+          {ai ? (
+            <ul className="flex flex-col gap-1 text-sm">
+              <li>
+                {t("analysis.mode", {
+                  mode: live ? t("analysis.modeLive") : t("analysis.modePractice"),
+                })}
+              </li>
+              <li>
+                {t("analysis.budget", {
+                  used: formatPence(Math.ceil(ai.used_millipence_this_month / 1000)),
+                  budget: formatPence(ai.budget_pence),
+                })}
+              </li>
+              <li>
+                {t("analysis.waiting", {
+                  count: live ? ai.waiting_live : ai.waiting_practice,
+                })}
+              </li>
+            </ul>
+          ) : (
+            <TwoStepNeeded path="/admin/regulatory" body={t("analysis.twoStep")} />
+          )}
           <p className="text-muted-foreground text-sm">{t("analysis.liveNote")}</p>
-          <ActionForm action={analyseWaitingVersions} className="gap-2">
-            <div>
-              <SubmitButton>{t("analysis.run")}</SubmitButton>
-            </div>
-          </ActionForm>
+          {ai ? (
+            <ActionForm action={analyseWaitingVersions} className="gap-2">
+              <div>
+                <SubmitButton>{t("analysis.run")}</SubmitButton>
+              </div>
+            </ActionForm>
+          ) : null}
         </CardContent>
       </Card>
 

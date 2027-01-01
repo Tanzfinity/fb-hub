@@ -33,7 +33,7 @@ import {
   type StockUnit,
 } from "@/modules/stock/constants";
 import { formatUnitCost } from "@/modules/stock/cost";
-import { ITEM_COLUMNS, type StockItem, stockAccess } from "@/modules/stock/data";
+import { ITEM_COLUMNS, type StockItem, requireStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -61,6 +61,7 @@ export default async function StockItemPage({
   const { saved, tab } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   if (!uuidSchema.safeParse(itemId).success) notFound();
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;

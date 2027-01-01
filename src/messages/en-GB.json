@@ -1789,7 +1789,8 @@
       },
       "reasonLabel": "Reason for leaving",
       "reasonChoose": "Choose a reason",
-      "reasonHint": "Needed with an end date. Only people who can set this date see it. Never record health reasons: choose \"Prefer not to record\"."
+      "reasonHint": "Needed with an end date. Only people who can set this date see it. Never record health reasons: choose \"Prefer not to record\".",
+      "deleteNoRate": "{count, plural, one {{name} has approved hours on {date} without a pay rate.} other {{name} has approved hours on # days without a pay rate, the first on {date}.}} Payroll can't be made until somebody with pay access adds it. They can also do this on Pay & payroll after you delete the person."
     },
     "roles": {
       "createTitle": "Create a custom role",
@@ -3039,7 +3040,7 @@
     },
     "admin": {
       "title": "Access",
-      "description": "Approve the businesses that can create an Taventra Hub workspace. Approved people sign up with the same email address.",
+      "description": "Approve the businesses that can create a Taventra Hub workspace. Approved people sign up with the same email address.",
       "requestsTitle": "Requests",
       "requestsDescription": "From the Request access form.",
       "noRequests": "No requests yet.",
@@ -6483,7 +6484,8 @@
         "budget": "This month: {used} used of {budget}",
         "waiting": "{count, plural, =0 {Nothing waiting for an explanation} one {# version waiting for an explanation} other {# versions waiting for an explanation}}",
         "run": "Analyse waiting versions",
-        "liveNote": "Live mode needs the AI Core live switches and a monthly budget above £0. Each press explains up to 3 versions."
+        "liveNote": "Live mode needs the AI Core live switches and a monthly budget above £0. Each press explains up to 3 versions.",
+        "twoStep": "Only administrators with two-step sign-in see the budget and run the analysis."
       },
       "queue": {
         "title": "Verification queue",
@@ -8202,7 +8204,9 @@
       "salary_week": "the file has one week's salary, and this period is {n, plural, one {# day} other {# days}}",
       "other_property": "{n, plural, one {# timesheet entry is} other {# timesheet entries are}} at another property and not in this file",
       "no_property": "has no property, so their salary, leave and sick pay are only in the file for all properties",
-      "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly."
+      "notLegalAdvice": "This check uses the official minimum wage rates. It is not legal advice; your payroll provider remains responsible for paying correctly.",
+      "addRate": "Add the pay rate",
+      "changeRate": "Change the pay rate"
     },
     "hiring": {
       "title": "Hiring",
@@ -10034,6 +10038,12 @@
         "turnedDown": "{n, plural, one {Turned down.} other {# turned down.}}",
         "some": "{n, plural, one {# wasn't done:} other {# weren't done:}} {why}"
       }
+    },
+    "payLeft": {
+      "title": "Pay of {name}",
+      "left": "No longer works here",
+      "hint": "Put in the rate for the days they worked. They get no access and stay off the staff lists.",
+      "back": "Payroll export"
     }
   },
   "workforceReports": {
@@ -14164,7 +14174,7 @@
           },
           "file": {
             "title": "Make the payroll file",
-            "body": "Open <b>Pay & payroll</b>, then <b>Payroll export</b>. Choose the days and select <b>Show</b>. Put the red checks right, then select <b>Make the payroll file</b>. Agreed bonuses and confirmed tips go into it once. Download it as CSV, Excel or PDF."
+            "body": "Open <b>Pay & payroll</b>, then <b>Payroll export</b>. Choose the days and select <b>Show</b>. Put the red checks right, then select <b>Make the payroll file</b>. If a rate is missing, also for somebody who has left, select <b>Add the pay rate</b> beside their name. Agreed bonuses and confirmed tips go into it once. Download it as CSV, Excel or PDF."
           },
           "again": {
             "title": "If something changes",
@@ -23514,7 +23524,7 @@
       },
       "dataHint": {
         "typed": "You add bills and monthly costs in Finance.",
-        "spreadsheet": "The upload comes with the next part. Until then, type them in."
+        "spreadsheet": "You upload costs on Import costs in Finance."
       },
       "yearStart": "First month of the year",
       "dayEnds": "Time the trading day ends",
@@ -23551,7 +23561,7 @@
       "history": "Choices so far",
       "historyRow": "{from}: {source}",
       "takeBack": "Remove all choices",
-      "wagesNote": "Wages can't be typed in Finance yet. That comes with the profit and loss.",
+      "wagesNote": "Type the wages of each month under Bills. Only people who can see pay can do this.",
       "stops": {
         "title": "Some amounts that were typed in would stop counting",
         "body": "They stay saved, but Finance would use the other place instead. Check the list first.",

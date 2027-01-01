@@ -22,7 +22,7 @@ import { DeliveryForm, type OrderToBook } from "@/modules/stock/components/deliv
 import { OpenOrders } from "@/modules/stock/components/open-orders";
 import { formatQuantity } from "@/modules/stock/constants";
 import { priceFor } from "@/modules/stock/cost";
-import { loadOpenOrders, loadStock } from "@/modules/stock/data";
+import { loadOpenOrders, loadStock, requireStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -49,6 +49,7 @@ export default async function StockDeliveriesPage({
   const adding = sp.new === "delivery";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/stock/deliveries`;

@@ -210,7 +210,7 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
     await tabletCtx.close();
 
     await phone.goto(`/app/${slug}`);
-    await expect(phone.getByText(/Clocked in since \d\d:\d\d/)).toBeVisible();
+    await expect(phone.getByText(/Clocked in since \d\d:\d\d/).first()).toBeVisible();
   });
 
   expect(consoleErrors).toEqual([]);

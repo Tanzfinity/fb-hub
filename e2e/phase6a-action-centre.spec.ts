@@ -148,6 +148,6 @@ test("Phase 6A/6B: Action Centre owners, snooze, settings and the Today screen",
     await expect(staffPage.getByRole("button", { name: /Owner and snooze/ })).toHaveCount(0);
     await expect(staffPage.getByRole("heading", { name: "Priorities and alerts" })).toHaveCount(0);
     await staffPage.goto(`/app/${slug}/today`);
-    await expect(staffPage.getByText(/Your day is on the Overview page/)).toBeVisible();
+    await expect(staffPage.getByText(/Your day is on Home/)).toBeVisible();
   });
 });

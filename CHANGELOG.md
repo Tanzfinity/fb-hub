@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Faults found by the end-to-end check (01/01/2027, not live)
+
+- **Payroll:** a missing pay rate of somebody who left or was deleted can be added from the payroll check ("Add the pay rate"), also for a "Former colleague". Before, their hours stopped payroll for good. It needs pay access and two-step sign-in, as for anybody else, and is in the HR access log. "Delete person" warns when approved hours have no rate yet.
+- **No access is not a fault:** stock pages show the normal no-access page to people who may not see stock, the cash flow file answers "not found" without the permission, and the Regulatory Library console opens without two-step sign-in and asks for it only where it is needed.
+- **Links:** a repair job or a handover no longer links to an issue or a task that the person can't open.
+- **Typing early:** text typed in a form before the page has started is no longer lost.
+- Words in the Finance set-up that were out of date, and "a Taventra Hub workspace". A page that somebody may not open is no longer written in the log as an error.
+- Migration `20270209100010`. Rollback: `docs/rollback/2027-02-09-hours-without-rate.sql`. The app needs the migration first.
+
 ## Reports of old years stay (01/01/2027, not live)
 
 - The figures of reports no longer shrink for as long as a business uses Taventra Hub (owner, 01/01/2027). When a deleted person is erased after 10 years, their hours, shifts, approved leave and pay rates stay under "Former colleague". Their name, contact details, documents, notes and photos are gone, in the records of others, in the audit log and for somebody who still works in another business too. Who approved an allergen sheet and issued event sheets keep the name.

@@ -26,7 +26,7 @@ import {
   type StockCategory,
 } from "@/modules/stock/constants";
 import { formatUnitCost } from "@/modules/stock/cost";
-import { loadStock } from "@/modules/stock/data";
+import { loadStock, requireStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -41,6 +41,7 @@ export default async function StockPage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const base = `/app/${ws.organisation.slug}/stock`;
   const category = (STOCK_CATEGORIES as readonly string[]).includes(String(sp.category))

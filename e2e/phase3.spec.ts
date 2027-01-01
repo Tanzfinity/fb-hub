@@ -152,7 +152,9 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
   await test.step("owner writes, submits and approves a procedure", async () => {
     await page.goto(`/app/${slug}/sops/new`);
     await page.getByLabel("Title").fill("Handwashing");
-    await page.getByLabel("Procedure").fill("# Steps\n1. Wet hands\n2. **Soap** for 20 seconds");
+    await page
+      .getByRole("textbox", { name: "Procedure" })
+      .fill("# Steps\n1. Wet hands\n2. **Soap** for 20 seconds");
     await page.getByLabel("Summary of changes").fill("First version");
     await page.getByRole("button", { name: "Save draft" }).click();
     await page.waitForURL(`**/sops/*`);

@@ -84,7 +84,8 @@ test("Requests: holiday, unavailability, question and answer, review", async ({ 
     await phone.getByLabel("Until", { exact: true }).fill("13:00");
     await phone.getByRole("button", { name: "Send request" }).click();
     await expect(phone.getByText("Request sent. Your manager has been told.")).toBeVisible();
-    // The same morning again is refused (overlap).
+    // The same morning again is refused (overlap). The form closes once a request is sent.
+    await phone.goto(`/app/${slug}/requests?new=leave`);
     await phone.getByText("Part of a day", { exact: true }).click();
     await phone.getByLabel("Date", { exact: true }).fill(plusDays(20));
     await phone.getByLabel("From", { exact: true }).fill("10:00");

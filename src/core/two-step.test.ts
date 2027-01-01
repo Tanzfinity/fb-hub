@@ -34,6 +34,8 @@ describe("two-step sign-in", () => {
     "src/app/invite/[token]/actions.ts": "joining a business, before it is theirs",
     "src/app/admin/demos/demos.ts":
       "the Console, not a business: only administrators who gave a code see demos",
+    "src/app/admin/regulatory/page.tsx":
+      "the Console, not a business: the budget of the explanations needs a code",
     "src/components/app-shell/demo-note.tsx":
       "leaves out the tip about two-step sign-in for somebody who already uses it",
     "src/app/app/[orgSlug]/reports/page.tsx":

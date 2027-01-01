@@ -3,10 +3,18 @@ import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
 import { propertyLimits } from "@/core/property-limits";
 import { workspaceAt } from "@/core/department-limits";
-import { can } from "@/core/tenancy";
+import { can, requirePermission } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { StockCategory, StockUnit } from "./constants";
 import type { OpenOrder } from "./orders";
+
+/**
+ * Opens a stock page for whoever counts or manages stock. Anyone else may read nothing of it in the
+ * database, and the page would say "No stock items yet", or that stock could not be loaded.
+ */
+export function requireStock(ws: Workspace) {
+  if (!can(ws, "stock.manage")) requirePermission(ws, "stock.count");
+}
 
 export type StockItem = {
   id: string;
@@ -118,5 +126,9 @@ export async function loadOpenOrders(ws: Workspace, supabase: Supabase, location
     p_organisation_id: ws.organisation.id,
     p_location_id: locationId,
   });
-  return { orders: (data ?? []) as unknown as OpenOrder[], failed: !!error };
+  // 42501: stock at this property is not theirs to see. That is an answer, not a fault.
+  return {
+    orders: (data ?? []) as unknown as OpenOrder[],
+    failed: !!error && error.code !== "42501",
+  };
 }

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { salaryHourlyPence } from "@/modules/hr/pay-math";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,19 +35,28 @@ type Personal = {
  * Personal details and pay on a person's profile. Shown to the person
  * themselves, to HR (hr.view) and to pay managers (pay.manage); the last two
  * only after two-step sign-in. The database enforces and logs the same rules.
+ * `left`: somebody who no longer works here. Only their pay, with the day a rate is missing from.
  */
-export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipId: string }) {
+export async function HrPanel({
+  ws,
+  membershipId,
+  left,
+}: {
+  ws: Workspace;
+  membershipId: string;
+  left?: { from: string; path: string };
+}) {
   if (!ws.enabledModules.has("hr_pay")) return null;
   const self = membershipId === ws.membershipId;
   const hr = can(ws, "hr.view");
   const pay = can(ws, "pay.manage");
-  const showPersonal = self || hr;
+  const showPersonal = !left && (self || hr);
   const showPay = self || pay;
   if (!showPersonal && !showPay) return null;
 
   const t = await getTranslations("hr");
   const slug = ws.organisation.slug;
-  const path = `/app/${slug}/staff/${membershipId}?tab=pay`;
+  const path = left?.path ?? `/app/${slug}/staff/${membershipId}?tab=pay`;
   const verified = twoStepOk(ws);
   const personalAllowed = showPersonal && (self || verified);
   const payAllowed = showPay && (self || verified);
@@ -65,6 +75,8 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
       : null,
     payEditable ? supabase.rpc("pay_second_person", { p_org: ws.organisation.id }) : null,
   ]);
+  // Somebody of a property they don't look after: the same answer as nobody.
+  if (left && historyRes?.error?.code === "42501") notFound();
   assertLoaded(personalRes, historyRes, contractRes, secondRes);
   const p = (personalRes?.data ?? null) as Personal | null;
   const history = historyRes?.data ?? [];
@@ -287,7 +299,7 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
                   orgSlug={slug}
                   kind="rate"
                   membershipId={membershipId}
-                  today={londonToday()}
+                  today={left?.from ?? londonToday()}
                 />
               </>
             ) : payEditable ? (
@@ -304,7 +316,12 @@ export async function HrPanel({ ws, membershipId }: { ws: Workspace; membershipI
                   <Input name="amount" inputMode="decimal" required maxLength={15} />
                 </Field>
                 <Field id="effectiveFrom" label={t("pay.from")}>
-                  <Input type="date" name="effectiveFrom" required defaultValue={londonToday()} />
+                  <Input
+                    type="date"
+                    name="effectiveFrom"
+                    required
+                    defaultValue={left?.from ?? londonToday()}
+                  />
                 </Field>
                 <Field id="note" label={t("pay.note")}>
                   <Input name="note" maxLength={200} />

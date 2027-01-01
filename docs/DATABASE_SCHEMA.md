@@ -925,6 +925,7 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270207100060_checklist_latest_answer` | 01/01/2027, not live | `private.checklist_run_before_update()` counts the latest answer to each item; `private.checklist_response_before_insert()` takes a device time in the future as the time of receipt |
 | `20270207100070_cash_check_own_day` | 01/01/2027, not live | `private.fin_cash_check()` uses the day of the business, not of the server |
 | `20270207100080_cash_events_own_day` | 01/01/2027, not live | `private.fin_cash_events()` counts its 400 days from the day of the business |
+| `20270209100010_hours_without_rate` | 01/01/2027, not live | `hours_without_rate()`: how many days of approved hours of a person have no pay rate yet, for the warning before they are deleted. Suite `payroll_left_test.sql` 10/10 |
 | `20270122010010_demo_months_ready` | 30/12/2026 | A new copy of Oakmere has its Finance months worked out by the build |
 | `20270123010010_library_start` | 30/12/2026 | My work of a business without a decision about a regulation lists only those verified since it joined |
 | `20270123010020_finance_overview_faster` | 30/12/2026 | `fin_unentered` and `fin_asset_rows` with less work, same answers; new `private.fin_source_none` |
