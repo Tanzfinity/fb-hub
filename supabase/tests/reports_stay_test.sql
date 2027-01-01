@@ -2,12 +2,12 @@
 -- A business of 20 years: somebody who left 14 years ago is erased, guests' details reach the end of their time, every nightly clean-up runs,
 -- and the reports of those years say the same as before. What makes a person known is gone, and nobody sees more than before.
 -- Dates count back from today, in whole days at noon, so the suite does not depend on the day or the hour. All failures are listed, not only the first one.
--- Self-rolling-back. success → "REPORTS STAY TESTS PASSED (20/20)".
+-- Self-rolling-back. success → "REPORTS STAY TESTS PASSED (22/22)".
 do $t$
 declare
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid(); up uuid := gen_random_uuid(); uq uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; loc uuid; loc2 uuid; dep uuid; mg uuid; mt uuid; mp uuid; mq uuid; mn uuid; un uuid; t_sick uuid; t_hol uuid; br uuid; sh uuid; te uuid; ev uuid; rf uuid; rf2 uuid; e1 uuid;
+  org uuid; loc uuid; loc2 uuid; dep uuid; mg uuid; mt uuid; mp uuid; mq uuid; mn uuid; un uuid; t_sick uuid; t_hol uuid; br uuid; sh uuid; sg uuid; te uuid; ev uuid; rf uuid; rf2 uuid; e1 uuid;
   today date := (now() at time zone 'Europe/London')::date;
   d0 date := (now() at time zone 'Europe/London')::date - 5475;  -- 15 years ago
   s0 date := (now() at time zone 'Europe/London')::date - 7300;  -- 20 years ago
@@ -15,7 +15,7 @@ declare
   c_o1 text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_g text := json_build_object('sub', ug, 'role', 'authenticated', 'aal', 'aal2')::text;
   c_t text := json_build_object('sub', ut, 'role', 'authenticated', 'aal', 'aal2')::text;
-  before jsonb; after jsonb; v jsonb; k text; x text; n bigint; r record; fails text[] := '{}'; npass int := 0;
+  before jsonb; after jsonb; v jsonb; k text; x text; n bigint; r record; fails text[] := '{}'; npass int := 0; ntot int := 20; h numeric; h2 numeric;
 begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_user_meta_data, created_at, updated_at)
   select z.u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rs-' || substr(z.u::text, 1, 8) || '-' || sfx || '@example.test', now(),
@@ -50,6 +50,8 @@ begin
   insert into public.employee_assignments (organisation_id, membership_id, location_id, department_id, job_title, is_primary)
   values (org, mg, loc, null, null, true), (org, mt, loc, dep, null, true), (org, mp, loc, dep, 'Uniquetitle', true), (org, mq, loc, dep, null, true);
   update public.memberships set starts_on = s0 + 30 where organisation_id = org and id in (mg, mt, mq);
+  -- Petra came back later: their start was typed again
+  update public.memberships set starts_on = d0 + 300, joined_at = (d0 + 300)::timestamp where id = mp;
   insert into public.staff_profiles (membership_id, organisation_id, phone, employment_type, start_date) values (mp, org, '07700900123', 'part_time', s0 + 30)
   on conflict (membership_id) do update set phone = excluded.phone, employment_type = excluded.employment_type, start_date = excluded.start_date;
   update public.staff_profiles set phone = '07700900456' where membership_id = mp;
@@ -66,9 +68,16 @@ begin
   select org, loc, s.membership_id, s.id, s.starts_at, s.ends_at, 'manager', 'approved', 51.5, -0.12, case when s.membership_id = mp then 'Uniquenote entry' end from public.shifts s where s.organisation_id = org;
   insert into public.time_breaks (organisation_id, entry_id, started_at, ended_at)
   select org, t.id, t.clock_in_at + interval '3 hours', t.clock_in_at + interval '3 hours 30 minutes' from public.time_entries t where t.organisation_id = org;
+  -- one clock-in with a second break and one that is still open, one where a manager typed the break
+  insert into public.time_breaks (organisation_id, entry_id, started_at, ended_at)
+  select org, t.id, t.clock_in_at + interval '5 hours', case i.i when 1 then t.clock_in_at + interval '5 hours 7 minutes 40 seconds' end
+  from (select t1.id, t1.clock_in_at from public.time_entries t1 where t1.membership_id = mq order by t1.clock_in_at limit 1) t, generate_series(1, 2) i(i);
+  alter table public.time_entries disable trigger user;
+  update public.time_entries set break_minutes_override = 11 where id = (select id from public.time_entries where membership_id = mq order by clock_in_at desc limit 1);
+  alter table public.time_entries enable trigger user;
   alter table public.leave_requests disable trigger user;
   insert into public.leave_requests (organisation_id, membership_id, leave_type_id, starts_on, ends_on, status, note)
-  values (org, mp, t_sick, d0 + 10, d0 + 11, 'approved', 'Uniquenote illness'), (org, mp, t_hol, d0 + 20, d0 + 21, 'approved', null), (org, mp, t_hol, d0 + 25, d0 + 25, 'declined', 'Uniquenote declined');
+  values (org, mp, t_sick, d0 + 10, d0 + 11, 'approved', 'Uniquenote illness'), (org, mp, t_hol, d0 + 20, d0 + 21, 'approved', null), (org, mp, t_hol, d0 + 25, d0 + 25, 'declined', 'Uniquenote declined'), (org, mp, t_hol, d0 + 27, d0 + 27, 'pending', 'Uniquenote pending');
   alter table public.leave_requests enable trigger user;
   alter table public.briefings disable trigger user;
   insert into public.briefings (organisation_id, briefing_date, title, body, published_at, published_by) values (org, d0, 'Old briefing', 'x', d0::timestamp + interval '8 hours', uo) returning id into br;
@@ -109,6 +118,13 @@ begin
   update public.locations set archived_at = (today - 1000)::timestamp where id = loc2;
   alter table public.shifts disable trigger user;
   update public.shifts s set status = 'published', published_at = s.starts_at - interval '7 days', published_version = private.shift_version(s) where s.organisation_id = org;
+  -- a shift that was Petra's, with a note, and was given to Quinn after it was published
+  insert into public.shifts (organisation_id, location_id, department_id, membership_id, starts_at, ends_at, break_minutes, status, notes, created_by)
+  values (org, loc, dep, mp, (d0 + 8)::timestamp + interval '9 hours', (d0 + 8)::timestamp + interval '17 hours', 30, 'published', 'Uniquenote given away', up) returning id into sg;
+  update public.shifts s set published_version = private.shift_version(s), previous_version = private.shift_version(s) where s.id = sg;
+  insert into public.shift_history (organisation_id, location_id, shift_id, shift_starts_at, action, before, after)
+  select org, loc, sg, s.starts_at, 'changed', private.shift_version(s), private.shift_version(s) || jsonb_build_object('membership_id', mq, 'notes', 'For Quinn') from public.shifts s where s.id = sg;
+  update public.shifts set membership_id = mq, notes = 'For Quinn' where id = sg;
   alter table public.shifts enable trigger user;
 
   create function pg_temp.rs_say(q text, o uuid, f date, t date, l uuid) returns jsonb language plpgsql as $f$
@@ -179,6 +195,14 @@ begin
   end loop;
   if x is null then npass := npass + 1; else fails := fails || ('R4 still known in: ' || x); end if;
 
+  -- R21 A shift that is somebody else's now: theirs as it is, nothing of Petra in its versions
+  ntot := ntot + 1;
+  if (select s.membership_id = mq and s.notes = 'For Quinn' and s.published_version is not null and s.created_by is null from public.shifts s where s.id = sg)
+     and not exists (select 1 from public.shifts s where s.id = sg and strpos(s::text, mp::text) + strpos(s::text, up::text) > 0)
+     and exists (select 1 from public.shift_history z where z.shift_id = sg and z.after ->> 'notes' = 'For Quinn' and z.after ->> 'membership_id' = mq::text)
+     and not exists (select 1 from public.shift_history z where z.shift_id = sg and strpos(z::text, mp::text) + strpos(z::text, up::text) > 0) then npass := npass + 1;
+  else fails := fails || 'R21 a shift that was given to somebody else still tells of them, or lost more'::text; end if;
+
   -- R5 The colleague without a name: no way to sign in, no contact, a deleted place with the same role
   select t.membership_id into mn from public.time_entries t where t.organisation_id = org and t.membership_id <> mq limit 1;
   select m.user_id into un from public.memberships m where m.id = mn and m.deleted_at is not null and m.status = 'suspended' and m.role_id = (select role_id from public.memberships where id = mq);
@@ -196,8 +220,8 @@ begin
      and (select sp.phone is null and sp.employment_type = 'part_time' and sp.start_date = s0 + 30 from public.staff_profiles sp where sp.membership_id = mn) then npass := npass + 1;
   else fails := fails || 'R6 more than needed moved, or too little'::text; end if;
 
-  -- R7 A refused leave request is not kept
-  if exists (select 1 from public.leave_requests where membership_id = mn) and not exists (select 1 from public.leave_requests where organisation_id = org and status = 'declined') then npass := npass + 1;
+  -- R7 A refused leave request is not kept, nor one that nobody answered: it would wait in the Action Centre for ever
+  if exists (select 1 from public.leave_requests where membership_id = mn) and not exists (select 1 from public.leave_requests where organisation_id = org and status <> 'approved') then npass := npass + 1;
   else fails := fails || 'R7 the refused request stayed'::text; end if;
 
   -- R8 Nobody sees more than before: a team member sees no hours or leave of the nameless one, pay needs the permission and two steps
@@ -306,7 +330,22 @@ begin
   if (select count(*) from public.shift_history where shift_id = sh) > n and coalesce(current_setting('taventra.erasing_person', true), '') = '' then npass := npass + 1;
   else fails := fails || 'R20 a change to a shift is no longer written down'::text; end if;
 
-  if cardinality(fails) > 0 then raise exception E'REPORTS STAY TESTS FAILED (%/20):\n  %', npass, array_to_string(fails, E'\n  '); end if;
-  raise exception 'REPORTS STAY TESTS PASSED (%/20)', npass;
+  -- R22 The hours worked: breaks that ended count, one still open does not, what a manager typed goes first
+  ntot := ntot + 1;
+  select round(sum(greatest(0, round(extract(epoch from (t.clock_out_at - t.clock_in_at)) / 60) - coalesce(t.break_minutes_override,
+    (select coalesce(sum(round(extract(epoch from (b.ended_at - b.started_at)) / 60)), 0) from public.time_breaks b where b.entry_id = t.id and b.ended_at is not null))))) into h
+  from public.time_entries t where t.organisation_id = org and t.location_id = loc;
+  perform set_config('request.jwt.claims', c_o, true);
+  set local role authenticated;
+  select (e ->> 'worked_minutes')::numeric into h2 from jsonb_array_elements(public.report_labour(org, d0 - 2, d0 + 60)) e where e ->> 'location_id' = loc::text;
+  -- ... and the sums are for those who may open the reports
+  execute 'select count(*) from private.break_totals($1, $2, $3)' into n using org, s0::timestamptz, now();
+  perform set_config('request.jwt.claims', c_t, true);
+  execute 'select $1 * 1000 + count(*) from private.break_totals($2, $3, $4)' into n using n, org, s0::timestamptz, now();
+  reset role;
+  if h > 0 and h = h2 and n = 10000 then npass := npass + 1; else fails := fails || format('R22 minutes worked %s, in the report %s, breaks read %s', h, h2, n); end if;
+
+  if cardinality(fails) > 0 then raise exception E'REPORTS STAY TESTS FAILED (%/%):\n  %', npass, ntot, array_to_string(fails, E'\n  '); end if;
+  raise exception 'REPORTS STAY TESTS PASSED (%/%)', npass, ntot;
 end;
 $t$;

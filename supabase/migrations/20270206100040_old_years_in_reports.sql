@@ -38,3 +38,34 @@ begin
   if (length(d) - length(replace(d, was, ''))) / length(was) <> 1 then raise exception 'public.hr_headcount has changed: read it again.'; end if;
   execute replace(d, was, $q$least(v_today - 366, (select o.created_at::date from public.organisations o where o.id = p_org)))$q$);
 end $p$;
+
+-- Breaks were looked up for every clock-in, each time under the access rules: five seconds for twenty years. They are added up once here, and the report joins them to the
+-- clock-ins the caller may see, so nobody learns of a break whose clock-in they can't see.
+create function private.break_totals(p_org uuid, p_from timestamptz, p_to timestamptz) returns table (entry_id uuid, minutes numeric)
+language plpgsql stable security definer set search_path = '' set jit = off as $$
+begin
+  if not (private.module_member(p_org, 'reporting') and private.has_permission(p_org, 'reports.view')) then return; end if;
+  -- plpgsql, so that it is planned for the days asked: a month reads a month
+  return query
+    select tb.entry_id, sum(round(extract(epoch from (tb.ended_at - tb.started_at)) / 60))
+    from public.time_entries te join public.time_breaks tb on tb.entry_id = te.id
+    where te.organisation_id = p_org and te.clock_in_at >= p_from and te.clock_in_at < p_to and tb.ended_at is not null
+    group by tb.entry_id;
+end $$;
+revoke all on function private.break_totals(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+grant execute on function private.break_totals(uuid, timestamptz, timestamptz) to authenticated;
+do $p$
+declare
+  d text := pg_get_functiondef('public.report_labour(uuid,date,date,uuid)'::regprocedure); r record;
+begin
+  for r in select * from (values
+    ($q$(select coalesce(sum(round(extract(epoch from (tb.ended_at - tb.started_at)) / 60)), 0)
+                      from public.time_breaks tb where tb.entry_id = te.id and tb.ended_at is not null)$q$, 'bt.minutes, 0'),
+    ('left join public.shifts sh on sh.id = te.shift_id', $q$left join public.shifts sh on sh.id = te.shift_id
+      left join private.break_totals(p_org, p_from::timestamp at time zone v_tz, (p_to + 1)::timestamp at time zone v_tz) bt on bt.entry_id = te.id$q$)) x(was, now)
+  loop
+    if (length(d) - length(replace(d, r.was, ''))) / length(r.was) <> 1 then raise exception 'public.report_labour has changed: read it again.'; end if;
+    d := replace(d, r.was, r.now);
+  end loop;
+  execute d;
+end $p$;
