@@ -5,6 +5,9 @@ import messages from "@/messages/en-GB.json";
 import { MenuCard, type MenuItem } from "./menu-card";
 import { MenuSection, sheetMenuState } from "./menu-section";
 
+vi.mock("@/components/forms/use-keep", () => ({
+  useKeep: () => (call: () => unknown) => call(),
+}));
 vi.mock("../actions", () => ({ menuLink: vi.fn(), addMenu: vi.fn(), withdrawMenu: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: vi.fn() }));

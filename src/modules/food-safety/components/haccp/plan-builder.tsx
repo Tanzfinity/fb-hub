@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
@@ -83,6 +84,7 @@ export function PlanBuilder({
   planHref: string;
 }) {
   const t = useTranslations("foodSafety.haccp");
+  const keep = useKeep();
   const tf = useTranslations("foodSafety");
   const router = useRouter();
   const notice = useNotice();
@@ -132,7 +134,7 @@ export function PlanBuilder({
   function save() {
     setMessage(null);
     startTransition(async () => {
-      const result = await saveDraft({ orgSlug, versionId, seen: seen.current, draft });
+      const result = await keep(() => saveDraft({ orgSlug, versionId, seen: seen.current, draft }));
       if (result.seen) seen.current = result.seen;
       if (result.status === "success") {
         setDirty(false);
@@ -161,13 +163,15 @@ export function PlanBuilder({
 
   function publish() {
     startTransition(async () => {
-      const result = await publishVersion({
-        orgSlug,
-        versionId,
-        seen: seen.current,
-        draft,
-        reviewDueOn: reviewDate,
-      });
+      const result = await keep(() =>
+        publishVersion({
+          orgSlug,
+          versionId,
+          seen: seen.current,
+          draft,
+          reviewDueOn: reviewDate,
+        }),
+      );
       if (result.seen) seen.current = result.seen;
       dialog.current?.close();
       if (result.status === "success") {

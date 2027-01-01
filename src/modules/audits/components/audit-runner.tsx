@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { useKeep } from "@/components/forms/use-keep";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
@@ -59,6 +60,7 @@ export function AuditRunner({
   people: { userId: string; name: string }[];
 }) {
   const t = useTranslations("audits.runner");
+  const keep = useKeep();
   const ta = useTranslations("audits");
   const [answers, setAnswers] = useState<Record<string, State>>(() =>
     Object.fromEntries(
@@ -149,21 +151,21 @@ export function AuditRunner({
       clientId: crypto.randomUUID(),
       answeredAt: new Date().toISOString(),
     };
-    if (!navigator.onLine) {
+    // On this device until it can be saved: no connection, or the server asked to try again.
+    const keepForLater = () => {
       auditOutbox.add(userId, entry);
       patch(q.id, { ...next, status: "offline", error: undefined });
       refreshQueue();
-      return;
-    }
+    };
+    if (!navigator.onLine) return keepForLater();
     patch(q.id, { ...next, status: "saving", error: undefined });
     try {
       const result = await send(entry);
       if (result.ok) patch(q.id, { status: "saved" });
+      else if (result.retry) keepForLater();
       else patch(q.id, { status: "error", error: result.error });
     } catch {
-      auditOutbox.add(userId, entry);
-      patch(q.id, { status: "offline" });
-      refreshQueue();
+      keepForLater();
     }
   }
 
@@ -202,7 +204,7 @@ export function AuditRunner({
   function submit() {
     setSubmitError(null);
     startSubmit(async () => {
-      const result = await submitAudit({ orgSlug, runId, summary });
+      const result = await keep(() => submitAudit({ orgSlug, runId, summary }));
       if (result?.status === "error") setSubmitError(result.message ?? null);
     });
   }

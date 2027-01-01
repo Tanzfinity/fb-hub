@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -59,6 +60,7 @@ export function DeliveryForm({
   order?: OrderToBook;
 }) {
   const t = useTranslations("stock");
+  const keep = useKeep();
   const tc = useTranslations("common");
   const notice = useNotice();
   const router = useRouter();
@@ -112,20 +114,24 @@ export function DeliveryForm({
     clientId.current ??= crypto.randomUUID();
     const id = clientId.current;
     startTransition(async () => {
-      const result = await bookDelivery({
-        orgSlug,
-        locationId,
-        supplierId: supplierId || null,
-        reference: reference || null,
-        clientId: id,
-        orderId: order?.id ?? null,
-        lines: filled.map((l) => ({
-          itemId: l.itemId,
-          quantity: l.quantity,
-          cost: manager ? l.cost || null : null,
-          costPer: manager ? l.costPer || null : null,
-        })),
-      });
+      const result = await keep(
+        () =>
+          bookDelivery({
+            orgSlug,
+            locationId,
+            supplierId: supplierId || null,
+            reference: reference || null,
+            clientId: id,
+            orderId: order?.id ?? null,
+            lines: filled.map((l) => ({
+              itemId: l.itemId,
+              quantity: l.quantity,
+              cost: manager ? l.cost || null : null,
+              costPer: manager ? l.costPer || null : null,
+            })),
+          }),
+        { repeatable: true },
+      );
       if (result.status === "error") {
         setError(result.message ?? t("deliveries.failed"));
         return;

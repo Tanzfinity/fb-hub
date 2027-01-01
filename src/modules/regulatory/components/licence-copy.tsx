@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input } from "@/components/ui/form-controls";
@@ -33,6 +34,7 @@ export function LicenceCopy({
 }) {
   const t = (key: CopyLabel) => labels[key];
   const notice = useNotice();
+  const keep = useKeep();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,9 +57,10 @@ export function LicenceCopy({
     record.set("orgSlug", orgSlug);
     record.set("licenceId", licenceId);
     record.set("path", path);
-    const result = await setLicenceCopy({}, record);
+    const result = await keep(() => setLicenceCopy({}, record));
     if (result.status !== "success") {
-      await storage.remove([path]);
+      // No answer: it may have been saved, and then the record needs its file.
+      if (!result.retry) await storage.remove([path]);
       return setError(result.message ?? t("upload"));
     }
     form.current?.reset();
@@ -70,7 +73,7 @@ export function LicenceCopy({
     const fd = new FormData();
     fd.set("orgSlug", orgSlug);
     fd.set("licenceId", licenceId);
-    const result = await openLicenceCopy({}, fd);
+    const result = await keep(() => openLicenceCopy({}, fd), { repeatable: true });
     if (result.status !== "success" || !result.link)
       return setError(result.message ?? t("copyError"));
     window.open(result.link, "_blank", "noopener,noreferrer");

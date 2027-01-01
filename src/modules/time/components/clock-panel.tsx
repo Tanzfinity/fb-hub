@@ -7,6 +7,7 @@ import { Coffee, LogIn, LogOut, MapPin, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { clockAction } from "../actions";
 import { currentPosition } from "./geo";
 
@@ -31,6 +32,7 @@ export function ClockPanel({
   since: string | null;
 }) {
   const t = useTranslations("time.clock");
+  const keep = useKeep();
   const notice = useNotice();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -49,15 +51,19 @@ export function ClockPanel({
       return;
     }
     setStep("saving");
-    const result = await clockAction({
-      orgSlug,
-      locationId,
-      action,
-      code,
-      lat: pos.lat,
-      lng: pos.lng,
-      accuracy: pos.accuracy,
-    });
+    const result = await keep(
+      () =>
+        clockAction({
+          orgSlug,
+          locationId,
+          action,
+          code,
+          lat: pos.lat,
+          lng: pos.lng,
+          accuracy: pos.accuracy,
+        }),
+      { lost: t("lost") },
+    );
     setStep("idle");
     if (result.status === "error") setError(result.message || t("failed"));
     else {
