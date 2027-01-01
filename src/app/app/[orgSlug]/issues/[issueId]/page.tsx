@@ -12,7 +12,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { LoadProblem } from "@/components/load-problem";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver, withCurrent } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -62,6 +62,7 @@ export default async function IssuePage({
     { data: location },
     { data: department },
     people,
+    everyone,
     photo,
     { data: repairJob },
     { data: recovery },
@@ -73,6 +74,7 @@ export default async function IssuePage({
         : Promise.resolve({ data: null }),
     ),
     listPeople(ws),
+    listPeopleEver(ws),
     issue.photo_path
       ? supabase.storage.from("incident-photos").createSignedUrl(issue.photo_path, 600)
       : Promise.resolve({ data: null }),
@@ -100,6 +102,7 @@ export default async function IssuePage({
     ),
   ]);
 
+  const owners = await withCurrent(ws, people, issue.assigned_to);
   const canUpdate = manager || issue.assigned_to === ws.user.id;
   // What the form starts from: a save changes only what the person changed.
   const issueWas = JSON.stringify({
@@ -119,7 +122,7 @@ export default async function IssuePage({
           location?.name,
           department?.name,
           t("byline", {
-            name: displayName(people, issue.reported_by) || t("someone"),
+            name: displayName(everyone, issue.reported_by) || t("someone"),
             time: formatDateTime(issue.reported_at),
           }),
         ]
@@ -188,13 +191,13 @@ export default async function IssuePage({
             },
             {
               label: t("owner"),
-              value: issue.assigned_to ? displayName(people, issue.assigned_to) : t("unassigned"),
+              value: issue.assigned_to ? displayName(everyone, issue.assigned_to) : t("unassigned"),
             },
             issue.resolved_at
               ? {
                   label: t("statuses.resolved"),
                   value: t("resolvedBy", {
-                    name: displayName(people, issue.resolved_by),
+                    name: displayName(everyone, issue.resolved_by),
                     time: formatDateTime(issue.resolved_at),
                   }),
                 }
@@ -247,7 +250,7 @@ export default async function IssuePage({
                         defaultValue={issue.assigned_to ?? ""}
                       >
                         <option value="">{t("unassigned")}</option>
-                        {people.map((p) => (
+                        {owners.map((p) => (
                           <option key={p.userId} value={p.userId}>
                             {p.name}
                           </option>
@@ -274,7 +277,7 @@ export default async function IssuePage({
           {recoveryOn ? (
             <RecoveryPanel
               saved={recovery}
-              handledByName={recovery ? displayName(people, recovery.handled_by) : ""}
+              handledByName={recovery ? displayName(everyone, recovery.handled_by) : ""}
             />
           ) : null}
         </ActionForm>

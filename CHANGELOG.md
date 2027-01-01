@@ -13,6 +13,18 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The hours report over 20 years adds up breaks once: about a third faster, with the same figures.
 - Migrations `20270206100010` to `20270206100040`. Rollbacks: `docs/rollback/2027-02-06-*.sql`, in the opposite order.
 
+## Faults found by the code check (01/01/2027, not live)
+
+- **Rota:** a shift of somebody who left no longer stops the week from being published. The board shows their row with "(left)" so the shifts can be moved. Publishing turns the coming ones that nobody can work into open shifts and says whose they were.
+- **Names:** records keep the name of who did the work after that person left. Somebody who was erased is called "Former colleague". Lists to choose from still have active people only.
+- **Tasks:** a task of somebody who left can be completed, cancelled or given to somebody else ("Give to", for people who may manage tasks). The next copy of a repeating task is then free to take.
+- **Lost connection:** saving without a connection keeps the page and what was typed. If the request had already left, the message says it may have been saved and to look first. Answers, readings and sign-offs that could not be saved wait on the device.
+- **Hours:** missing time can be added for somebody who left in the last 60 days, up to their last day.
+- **Booked once:** a delivery sent twice is booked once, and an open shift is given to one person only, also when two managers do it at the same moment.
+- A task made from a handover keeps the handover's department; the Done tab has the latest first; a checklist run counts the latest answer; notes on a sick pay estimate are shown in the payroll export.
+- Two Finance checks count days from the business's own day. Test suites that depended on the date were corrected.
+- Migrations `20270207100010` to `20270207100080`. Rollbacks: `docs/rollback/2027-02-07-*.sql`, in reverse order. The app needs the migrations first.
+
 ## Nothing is deleted by accident (01/01/2027, not live)
 
 - A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.

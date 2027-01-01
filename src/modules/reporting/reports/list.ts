@@ -92,11 +92,21 @@ export const locationIds = (ctx: BuildContext) => ctx.scope.locations.map((l) =>
 /** Today in London when the report was produced. */
 export const reportToday = (ctx: BuildContext) => londonToday(ctx.generatedAt);
 
-/** User id → display name for everyone in the business, people who have left included. */
-export async function nameLookup(ctx: BuildContext): Promise<(id: string | null) => string> {
-  const [people, former] = await Promise.all([listPeople(ctx.ws), listFormerPeople(ctx.ws)]);
+/**
+ * User id → display name for everyone in the business, people who have left included. `did` is for
+ * something that somebody certainly did: without an id that person was erased since.
+ */
+export async function nameLookup(
+  ctx: BuildContext,
+): Promise<(id: string | null, did?: boolean) => string> {
+  const [people, former, t] = await Promise.all([
+    listPeople(ctx.ws),
+    listFormerPeople(ctx.ws),
+    getTranslations("common"),
+  ]);
+  const erased = t("formerColleague");
   const map = new Map([...former, ...people].map((p) => [p.userId, p.name]));
-  return (id) => (id ? (map.get(id) ?? "") : "");
+  return (id, did = false) => (id ? (map.get(id) ?? erased) : did ? erased : "");
 }
 
 /** "Mon 01/12/2026 14:05" from an instant, in London time. */

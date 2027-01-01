@@ -3,7 +3,10 @@
 import { useId, useRef, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, MapPin } from "lucide-react";
+import type { ActionResult } from "@/core/action-result";
 import { setCurrentProperty } from "@/core/property-actions";
+import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { cn } from "@/lib/utils";
 import { initialsOf } from "./initials";
 
@@ -76,6 +79,8 @@ export function PropertySelect({
   const form = useRef<HTMLFormElement>(null);
   // The id is per instance, in case the picker is rendered more than once.
   const selectId = useId();
+  const keep = useKeep();
+  const notice = useNotice();
   const [pending, startTransition] = useTransition();
   const pathname = usePathname();
   const offerAll = properties.length > 1 && pathname === overviewHref;
@@ -92,6 +97,12 @@ export function PropertySelect({
       ))}
     </>
   );
+  // Only a lost connection gives an answer: the action itself redirects.
+  const change = (fd: FormData) =>
+    startTransition(async () => {
+      const r = await keep<ActionResult | void>(() => setCurrentProperty(fd), { repeatable: true });
+      if (r?.message) notice?.(r.message);
+    });
   const noScript = (
     <noscript>
       <button type="submit" className="text-sm underline">
@@ -102,12 +113,7 @@ export function PropertySelect({
   if (tone === "phone")
     return (
       // The select covers the whole title (PhoneTitle is its positioned parent), a 44 px target.
-      <form
-        ref={form}
-        action={(fd) => startTransition(() => setCurrentProperty(fd))}
-        aria-busy={pending}
-        className="min-w-0"
-      >
+      <form ref={form} action={change} aria-busy={pending} className="min-w-0">
         <input type="hidden" name="orgSlug" value={orgSlug} />
         <span aria-hidden className={PHONE_LINE}>
           <span className="truncate">{shown}</span>
@@ -129,7 +135,7 @@ export function PropertySelect({
   return (
     <form
       ref={form}
-      action={(fd) => startTransition(() => setCurrentProperty(fd))}
+      action={change}
       aria-busy={pending}
       className="flex min-w-0 items-center gap-2"
     >

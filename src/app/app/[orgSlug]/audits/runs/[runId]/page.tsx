@@ -15,7 +15,7 @@ import { LoadProblem } from "@/components/load-problem";
 import { loaded } from "@/lib/supabase/loaded";
 import { cn } from "@/lib/utils";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -78,6 +78,7 @@ export default async function AuditRunPage({
     { data: actions },
     { data: location },
     people,
+    everyone,
   ] = await Promise.all([
     loaded(
       supabase
@@ -123,6 +124,7 @@ export default async function AuditRunPage({
     ),
     loaded(supabase.from("locations").select("name").eq("id", run.location_id).maybeSingle()),
     listPeople(ws),
+    listPeopleEver(ws),
   ]);
 
   // The latest answer to each question counts.
@@ -134,7 +136,7 @@ export default async function AuditRunPage({
   const holds = can(ws, "audits.manage");
   const manager = canChangeAudit(ws, run.location_id, run.started_by);
   const title = template?.name ?? t("title");
-  const who = (id: string | null) => displayName(people, id) || t("someone");
+  const who = (id: string | null) => displayName(everyone, id) || t("someone");
 
   if (run.status === "in_progress" && auditor) {
     const initial: Record<string, RunnerAnswer> = {};

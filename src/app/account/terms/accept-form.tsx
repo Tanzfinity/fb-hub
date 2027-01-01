@@ -19,7 +19,7 @@ export function AcceptForm({ next }: { next: string }) {
   return (
     <form ref={formRef} action={action} className="flex flex-col gap-5" noValidate>
       <input type="hidden" name="next" value={next} />
-      {state.error === "generic" ? <Alert tone="danger">{t("errors.generic")}</Alert> : null}
+      {state.error && !invalid ? <Alert tone="danger">{t(`errors.${state.error}`)}</Alert> : null}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-start gap-3">
           <input

@@ -14,7 +14,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { canApprove, getApprovals } from "@/components/approvals/approvals";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeopleEver, listTeam } from "@/core/people";
 import { formatPence } from "@/core/money";
 import { getWorkspace } from "@/core/tenancy";
 import { formatDate, formatDateTime, isoToLondonLocal } from "@/core/time";
@@ -83,10 +83,11 @@ export default async function ApprovalsPage({
     getTranslations("requests"),
     getTranslations("inbox"),
   ]);
-  const [a, people, team, { data: locations }] = await Promise.all([
+  const [a, people, team, former, { data: locations }] = await Promise.all([
     getApprovals(ws),
-    listPeople(ws),
+    listPeopleEver(ws),
     listTeam(ws),
+    listFormerPeople(ws),
     loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const checks = await loadLeaveChecks(
@@ -98,7 +99,7 @@ export default async function ApprovalsPage({
   const kinds = KINDS.filter((k) => a[k].length > 0);
   const only = kinds.find((k) => k === sp.kind) ?? null;
   const several = only === "leave" && sp.several === "1" && a.leave.length > 1;
-  const member = new Map(team.map((m) => [m.membershipId, m.name]));
+  const member = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const someone = (id: string) => member.get(id) ?? t("someone");
   const local = (iso: string) => isoToLondonLocal(iso);
   const times = (from: string, to: string) =>

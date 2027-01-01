@@ -28,7 +28,12 @@ vi.mock("@/core/tenancy", () => ({
     enabledModules: new Set(["maintenance"]),
   }),
 }));
-vi.mock("@/core/people", () => ({ listPeople: async () => [], displayName: () => "" }));
+vi.mock("@/core/people", () => ({
+  listPeople: async () => [],
+  listPeopleEver: async () => [],
+  withCurrent: async () => [],
+  displayName: () => "",
+}));
 vi.mock("@/core/properties", () => ({
   getCurrentProperty: async () => ({ current: { id: "l", name: "House" } }),
 }));

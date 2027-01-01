@@ -6,16 +6,17 @@ import { BoxBody, FACT_UNDER, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { overdueLabel } from "@/core/late-by";
 import { taskRowView } from "@/modules/tasks/row-view";
-import { Field, Textarea } from "@/components/ui/form-controls";
+import { Field, Select, Textarea } from "@/components/ui/form-controls";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver, withCurrent } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, nowMs } from "@/core/time";
-import { addTaskComment, setTaskStatus } from "@/modules/tasks/actions";
+import { addTaskComment, giveTask, setTaskStatus } from "@/modules/tasks/actions";
+import { AssigneeOptions } from "@/modules/tasks/components/assignee-options";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("tasks");
@@ -40,30 +41,44 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
   );
   if (!task) notFound();
 
-  const [{ data: comments }, people, { data: role }, { data: location }] = await Promise.all([
-    loaded(
-      supabase
-        .from("task_comments")
-        .select("id, author_id, body, created_at")
-        .eq("task_id", task.id)
-        .order("created_at"),
-    ),
-    listPeople(ws),
-    loaded(
-      task.assigned_role_id
-        ? supabase.from("roles").select("name").eq("id", task.assigned_role_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-    ),
-    loaded(
-      task.location_id
-        ? supabase.from("locations").select("name").eq("id", task.location_id).maybeSingle()
-        : Promise.resolve({ data: null }),
-    ),
-  ]);
+  const manager = can(ws, "tasks.manage");
+  const giving = manager && task.status === "open";
+  const [{ data: comments }, people, { data: role }, { data: location }, choices, { data: roles }] =
+    await Promise.all([
+      loaded(
+        supabase
+          .from("task_comments")
+          .select("id, author_id, body, created_at")
+          .eq("task_id", task.id)
+          .order("created_at"),
+      ),
+      listPeopleEver(ws),
+      loaded(
+        task.assigned_role_id
+          ? supabase.from("roles").select("name").eq("id", task.assigned_role_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ),
+      loaded(
+        task.location_id
+          ? supabase.from("locations").select("name").eq("id", task.location_id).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ),
+      giving ? listPeople(ws).then((active) => withCurrent(ws, active, task.assignee_id)) : [],
+      loaded(
+        giving
+          ? supabase
+              .from("roles")
+              .select("id, name")
+              .eq("organisation_id", ws.organisation.id)
+              .is("archived_at", null)
+              .order("name")
+          : Promise.resolve({ data: [] }),
+      ),
+    ]);
 
   const row = taskRowView(task, nowMs());
   const isAssignee = task.assignee_id === ws.user.id || task.assigned_role_id === ws.role.id;
-  const canChange = can(ws, "tasks.manage") || isAssignee;
+  const canChange = manager || isAssignee;
   const details: { label: string; value: string; alert?: boolean }[] = [
     {
       label: t("status"),
@@ -121,10 +136,10 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
             {canChange && task.status === "open"
               ? statusForm("done", t("markDone"), "primary")
               : null}
-            {can(ws, "tasks.manage") && task.status === "open"
+            {manager && task.status === "open"
               ? statusForm("cancelled", t("cancel"), "ghost")
               : null}
-            {can(ws, "tasks.manage") && task.status !== "open"
+            {manager && task.status !== "open"
               ? statusForm("open", t("reopen"), "secondary")
               : null}
           </>
@@ -140,6 +155,34 @@ export default async function TaskPage({ params }: PageProps<"/app/[orgSlug]/tas
           </BoxBody>
         ) : null}
         <FactRows phoneFit className={FACT_UNDER} facts={details} />
+        {giving ? (
+          <BoxBody>
+            <ActionForm action={giveTask} className="sm:flex-row sm:items-end">
+              <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
+              <input type="hidden" name="taskId" value={task.id} />
+              <div className="sm:w-80">
+                <Field id="task-give" label={t("giveTo")}>
+                  <Select
+                    key={task.assignee_id ?? task.assigned_role_id ?? ""}
+                    name="assignee"
+                    defaultValue={
+                      task.assignee_id
+                        ? `user:${task.assignee_id}`
+                        : task.assigned_role_id
+                          ? `role:${task.assigned_role_id}`
+                          : ""
+                    }
+                  >
+                    <AssigneeOptions people={choices} roles={roles ?? []} />
+                  </Select>
+                </Field>
+              </div>
+              <SubmitButton variant="secondary" size="md" className="self-start sm:self-end">
+                {t("give")}
+              </SubmitButton>
+            </ActionForm>
+          </BoxBody>
+        ) : null}
       </TintBox>
 
       <TintBox

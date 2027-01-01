@@ -22,6 +22,9 @@
     "skipToContent": "Skip to main content",
     "dismiss": "Dismiss",
     "notConnected": "Not connected",
+    "formerColleague": "Former colleague",
+    "leftName": "{name} (left)",
+    "suspendedName": "{name} (suspended)",
     "unnamedColleague": "Unnamed colleague",
     "unavailable": "Unavailable",
     "noData": "No data",
@@ -145,6 +148,7 @@
       "submit": "Accept and continue",
       "signOut": "Sign out",
       "errors": {
+        "connection": "No connection. Nothing was lost. Try again.",
         "termsRequired": "Tick the box to accept the acceptable use policy.",
         "generic": "We couldn't save that. Please try again."
       }
@@ -172,6 +176,7 @@
     "firstLocationHelp": "For example the hotel, restaurant or venue name. You can add more later.",
     "submit": "Create workspace",
     "errors": {
+      "connection": "No connection. Nothing was lost. Try again.",
       "slugTaken": "That web address is already taken. Please choose another.",
       "slugReserved": "That web address is reserved. Please choose another.",
       "limitReached": "You already own the maximum number of organisations.",
@@ -2014,6 +2019,8 @@
     "finance": "Finance (profit and loss, bills, budgets and wage totals: needs two-step sign-in)"
   },
   "actions": {
+    "offline": "No connection. Nothing was lost. Try again.",
+    "lost": "The connection was lost. What you typed is still here, but it may have been saved already. Look before you send it again.",
     "saved": "Saved.",
     "forbidden": "You don't have permission to do that.",
     "generic": "Something went wrong. Please try again.",
@@ -2551,6 +2558,9 @@
     "doneRecurring": "Task completed. The next one has been scheduled.",
     "cancelled": "Task cancelled.",
     "reopened": "Task reopened.",
+    "giveTo": "Give to",
+    "give": "Give task",
+    "given": "Task given.",
     "comments": "Comments",
     "noComments": "No comments yet.",
     "addComment": "Add a comment",
@@ -3005,6 +3015,7 @@
       "demoSubtitle": "Tell us about your business and we'll be in touch to agree on a demo. We set each one up personally and send you its link.",
       "demoMessage": "I'd like a demo.",
       "errors": {
+        "connection": "No connection. Nothing was lost. Try again.",
         "invalid": "Please fill in your business name, your name and a valid email address.",
         "limit": "We've already received a request from this email. We'll be in touch.",
         "generic": "Something went wrong. Please try again.",
@@ -3116,7 +3127,7 @@
     "ownerShort": "Owner: {name}",
     "owner": "Owner",
     "byline": "Reported by {name} at {time}",
-    "someone": "a former team member",
+    "someone": "a former colleague",
     "reported": "Thanks, your report has been sent. Managers at this property have been notified.",
     "details": "Details",
     "noDescription": "No further details.",
@@ -3533,7 +3544,7 @@
     "issues": "Issues without an owner",
     "issuesHint": "Take an issue to own it, or open it to assign someone else.",
     "submittedBy": "{name} · {time}",
-    "someone": "A former team member",
+    "someone": "Former colleague",
     "approve": "Approve and publish",
     "requestChanges": "Request changes",
     "whatToChange": "What needs to change?",
@@ -4198,7 +4209,7 @@
     "person": "Person",
     "openShifts": "Open shifts",
     "openShift": "Open shift",
-    "someone": "A former team member",
+    "someone": "Former colleague",
     "hours": "{n} h this week",
     "draft": "Draft",
     "publishedBadge": "Published",
@@ -4385,6 +4396,7 @@
     "shiftSaved": "Shift saved.",
     "shiftAdded": "Shift added as a draft.",
     "published": "{count, plural, =0 {Nothing new to publish.} one {# shift published. The team has been told.} other {# shifts published. The team has been told.}}",
+    "openedShifts": "{count, plural, one {# shift is open now, because this person does not work here on that day} other {# shifts are open now, because these people do not work here on those days}}: {names}.",
     "nothingToCopy": "There were no shifts last week to copy.",
     "claimed": "Asked. Your manager will let you know.",
     "claimApproved": "Shift given to them.",
@@ -4598,7 +4610,7 @@
       "title": "Who's working today",
       "summary": "{now} on shift now · {total, plural, one {# shift} other {# shifts}} today",
       "none": "Nobody is on the published rota today.",
-      "someone": "A former team member",
+      "someone": "Former colleague",
       "open": "Open shift",
       "now": "On now",
       "done": "Finished",
@@ -4663,7 +4675,7 @@
       "dayTitle": "Who's working",
       "daySummary": "{people, plural, one {# person} other {# people}} · {shifts, plural, one {# shift} other {# shifts}}",
       "nobody": "Nobody is on the rota this day.",
-      "someone": "A former team member",
+      "someone": "Former colleague",
       "open": "Open shift",
       "draft": "draft",
       "onLeave": "On leave:",
@@ -4769,7 +4781,7 @@
         "withdraw": "Withdraw",
         "confirmCover": "I have checked the cover",
         "confirmCoverHint": "Needed when the person has said they cannot work then, or colleagues in the same department are already off. Leave over their own booked or requested leave is refused.",
-        "formerPerson": "A former team member"
+        "formerPerson": "Former colleague"
       },
       "types": {
         "title": "Types of leave",
@@ -5768,6 +5780,7 @@
     "weekApproved": "{count, plural, =0 {Nothing to approve.} one {# entry approved.} other {# entries approved.}}",
     "entryAdded": "Time added.",
     "clock": {
+      "lost": "The connection was lost. This may have been recorded already. Reload the page to see, then press again if you need to.",
       "title": "Clock in and out",
       "notForYou": "Clocking isn't available for you here.",
       "notSetUp": "Clocking hasn't been set up at this property yet. Ask your manager.",
@@ -5953,6 +5966,7 @@
       "note": "Note",
       "saveCorrection": "Save correction",
       "add": {
+        "left": "{name} (left {date})",
         "title": "Add missing time",
         "hint": "For someone who forgot to clock in. It is marked as added by a manager.",
         "person": "Person",
@@ -8020,6 +8034,14 @@
         "agency": "Agency"
       },
       "rolledUp": "Rolled-up holiday pay {amount}",
+      "sspWhy": {
+        "agency": "Agency worker: the agency pays it",
+        "no_pay_rate": "No pay rate",
+        "no_earnings": "Too little approved pay to work it out",
+        "contractual": "From the contract, as there is too little approved pay",
+        "max_28_weeks": "The limit of 28 weeks is reached",
+        "before_2026_rules": "Sickness from before 06/04/2026: older rules, not worked out"
+      },
       "sspNone": "None",
       "holidayNote": "Rolled-up holiday pay is 12.07% of worked and paid-leave gross for irregular-hours staff, shown only when the business has turned it on. Calculated by Taventra; check with your payroll provider.",
       "sspNote": "SSP estimate — your payroll provider confirms. Uses the rates in force on each day (from 06/04/2026: paid from the first day of sickness, the lower of £123.25 a week or 80% of average weekly earnings). Average earnings come from approved pay in the eight weeks before.",
@@ -11866,7 +11888,7 @@
           },
           "confirm": {
             "title": "Confirm and tell the team",
-            "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified.",
+            "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified. If a coming shift belongs to somebody who has left by then, it becomes an open shift and the message says whose it was.",
             "alt": "The Publish this week window with two availability warnings, and the confirmation box and Publish button highlighted."
           },
           "history": {
@@ -12057,7 +12079,7 @@
         "steps": {
           "task": {
             "title": "Create a task",
-            "body": "Open <b>Tasks</b> and <b>New task</b>. Say what needs doing <m>1</m>, choose who does it <m>2</m>, and whether it repeats <m>3</m>, for example every week. Add a due time if it has one, then press <b>Create task</b> <m>4</m>. They see it in <b>My tasks</b> and in the Action Centre if it becomes overdue.",
+            "body": "Open <b>Tasks</b> and <b>New task</b>. Say what needs doing <m>1</m>, choose who does it <m>2</m>, and whether it repeats <m>3</m>, for example every week. Add a due time if it has one, then press <b>Create task</b> <m>4</m>. They see it in <b>My tasks</b> and in the Action Centre if it becomes overdue. To hand it to somebody else later, open the task and use <b>Give to</b>.",
             "alt": "The New task form, with the task, Assign to, Repeats and Create task controls highlighted."
           },
           "handover": {
@@ -12166,7 +12188,7 @@
           },
           "timesheets": {
             "title": "Check and approve the week",
-            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
+            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. For a whole shift nobody clocked, use <b>Add missing time</b>; people who left in the last 60 days are in the list too, for the days up to their last one. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
             "tip": "Nobody can approve their own timesheet. Someone who manages pay can reopen approved time, with a reason. The person is told.",
             "alt": "Timesheets, with the next week link, the Approve all button, the Correct panel and Download (CSV) highlighted."
           }
@@ -19368,7 +19390,7 @@
       "byRoom": "By treatment room",
       "empty": "No spa appointments in this period.",
       "unassigned": "Not assigned yet",
-      "former": "Former team member",
+      "former": "Former colleague",
       "findTotals": "{booked, plural, one {# appointment was} other {# appointments were}} booked and {completed} completed, {hours} hours in all.",
       "findNoShow": "{count, plural, one {# guest did not arrive.} other {# guests did not arrive.}}",
       "findCancelled": "{count, plural, one {# appointment was cancelled.} other {# appointments were cancelled.}}",
@@ -19526,7 +19548,7 @@
       "emptyLost": "No absence in this period.",
       "approved": "Approved",
       "waiting": "Waiting for a decision",
-      "formerMember": "Former member",
+      "formerMember": "Former colleague",
       "findHoliday": "{days, plural, one {# day} other {# days}} of holiday in the period (calendar days).",
       "findAbsence": "{count, plural, one {# absence} other {# absences}} (sickness, no-shows or unauthorised), losing {days, plural, one {# working day} other {# working days}}.",
       "findPending": "{count, plural, one {# leave request is waiting for a decision.} other {# leave requests are waiting for a decision.}}",

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { displayName, type Person } from "@/core/people";
+import { displayName } from "@/core/people";
 import { formatPence } from "@/core/money";
 import { formatDate } from "@/core/time";
 import type { DocumentRow } from "../data";
@@ -30,7 +30,7 @@ export async function DocumentsTab({
   /** A contract is accepted and the booking is not confirmed yet. */
   toConfirm: boolean;
   deposit: { pence: number; dueOn: string | null; paid: boolean } | null;
-  people: Person[];
+  people: { userId: string; name: string }[];
 }) {
   const t = await getTranslations("events.documents");
   return (

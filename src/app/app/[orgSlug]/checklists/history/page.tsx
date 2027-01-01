@@ -129,7 +129,7 @@ export default async function HistoryPage({
                 <>
                   {formatDate(r.run_date)} · {site.get(r.location_id)}
                   {r.completed_at
-                    ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? "" })}`
+                    ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? tc("formerColleague") })}`
                     : ""}
                 </>
               }

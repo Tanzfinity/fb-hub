@@ -14,7 +14,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listFormerPeople, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeopleEver, listTeam } from "@/core/people";
 import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
@@ -88,11 +88,11 @@ export default async function RefusalsPage({
   const { month } = months;
   const since = month ? month.from : new Date(now - 30 * 24 * 60 * 60_000).toISOString();
   const supabase = await createClient();
-  const [log, active, team, former, setting] = await Promise.all([
+  const [log, people, team, former, setting] = await Promise.all([
     loadRefusals(ws, supabase, current.id, since, month?.to),
-    listPeople(ws),
+    listPeopleEver(ws),
     listTeam(ws),
-    month ? listFormerPeople(ws) : [],
+    listFormerPeople(ws),
     loaded(
       supabase
         .from("organisations")
@@ -101,7 +101,6 @@ export default async function RefusalsPage({
         .single(),
     ),
   ]);
-  const people = [...active, ...former];
   const textMonths = setting.data?.refusal_text_months ?? 12;
   // The one a link names comes first, so it is never behind "Show more".
   const rows = [...log.rows].sort(

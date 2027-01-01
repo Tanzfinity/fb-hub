@@ -72,7 +72,10 @@ vi.mock("@/core/properties", () => ({
     properties: [{ id: "l1", name: "Hotel" }],
   }),
 }));
-vi.mock("@/core/people", () => ({ listTeam: async () => state.team }));
+vi.mock("@/core/people", () => ({
+  listTeam: async () => state.team,
+  listFormerPeople: async () => [],
+}));
 vi.mock("@/lib/site-origin", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => state.client }));
 vi.mock("@/modules/stock/components/dish-costing", () => ({

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageIcon, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import {
   HEADER_BACKGROUNDS,
   HEADER_PHOTO_BUCKET,
@@ -73,6 +74,7 @@ export function BackgroundPicker({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const keep = useKeep();
   const ref = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [choice, setChoice] = useState<HeaderBackground | "photo">(current);
@@ -132,11 +134,15 @@ export function BackgroundPicker({
     }
     setError(null);
     setState("saving");
-    const result = await saveHeaderBackground({
-      orgSlug,
-      background: choice,
-      photoPath: choice === "photo" ? uploaded?.path : undefined,
-    });
+    const result = await keep(
+      () =>
+        saveHeaderBackground({
+          orgSlug,
+          background: choice,
+          photoPath: choice === "photo" ? uploaded?.path : undefined,
+        }),
+      { repeatable: true },
+    );
     setState("idle");
     if (result.status !== "ok") {
       setError(result.message || labels.saveFailed);

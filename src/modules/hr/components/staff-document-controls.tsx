@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Download, Loader2, Trash2, Upload } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
@@ -45,6 +46,7 @@ export function StaffDocumentUpload({
   today: string;
 }) {
   const t = useTranslations("hr.documents");
+  const keep = useKeep();
   const notice = useNotice();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -69,9 +71,10 @@ export function StaffDocumentUpload({
     if (uploadError) return setError(t("errors.upload"));
     fd.delete("file");
     fd.set("path", path);
-    const result = await addStaffDocument({}, fd);
+    const result = await keep(() => addStaffDocument({}, fd));
     if (result.status !== "success") {
-      await storage.remove([path]);
+      // No answer: it may have been saved, and then the record needs its file.
+      if (!result.retry) await storage.remove([path]);
       return setError(result.message ?? t("errors.upload"));
     }
     form.current?.reset();
@@ -176,6 +179,7 @@ export function StaffDocumentActions({
   canRemove: boolean;
 }) {
   const t = useTranslations("hr.documents");
+  const keep = useKeep();
   const notice = useNotice();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -191,7 +195,7 @@ export function StaffDocumentActions({
   function open() {
     setError(null);
     startTransition(async () => {
-      const result = await openStaffDocument({}, fields());
+      const result = await keep(() => openStaffDocument({}, fields()), { repeatable: true });
       if (result.status !== "success" || !result.value) {
         setError(result.message || t("errors.open"));
         return;
@@ -204,7 +208,7 @@ export function StaffDocumentActions({
     if (!window.confirm(t("removeConfirm"))) return;
     setError(null);
     startTransition(async () => {
-      const result = await removeStaffDocument({}, fields());
+      const result = await keep(() => removeStaffDocument({}, fields()));
       if (result.status !== "success") {
         setError(result.message ?? t("errors.open"));
         return;

@@ -9,7 +9,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -69,7 +69,7 @@ export default async function AuditTemplatePage({
         : Promise.resolve({ data: [] }),
     ),
     getCurrentProperty(ws),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
   const archived = !!template.archived_at;
   const canChange = canChangeAudit(ws, template.location_id, template.created_by);

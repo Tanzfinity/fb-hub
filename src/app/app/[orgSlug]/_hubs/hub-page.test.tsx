@@ -66,6 +66,7 @@ vi.mock("@/core/kitchen-boards", () => ({
 }));
 vi.mock("@/core/people", () => ({
   listTeam: async () => [{ membershipId: "m2", userId: "u2", name: "Rhys Lewis" }],
+  listFormerPeople: async () => [],
 }));
 vi.mock("@/modules/rota/scope", () => ({ coversWholeProperty: () => true }));
 vi.mock("@/modules/rota/calendar", () => ({

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ReadersPicker, filterPeople } from "./readers-picker";
 
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("../actions", () => ({ setSheetReaders: async () => ({}) }));
 
 const BAR_SITE = "d1111111-1111-4111-8111-111111111111";

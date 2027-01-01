@@ -80,6 +80,7 @@ vi.mock("@/core/mfa", () => ({ getMfaLevel: async () => ({ current: "aal1", next
 vi.mock("@/components/app-shell/section-tabs", () => ({ WorkforceTabs: () => null }));
 vi.mock("@/core/people", () => ({
   listPeople: async () => [],
+  listPeopleEver: async () => [],
   listFormerPeople: async () => [],
   displayName: () => "Rhys Lewis",
   listTeam: async () => [

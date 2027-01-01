@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -64,11 +64,12 @@ export default async function HousekeepingBoardPage({
   const { ws, limited } = housekeepingAccess(signedIn, cover, current.id);
   const manager = can(ws, "housekeeping.manage");
   const supabase = await createClient();
-  const [{ rooms, settings, failed }, team] = await Promise.all([
+  const [{ rooms, settings, failed }, team, former] = await Promise.all([
     loadBoard(ws, supabase, current.id),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
-  const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
+  const nameOf = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const required = settings.inspectionRequired;
   const shown = sortRooms(filterRooms(rooms, filter, ws.membershipId, required));
   const groups = groupRooms(shown);

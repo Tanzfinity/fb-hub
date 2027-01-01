@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { FactRows, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Alert } from "@/components/ui/feedback";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -49,7 +49,7 @@ export default async function LostItemPage({
         .eq("organisation_id", org)
         .maybeSingle(),
     ),
-    listPeople(signedIn),
+    listPeopleEver(signedIn),
     departmentCover(signedIn),
   ]);
   if (!item) notFound();

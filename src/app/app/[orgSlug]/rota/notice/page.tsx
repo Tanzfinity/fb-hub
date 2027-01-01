@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/data-table";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
@@ -97,7 +97,7 @@ export default async function ShiftNoticePage({
   const base = `/app/${ws.organisation.slug}/rota`;
   const canSetWindow = can(ws, "locations.access_all");
   const supabase = await createClient();
-  const [notices, settings, hours, team] = await Promise.all([
+  const [notices, settings, hours, team, former] = await Promise.all([
     fetchAll<NoticeRow>((a, b) =>
       supabase
         .from("rota_change_notices")
@@ -123,14 +123,15 @@ export default async function ShiftNoticePage({
       p_weeks: 12,
     }),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   const windowHours = settings.data?.notice_window_hours ?? DEFAULT_WINDOW_HOURS;
   const failed = Boolean(notices.error || settings.error);
   const rows = notices.data ?? [];
   const summary = summariseNotices(rows, windowHours);
   const shown = showAll ? rows : rows.filter((r) => isShort(r.notice_minutes, windowHours));
-  const byMember = new Map(team.map((p) => [p.membershipId, p.name]));
-  const byUser = new Map(team.map((p) => [p.userId, p.name]));
+  const byMember = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
+  const byUser = new Map([...former, ...team].map((p) => [p.userId, p.name]));
   const nameOf = (id: string) => byMember.get(id) ?? t("someone");
   const hoursRows = [...(hours.data ?? [])].sort(
     (a, b) => b.average_weekly_hours - a.average_weekly_hours,

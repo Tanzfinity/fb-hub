@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
@@ -61,8 +61,9 @@ export default async function RotaHistoryPage({
   const { startIso, endIso } = weekBounds(monday);
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const [team, history, publications, overrides] = await Promise.all([
+  const [team, former, history, publications, overrides] = await Promise.all([
     listTeam(ws),
+    listFormerPeople(ws),
     supabase
       .from("shift_history")
       .select(
@@ -91,8 +92,8 @@ export default async function RotaHistoryPage({
       .lte("shift_date", addDays(monday, 6))
       .order("overridden_at", { ascending: false }),
   ]);
-  const byMember = new Map(team.map((p) => [p.membershipId, p.name]));
-  const byUser = new Map(team.map((p) => [p.userId, p.name]));
+  const byMember = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
+  const byUser = new Map([...former, ...team].map((p) => [p.userId, p.name]));
   const who = (m: string | null | undefined) =>
     m ? (byMember.get(m) ?? tr("someone")) : tr("openShift");
   const when = (v: Version) =>
@@ -265,7 +266,7 @@ export default async function RotaHistoryPage({
                     </p>
                     <p>“{o.reason}”</p>
                     <p className="text-muted-foreground text-sm">
-                      {byUser.get(o.overridden_by) ?? tr("someone")} ·{" "}
+                      {byUser.get(o.overridden_by ?? "") ?? tr("someone")} ·{" "}
                       {formatDateTime(o.overridden_at)} · {t(`context.${o.context}` as never)}
                     </p>
                   </li>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Send, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import { Alert } from "@/components/ui/feedback";
 import { Textarea } from "@/components/ui/form-controls";
 import type { ActionResult } from "@/core/action-result";
@@ -53,6 +54,7 @@ export function ReviewDialog({
   onDone: (message: string | undefined) => void;
 }) {
   const t = useTranslations("rota.board");
+  const keep = useKeep();
   const tw = useTranslations("rota.warnings");
   const tr = useTranslations("rota");
   const ref = useRef<HTMLDialogElement>(null);
@@ -78,7 +80,7 @@ export function ReviewDialog({
     ref.current?.showModal();
     let live = true;
     start(async () => {
-      const r: ActionResult = await call(false);
+      const r: ActionResult = await keep(() => call(false), { repeatable: true });
       if (!live) return;
       if (r.status === "error" && !r.data) setError(r.message || t("errors.generic"));
       else setReview(r.data as BoardReview);
@@ -93,7 +95,7 @@ export function ReviewDialog({
   const submit = () =>
     start(async () => {
       setError(null);
-      const r = await call(true);
+      const r = await keep(() => call(true), { repeatable: mode === "publish" });
       if (r.status === "success") return setDone({ message: r.message });
       if (r.data) setReview(r.data as BoardReview);
       setError(r.message || (r.data ? null : t("errors.generic")));

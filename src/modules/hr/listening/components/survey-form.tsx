@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Textarea } from "@/components/ui/form-controls";
 import { BoxBody } from "@/components/ui/open-row";
@@ -18,6 +19,7 @@ const CHOICE =
 /** The questions of a survey (drawing 5). Nothing typed is kept on the phone or put in the address. */
 export function SurveyForm({ orgSlug, survey }: { orgSlug: string; survey: Survey }) {
   const t = useTranslations("hr.listening.survey");
+  const keep = useKeep();
   const [answers, setAnswers] = useState<(number | string | null)[]>(() =>
     survey.questions.map(() => null),
   );
@@ -42,7 +44,7 @@ export function SurveyForm({ orgSlug, survey }: { orgSlug: string; survey: Surve
         e.preventDefault();
         setError(null);
         start(async () => {
-          const result = await answerSurvey(orgSlug, survey.id, answers);
+          const result = await keep(() => answerSurvey(orgSlug, survey.id, answers));
           if (result.status !== "success") return setError(result.message ?? "");
           setAnswers(survey.questions.map(() => null));
           setSent(true);

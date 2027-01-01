@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
+import { useKeep } from "@/components/forms/use-keep";
 import { useNotice } from "@/components/forms/notices";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { checkPaper, openPaper, paperSent, startPaper } from "./actions";
 /** The new starter sends one paper. It goes straight to the private store; only HR can open it. */
 export function SendPaper({ orgSlug }: { orgSlug: string }) {
   const t = useTranslations("hr.starter.send");
+  const keep = useKeep();
   const notice = useNotice();
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
@@ -33,14 +35,14 @@ export function SendPaper({ orgSlug }: { orgSlug: string }) {
     if (!(file instanceof File) || !file.size) return setError(t("none"));
     if (!STAFF_DOC_EXTENSIONS[file.type]) return setError(t("type"));
     if (file.size > STAFF_DOC_MAX_BYTES) return setError(t("size"));
-    const place = await startPaper(orgSlug, file.type);
+    const place = await keep(() => startPaper(orgSlug, file.type), { repeatable: true });
     const at = place.data as { id: string; path: string } | undefined;
     if (place.status !== "success" || !at) return setError(place.message ?? t("notSent"));
     const { error: failed } = await createClient()
       .storage.from(STAFF_DOCS_BUCKET)
       .upload(at.path, file, { contentType: file.type, upsert: false });
     if (failed) return setError(t("notSent"));
-    const done = await paperSent(orgSlug, at.id);
+    const done = await keep(() => paperSent(orgSlug, at.id));
     if (done.status !== "success") return setError(done.message ?? t("notSent"));
     form.current?.reset();
     if (done.message) notice?.(done.message);
@@ -89,6 +91,7 @@ export function PaperCheck({
   mine: boolean;
 }) {
   const t = useTranslations("hr.starter.box");
+  const keep = useKeep();
   const tc = useTranslations("hr.documents.check");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -109,7 +112,7 @@ export function PaperCheck({
         onClick={() =>
           start(async () => {
             setError(null);
-            const r = await openPaper(orgSlug, id);
+            const r = await keep(() => openPaper(orgSlug, id), { repeatable: true });
             if (r.status === "success" && r.value) window.location.assign(r.value);
             else setError(r.message ?? t("notOpened"));
           })

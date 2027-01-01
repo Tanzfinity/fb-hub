@@ -928,7 +928,7 @@ export type Database = {
         id: string; client_id: string; organisation_id: string; run_id: string; item_id: string;
         value_bool: boolean | null; value_text: string | null; value_number: number | null;
         photo_path: string | null; comment: string | null; is_out_of_range: boolean;
-        responded_by: string; responded_at: string; received_at: string;
+        responded_by: string | null; responded_at: string; received_at: string;
       }>;
       corrective_actions: Tbl<{
         id: string; organisation_id: string; location_id: string | null; source_type: string;
@@ -948,7 +948,7 @@ export type Database = {
       }>;
       handovers: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
-        shift_label: string; notes: string | null; author_id: string; submitted_at: string;
+        shift_label: string; notes: string | null; author_id: string | null; submitted_at: string;
         acknowledged_by: string | null; acknowledged_at: string | null;
       }>;
       handover_items: Tbl<{
@@ -977,7 +977,7 @@ export type Database = {
       rota_overrides: Tbl<{
         id: string; organisation_id: string; location_id: string; shift_id: string | null;
         membership_id: string | null; shift_date: string | null; rule: string; detail: string | null;
-        reason: string; context: string; overridden_by: string; overridden_at: string;
+        reason: string; context: string; overridden_by: string | null; overridden_at: string;
         department_id: string | null;
       }>;
       clock_settings: Tbl<{
@@ -989,7 +989,7 @@ export type Database = {
       }>;
       clock_photos: Tbl<{
         id: string; organisation_id: string; location_id: string; membership_id: string;
-        entry_id: string; kind: string; taken_at: string; path: string | null;
+        entry_id: string | null; kind: string; taken_at: string; path: string | null;
         no_photo_reason: string | null; purged_at: string | null;
       }>;
       time_entries: Tbl<{
@@ -1583,7 +1583,7 @@ export type Database = {
       incident_reports: Tbl<{
         id: string; organisation_id: string; location_id: string; department_id: string | null;
         kind: string; severity: string; title: string; description: string | null;
-        photo_path: string | null; status: string; reported_by: string; reported_at: string;
+        photo_path: string | null; status: string; reported_by: string | null; reported_at: string;
         assigned_to: string | null; resolution_notes: string | null; resolved_by: string | null;
         resolved_at: string | null; updated_at: string;
         food_category: "complaint" | "suspected_illness" | "pest" | "foreign_body" | "other" | null;
@@ -1591,7 +1591,7 @@ export type Database = {
       briefings: Tbl<{
         id: string; organisation_id: string; location_id: string | null; department_id: string | null;
         briefing_date: string; title: string; body: string; requires_ack: boolean; allow_replies: boolean;
-        published_by: string; published_at: string; archived_at: string | null;
+        published_by: string | null; published_at: string; archived_at: string | null;
       }>;
       briefing_acknowledgements: Tbl<{
         briefing_id: string; organisation_id: string; user_id: string; acknowledged_at: string;
@@ -1924,8 +1924,8 @@ export type Database = {
         client_id: string | null; photo_path: string | null;
       }>;
       checklist_verifications: Tbl<{
-        id: string; organisation_id: string; location_id: string; run_id: string; note: string | null;
-        verified_by: string; verified_at: string;
+        id: string; organisation_id: string; location_id: string | null; run_id: string; note: string | null;
+        verified_by: string | null; verified_at: string;
       }>;
       action_settings: Tbl<{
         organisation_id: string; raise_after_hours: number; alert_after_hours: number; alerts_on: boolean;
@@ -4680,6 +4680,7 @@ export type Database = {
           sick_days: number;
           ssp_days: number;
           ssp_estimate_pence: number | null;
+          ssp_notes: string[] | null;
           salary_period_pence: number;
           holiday_rate_pence: number | null;
           holiday_weeks: number | null;
@@ -4883,6 +4884,14 @@ export type Database = {
       publish_rota: {
         Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
         Returns: number;
+      };
+      publish_rota_week: {
+        Args: { p_organisation_id: string; p_location_id: string; p_week_start: string };
+        Returns: Json;
+      };
+      assign_open_shift: {
+        Args: { p_org: string; p_shift: string; p_membership: string };
+        Returns: boolean;
       };
       save_rota_template: {
         Args: { p_org: string; p_location: string; p_week: string; p_name: string };

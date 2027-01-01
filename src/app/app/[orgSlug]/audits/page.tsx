@@ -19,7 +19,7 @@ import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople, listPeopleEver } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -90,7 +90,7 @@ export default async function AuditsPage({
         .eq("organisation_id", ws.organisation.id)
         .order("name"),
     ),
-    month ? listPeopleEver(ws) : listPeople(ws),
+    listPeopleEver(ws),
   ]);
 
   const today = londonToday();

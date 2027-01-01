@@ -380,6 +380,11 @@ export default async function PayPage({
                                 : r.sickDays
                                   ? t("payroll.sspNone")
                                   : "—"}
+                              {r.sspNotes.map((n) => (
+                                <span key={n} className="text-muted-foreground block text-xs">
+                                  {t(`payroll.sspWhy.${n}`)}
+                                </span>
+                              ))}
                             </TableCell>
                             <TableCell>{r.unapproved || ""}</TableCell>
                           </TableRow>

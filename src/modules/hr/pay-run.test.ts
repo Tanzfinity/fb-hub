@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { fileInUse, type PayRunItem } from "./pay-run";
 import { payrollCells, payrollColumns, unplacedFigures } from "./payroll-file";
-import type { PayrollRow } from "./payroll-row";
+import { payrollRow, SSP_NOTES, type PayrollRow } from "./payroll-row";
+import messages from "@/messages/en-GB.json";
 
 const row = (over: Partial<PayrollRow> = {}): PayrollRow => ({
   membershipId: "m",
@@ -23,6 +24,7 @@ const row = (over: Partial<PayrollRow> = {}): PayrollRow => ({
   sickDays: 0,
   sspDays: 0,
   sspEstimatePence: null,
+  sspNotes: [],
   salaryPeriodPence: 0,
   holidayRatePence: null,
   holidayWeeks: null,
@@ -130,5 +132,20 @@ describe("money that a file would leave out", () => {
     );
     expect(unplacedFigures(at("paid_hours", "leave_hours"), [rows[0]!])).toEqual([]);
     expect(unplacedFigures(at("worked_gross"), [rows[0]!])).toEqual(["leave"]);
+  });
+});
+
+describe("the notes on a sick pay estimate", () => {
+  const from = (ssp_notes: string[] | null) =>
+    payrollRow({ ssp_notes } as Parameters<typeof payrollRow>[0]).sspNotes;
+  it("keeps the ones we have words for, in one order", () => {
+    expect(from(["max_28_weeks", "no_pay_rate", "something_new"])).toEqual([
+      "no_pay_rate",
+      "max_28_weeks",
+    ]);
+    expect(from(null)).toEqual([]);
+  });
+  it("has words for each", () => {
+    expect(Object.keys(messages.hr.payroll.sspWhy).sort()).toEqual([...SSP_NOTES].sort());
   });
 });

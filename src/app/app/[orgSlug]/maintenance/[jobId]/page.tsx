@@ -15,7 +15,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { LoadProblem } from "@/components/load-problem";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver, withCurrent } from "@/core/people";
 import { formatPence } from "@/core/money";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -74,6 +74,7 @@ export default async function JobPage({
     { data: asset },
     { data: notes },
     people,
+    everyone,
     photo,
     { data: handover },
     costs,
@@ -93,6 +94,7 @@ export default async function JobPage({
         .limit(200),
     ),
     listPeople(ws),
+    listPeopleEver(ws),
     job.photo_path
       ? supabase.storage.from("maintenance-photos").createSignedUrl(job.photo_path, 600)
       : Promise.resolve({ data: null }),
@@ -118,6 +120,7 @@ export default async function JobPage({
   const cost = costs.data?.find((c) => c.note_id === null)?.cost_pence ?? null;
   const noteCost = new Map((costs.data ?? []).map((c) => [c.note_id, c.cost_pence]));
 
+  const owners = await withCurrent(ws, people, job.assigned_to);
   const assignee = job.assigned_to === ws.user.id;
   const open = isOpen(job.status);
   const statusOptions = manager ? [...JOB_STATUSES] : assignee ? assigneeStatuses(job.status) : [];
@@ -129,7 +132,7 @@ export default async function JobPage({
       : handover
         ? `/app/${slug}/handovers/${handover.handover_id}`
         : null;
-  const who = (id: string | null | undefined) => displayName(people, id) || t("someone");
+  const who = (id: string | null | undefined) => displayName(everyone, id) || t("someone");
 
   function describe(n: { kind: string; meta: unknown; author_id: string | null }) {
     const m = (n.meta ?? {}) as Meta;
@@ -357,7 +360,7 @@ export default async function JobPage({
                         defaultValue={job.assigned_to ?? ""}
                       >
                         <option value="">{t("unassigned")}</option>
-                        {people.map((p) => (
+                        {owners.map((p) => (
                           <option key={p.userId} value={p.userId}>
                             {p.name}
                           </option>

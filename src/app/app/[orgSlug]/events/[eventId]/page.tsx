@@ -16,7 +16,7 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -125,6 +125,7 @@ export default async function EventPage({
     lines,
     writerLines,
     people,
+    everyone,
     readers,
     readerOptions,
     menuList,
@@ -182,6 +183,7 @@ export default async function EventPage({
         }))
       : Promise.resolve({ count: 0, failed: false }),
     listPeople(ws),
+    listPeopleEver(ws),
     writesAny ? loadReaders(supabase, org, eventId) : Promise.resolve(null),
     writesAny ? loadReaderOptions(supabase, org, eventId) : Promise.resolve(null),
     loadMenus(supabase, org, eventId),
@@ -234,7 +236,7 @@ export default async function EventPage({
     [t("form.numbersDue"), e.final_numbers_due ? formatDate(e.final_numbers_due) : null],
     [t("hold.label"), e.hold_until ? formatDate(e.hold_until) : null],
     [t("form.layout"), e.layout ? t(`layouts.${e.layout}`) : null],
-    [t("form.coordinator"), e.coordinator_id ? displayName(people, e.coordinator_id) : null],
+    [t("form.coordinator"), e.coordinator_id ? displayName(everyone, e.coordinator_id) : null],
   ];
   const money: [string, string | null][] = d
     ? [
@@ -559,7 +561,7 @@ export default async function EventPage({
                     title={t("sheet.versionN", { version: v.version })}
                     meta={[
                       formatDateTime(v.issued_at),
-                      displayName(people, v.issued_by),
+                      displayName(everyone, v.issued_by),
                       v.change_note,
                     ]
                       .filter(Boolean)
@@ -591,7 +593,7 @@ export default async function EventPage({
                 file_name: m.file_name,
                 size_bytes: m.size_bytes,
                 uploaded_by: m.uploaded_by,
-                uploaded_label: displayName(people, m.uploaded_by),
+                uploaded_label: displayName(everyone, m.uploaded_by),
                 withdrawn_at: m.withdrawn_at,
               }))}
               canAttach={canAttachMenu}
@@ -707,10 +709,10 @@ export default async function EventPage({
                 }
                 meta={[
                   t("tasks.due", { date: formatDate(task.due_on) }),
-                  task.assignee_id ? displayName(people, task.assignee_id) : t("tasks.nobody"),
+                  task.assignee_id ? displayName(everyone, task.assignee_id) : t("tasks.nobody"),
                   task.done_at
                     ? t("tasks.doneBy", {
-                        name: displayName(people, task.done_by) || "—",
+                        name: displayName(everyone, task.done_by) || "—",
                         date: formatDateTime(task.done_at),
                       })
                     : null,

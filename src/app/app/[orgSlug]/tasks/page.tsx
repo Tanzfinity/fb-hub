@@ -14,11 +14,12 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver } from "@/core/people";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, nowMs } from "@/core/time";
 import { createTask } from "@/modules/tasks/actions";
+import { AssigneeOptions } from "@/modules/tasks/components/assignee-options";
 import { getCurrentProperty } from "@/core/properties";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,18 +58,21 @@ export default async function TasksPage({
   if (view === "done")
     query = query
       .in("status", ["done", "cancelled"])
-      .order("completed_at", { ascending: false })
+      // The last to be finished or cancelled first. A cancelled task has no time of completion.
+      .order("updated_at", { ascending: false })
       .limit(50);
   else query = query.eq("status", "open").order("due_at", { ascending: true, nullsFirst: false });
   const [
     { data: tasks, error: tasksError },
     people,
+    everyone,
     { data: roles },
     { data: locations },
     { data: departments },
   ] = await Promise.all([
     query,
     listPeople(ws),
+    listPeopleEver(ws),
     loaded(
       supabase
         .from("roles")
@@ -160,21 +164,7 @@ export default async function TasksPage({
               {manager ? (
                 <Field id="task-assignee" label={t("fields.assignee")}>
                   <Select name="assignee" defaultValue={`user:${ws.user.id}`}>
-                    <option value="">{t("unassigned")}</option>
-                    <optgroup label={t("people")}>
-                      {people.map((p) => (
-                        <option key={p.userId} value={`user:${p.userId}`}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label={t("roles")}>
-                      {(roles ?? []).map((r) => (
-                        <option key={r.id} value={`role:${r.id}`}>
-                          {t("anyone", { role: r.name })}
-                        </option>
-                      ))}
-                    </optgroup>
+                    <AssigneeOptions people={people} roles={roles ?? []} />
                   </Select>
                 </Field>
               ) : null}
@@ -242,7 +232,7 @@ export default async function TasksPage({
           visible.map((task) => {
             const row = taskRowView(task, now);
             const who = task.assignee_id
-              ? displayName(people, task.assignee_id)
+              ? displayName(everyone, task.assignee_id)
               : task.assigned_role_id
                 ? t("anyone", { role: roleName.get(task.assigned_role_id) ?? "" })
                 : t("unassigned");

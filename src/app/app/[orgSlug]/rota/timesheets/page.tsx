@@ -31,7 +31,7 @@ import {
   createTimesheetsFromRota,
   reopenEntry,
 } from "@/modules/time/actions";
-import { loadTimesheetWeek } from "@/modules/time/data";
+import { loadTimesheetWeek, recentLeavers } from "@/modules/time/data";
 import { loadClockPhotos } from "@/modules/time/photo-data";
 import { seenEntry } from "@/modules/time/seen-entry";
 import { ClockPhotoStrip } from "@/modules/time/components/clock-photo-strip";
@@ -97,7 +97,7 @@ export default async function TimesheetsPage({
   // Taking back an approval needs pay access; the database asks for two-step sign-in as well.
   const mayReopen = can(ws, "pay.manage");
   const canReopen = mayReopen && twoStepOk(ws);
-  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team] =
+  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team, leavers] =
     await Promise.all([
       loadTimesheetWeek(ws, current.id, monday),
       showCost ? supabase.rpc("labour_cost", costArgs) : null,
@@ -126,6 +126,7 @@ export default async function TimesheetsPage({
           })
         : null,
       listTeam(ws),
+      recentLeavers(ws, current.id),
     ]);
   const exportedAt = new Map((exportsRes?.data ?? []).map((x) => [x.entry_id, x.exported_at]));
   const youngOn = (membershipId: string, day: string) =>
@@ -274,6 +275,11 @@ export default async function TimesheetsPage({
                         {m.name}
                       </option>
                     ))}
+                  {leavers.map((m) => (
+                    <option key={m.membershipId} value={m.membershipId}>
+                      {t("add.left", { name: m.name, date: formatDate(m.lastDay) })}
+                    </option>
+                  ))}
                 </Select>
               </div>
               <div className="flex flex-col gap-1">

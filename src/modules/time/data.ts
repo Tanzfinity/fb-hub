@@ -1,8 +1,10 @@
 import "server-only";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
+import { loaded } from "@/lib/supabase/loaded";
 import { listFormerPeople, listTeam } from "@/core/people";
 import type { Workspace } from "@/core/tenancy";
-import { addDays, nowMs } from "@/core/time";
+import { addDays, londonToday, nowMs } from "@/core/time";
 import { visitorsAway } from "@/modules/rota/visitors-away";
 import { weekBounds } from "@/modules/rota/week";
 import {
@@ -204,12 +206,12 @@ export async function loadTimesheetRange(
   });
   const names = new Map(team.map((m) => [m.membershipId, m.name]));
   // An earlier period: whoever has left since is named too (read only when somebody is missing).
-  if (
-    [...rows.map((r) => r.entry), ...shifts].some(
-      (x) => x.membershipId && !names.has(x.membershipId),
-    )
-  )
+  const seen = [...rows.map((r) => r.entry), ...shifts].map((x) => x.membershipId);
+  if (seen.some((id) => id && !names.has(id))) {
     for (const p of await listFormerPeople(ws)) names.set(p.membershipId, p.name);
+    const erased = (await getTranslations("common"))("formerColleague");
+    for (const id of seen) if (id && !names.has(id)) names.set(id, erased);
+  }
   const people = [
     ...new Set([
       ...rows.map((r) => r.entry.membershipId),
@@ -253,4 +255,41 @@ export async function loadTimesheetRange(
       (r) => r.entry.status === "completed" && r.entry.membershipId !== ws.membershipId,
     ).length,
   };
+}
+
+/** How long after their last day somebody is still offered in the form for forgotten hours. */
+const LEAVER_DAYS = 60;
+
+/** People of this property who left lately, newest first: their last hours may still be missing. */
+export async function recentLeavers(ws: Workspace, locationId: string) {
+  const supabase = await createClient();
+  const { data } = await loaded(
+    supabase
+      .from("memberships")
+      .select("id, ends_on")
+      .eq("organisation_id", ws.organisation.id)
+      .neq("status", "active")
+      .gte("ends_on", addDays(londonToday(), -LEAVER_DAYS))
+      .order("ends_on", { ascending: false }),
+  );
+  if (!data?.length) return [];
+  const [former, { data: places }] = await Promise.all([
+    listFormerPeople(ws),
+    loaded(
+      supabase
+        .from("employee_assignments")
+        .select("membership_id")
+        .eq("location_id", locationId)
+        .in(
+          "membership_id",
+          data.map((m) => m.id),
+        ),
+    ),
+  ]);
+  return data.flatMap((m) => {
+    const person = former.find((p) => p.membershipId === m.id);
+    return person && m.ends_on && places?.some((p) => p.membership_id === m.id)
+      ? [{ membershipId: m.id, name: person.name, lastDay: m.ends_on }]
+      : [];
+  });
 }

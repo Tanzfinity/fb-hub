@@ -19,7 +19,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople, listPeopleEver } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -68,7 +68,7 @@ export default async function StocktakesPage({
             .range(a, b);
         })
       : Promise.resolve({ data: [], error: null }),
-    month ? listPeopleEver(ws) : listPeople(ws),
+    listPeopleEver(ws),
     // In an earlier month the open one is not in the list.
     loaded(
       current && month

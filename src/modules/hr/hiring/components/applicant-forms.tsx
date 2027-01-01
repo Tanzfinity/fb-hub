@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
+import { useKeep } from "@/components/forms/use-keep";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useKeptForm } from "@/components/forms/use-kept-form";
 import { Button } from "@/components/ui/button";
@@ -468,6 +469,7 @@ export function DeleteApplicant({ at }: { at: At }) {
 
 export function OpenFile({ orgSlug, id }: { orgSlug: string; id: string }) {
   const t = useTranslations("hr.hiring.person");
+  const keep = useKeep();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
@@ -480,7 +482,7 @@ export function OpenFile({ orgSlug, id }: { orgSlug: string; id: string }) {
         onClick={() =>
           start(async () => {
             setError(null);
-            const r = await openApplicantFile(orgSlug, id);
+            const r = await keep(() => openApplicantFile(orgSlug, id), { repeatable: true });
             if (r.status === "success" && r.value) window.location.assign(r.value);
             else setError(r.message || t("fileFailed"));
           })

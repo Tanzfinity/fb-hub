@@ -12,7 +12,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -65,28 +65,30 @@ export default async function RoomPage({
   const org = signedIn.organisation.id;
 
   const supabase = await createClient();
-  const [{ data: room }, { data: status }, { data: events }, team, cover] = await Promise.all([
-    loaded(
-      supabase
-        .from("hk_rooms")
-        .select("id, location_id, department_id, room_type_id, number, floor, zone, archived_at")
-        .eq("id", roomId)
-        .eq("organisation_id", org)
-        .maybeSingle(),
-    ),
-    loaded(supabase.from("hk_room_status").select("*").eq("room_id", roomId).maybeSingle()),
-    loaded(
-      supabase
-        .from("hk_room_events")
-        .select("id, kind, from_value, to_value, note, mt_job_id, actor_id, at")
-        .eq("room_id", roomId)
-        .order("at", { ascending: false })
-        .order("id")
-        .limit(30),
-    ),
-    listTeam(signedIn),
-    departmentCover(signedIn),
-  ]);
+  const [{ data: room }, { data: status }, { data: events }, team, former, cover] =
+    await Promise.all([
+      loaded(
+        supabase
+          .from("hk_rooms")
+          .select("id, location_id, department_id, room_type_id, number, floor, zone, archived_at")
+          .eq("id", roomId)
+          .eq("organisation_id", org)
+          .maybeSingle(),
+      ),
+      loaded(supabase.from("hk_room_status").select("*").eq("room_id", roomId).maybeSingle()),
+      loaded(
+        supabase
+          .from("hk_room_events")
+          .select("id, kind, from_value, to_value, note, mt_job_id, actor_id, at")
+          .eq("room_id", roomId)
+          .order("at", { ascending: false })
+          .order("id")
+          .limit(30),
+      ),
+      listTeam(signedIn),
+      listFormerPeople(signedIn),
+      departmentCover(signedIn),
+    ]);
   if (!room || !status) notFound();
   const access = housekeepingAccess(signedIn, cover, room.location_id, room.department_id);
   const { ws } = access;
@@ -124,8 +126,8 @@ export default async function RoomPage({
       }
     : DEFAULT_SETTINGS;
 
-  const nameOfMember = new Map(team.map((m) => [m.membershipId, m.name]));
-  const nameOfUser = new Map(team.map((m) => [m.userId, m.name]));
+  const nameOfMember = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
+  const nameOfUser = new Map([...former, ...team].map((m) => [m.userId, m.name]));
   const state = roomState(status, settings.inspectionRequired);
   const mine = status.assigned_to === ws.membershipId;
   const canWork = cleaner && (mine || inspector || (!status.assigned_to && access.cleans));

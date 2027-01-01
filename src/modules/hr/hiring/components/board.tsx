@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
@@ -30,6 +31,7 @@ export function HiringBoard({
   open: boolean;
 }) {
   const t = useTranslations("hr.hiring");
+  const keep = useKeep();
   const notice = useNotice();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -43,7 +45,7 @@ export function HiringBoard({
       fd.set("applicantId", a.id);
       fd.set("seen", String(a.version));
       fd.set("stage", stage);
-      const r = await moveApplicant({}, fd);
+      const r = await keep(() => moveApplicant({}, fd));
       if (r.status === "error") setError(r.message ?? null);
       else notice?.(t("board.moved", { name: a.name, stage: t(`stages.${stage}`) }));
     });

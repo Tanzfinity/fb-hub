@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
@@ -31,6 +32,7 @@ export function SupplierDocumentUpload({
   supplierId: string;
 }) {
   const t = useTranslations("foodSafety.suppliers.documents");
+  const keep = useKeep();
   const notice = useNotice();
   const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,9 +55,10 @@ export function SupplierDocumentUpload({
     if (uploadError) return setError(t("errors.upload"));
     fd.delete("file");
     fd.set("path", path);
-    const result = await uploadSupplierDocument({}, fd);
+    const result = await keep(() => uploadSupplierDocument({}, fd));
     if (result.status !== "success") {
-      await storage.remove([path]);
+      // No answer: it may have been saved, and then the record needs its file.
+      if (!result.retry) await storage.remove([path]);
       return setError(result.message ?? t("errors.upload"));
     }
     form.current?.reset();

@@ -96,6 +96,7 @@ vi.mock("@/core/people", () => ({
   listPeople: async () => [{ userId: "u2", name: "Rhys Lewis" }],
   listPeopleEver: async () => [{ userId: "u9", name: "Mina Ford" }],
   listFormerPeople: async () => [{ membershipId: "m9", userId: "u9", name: "Mina Ford" }],
+  withCurrent: async (_: unknown, people: unknown[]) => people,
   listTeam: async () => [{ membershipId: "m2", userId: "u2", name: "Rhys Lewis" }],
 }));
 vi.mock("@/core/department-kind", () => ({

@@ -36,6 +36,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { DepartmentIcon } from "@/components/ui/department-icon";
 import { deptClass } from "@/core/department-colours";
 import { isoToLondonLocal } from "@/core/time";
@@ -97,6 +98,8 @@ export type BoardPerson = {
   contracted: number | null;
   employmentType: string | null;
   isSelf: boolean;
+  /** They left or are suspended: their shifts can be moved, and they get no new ones. */
+  gone?: boolean;
   /** The department used for grouping ("none" when not assigned). */
   group: string;
   /** Planning tags (managers only; empty for staff). */
@@ -265,6 +268,7 @@ const hoursOf = (s: BoardShift) =>
 
 export function RotaBoard(props: RotaBoardProps) {
   const t = useTranslations("rota");
+  const keep = useKeep();
   const tb = useTranslations("rota.board");
   const router = useRouter();
   const notice = useNotice();
@@ -282,7 +286,8 @@ export function RotaBoard(props: RotaBoardProps) {
   const everyone = useMemo(() => [...props.people, ...props.others], [props.people, props.others]);
   /** For the shift menus' person pickers (built once, not per shift). */
   const personOptions = useMemo(
-    () => people.map((p) => ({ membershipId: p.membershipId, name: p.name })),
+    () =>
+      people.filter((p) => !p.gone).map((p) => ({ membershipId: p.membershipId, name: p.name })),
     [people],
   );
   const [ops, setOps] = useState<DraftOp[]>([]);
@@ -354,7 +359,9 @@ export function RotaBoard(props: RotaBoardProps) {
   // Deleting leave is saved at once (not a draft change), like recording it.
   const removeLeave = (leaveId: string) =>
     startRefresh(async () => {
-      const r = await deleteLeave({ orgSlug: props.orgSlug, leaveId });
+      const r = await keep(() => deleteLeave({ orgSlug: props.orgSlug, leaveId }), {
+        repeatable: true,
+      });
       if (r.message) notice?.(r.message);
       if (r.status === "success") router.refresh();
     });
@@ -550,6 +557,8 @@ export function RotaBoard(props: RotaBoardProps) {
       if (!s) return;
       const copy = e.shiftKey || e.altKey || d.copy;
       if (!copy && s.membershipId === target.membershipId && shiftDate(s) === target.date) return;
+      // Somebody who left or is suspended gets no more shifts.
+      if (over.dataset.gone) return;
       push(
         copy
           ? {
@@ -822,6 +831,7 @@ export function RotaBoard(props: RotaBoardProps) {
         data-cell
         data-member={p.membershipId}
         data-date={d.date}
+        data-gone={p.gone || undefined}
         className={cn(
           "rota-cell group relative",
           d.date === props.today && "bg-rota-today",
@@ -863,7 +873,7 @@ export function RotaBoard(props: RotaBoardProps) {
           {mine.map((s) => (
             <Fragment key={s.id}>{chip(s)}</Fragment>
           ))}
-          {editable ? (
+          {editable && !p.gone ? (
             // The cell's controls float over it (shown on hover or focus), so rows keep the
             // board's height (FINAL-rota).
             mine.length || off || leave ? (
@@ -934,7 +944,7 @@ export function RotaBoard(props: RotaBoardProps) {
     latest.current = {
       // The person's department first, then (for managers of every department) everyone else.
       swap: (p) => {
-        const pool = everyone.filter((x) => x.membershipId !== p.membershipId);
+        const pool = everyone.filter((x) => x.membershipId !== p.membershipId && !x.gone);
         const team = pool.filter((x) => x.group === p.group);
         const rest = props.requireDepartment ? [] : pool.filter((x) => x.group !== p.group);
         return [
@@ -1290,26 +1300,36 @@ export function RotaBoard(props: RotaBoardProps) {
   const revert = () => {
     if (!pub || !confirm(tb("revertConfirm", pub))) return;
     startRevert(async () => {
-      const r = await revertRotaWeek({
-        orgSlug: props.orgSlug,
-        locationId: props.locationId,
-        week: props.week,
-      });
+      const r = await keep(
+        () =>
+          revertRotaWeek({
+            orgSlug: props.orgSlug,
+            locationId: props.locationId,
+            week: props.week,
+          }),
+        { repeatable: true },
+      );
       if (r.message) notice?.(r.message);
-      router.refresh();
+      // Without a connection a refresh would leave the page.
+      if (!r.retry) router.refresh();
     });
   };
   const toggleLock = () => {
     if (!confirm(props.locked ? tb("lock.unlockConfirm") : tb("lock.lockConfirm"))) return;
     startLock(async () => {
-      const r = await setWeekLock({
-        orgSlug: props.orgSlug,
-        locationId: props.locationId,
-        week: props.week,
-        lock: !props.locked,
-      });
+      const r = await keep(
+        () =>
+          setWeekLock({
+            orgSlug: props.orgSlug,
+            locationId: props.locationId,
+            week: props.week,
+            lock: !props.locked,
+          }),
+        { repeatable: true },
+      );
       if (r.message) notice?.(r.message);
-      router.refresh();
+      // Without a connection a refresh would leave the page.
+      if (!r.retry) router.refresh();
     });
   };
   /** Opens a panel under the board (Add a shift, Templates) from the tools bar. */
@@ -2260,7 +2280,7 @@ export function RotaBoard(props: RotaBoardProps) {
         <LeaveDialog
           orgSlug={props.orgSlug}
           people={everyone
-            .filter((x) => !x.isSelf)
+            .filter((x) => !x.isSelf && !x.gone)
             .sort((a, b) => a.name.localeCompare(b.name, "en-GB"))}
           types={props.leaveTypes}
           departments={props.plannable}

@@ -8,7 +8,7 @@ import { ListRows } from "./list-rows";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { kitchenBoards } from "@/core/kitchen-boards";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace } from "@/core/tenancy";
 import { formatClock, formatLongDate, londonToday, nowMs } from "@/core/time";
@@ -53,10 +53,11 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
     );
   }
 
-  const [data, boards, team] = await Promise.all([
+  const [data, boards, team, former] = await Promise.all([
     loadHub(ws, kind, current.id, today),
     kind === "kitchen" ? kitchenBoards(ws, current.id) : null,
     kind === "kitchen" ? listTeam(ws) : [],
+    kind === "kitchen" ? listFormerPeople(ws) : [],
   ]);
   const { plan } = data;
   const has = (c: HubCard) => plan.cards.includes(c);
@@ -159,7 +160,7 @@ export async function HubPage({ orgSlug, kind }: { orgSlug: string; kind: HubKin
           t={t}
           orgSlug={ws.organisation.slug}
           href={`${base}/kitchen/prep`}
-          team={team}
+          team={[...team, ...former]}
           mayTick={(task) => {
             if (task.closed || !boards) return false;
             const mine = can(ws, "fnb.prep")

@@ -142,7 +142,8 @@ begin
   -- A5 kept 3 years at least, also when somebody asks for less; a hold on the person keeps it; the issue going doesn't take it along
   if pg_temp.r(h2, format('select public.hr_save_setup(%L, 1, ''{"retention":{"accidents":35}}'')', org_a)) not like 'ERR P0001%' then raise exception 'HR ACCIDENTS TEST FAILED: A5 less than the law line'; end if;
   delete from public.incident_reports where id = c;
-  update private.hr_accidents set entered_on = (d - interval '36 months')::date where id = f;
+  -- (Three years before 29 February is 28 February, and those three years were over yesterday.)
+  update private.hr_accidents set entered_on = (d - interval '36 months')::date + (to_char(d, 'MMDD') = '0229')::int where id = f;
   perform private.hr_purge(d, 500);
   if not exists (select 1 from private.hr_accidents where id = f) then raise exception 'HR ACCIDENTS TEST FAILED: A5 deleted early'; end if;
   update private.hr_accidents set entered_on = (d - interval '36 months')::date - 1 where id = f;
