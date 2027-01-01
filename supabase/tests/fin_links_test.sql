@@ -9,7 +9,7 @@ declare
   -- Olive owns A; Pia looks after one property; Nora manages Finance and connections but sees no pay; Vic manages Finance, not connections;
   -- Ian has connections, not Finance; Bo owns B; Dee and Eve have a demo each; Sue is the shared sign-in
   uo uuid := gen_random_uuid(); up uuid := gen_random_uuid(); un uuid := gen_random_uuid(); uv uuid := gen_random_uuid(); ui uuid := gen_random_uuid();
-  ub uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ue uuid := gen_random_uuid(); us uuid := gen_random_uuid();
+  ub uuid := gen_random_uuid(); ud uuid := gen_random_uuid(); ue uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ux uuid := gen_random_uuid();
   a uuid; b uuid; d uuid; e uuid; s uuid; a1 uuid; a2 uuid; a3 uuid; b1 uuid; d1 uuid; e1 uuid; s1 uuid; loc uuid;
   la uuid; la2 uuid; ld uuid; le uuid; st text; st2 text; sid uuid; r text; v text; q text; u uuid; j jsonb; n int; c uuid; x record;
   passed int := 0; fails text[] := '{}';
@@ -56,7 +56,7 @@ begin
       select pg_temp.svc(format('select concat_ws(''|'', x.state, x.key, x.must_renew) from public.fin_link_take_key(%L, %L, %L) x', p_link, p_worker, p_rejected)) $b$;
   $f$;
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
-  select y, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fl-' || substr(y::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now() from unnest(array[uo, up, un, uv, ui, ub, ud, ue, us]) y;
+  select y, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fl-' || substr(y::text, 1, 8) || '-' || sfx || '@example.test', now(), now(), now() from unnest(array[uo, up, un, uv, ui, ub, ud, ue, us, ux]) y;
   insert into public.access_grants (email) select email from auth.users where email like '%' || sfx || '%' on conflict do nothing;
   a := pg_temp.r(uo, format('select id from public.create_organisation(''FL A'', %L, ''{hotel}'', ''A hotel'')', 'fl-a-' || sfx))::uuid;
   b := pg_temp.r(ub, format('select id from public.create_organisation(''FL B'', %L, ''{hotel}'', ''B hotel'')', 'fl-b-' || sfx))::uuid;
@@ -280,15 +280,15 @@ begin
   r := pg_temp.taken(la, 'w1'); if r <> 'sign_in_again|f' then v := v || ' key: ' || r; end if;
   r := pg_temp.r(uo, format('select public.fin_link_check(%L, %L)', a, la)); if r not like 'ERR 22023 %ign in%' then v := v || ' check: ' || r; end if;
   foreach u in array array[uo, un, uv, ui, up] loop
-    r := pg_temp.r(u, format('select string_agg(concat_ws(''|'', f.kind, f.title, f.link, f.ref_id), '';'') from private.action_items_for(%L) f where f.kind = ''accounts_sign_in''', a));
+    r := pg_temp.r(u, format('select string_agg(concat_ws(''|'', f.kind, f.title, f.link, f.ref_id), '';'') from public.action_centre(%L) f where f.kind = ''accounts_sign_in''', a));
     if r <> (case when u in (uo, un) then 'accounts_sign_in|Sign in to Xero again for Alpha Ltd|/finance/setup/accounts|' || la else '' end) then v := v || ' work: ' || r; end if;
   end loop;
   update private.integration_providers set enabled = false where key = 'xero';
-  r := pg_temp.r(uo, format('select count(*) from private.action_items_for(%L) f where f.kind = ''accounts_sign_in''', a)); if r <> '0' then v := v || ' work while it can''t be done: ' || r; end if;
+  r := pg_temp.r(uo, format('select count(*) from public.action_centre(%L) f where f.kind = ''accounts_sign_in''', a)); if r <> '0' then v := v || ' work while it can''t be done: ' || r; end if;
   update private.integration_providers set enabled = true where key = 'xero';
   if not exists (select 1 from private.action_kind_departments() k where k.kind = 'accounts_sign_in') then v := v || ' no department'; end if;
   r := pg_temp.signed_in(uo, a, a1, 'xero', 'K12secret', orgs); r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-1'')', a, r)); if r <> la::text then v := v || ' again: ' || r; end if;
-  r := pg_temp.r(uo, format('select count(*) from private.action_items_for(%L) f where f.kind = ''accounts_sign_in''', a)); if r <> '0' then v := v || ' work stays: ' || r; end if;
+  r := pg_temp.r(uo, format('select count(*) from public.action_centre(%L) f where f.kind = ''accounts_sign_in''', a)); if r <> '0' then v := v || ' work stays: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('15' || v); end if;
 
   -- 16 the choices: as last seen, known ones, by who may
@@ -351,9 +351,13 @@ begin
   r := pg_temp.signed_in(un, a, a1, 'xero', 'K16secret', orgs); r := pg_temp.r(un, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, r)); if r like 'ERR%' then v := v || ' ' || r; else la2 := r::uuid; end if;
   r := pg_temp.signed_in(un, a, a2, 'xero', 'K17secret', orgs); if r !~ '^[0-9a-f-]{36}$' then v := v || ' ' || r; end if;
   if pg_temp.keys('K16secret') + pg_temp.keys('K17secret') <> 2 then v := v || ' not there before'; end if;
-  delete from auth.users where id = un;
+  r := pg_temp.r(uo, format('select public.delete_member(%L)', (select id from public.memberships where organisation_id = a and user_id = un))); if r <> '' then v := v || ' ' || r; end if;
   if exists (select 1 from private.fin_link_starts where user_id = un) or pg_temp.keys('K17secret') <> 0 then v := v || ' the open one stays'; end if;
-  select concat_ws('|', status, connected_by is null, key_secret_id is null) into r from private.fin_links where id = la2; if r is distinct from 'sign_in_again|t|t' or pg_temp.keys('K16secret') <> 0 then v := v || ' the link: ' || coalesce(r, 'none'); end if;
+  select concat_ws('|', status, key_secret_id is null) into r from private.fin_links where id = la2; if r is distinct from 'sign_in_again|t' or pg_temp.keys('K16secret') <> 0 then v := v || ' the link: ' || coalesce(r, 'none'); end if;
+  -- and when nothing but the account is left to erase
+  r := pg_temp.signed_in(uo, a, a1, 'xero', 'K20secret', orgs); r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, r)); if r <> la2::text then v := v || ' again: ' || r; end if;
+  update private.fin_links set connected_by = ux where id = la2; delete from auth.users where id = ux;
+  select concat_ws('|', status, connected_by is null, key_secret_id is null) into r from private.fin_links where id = la2; if r is distinct from 'sign_in_again|t|t' or pg_temp.keys('K20secret') <> 0 then v := v || ' the account: ' || coalesce(r, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('21' || v); end if;
 
   -- 22 what nobody finished is cleared away with its key, and nothing else
