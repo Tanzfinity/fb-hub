@@ -41,7 +41,8 @@ end;
 $$;
 
 -- Without HR & Pay. With it, HR settings is the one place, with two-step sign-in and a note of who changed it.
-create function public.ns_set_keep_months(p_org uuid, p_months integer)
+-- p_seen: the time that the page showed. If somebody changed it since, nothing is saved: a shorter time deletes, and the warning compared with the old one.
+create function public.ns_set_keep_months(p_org uuid, p_months integer, p_seen integer)
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare k private.hr_retention_kinds;
@@ -54,6 +55,10 @@ begin
   if p_months is null or p_months not between k.min_months and k.max_months then
     raise exception 'Choose from % to %.', private.hr_months_words(k.min_months), private.hr_months_words(k.max_months) using errcode = 'P0001';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('ns_keep ' || p_org, 0));
+  if p_seen is distinct from private.hr_keep_months(p_org, k.kind) then
+    raise exception 'Somebody changed this time since you opened the page. Open the page again and choose.' using errcode = 'P0001';
+  end if;
   insert into private.hr_retention (organisation_id, kind, months) values (p_org, k.kind, p_months)
   on conflict (organisation_id, kind) do update set months = excluded.months;
   perform private.hr_log(p_org, null, 'save_setup', '{"changed": ["retention"]}');
@@ -61,5 +66,5 @@ end;
 $$;
 
 revoke all on function private.ns_over() from public, anon, authenticated, service_role;
-revoke all on function public.ns_keep_months(uuid), public.ns_set_keep_months(uuid, integer) from public, anon;
-grant execute on function public.ns_keep_months(uuid), public.ns_set_keep_months(uuid, integer) to authenticated;
+revoke all on function public.ns_keep_months(uuid), public.ns_set_keep_months(uuid, integer, integer) from public, anon;
+grant execute on function public.ns_keep_months(uuid), public.ns_set_keep_months(uuid, integer, integer) to authenticated;

@@ -120,12 +120,12 @@ begin
   if pg_temp.fin_places(ub, org_b) <> array[loc_b] then v := v || ' own business;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('M5' || v); end if;
 
-  -- M6 anonymous visitors run none of it, and signed-in people nothing in private
+  -- M6 anonymous visitors run none of it, and signed-in people nothing in private, except the line of My work, which checks for itself
   select string_agg(n.nspname || '.' || p.proname, ', ') into v
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where p.proname ~ '^(fin_|require_finance)' and n.nspname in ('public', 'private')
     and (has_function_privilege('anon', p.oid, 'execute')
-         or (n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')));
+         or (n.nspname = 'private' and p.proname <> 'fin_days_attention' and has_function_privilege('authenticated', p.oid, 'execute')));
   if v is null and exists (select 1 from pg_proc where proname = 'fin_can') then passed := passed + 1;
   else fails := fails || ('M6 ' || coalesce(v, 'no functions')); end if;
 

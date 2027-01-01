@@ -9,6 +9,7 @@ import {
   type DayRow,
   type DaySale,
   type DayTill,
+  signBelow,
 } from "./day-close";
 
 const sale = (stream: DaySale["stream"], net: number | null, vat: number | null): DaySale => ({
@@ -327,5 +328,18 @@ describe("restOfMonths: earlier days that nobody signed (01/01/2027)", () => {
     expect(
       restOfMonths({ days: [day("2026-12-31")], months: [{ month: "2026-12-01", n: 1 }] }),
     ).toEqual([]);
+  });
+});
+
+describe("signBelow", () => {
+  const days = ["2026-06-30", "2026-12-31", "2027-01-03", "2026-11-02"].map((day) => ({ day }));
+  const left = (month: string, listed = true) =>
+    signBelow(days, { month, now: "2027-01-01", listed }).map((d) => d.day);
+  it("leaves out the days that the list of earlier days names", () => {
+    expect(left("2027-01-01")).toEqual(["2026-06-30", "2027-01-03"]);
+    expect(left("2026-12-01")).toEqual(["2026-06-30", "2026-12-31", "2027-01-03"]);
+  });
+  it("keeps every day for people who don't get that list", () => {
+    expect(left("2027-01-01", false)).toHaveLength(4);
   });
 });

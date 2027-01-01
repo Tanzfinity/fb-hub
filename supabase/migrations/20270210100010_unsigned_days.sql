@@ -2,6 +2,7 @@
 -- The daily close shows one month, so on the 1st the last day of the month before was out of sight: "0 waiting", and nothing in My work or on the overview.
 --  * private.fin_unsigned_rows(): the days, for a person who may open Finance and sign. Only where the daily close is switched on, from the day it counts from,
 --    days that are over, in the last six ended months (the same six that the overview looks at for months to close), and not in a closed month.
+--    Also, as in private.fin_closes_days(), a day before that one that was handed in or closed before: it still holds its month open.
 --    mine = false: the person counted a till or handed in that day, and the property wants a second person, so somebody else has to sign.
 --  * public.fin_unsigned_days(): the same for the screens, added up for each property. Same permission and two-step rules as the daily close page.
 --  * private.fin_days_attention(): one line for each property in My work (Action Centre kind day_unsigned), with a link to the oldest day.
@@ -37,7 +38,15 @@ language sql stable security definer set search_path = '' as $$
   where d.status is distinct from 'closed'
     -- a day that was shut has nothing to sign, unless it was handed in or closed before
     and (d.status is not distinct from 'handed_in' or not exists (select 1 from private.fin_closed_days c where c.location_id = p.id and c.day = d.day)
-         or exists (select 1 from private.fin_day_closes z where z.location_id = p.id and z.day = d.day));
+         or exists (select 1 from private.fin_day_closes z where z.location_id = p.id and z.day = d.day))
+  union all
+  select l.id, l.name, y.day, y.status, y.status <> 'handed_in' or not s.second_person or private.fin_day_part(l.id, y.day, (select auth.uid())) is null
+  from t cross join private.fin_close_settings s join public.locations l on l.id = s.location_id
+  join private.fin_days y on y.location_id = l.id and y.day >= (t.m1 - interval '6 months')::date and y.day < least(t.m1, t.running) and (s.from_day is null or y.day < s.from_day)
+  where s.organisation_id = p_org and l.archived_at is null and (p_location is null or l.id = p_location) and l.id in (select private.fin_locations(p_org))
+    and y.status <> 'closed' and (y.status = 'handed_in' or exists (select 1 from private.fin_day_closes z where z.location_id = l.id and z.day = y.day))
+    and date_trunc('month', y.day)::date is distinct from date_trunc('month', p_except)::date
+    and (l.id, date_trunc('month', y.day)::date) not in (select m.location_id, m.month from private.fin_latest_months(p_org) m where m.status = 'locked' and m.location_id is not null);
 $$;
 
 create function public.fin_unsigned_days(p_org uuid, p_location uuid default null, p_except date default null)

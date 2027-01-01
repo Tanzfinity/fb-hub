@@ -25,6 +25,6 @@ end;
 $function$;
 drop function private.ns_over();
 drop function public.ns_keep_months(uuid);
-drop function public.ns_set_keep_months(uuid, integer);
+drop function public.ns_set_keep_months(uuid, integer, integer);
 delete from private.hr_retention where kind = 'new_starters';
 delete from private.hr_retention_kinds where kind = 'new_starters';

@@ -8,7 +8,7 @@ import { dayName } from "../day-words";
 import { formatMonth } from "../months";
 import type { Say } from "../pl-words";
 
-/** Properties named on the overview; My work has a line for each. */
+/** Properties named on the overview; What has to be done has a line for each. */
 const PLACES_NAMED = 3;
 const TONE = { handed_in: "accent", draft: "warning", reopened: "warning" } as const;
 
@@ -114,7 +114,7 @@ export async function EarlierDaysByProperty({
       ))}
       {more ? (
         <ListRow
-          href={`/app/${ws.organisation.slug}/inbox`}
+          href={`${base}?view=work`}
           title={t("places", { n: more })}
           meta={t("placesHint")}
           fullTitle

@@ -96,7 +96,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/rota`;
   const today = londonToday();
-  const monday = parseWeek(sp.week, today);
+  // The day's date box sends only the day: its week follows.
+  const monday = parseWeek(sp.week ?? sp.day, today);
   const { current } = await getCurrentProperty(ws);
 
   if (!current) {
@@ -790,6 +791,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             : link({ week: parseWeek(undefined, today), day: today })
         }
         hereHref={link({})}
+        day={view === "day" ? selectedDay : null}
       />
     </>
   );
@@ -802,7 +804,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       dept={deptFilter}
       group={group}
       sort={sort}
-      thisWeekHref={monday !== parseWeek(undefined, today) ? base : null}
       clockHref={
         ws.enabledModules.has("time_attendance") && can(ws, "time.clock")
           ? `/app/${slug}/clock`

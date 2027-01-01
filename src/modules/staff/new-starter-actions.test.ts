@@ -42,7 +42,11 @@ describe("setNewStarterKeepMonths", () => {
   });
   it("saves a longer time at once", async () => {
     await save({ months: "24", now: "12" });
-    expect(state.rpc).toHaveBeenCalledWith("ns_set_keep_months", { p_org: "org-1", p_months: 24 });
+    expect(state.rpc).toHaveBeenCalledWith("ns_set_keep_months", {
+      p_org: "org-1",
+      p_months: 24,
+      p_seen: 12,
+    });
   });
   it("asks first before a shorter time, which deletes", async () => {
     expect(JSON.stringify(await save({ months: "3", now: "12" }))).toContain(

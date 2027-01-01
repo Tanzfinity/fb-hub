@@ -65,17 +65,20 @@ begin
   passed := passed + 1;
 
   -- K2 who chooses: whoever may manage the business; from 3 to 72 months; nobody from another business, nobody without signing in
-  if pg_temp.r(um, format('select public.ns_set_keep_months(%L, 24)', org)) not like 'ERR 42501%' or pg_temp.r(us, format('select public.ns_set_keep_months(%L, 24)', org)) not like 'ERR 42501%'
-     or pg_temp.r(uz, format('select public.ns_set_keep_months(%L, 24)', org)) not like 'ERR 42501%' or pg_temp.r(null, format('select public.ns_set_keep_months(%L, 24)', org)) not like 'ERR 42501%'
+  if pg_temp.r(um, format('select public.ns_set_keep_months(%L, 24, 12)', org)) not like 'ERR 42501%' or pg_temp.r(us, format('select public.ns_set_keep_months(%L, 24, 12)', org)) not like 'ERR 42501%'
+     or pg_temp.r(uz, format('select public.ns_set_keep_months(%L, 24, 12)', org)) not like 'ERR 42501%' or pg_temp.r(null, format('select public.ns_set_keep_months(%L, 24, 12)', org)) not like 'ERR 42501%'
      or pg_temp.r(us, format('select public.ns_keep_months(%L)', org)) not like 'ERR 42501%' or pg_temp.r(uz, format('select public.ns_keep_months(%L)', org)) not like 'ERR 42501%' or pg_temp.r(null, format('select public.ns_keep_months(%L)', org)) not like 'ERR 42501%' then
     raise exception 'NEW STARTER KEEPING TEST FAILED: K2 who'; end if;
-  if has_function_privilege('anon', 'public.ns_keep_months(uuid)', 'execute') or has_function_privilege('anon', 'public.ns_set_keep_months(uuid,integer)', 'execute') or has_function_privilege('authenticated', 'private.ns_over()', 'execute') then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 grants'; end if;
+  if has_function_privilege('anon', 'public.ns_keep_months(uuid)', 'execute') or has_function_privilege('anon', 'public.ns_set_keep_months(uuid,integer,integer)', 'execute') or has_function_privilege('authenticated', 'private.ns_over()', 'execute') then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 grants'; end if;
   foreach v in array array['2', '73', 'null', '0', '-5'] loop
-    if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, %s)', org, v)) not like 'ERR P0001%' then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 % months', v; end if;
+    if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, %s, 12)', org, v)) not like 'ERR P0001%' then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 % months', v; end if;
   end loop;
   foreach v in array array['3', '72', '24'] loop
-    if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, %s)', org, v)) <> '' or pg_temp.r(um, format('select public.ns_keep_months(%L)', org)) <> v then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 % months refused', v; end if;
+    if pg_temp.r(uo, format('select public.ns_set_keep_months(%1$L, %2$s, public.ns_keep_months(%1$L))', org, v)) <> '' or pg_temp.r(um, format('select public.ns_keep_months(%L)', org)) <> v then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 % months refused', v; end if;
   end loop;
+  -- the page showed 12 and somebody chose 24 since: nothing is saved, so nothing is deleted without the warning
+  if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 12, 12)', org)) not like 'ERR P0001%' or pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 12, null)', org)) not like 'ERR P0001%'
+     or pg_temp.r(um, format('select public.ns_keep_months(%L)', org)) <> '24' then raise exception 'NEW STARTER KEEPING TEST FAILED: K2 an old page'; end if;
   passed := passed + 1;
 
   -- K3 the chosen time counts from the end of the first 90 days, or from leaving if that is sooner; to the day
@@ -89,7 +92,7 @@ begin
   v := pg_temp.kept(p);
   if v <> '1 3 5' then raise exception 'NEW STARTER KEEPING TEST FAILED: K3 %', v; end if;
   -- the shortest time never touches the routine itself: it lists people for 120 days
-  perform pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 3)', org));
+  perform pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 3, 24)', org));
   update public.memberships set starts_on = today - 120 where id = p[1];
   update public.memberships set starts_on = today - 200 where id = p[2];
   perform pg_temp.fill(p[1:2]);
@@ -105,7 +108,7 @@ begin
 
   -- K5 with HR & Pay on, it is chosen in HR settings, with the other times and two-step sign-in; the page here only shows it
   insert into public.organisation_modules (organisation_id, module_key) values (org, 'hr_pay');
-  if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 24)', org)) not like 'ERR P0001 %HR settings%' then raise exception 'NEW STARTER KEEPING TEST FAILED: K5 two places'; end if;
+  if pg_temp.r(uo, format('select public.ns_set_keep_months(%L, 24, 12)', org)) not like 'ERR P0001 %HR settings%' then raise exception 'NEW STARTER KEEPING TEST FAILED: K5 two places'; end if;
   if pg_temp.r(uo, format('select x ->> ''months'' from jsonb_array_elements(public.hr_setup(%L) -> ''retention'') x where x ->> ''kind'' = ''new_starters''', org)) <> '3' then raise exception 'NEW STARTER KEEPING TEST FAILED: K5 shown'; end if;
   if pg_temp.r(uo, format('select public.hr_save_setup(%L, 0, ''{"retention": {"new_starters": 36}}'')', org), 'aal1') not like 'ERR 42501%' or pg_temp.r(uo, format('select public.hr_save_setup(%L, 0, ''{"retention": {"new_starters": 2}}'')', org)) not like 'ERR P0001 %less than 3 months%'
      or pg_temp.r(uo, format('select public.hr_save_setup(%L, 0, ''{"retention": {"new_starters": 73}}'')', org)) not like 'ERR P0001 %longer than 6 years%' then raise exception 'NEW STARTER KEEPING TEST FAILED: K5 limits'; end if;

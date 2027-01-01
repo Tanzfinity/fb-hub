@@ -1,4 +1,5 @@
 import type { PayType } from "./close";
+import { addMonths, monthOf } from "./months";
 
 /** One property's day: what public.fin_day() returns, and the sums that its screen shows. Whole pence; null is not known, never 0. */
 
@@ -365,4 +366,21 @@ export function summaryOf(
         ? { day: open.day, step: "open" as const }
         : null,
   };
+}
+
+/**
+ * Days that wait for a signature, without those of the other ended months that "Earlier days not signed" lists above, for people who
+ * may sign. That list holds the last six ended months (private.fin_unsigned_rows) and leaves out the month on the screen.
+ */
+export function signBelow<T extends { day: string }>(
+  waiting: T[],
+  { month, now, listed }: { month: string; now: string; listed: boolean },
+) {
+  const first = addMonths(now, -6);
+  return listed
+    ? waiting.filter((d) => {
+        const m = monthOf(d.day);
+        return m === month || m < first || m >= now;
+      })
+    : waiting;
 }

@@ -87,7 +87,13 @@ begin
   insert into private.fin_months (organisation_id, location_id, month, version, status, reason) values (org, loc, '2026-12-01', 2, 'open', 'Wrong');
   if pg_temp.days(uo, org, loc, winter) = '' then raise exception 'FIN UNSIGNED DAYS TEST FAILED: U4 opened again'; end if;
   if pg_temp.days(uo, org, loc, winter, '2026-12-17') <> '' or pg_temp.days(uo, org, loc, winter, '2026-11-01') = '' then raise exception 'FIN UNSIGNED DAYS TEST FAILED: U4 month on screen'; end if;
-  -- switched off: nothing
+  -- switched off, or moved to a later first day: only the day that was handed in, which still holds December open
+  foreach v in array array[null, '2027-01-01', '2026-12-31'] loop
+    update private.fin_close_settings set from_day = v::date where location_id = loc;
+    if pg_temp.days(uo, org, loc, winter) <> '2026-12-31' then raise exception 'FIN UNSIGNED DAYS TEST FAILED: U4 first day % %', v, pg_temp.days(uo, org, loc, winter); end if;
+  end loop;
+  if pg_temp.days(uo, org, loc, winter, '2026-12-01') <> '' then raise exception 'FIN UNSIGNED DAYS TEST FAILED: U4 off, month on screen'; end if;
+  delete from private.fin_days where location_id = loc and day = '2026-12-31';
   update private.fin_close_settings set from_day = null where location_id = loc;
   if pg_temp.days(uo, org, loc, winter) <> '' then raise exception 'FIN UNSIGNED DAYS TEST FAILED: U4 off'; end if;
   passed := passed + 1;

@@ -331,7 +331,15 @@ export default async function SpaDiaryPage({
             label={t("dateNav")}
             monday={from}
             thisMonday={mondayOf(today)}
-            href={(d) => href({ date: d })}
+            // The weekday stays, and this week means today, so that Day opens the day people expect.
+            href={(d) =>
+              href({
+                date:
+                  d === mondayOf(today) && d !== from
+                    ? today
+                    : addDays(d, (new Date(date).getUTCDay() + 6) % 7),
+              })
+            }
             name="date"
           >
             {t("weekOf", { date: formatDate(from) })}

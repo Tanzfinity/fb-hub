@@ -2151,7 +2151,7 @@ export type Database = {
         Returns: number;
       };
       ns_set_keep_months: {
-        Args: { p_org: string; p_months: number };
+        Args: { p_org: string; p_months: number; p_seen: number };
         Returns: undefined;
       };
       ns_my_plan: {

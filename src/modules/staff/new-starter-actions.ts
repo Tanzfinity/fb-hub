@@ -84,6 +84,7 @@ export async function setNewStarterKeepMonths(_: ActionResult, fd: FormData) {
       const { error } = await supabase.rpc("ns_set_keep_months", {
         p_org: ws.organisation.id,
         p_months: months,
+        p_seen: now,
       });
       if (error) await throwDbError(error);
       return { message: t("newStarters.keep.saved", { months }) };

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useLeaveGuard } from "@/lib/leave-guard";
 import { useNotice } from "@/components/forms/notices";
 import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
@@ -101,12 +102,7 @@ export function PlanBuilder({
   const dialog = useRef<HTMLDialogElement>(null);
 
   // Warn before leaving with unsaved changes.
-  useEffect(() => {
-    if (!dirty) return;
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [dirty]);
+  useLeaveGuard(dirty, t("leaveConfirm"));
 
   const errorAt = useMemo(() => {
     const map = new Map<string, string>();

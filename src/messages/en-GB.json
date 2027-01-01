@@ -807,6 +807,7 @@
       "groupSettings": "Settings",
       "groupHelp": "Help",
       "words": {
+        "/finance/cash-flow": "cash flow set-up, cash flow setup",
         "/rota": "shift swap, swaps, schedule, shifts",
         "/rota/leave": "holiday, annual leave, time off, sick, absence",
         "/requests": "holiday, annual leave, time off, book holiday, day off",
@@ -5166,6 +5167,7 @@
       "undo": "Undo",
       "discard": "Discard",
       "discardConfirm": "Discard all unsaved changes? The rota goes back to how it was saved.",
+      "leaveConfirm": "Your unsaved changes to the rota will be lost. Leave without saving?",
       "reviewSave": "Review and save",
       "leaveConfirm": "You have unsaved changes on the rota. Leave without saving them?",
       "saveFirst": "Save or discard your changes first.",
@@ -11243,6 +11245,7 @@
       "title": "HACCP plans",
       "description": "Your food safety management plan for each property: the steps, the hazards, the critical control points and how you check them.",
       "loadError": "Some of the HACCP plan could not be loaded. Refresh the page to try again.",
+      "leaveConfirm": "Your unsaved changes to the plan will be lost. Leave without saving?",
       "templateNote": "Starting point: adapt every line to your kitchen. This plan helps you record your own food safety procedures; it does not make your business compliant on its own.",
       "versionLine": "Version {version}, published {date}",
       "draftLine": "Draft of version {version}",
@@ -12845,7 +12848,7 @@
           },
           "report": {
             "title": "See how you are doing",
-            "body": "Open <b>Reports</b>, <b>Operations summary</b>, then <b>Costs</b>. <b>Event enquiries</b> <m>1</m> shows how many came in each month, how many you answered, how long it took and how many became confirmed bookings.",
+            "body": "Open <b>Reports</b>, <b>Trends and comparisons</b>, then <b>Costs</b>. <b>Event enquiries</b> <m>1</m> shows how many came in each month, how many you answered, how long it took and how many became confirmed bookings.",
             "alt": "The Event enquiries part of the report highlighted."
           },
           "off": {
@@ -26586,7 +26589,7 @@
         "oldest": "{n} days. The oldest is {day}",
         "more": "{n, plural, one {# more day} other {# more days}} in {month}",
         "places": "{n} more properties",
-        "placesHint": "My work has a line for each of them",
+        "placesHint": "To do has a line for each of them",
         "failed": "The earlier days that nobody signed did not load. Open this page again in a moment."
       }
     },

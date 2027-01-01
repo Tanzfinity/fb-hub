@@ -5,9 +5,17 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Unsigned days, check-ins and papers nobody checked (01/01/2027, not live)
 
 - **Daily close:** days of earlier months that nobody signed are listed on the Daily close page, on the Finance overview and in My work, each with a link to the day. Before, on the 1st the page said that nothing was waiting while 31 December was not signed. Only people who may sign see them, for their properties. It goes back six months and leaves out months that are closed, days before daily close was switched on and days the property was shut.
-- **New starters:** each business chooses how long a new starter's buddy and check-ins are kept, 3 to 72 months, in HR set-up or, without HR & Payroll, at the bottom of New starters. Nothing changes until a business chooses. A person under "Kept for longer" keeps their check-ins too.
+- **New starters:** each business chooses how long a new starter's buddy and check-ins are kept, 3 to 72 months, in HR settings or, without HR & Payroll, at the bottom of New starters. Nothing changes until a business chooses. A person under "Kept for longer" keeps their check-ins too.
 - **Right-to-work papers** that a new starter sent and nobody checked are in My work and the Action Centre from 14 days before they are deleted, for people who may see them. The line is gone as soon as they are checked.
 - Migrations `20270210100010` to `20270210100030`. Rollbacks: `docs/rollback/2027-02-10-papers-reminder.sql`, `…-new-starter-keeping-time.sql`, `…-unsigned-days.sql`, in this order. The app needs the migrations first.
+
+## Found by the independent review of the eight ideas (01/01/2027, not live)
+
+- **Rota:** a link that leaves unsaved shifts asks first. Before, an arrow to another week dropped them without a word; only closing the page asked. The HACCP plan editor asks in the same way.
+- **Rota, day view:** the date box opens the day that was chosen, not the Monday of its week. "This week" is under More no longer: it is beside the date.
+- **Spa diary:** "This week", then Day, opens today.
+- **Daily close:** a day that was handed in before the first day of the daily close is listed too, because it holds its month open. "To do" no longer lists the same day twice.
+- **New starters:** the keeping time is not saved when somebody else changed it since the page opened, so a shorter time is never saved without its warning.
 
 ## Eight small ideas, stream C: tabs, bottom bar and buttons (01/01/2027, not live)
 

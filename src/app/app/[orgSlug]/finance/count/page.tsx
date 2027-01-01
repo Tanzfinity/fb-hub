@@ -68,7 +68,7 @@ export default async function CountPage({
       <MonthBar
         steps={<DaySteps as="h2" day={day} today={today} href={at} name="day" last={today} />}
       />
-      {properties.length ? null : can(ws, "finance.manage") ? (
+      {properties.length ? null : can(ws, "finance.manage") && can(ws, "finance.view") ? (
         <EmptyState
           title={t("none1")}
           body={t("none2You")}

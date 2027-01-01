@@ -56,6 +56,8 @@ import { workedHours } from "../working-time";
 import { CellMenu, LeaveMenu, newShiftId, ShiftMenu } from "./cell-menu";
 import { LeaveDialog, type LeaveTypeOption } from "./leave-dialog";
 import { deleteLeave } from "../leave-window-actions";
+import { useLeaveGuard } from "@/lib/leave-guard";
+import { keepsDraft } from "../keeps-draft";
 import { ReviewDialog } from "./review-dialog";
 import { AddPersonMenu, PersonMenu } from "./person-menu";
 import { BuildDialog } from "./build-dialog";
@@ -370,12 +372,16 @@ export function RotaBoard(props: RotaBoardProps) {
   }, [saved]);
 
   // Warn before leaving with unsaved changes; Ctrl/Cmd+Z undoes the last change.
-  useEffect(() => {
-    if (!dirty) return;
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, [dirty]);
+  const { week } = props;
+  const keepsIt = useCallback(
+    (to: URL) =>
+      keepsDraft(to, {
+        week,
+        dept: new URLSearchParams(window.location.search).get("dept") ?? "all",
+      }),
+    [week],
+  );
+  useLeaveGuard(dirty, tb("leaveConfirm"), keepsIt);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
