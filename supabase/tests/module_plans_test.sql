@@ -17,6 +17,8 @@ declare
   m_chef uuid; m_kb uuid; m_arc uuid; m_mgr uuid;
   g_stock uuid; g_stock2 uuid; g_staff uuid; g_events uuid; g_extra uuid;
   n int; n_before int; ok boolean; npass int := 0; ws jsonb; ts timestamptz;
+  -- The next 29 June after today: always British Summer Time.
+  summer date := make_date(extract(year from current_date + 186)::int, 6, 29);
   c_adm text := json_build_object('sub', uadm, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_chef text := json_build_object('sub', uchef, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -283,13 +285,13 @@ begin
   reset role;
   npass := npass + 1;
 
-  -- M13 An end date includes the whole day, UK time (29/03/2027 is BST)
+  -- M13 An end date includes the whole day, UK time (29 June is BST)
   perform set_config('request.jwt.claims', c_adm, true);
   set local role authenticated;
-  g_events := public.admin_grant_module(org_a, 'maintenance', current_date, '2027-03-29', null);
+  g_events := public.admin_grant_module(org_a, 'maintenance', current_date, summer, null);
   reset role;
   select valid_to into ts from public.subscription_entitlements where id = g_events;
-  if ts <> '2027-03-29 23:00:00+00'::timestamptz then
+  if ts <> (summer + time '23:00') at time zone 'UTC' then
     raise exception 'MODULE PLANS TEST FAILED: M13 valid_to is %', ts;
   end if;
   npass := npass + 1;
