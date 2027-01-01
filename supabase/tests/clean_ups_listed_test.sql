@@ -16,13 +16,14 @@ declare
     'keep right_to_work: private.hr_starter_papers', 'keep right_to_work: private.staff_documents',
     'keep tips: private.pay_run_items', 'keep tips: private.tip_periods', 'keep tips: private.tip_policies', 'keep tips: private.tip_requests',
     'staff-documents-sweep: private.staff_documents', 'ev-enquiries-purge: public.ev_enquiries', 'spa-consult-purge: public.spa_blocks', 'fnb-retention: public.fnb_refusal_notes',
+    'ns-purge: public.ns_checkins', 'ns-purge: public.ns_plans',
     -- a business's own records, at a time that is the same for everybody
     'purge-deleted-people: auth.users', 'purge-deleted-people: public.deleted_members', 'purge-deleted-people: public.memberships', 'purge-deleted-people: public.invitations', 'purge-deleted-people: public.notifications',
     -- private.forget_person: what went with their account before (their own messages, comments, settings), in the tables that the catalogue gives it
     'purge-deleted-people: %s',
     'ev-documents-purge: public.ev_document_drafts', 'ev-documents-purge: public.ev_documents', 'ev-documents-purge: public.ev_invoice_drafts',
     'hk-lost-owner-purge: private.hk_lost_owners',
-    'ns-purge: public.ns_checkins', 'ns-purge: public.ns_plans', 'hr-listening-night: private.hr_activities', 'hr-listening-night: private.hr_activity_coming', 'hr-listening-night: private.hr_thanks',
+    'hr-listening-night: private.hr_activities', 'hr-listening-night: private.hr_activity_coming', 'hr-listening-night: private.hr_thanks',
     'hr-survey-night: private.hr_survey_answers', 'hr-survey-night: private.hr_survey_done', 'spa-consult-purge: public.spa_waitlist',
     'integrations-purge: private.hr_partner_batches', 'integrations-purge: private.hr_partner_inbox', 'integrations-purge: private.hr_partner_outbox', 'purge-ai-requests: public.ai_requests',
     -- the app's own notes and figures that it works out again
@@ -40,7 +41,7 @@ declare
     'private.hr_purge_applicants d61fbd37', 'private.hr_purge_benefits 4ab3e872', 'private.hr_purge_cases 17cb0577', 'private.hr_purge_changes ab65d204',
     'private.hr_purge_contracts a47596b2', 'private.hr_purge_documents 38ce2634', 'private.hr_purge_growing 7ad2b3f2', 'private.hr_purge_papers_and_growing a84b8a56',
     'private.hr_purge_pay_runs ef63be3b', 'private.hr_purge_questions c56d7e75', 'private.hr_purge_right_to_work a0dc7584', 'private.hr_purge_surveys 446bb1aa',
-    'private.hr_purge_tips ccdb00c6', 'private.hr_survey_finish b8392c7e', 'private.hr_survey_night ccd4783f', 'private.integration_purge 5e1882bd', 'private.ns_purge 6efed6f2',
+    'private.hr_purge_tips ccdb00c6', 'private.hr_survey_finish b8392c7e', 'private.hr_survey_night ccd4783f', 'private.integration_purge 5e1882bd', 'private.ns_over 9ab977e2', 'private.ns_purge c6e30c7d',
     'private.forget_person c509fc18', 'private.keep_nameless a9a4851d', 'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
     'private.purge_deleted_members 9903186e', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
     'private.spa_blank_booking_guest 17c3f855', 'private.spa_consult_purge 5fa837df', 'private.spa_guest_purge 23fabd9a', 'private.staff_documents_sweep 235fbfa0',
@@ -65,7 +66,7 @@ begin
   select (select coalesce(array_agg(distinct t.root || ': ' || m[1]), '{}')
           from texts t cross join lateral regexp_matches(t.src, '(?:delete from|truncate(?: table)?|drop table(?: if exists)?|merge into) (?:only )?"?([a-z_0-9.%]+)', 'g') m)
       || (select coalesce(array_agg(distinct f.name || ' ' || left(md5(f.src), 8)), '{}')
-          from walk w join fns f using (name) where (f.src ~ '(delete from|truncate|drop table|merge into)' or f.name ~ '(purge|blank|retention|hr_keep|hr_held|hr_applicant_until|keep_nameless)') and f.name not in ('private.fin_work_out_month', 'private.metrics_refresh'))
+          from walk w join fns f using (name) where (f.src ~ '(delete from|truncate|drop table|merge into)' or f.name ~ '(purge|blank|retention|hr_keep|hr_held|hr_applicant_until|keep_nameless|ns_over)') and f.name not in ('private.fin_work_out_month', 'private.metrics_refresh'))
   $b$ $f$;
   found := pg_temp.clean_ups();
 
