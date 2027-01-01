@@ -19,6 +19,15 @@ begin
     execute d;
   end loop;
 
+  -- Rota and hours over many years: the days are asked as times, so that the indexes help.
+  d := pg_get_functiondef('public.report_labour(uuid,date,date,uuid)'::regprocedure);
+  foreach f in array array['s.starts_at', 'te.clock_in_at'] loop
+    was := '(' || f || ' at time zone v_tz)::date between p_from and p_to';
+    if (length(d) - length(replace(d, was, ''))) / length(was) <> 1 then raise exception 'public.report_labour has changed: read it again.'; end if;
+    d := replace(d, was, f || ' >= (p_from::timestamp at time zone v_tz) and ' || f || ' < ((p_to + 1)::timestamp at time zone v_tz)');
+  end loop;
+  execute d;
+
   d := pg_get_functiondef('public.fs_cleaning_schedule(uuid,date,date)'::regprocedure);
   was := 'p_to - 3660';
   if (length(d) - length(replace(d, was, ''))) / length(was) <> 1 then raise exception 'public.fs_cleaning_schedule has changed: read it again.'; end if;
