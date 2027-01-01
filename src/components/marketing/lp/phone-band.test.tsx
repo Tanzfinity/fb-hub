@@ -28,7 +28,7 @@ describe("phone band", () => {
   it("shows three captioned phones, each with its own screen and a description", () => {
     const captions = [...html.matchAll(/<p[^>]*>([^<]+)<\/p><div/g)].map((m) => m[1]);
     expect(captions).toEqual([
-      "Log a fridge temperature",
+      "Record a fridge temperature",
       "Mark a room ready",
       "Check what is coming up",
     ]);

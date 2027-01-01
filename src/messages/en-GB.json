@@ -11601,6 +11601,29 @@
       "noResults": "No guides match “{query}”. Try a shorter word.",
       "results": "{count, plural, one {# guide found} other {# guides found}}"
     },
+    "words": {
+      "set-staffing-levels-and-budgets": "rota set-up, setup",
+      "build-and-publish-the-rota": "rota set-up, setup",
+      "tasks-and-handovers": "write handover, handover note",
+      "report-an-issue": "log an issue",
+      "clocking-and-timesheets": "clocking set-up, setup",
+      "use-the-clock-in-tablet": "clocking set-up, setup",
+      "certificates-and-skills": "set up requirements, set-up",
+      "set-up-hr": "HR set-up, setup",
+      "share-tips": "HR set-up, setup",
+      "record-temperatures-cleaning-and-deliveries": "log a temperature, temperature check",
+      "read-your-reports": "all reports",
+      "set-up-finance": "finance set-up, setup",
+      "type-monthly-sales": "finance set-up, setup",
+      "add-bills-and-monthly-costs": "finance set-up, setup",
+      "approve-bills": "bills set-up, setup",
+      "close-the-day": "daily close set-up, setup",
+      "upload-accounts-from-a-spreadsheet": "finance set-up, setup",
+      "send-event-proposals-and-contracts": "set-up, setup",
+      "spa-treatments-and-bookings": "spa set-up, setup",
+      "housekeeping-and-lost-property": "rooms set-up, setup",
+      "how-long-records-are-kept": "HR set-up, setup"
+    },
     "sections": {
       "gettingStarted": {
         "title": "Getting started",

@@ -90,7 +90,7 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
     await context.setOffline(true);
     const reading = page.getByLabel("Reading for Walk-in fridge (°C)");
     await reading.fill("3.5");
-    await page.getByRole("button", { name: "Log", exact: true }).click();
+    await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(page.getByText("Saved on this device.").last()).toBeVisible();
     await expect(reading).toHaveValue("");
     await expect(page.getByText("1 record is waiting on this device.")).toBeVisible();
@@ -110,7 +110,7 @@ test("Phase 5c: offline records, photo evidence and record keeping", async ({ pa
       .locator('input[type="file"]')
       .setInputFiles({ name: "fridge.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByAltText("Photo you added")).toBeVisible();
-    await page.getByRole("button", { name: "Log", exact: true }).click();
+    await page.getByRole("button", { name: "Record", exact: true }).click();
     await expect(page.getByText(/corrective action has been opened/).last()).toBeVisible();
     await page.goto(`${base}?tab=recent`);
     await expect(page.getByRole("link", { name: "Photo" }).first()).toBeVisible();

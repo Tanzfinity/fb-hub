@@ -42,6 +42,18 @@ describe("Help Centre guides", () => {
       );
   });
 
+  it("keep their earlier words for the search, under a guide that exists", () => {
+    const slugs = helpGuides.map((g) => g.slug);
+    expect(Object.keys(messages.help.words).filter((slug) => !slugs.includes(slug))).toEqual([]);
+    for (const [old, slug] of [
+      ["HR set-up", "set-up-hr"],
+      ["log a temperature", "record-temperatures-cleaning-and-deliveries"],
+      ["write handover", "tasks-and-handovers"],
+      ["all reports", "read-your-reports"],
+    ] as const)
+      expect(messages.help.words[slug]).toContain(old);
+  });
+
   it("have every picture on disk, and no picture that nothing shows", () => {
     const used = new Set(helpGuides.flatMap((g) => g.steps.map((s) => s.shot)));
     expect(Object.keys(shots).filter((id) => !used.has(id as keyof typeof shots))).toEqual([]);

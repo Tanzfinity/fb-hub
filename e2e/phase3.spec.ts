@@ -180,7 +180,7 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
     await staffPage.getByLabel("Summary").fill("Busy lunch, ran low on chips.");
     await staffPage.getByRole("button", { name: "Maintenance", exact: true }).click();
     await staffPage.getByLabel("Details").fill("Dishwasher leaking at the door seal");
-    await staffPage.getByRole("button", { name: "Submit handover" }).click();
+    await staffPage.getByRole("button", { name: "Submit shift handover" }).click();
     await staffPage.waitForURL(`**/handovers/*`);
     await expect(
       staffPage.getByText("Waiting for the incoming manager to acknowledge."),
@@ -193,8 +193,8 @@ test("Phase 3: daily operations, procedures, handovers, tasks and the Action Cen
       .first()
       .click();
     await page.waitForURL(`**/handovers/*`);
-    await page.getByRole("button", { name: "Acknowledge handover" }).click();
-    await expect(page.getByText("Handover acknowledged.")).toBeVisible();
+    await page.getByRole("button", { name: "Acknowledge shift handover" }).click();
+    await expect(page.getByText("Shift handover acknowledged.")).toBeVisible();
     await page.getByRole("button", { name: "Make it a task" }).click();
     await expect(page.getByText("Task created from this issue.")).toBeVisible();
     await shot(page, "06-handover");

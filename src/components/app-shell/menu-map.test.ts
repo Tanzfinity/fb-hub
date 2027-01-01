@@ -94,7 +94,7 @@ describe("the menus", () => {
     expect(text).toEqual([
       [
         "Operations",
-        "Every day: Checklists, Tasks, Handovers, Briefings, Departments",
+        "Every day: Checklists, Tasks, Shift handovers, Briefings, Departments",
         "Problems and repairs: Issues, Maintenance, Equipment",
         "Guides: SOPs",
       ],
@@ -108,22 +108,22 @@ describe("the menus", () => {
         "Events",
         ": Events, Events calendar, Website enquiries, Event invoices, My event tasks, Event rooms, Event settings",
       ],
-      ["Rooms", ": Housekeeping, Assign rooms, Lost property, Rooms set-up"],
+      ["Rooms", ": Housekeeping, Assign rooms, Lost property, Room settings"],
       [
         "Spa",
         "Spa day: Spa dashboard, Diary, My spa day, Bookings, Waitlist, Vouchers",
-        "Spa set-up: Treatments, Packages, Spa settings",
+        "Treatments and settings: Treatments, Packages, Spa settings",
       ],
       [
         "HR & Payroll",
-        "Rota and time: Rota, Week plan, Rota set-up, Shift notice, Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
+        "Rota and time: Rota, Week plan, Rota settings, Shift notice, Clock in and out, My requests, Timesheets, Team requests, Leave and absence, Absence report",
         "Team: Staff, New starters, Onboarding steps, Contracts and hours, HR documents, Joiners and leavers",
         "Growing and listening: Goals and reviews, Surveys and activities, Skills matrix, Qualifications, Hiring, Cases",
-        "Pay and plans: Pay & payroll, Sickness cost, HR access log, Pay bands and bonuses, Tips, Benefits, HR plan, HR set-up",
+        "Pay and plans: Pay & payroll, Sickness cost, HR access log, Pay bands and bonuses, Tips, Benefits, HR plan, HR settings",
       ],
       [
         "Finance",
-        ": Finance overview, Profit and loss, Budgets, Cash and bills, Takings, Count a till, Send a bill, CAPEX, Key figures, Finance set-up",
+        ": Finance overview, Profit and loss, Budgets, Cash and bills, Takings, Count a till, Send a bill, CAPEX, Key figures, Finance settings",
       ],
       [
         "Safety & Compliance",
@@ -131,7 +131,7 @@ describe("the menus", () => {
         "Audits: Audits, Audit actions",
         "Law and licences: Regulatory Intelligence, Your licences, Martyn's Law",
       ],
-      ["Reports", ": All reports, Performance summary, Workforce reports"],
+      ["Reports", ": Reports, Performance summary, Workforce reports"],
     ]);
   });
 
@@ -259,7 +259,7 @@ describe("the menus", () => {
     expect(menuFor(menus, `${base}/finance/costs`)?.menu.key).toBe("finance");
   });
 
-  it("a page inside Set-up is found by the search box and belongs to Set-up", () => {
+  it("a page inside Finance settings is found by the search box and belongs to it", () => {
     for (const perms of [
       ["finance.view"],
       ["finance.view", "finance.manage"],
@@ -274,7 +274,7 @@ describe("the menus", () => {
           path,
         ).toContain("Finance");
         const at = menuFor(menus, hits[0].href);
-        expect(at?.page.label, path).toBe("Finance set-up");
+        expect(at?.page.label, path).toBe("Finance settings");
       }
     }
   });

@@ -87,7 +87,7 @@ test("Stage H2: clocking by QR and tablet, timesheets and approval", async ({ br
 
   await test.step("owner sets up QR clocking with the property's location", async () => {
     await page.goto(`/app/${slug}/rota/clocking`);
-    await expect(page.getByRole("heading", { name: "Clocking set-up" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Clocking settings" })).toBeVisible();
     await page.getByLabel("QR code on their phone").check();
     await page.getByLabel("Latitude").fill(String(LONDON.latitude));
     await page.getByLabel("Longitude").fill(String(LONDON.longitude));

@@ -126,7 +126,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
 
   await test.step("owner sets a staffing level and turns off swap approval", async () => {
     await page.goto(`/app/${slug}/rota/planning?tab=levels&new=1`);
-    await expect(page.getByRole("heading", { name: "Rota set-up" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rota settings" })).toBeVisible();
     // The staffing level form's day (opening hours below also list the days).
     await page.getByText("Fri", { exact: true }).first().click();
     await page.locator("#req-start").fill("18:00");
