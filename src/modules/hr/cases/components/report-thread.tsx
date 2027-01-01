@@ -130,7 +130,6 @@ function ReportThread({
 
 function useStateWord() {
   const t = useTranslations("hr.speakUp");
-  const ta = useTranslations("actions");
   return (r: Report) =>
     r.read_by_nobody
       ? t("states.nobody")
@@ -150,7 +149,6 @@ export function MyReports({
   readers: Reader[];
 }) {
   const t = useTranslations("hr.speakUp");
-  const ta = useTranslations("actions");
   const word = useStateWord();
   return (
     <TintBox heading="h2" tone="cream" title={t("mine.title")} count={reports.length}>

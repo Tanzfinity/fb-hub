@@ -119,7 +119,7 @@ export function AuditRunner({
       return next;
     });
     refreshQueue();
-  }, [userId, runId, send, refreshQueue]);
+  }, [userId, runId, t, send, refreshQueue]);
 
   useEffect(() => {
     // Follow the browser's connection state and send anything left from earlier.
