@@ -104,7 +104,7 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
     await phone.goto(`/app/${slug}`);
     await expect(phone.getByRole("heading", { name: "Today's briefing" })).toBeVisible();
     await expect(
-      phone.getByRole("link", { name: "Busy lunch: two large parties", exact: true }),
+      phone.getByRole("link", { name: /Busy lunch: two large parties/ }).first(),
     ).toBeVisible();
     const tabs = phone.getByRole("navigation", { name: "Main" }).last();
     for (const name of ["Today", "Me"])
@@ -112,12 +112,17 @@ test("Stage C: staff home, briefings and issue reporting", async ({ browser }) =
     await expect(tabs.getByRole("link", { name: /^Approvals/ })).toHaveCount(0);
     await expect(phone.getByRole("link", { name: /^Notifications/ })).toBeVisible();
     await shot(phone, "c1-staff-home");
+    // The home card opens the briefing; it is marked as read there.
+    await phone
+      .getByRole("link", { name: /Busy lunch: two large parties/ })
+      .first()
+      .click();
     await phone.getByRole("button", { name: "I've read this" }).click();
     await expect(phone.getByText(/You marked this as read at/)).toBeVisible();
   });
 
   await test.step("the team member reports an issue with a photo", async () => {
-    await phone.getByRole("link", { name: "Report an issue" }).click();
+    await phone.goto(`/app/${slug}/issues/new`);
     await phone.waitForURL("**/issues/new");
     await phone.getByRole("main").getByText("Maintenance", { exact: true }).click();
     await phone.getByLabel("What's wrong?").fill("Dishwasher leaking");

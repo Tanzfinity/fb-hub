@@ -148,7 +148,7 @@ test("Stage H3c: availability approval, rota views, workforce reports and birthd
     await phone.getByRole("button", { name: "Send", exact: true }).click();
     await expect(phone.getByText("Sent to your manager for approval.")).toBeVisible();
     await expect(phone.getByRole("heading", { name: "Waiting for a decision" })).toBeVisible();
-    await expect(phone.getByText(`from ${ddmmyyyy(today)} to`)).toBeVisible();
+    await expect(phone.getByText(new RegExp(`^Every .+ from ${ddmmyyyy(today)} to`))).toBeVisible();
   });
 
   await test.step("owner approves it from Approvals", async () => {

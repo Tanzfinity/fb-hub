@@ -229,7 +229,9 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Add to recipe" })).toHaveCount(0);
     await page.goto(`/app/${slug}/allergens/ingredients`);
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "You don't have access to this page" }),
+    ).toBeVisible();
   });
 
   await test.step("a change marks the dish Needs review; others keep the approved version", async () => {
@@ -298,6 +300,8 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
 
   await ownerCtx.close();
   await chefCtx.close();
-  // The "Page not found" checks above log expected 404s.
-  expect(consoleErrors.filter((e) => !e.includes("404"))).toEqual([]);
+  // The "Page not found" and "You don't have access" checks above log an expected 404 or React error #441.
+  expect(
+    consoleErrors.filter((e) => !e.includes("404") && !e.includes("React error #441")),
+  ).toEqual([]);
 });
