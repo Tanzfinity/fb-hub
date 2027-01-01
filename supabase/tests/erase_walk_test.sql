@@ -160,7 +160,10 @@ begin
       -- somebody who still works elsewhere keeps their account, and their name is a colleague's too
       execute format('select count(*) from %1$s z where %3$s and (strpos(z.%2$I::text, $2) > 0 or strpos(z.%2$I::text, $3) > 0 or strpos(lower(z.%2$I::text), $5) > 0 or strpos(z.%2$I::text, ''UNIQUEPAY9'') > 0 or strpos(z.%2$I::text, $6) > 0 or $4 and strpos(z.%2$I::text, ''Uniquename1'') > 0)',
         r.t, r.attname, case when k = 1 then '($1 is not null)' else coalesce(q, 'false and $1 is null') end) into n using org, m.id::text, m.user_id::text, k = 1, lower(v_email), 'Zelda' || k || 'pet';
-      if n > 0 and r.t || '.' || r.attname <> all (v_kept) then v_left := v_left || (r.t || '.' || r.attname || ' ' || n); end if;
+      if n > 0 and r.t || '.' || r.attname = any (v_kept) then   -- a name may stay there, an id may not
+        execute format('select count(*) from %1$s z where %3$s and (strpos(z.%2$I::text, $2) > 0 or strpos(z.%2$I::text, $3) > 0)', r.t, r.attname, case when k = 1 then '($1 is not null)' else coalesce(q, 'false and $1 is null') end) into n using org, m.id::text, m.user_id::text;
+      end if;
+      if n > 0 then v_left := v_left || (r.t || '.' || r.attname || ' ' || n); end if;
     end loop;
     if cardinality(v_left) = 0 then npass := npass + 1; else fails := fails || format('W%s still leads to them: %s', case k when 1 then 4 else 9 end, array_to_string(v_left, ', ')); end if;
 
@@ -207,11 +210,12 @@ begin
     end if;
   end loop;
 
-  -- W12 Nobody signed in can run any part of it
+  -- W12 Nobody signed in can run any part of it. They can ask whether an erasure runs: checks that run as the person who saves need that
   ntotal := ntotal + 1;
   select string_agg(p.proname, ', ') into x from pg_proc p where p.pronamespace = 'private'::regnamespace
-    and p.proname in ('purge_deleted_members', 'keep_nameless', 'forget_person', 'blank_person_audit', 'json_nameless', 'rows_of_a_business', 'shift_details_nameless', 'erasing_person')
+    and p.proname in ('purge_deleted_members', 'keep_nameless', 'forget_person', 'blank_person_audit', 'json_nameless', 'rows_of_a_business', 'shift_details_nameless')
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'));
+  if not has_function_privilege('authenticated', 'private.erasing_person()', 'execute') then x := concat_ws(', ', x, 'erasing_person is closed'); end if;
   if x is null then npass := npass + 1; else fails := fails || ('W12 open to people who are signed in: ' || x); end if;
 
   if cardinality(fails) > 0 then raise exception E'ERASE WALK TESTS FAILED (%/%):\n  %', npass, ntotal, array_to_string(fails, E'\n  '); end if;

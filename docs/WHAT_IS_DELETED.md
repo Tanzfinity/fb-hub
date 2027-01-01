@@ -19,7 +19,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | Applicants. Without a decision: at least 12 months after the last step | the decision | 7 months | 1 to 24 | `hr-retention` |
 | Online event enquiries (a booking keeps its own details, and the report keeps the count) | the day it came | 12 months | 3 to 36 | `ev-enquiries-purge` |
 | Name, contact details, notes and room of a spa guest (the visit stays), and blocked spa time | the visit | 24 months | 1 to 84 | `spa-consult-purge` |
-| The description and notes of a refusal (the refusal stays) | the day it was written down | 12 months | 3 to 72 | `fnb-retention` |
+| The description and notes of a refusal (the refusal stays) | the description: the day it happened; each note: the day it was written | 12 months | 3 to 72 | `fnb-retention` |
 | Spa consultation answers and the decision note. A new time counts for answers given after it | the consultation | chosen when consultations are switched on | 1 to 120 | `spa-consult-purge` |
 
 **Kept for longer:** a hold on a person ("Kept for longer" in HR set-up) keeps the HR records of that person, and since 20270205100030 also closed cases and plans that name them. Surveys aren't about one person, so a hold doesn't change them. Ended holds go after a year.
@@ -30,7 +30,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 
 | What | When | Why |
 |---|---|---|
-| A deleted person: name, email, invitation, personal details, documents, HR records, and the notes and photos about them. Section 4 says what stays without the name | 10 years after they were deleted, later if a hold is open. **Somebody who has left but was never deleted stays** | Data protection: not for ever |
+| A deleted person: name, email, invitations (also those never accepted), messages to managers that name them, personal details, documents, HR records, the notes and photos about them, and their own comments on tasks and the rota. Section 4 says what stays without the name | 10 years after they were deleted, later if a hold is open or if they are invited back at that moment. **Somebody who has left but was never deleted stays** | Data protection: not for ever |
 | **A new starter's plan and check-ins** | About 15 months after the start (or after joining, when no start date is entered), or 12 after leaving | Notes about a person |
 | **Right-to-work papers a new starter sent and nobody has checked** | 90 days, or when the person leaves; not sent: 1 day | Copies of passports |
 | Who could follow somebody (successors) | The night after that person leaves | No use any more |
@@ -58,7 +58,10 @@ Rotas and timesheets, checklists, tasks, handovers, SOPs, allergens, food safety
 
 **The figures of reports stay for as long as the business uses Taventra Hub** (owner, 01/01/2027; `reports_stay_test.sql`). When something a report counts has to lose its name, the count stays:
 
-- **A person erased after 10 years** becomes "Former colleague". Their shifts, hours, leave, pay rates, role, department, property, start and end dates, shares of tips, spa appointments and "read" ticks stay under a new number that leads to nobody. Their name, contact details, payroll number, job title, notes, photos and documents are gone, and so is their name in the audit log. The month of birth stays only for somebody who was under 21 (an apprentice: under 25) at their start, because the wage cost of those years depends on it.
+- **A person erased after 10 years** becomes "Former colleague". Their shifts, hours, approved leave, pay rates, role, department, property, start and end dates, shares of tips, spa appointments and "read" ticks stay under a new number that leads to nobody. Their name, contact details, payroll number, job title, notes, photos and documents are gone, and so are leave requests that were refused or never answered. The month of birth stays only for somebody who was under 21 (an apprentice: under 25) on their first day, because the wage cost of those years depends on it. The first day is the earliest of the start date, joining, the first shift, the first clock-in and the first pay rate.
+- **In the records of others** (what they approved, signed, wrote, handled or were given) their name becomes "Former colleague" and their number the new one, or nothing. This is the same for somebody who still works in another business on Taventra Hub; the other business doesn't change. In the audit log it stays what was changed and when, but not that it was them: who did it is emptied.
+- **Two records keep the name on purpose**, because an approved or issued record doesn't change: who approved an allergen sheet, and the sheets of events as they were issued (the coordinator on them). No number in them, or in the audit log about them, leads to the colleague without a name.
+- **Words in a sentence stay.** When a colleague typed the name in a note, a task or a handover, nobody can find that safely by machine. A name that a colleague here also has stays where no number says whose it is. Somebody who wants such words removed has to ask the business.
 - **Event enquiries and the spa waiting list** leave a number per month or day, without the guest.
 
 Without a name is not the same as anonymous: in a small team, a colleague can still guess whose hours they were. Who may see hours and pay doesn't change.

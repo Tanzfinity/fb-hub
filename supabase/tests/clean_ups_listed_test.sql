@@ -17,7 +17,9 @@ declare
     'keep tips: private.pay_run_items', 'keep tips: private.tip_periods', 'keep tips: private.tip_policies', 'keep tips: private.tip_requests',
     'staff-documents-sweep: private.staff_documents', 'ev-enquiries-purge: public.ev_enquiries', 'spa-consult-purge: public.spa_blocks', 'fnb-retention: public.fnb_refusal_notes',
     -- a business's own records, at a time that is the same for everybody
-    'purge-deleted-people: auth.users', 'purge-deleted-people: public.deleted_members', 'purge-deleted-people: public.memberships', 'purge-deleted-people: public.invitations',
+    'purge-deleted-people: auth.users', 'purge-deleted-people: public.deleted_members', 'purge-deleted-people: public.memberships', 'purge-deleted-people: public.invitations', 'purge-deleted-people: public.notifications',
+    -- private.forget_person: what went with their account before (their own messages, comments, settings), in the tables that the catalogue gives it
+    'purge-deleted-people: %s',
     'ev-documents-purge: public.ev_document_drafts', 'ev-documents-purge: public.ev_documents', 'ev-documents-purge: public.ev_invoice_drafts',
     'hk-lost-owner-purge: private.hk_lost_owners',
     'ns-purge: public.ns_checkins', 'ns-purge: public.ns_plans', 'hr-listening-night: private.hr_activities', 'hr-listening-night: private.hr_activity_coming', 'hr-listening-night: private.hr_thanks',
@@ -31,7 +33,7 @@ declare
     'shift-notices: private.shift_notices_sent', 'spa-consult-purge: private.spa_public_slots', 'staff-documents-sweep: private.storage_purge_queue',
     'weather-sync: private.weather_jobs', 'weather-sync: public.weather_forecasts',
     -- fingerprints: read what the function deletes and when, compare it with docs/WHAT_IS_DELETED.md and the Help guide, then put the new one here
-    'private.action_escalation_sweep 4176f75c', 'private.ai_close_stale_runs 4677a34d', 'private.blank_person_audit a08f7183', 'private.business_events_ensure_partitions 881a3abd', 'private.clock_photos_purge 7d9de04f',
+    'private.action_escalation_sweep 4176f75c', 'private.ai_close_stale_runs 4677a34d', 'private.blank_person_audit 9e9570ae', 'private.business_events_ensure_partitions 881a3abd', 'private.clock_photos_purge 7d9de04f',
     'private.ev_documents_purge 4b3a005d', 'private.ev_enquiries_purge ad4ee068', 'private.fnb_retention_sweep d942dfce', 'private.hk_lost_owner_purge 56659059',
     'private.hr_applicant_until be76cdd5', 'private.hr_case_morning 551532c6', 'private.hr_drop_applicants 364d005c', 'private.hr_growing_delete a3c0b00d', 'private.hr_held 8586ca1c',
     'private.hr_keep_months e5b10ceb', 'private.hr_keep_until 27038f6a', 'private.hr_listening_night c4fa0809', 'private.hr_purge 21cee62e', 'private.hr_purge_accidents 40462c4b',
@@ -39,8 +41,8 @@ declare
     'private.hr_purge_contracts a47596b2', 'private.hr_purge_documents 38ce2634', 'private.hr_purge_growing 7ad2b3f2', 'private.hr_purge_papers_and_growing a84b8a56',
     'private.hr_purge_pay_runs ef63be3b', 'private.hr_purge_questions c56d7e75', 'private.hr_purge_right_to_work a0dc7584', 'private.hr_purge_surveys 446bb1aa',
     'private.hr_purge_tips ccdb00c6', 'private.hr_survey_finish b8392c7e', 'private.hr_survey_night ccd4783f', 'private.integration_purge 5e1882bd', 'private.ns_purge 6efed6f2',
-    'private.keep_nameless 06268133', 'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
-    'private.purge_deleted_members 18b8dba9', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
+    'private.forget_person c509fc18', 'private.keep_nameless a9a4851d', 'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
+    'private.purge_deleted_members fac0ba1e', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
     'private.spa_blank_booking_guest 17c3f855', 'private.spa_consult_purge 5fa837df', 'private.spa_guest_purge 23fabd9a', 'private.staff_documents_sweep 235fbfa0',
     'private.storage_purge 5c7c6a34', 'private.weather_queue d396467d'];
   found text[]; fails text[] := '{}'; x text;

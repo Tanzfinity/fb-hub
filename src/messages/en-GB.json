@@ -1682,7 +1682,7 @@
       "suspend": "Suspend access",
       "reactivate": "Restore access",
       "deleteTitle": "Delete this person",
-      "deleteDescription": "Use this when someone has left. Their access ends straight away and they disappear from staff lists. Their rota, time, pay, leave and food-safety records stay in place for your records. A copy of their name, email, role and properties is kept on the Deleted people page for 10 years, then removed automatically. Their hours, shifts, leave and pay rates stay without their name, so that your reports don't change. To bring them back, invite them again.",
+      "deleteDescription": "Use this when someone has left. Their access ends straight away and they disappear from staff lists. Their rota, time, pay, leave and food-safety records stay in place for your records. A copy of their name, email, role and properties is kept on the Deleted people page for 10 years, then removed automatically. Their hours, shifts, approved leave and pay rates stay without their name, so that your reports don't change. To bring them back, invite them again.",
       "deleteReason": "Reason (optional)",
       "deleteReasonHint": "For example \"Left the business\". Visible to people who manage staff.",
       "deleteConfirm": "I understand {name} will lose access and be listed under Deleted people for 10 years.",
@@ -1690,7 +1690,7 @@
       "deletePerson": "Delete person",
       "deletedLink": "Deleted people",
       "deletedTitle": "Deleted people",
-      "deletedDescription": "People deleted from your business. Their details are kept for 10 years from the day they were deleted, then removed automatically. Their hours, shifts, leave and pay rates stay without their name, so that your reports don't change. Only people who manage staff can see this page.",
+      "deletedDescription": "People deleted from your business. Their details are kept for 10 years from the day they were deleted, then removed automatically. Their hours, shifts, approved leave and pay rates stay without their name, so that your reports don't change. Only people who manage staff can see this page.",
       "deletedEmpty": "No one has been deleted.",
       "deletedLoadFailed": "Deleted people couldn't be loaded. Refresh the page to try again.",
       "deletedOn": "Deleted {date} by {by}",
@@ -13473,7 +13473,7 @@
           },
           "people": {
             "title": "When somebody leaves",
-            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their name, personal details, documents and notes are deleted. Their hours, shifts, leave, pay rates and place of work stay under the name \"Former colleague\", so that the figures of earlier years don't change. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR set-up."
+            "body": "Delete a person from <b>People</b> only when they have left. Their rota, time, pay, leave and food safety records stay, and they are listed under <b>Deleted people</b> for 10 years. Then their name, personal details, documents and notes are deleted. Their hours, shifts, approved leave, pay rates and place of work stay under the name \"Former colleague\", so that the figures of earlier years don't change. Two records keep their name, because they never change: the allergen details of a dish they approved, and event sheets as they were issued. A name that a colleague typed in a note stays too. Somebody who has left but isn't deleted stays on file. Contracts, documents and other HR records follow the times in HR set-up."
           }
         }
       },

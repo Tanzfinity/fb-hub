@@ -680,13 +680,17 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 
 ### 1aaa. The figures of reports stay, the person doesn't (01/01/2027, not live)
 
-- **What:** `private.purge_deleted_members` first calls `private.keep_nameless` (20270206100010). It makes a new suspended membership with a new id, on a new account without an email or a password, called "Former colleague". What reports count moves to it, and then the real membership, its account and its invitation are deleted. Free text, photos and payroll details don't move. `private.blank_person_audit` takes the person out of the audit log.
+- **What:** `private.purge_deleted_members` first calls `private.keep_nameless` (20270206100010). It makes a new suspended membership with a new id, on a new account without an email or a password, called "Former colleague". What reports count moves to it (of leave, only what was approved). `private.forget_person` then walks every table of that business through the catalogue, tables made later too, and replaces or empties the old user and membership id in id, list, JSON and text columns; names go by an explicit list of columns. Then the real membership, the invitations (by account or email address) and, if nobody else needs it, the account are deleted. Free text, photos and payroll details don't move.
+- **The audit log** (`private.blank_person_audit`, last): `actor_id` is emptied for everything the person did, because one id on all lines would lead from a nameless clock-in to an approval with a name. Lines about the person keep only times, places and states; in all others ids and names go.
+- **Names kept on purpose:** `allergen_dish_versions.approved_by_name` and `ev_sheet_versions.snapshot` (approved and issued records don't change). Their ids are emptied, so nothing nameless leads to them.
+- **Somebody who works in another business too** keeps the account; this business is cleaned in the same way, the other one isn't touched.
 - **One new account for each person and business.** Two businesses can't be matched, and nothing links the new id to the old one. It can still be guessed in a small team, so it is treated as personal data: the same RLS, `hr.view` / `pay.manage` with two-step sign-in, and Finance's smallest group of 5.
-- **The guards that it has to pass** (locked weeks, approved hours and the like) open only while `taventra.erasing_person` is set by the clean-up (`private.erasing_person()`). No signed-in person can run the clean-up.
+- **The guards that it has to pass** (every row check that can refuse a change: locked weeks, approved hours, immutable records and the like) open only while `taventra.erasing_person` is set by the clean-up (`private.erasing_person()`). For a connection of the app (`authenticator`) the answer is always no, whatever is set. No signed-in person can run the clean-up. A new guard needs the same line, and a new column with a name has to be listed; `erase_walk_test.sql` W1 and W2 fail otherwise.
 - **Counts without guests:** `private.ev_enquiries_past` and `private.spa_waitlist_past` hold numbers only, with RLS on and no grants; the report functions add them after their own checks.
 - **Refusals:** `organisations.refusal_text_months` (3 to 72, starts at 12) is changed with `org.manage`. Only the description and notes go.
 - **Too long a period is refused, never cut:** `fetchAll` returns an error above 100,000 rows instead of a part.
-- Suite: `reports_stay_test.sql` 20/20.
+- **Breaks in the hours report:** `private.break_totals` adds them up once, for callers with `reports.view`; the report joins them to the clock-ins the caller can see under RLS, so nobody sees more.
+- Suites: `reports_stay_test.sql` 22/22; `erase_walk_test.sql` 12/12 (local and CI only) gives somebody a hand in every table, erases them and searches every text, JSON and id column.
 
 ## 2. Rules (mandatory)
 

@@ -13,9 +13,11 @@
 
 -- While somebody is being erased, the checks and notes of an ordinary change don't run: nothing of the record itself changes.
 create function private.erasing_person() returns boolean
-language sql stable set search_path = '' as $$ select coalesce(current_setting('taventra.erasing_person', true), '') = 'on' $$;
-revoke all on function private.erasing_person() from public, anon, authenticated;
-comment on function private.erasing_person() is 'True only inside private.purge_deleted_members(). Asked by triggers, which run as the owner.';
+language sql stable set search_path = '' as $$ select coalesce(current_setting('taventra.erasing_person', true), '') = 'on' and session_user <> 'authenticator' $$;
+revoke all on function private.erasing_person() from public, anon;
+-- Some checks run as the person who saves, so they have to be able to ask. For a connection of the app the answer is always no.
+grant execute on function private.erasing_person() to authenticated, service_role;
+comment on function private.erasing_person() is 'True only inside private.purge_deleted_members(). Asked by triggers. Never true for a connection of the app (authenticator).';
 
 -- Every check that can refuse a change of a record lets the erasure through: it changes only whose record it is, never what it says.
 -- Left out: checks on businesses, places in a business, roles and modules, which an erasure never changes. erase_walk_test.sql fails when a new check forgets this line.
