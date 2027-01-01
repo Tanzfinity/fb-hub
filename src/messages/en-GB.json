@@ -2311,7 +2311,7 @@
     "todayDescription": "Opening, closing, cleaning and food safety checks for today.",
     "todaySummary": "{done} of {total} completed",
     "history": "History",
-    "historyDescription": "Checklists from the last 30 days.",
+    "historyDescription": "Checklists of the last 30 days, or of any month.",
     "noHistory": "No checklists recorded yet.",
     "manageTemplates": "Manage checklists",
     "noneToday": "No checklists today",
