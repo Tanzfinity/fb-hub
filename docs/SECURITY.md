@@ -505,6 +505,17 @@ Each point was first shown to fail in a test, then fixed.
 - A limit can't be set above one's own, and approval can't be turned off or put later without the right to approve any amount.
 - **Two people:** switching off the second person for pay changes or the approval of vacancies takes two (`hr_ask_second_off`, `hr_answer_second_off`); `hr_save_setup` only switches them on. Somebody who may also change roles can remove the other approver first; the record then says that one person did it.
 
+## 1bh. Finance: connecting to accounting software (01/01/2027; not live)
+
+- **Who:** connect, choose, check, switch and disconnect need `finance.manage` and `integrations.manage`, the whole business and two-step sign-in (`private.require_fin_links`). No amount is involved, so pay access is not asked. Others with `finance.manage` for the whole business see which company is connected.
+- **Signing in:** `fin_link_start` gives a random secret once and keeps its SHA-256 only. It works once, for 10 minutes, for the person who began, in the business where they began (`fin_link_exchange`); another person's try neither works nor uses it up. What came back waits 30 minutes for the choice, for that person only.
+- **Return address:** `/api/finance/accounts/return` builds its next address from the slug that the database gives, as a path of this app. Nothing in the request decides it. Without a session the code is dropped. The app opens only Xero's sign-in address or its own practice page.
+- **Keys** are in Vault and reach only the Edge Function `fin-accounts` (service role). They change at each use: one worker may renew, for 60 seconds (`fin_link_take_key`, `fin_link_keep_key`). Triggers delete a key when its link ends, the connection is removed in Settings, or the business or the person who signed in is deleted; the business then signs in again. Logs, errors and the audit log hold codes, ids and field names.
+- **Switches:** `private.fin_link_off()` asks platform, system, practice, archived or suspended business, Finance and the business's own switch, before a start, on coming back, before every key and every check. Ending a link asks none of them.
+- **Demos** can use only `mock_xero`, and a real business never can: functions and a trigger on the table refuse. The shared example can change nothing (`aa_shared_demo` on both tables, and each function).
+- **Already joined elsewhere** is refused in the same words wherever it is. Known limit: the person learns that some Taventra Hub business has that organisation, which they can open themselves in Xero.
+- **Known limits:** an organisation that somebody signs in to and then doesn't choose stays allowed on Xero's side until they remove it there. When Xero can't be told of a disconnection, our key goes anyway and the screen says what to remove in Xero.
+
 ## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; live 30/12/2026)
 
 - `hr_documents_overview()` uses the rule of the profile: `private.hr_can(org, 'hr.view')` (two-step sign-in), and only people in the caller's reach. It returns kinds and dates, never titles, paths or files, and writes one `view_document_list` line to the HR access log.

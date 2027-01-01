@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: connecting to Xero, stage 5A (01/01/2027, **not live**)
+
+- **Set-up → Xero:** for each company, somebody signs in on Xero's own page, chooses the organisation, and can check or disconnect it. An organisation that isn't in pounds, or that is already connected, is refused with the reason.
+- A demo signs in to a practice Xero that says it is one. No figures are read yet: that is stage 5B.
+- When Xero no longer accepts a connection, My work asks those who can to sign in again. Disconnecting works with Finance switched off, in Settings → Integrations.
+- Nothing is switched on: both systems are off in the database, and the function `fin-accounts` is not put live. Xero itself has not been tried; its calls are written from its documentation.
+- Migration `20270201100010`. Rollback: `docs/rollback/2027-02-01-fin-links.sql`.
+- Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
+
 ## My work number every 5 minutes (31/12/2026, live the same day)
 
 - The red My work number and the numbers on the tabs are kept for 5 minutes instead of 1 (owner, 31/12/2026), to spare the database. Pages that show the list itself still read it fresh and update the number at once, and so does the first page after Approvals. After a failure it is tried again after 1 minute.

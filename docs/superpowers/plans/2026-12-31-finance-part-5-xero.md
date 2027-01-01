@@ -113,8 +113,8 @@ An independent review and pictures end each stage. At most 4 agents work at once
 - For the app: `fin_link_start(p_org, p_company, p_provider) → text`; `fin_link_choose(p_org, p_start, p_external_id)`; `fin_links(p_org) → jsonb`; `fin_link_options(p_org, p_link, p_seen, p_options jsonb)`; `fin_link_end(p_org, p_link)`.
 - For the function only (service role): `fin_link_exchange(p_state, p_user)`; `fin_link_take_key(p_link, p_worker) → (key, must_renew)`, which gives the renewal to one worker for 60 seconds; `fin_link_keep_key(p_link, p_worker, p_key, p_expires_at)`.
 
-- [ ] Failing suite: L1 another business, another property's manager, no pay access, no two-step, module off, `anon`; L2 a start works once, for the person who started it, for 10 minutes; L3 an organisation already joined elsewhere is refused without saying where; L4 two workers ask to renew at once: one gets it, the other waits; L5 a kept key replaces the old one in Vault and no other place holds it; L6 ending a link deletes its keys and keeps past figures; L7 a demo can use only `mock_xero`; L8 the audit log has who and when, never a key.
-- [ ] Fail, write, pass. Commit.
+- [x] Failing suite: L1 another business, another property's manager, no pay access, no two-step, module off, `anon`; L2 a start works once, for the person who started it, for 10 minutes; L3 an organisation already joined elsewhere is refused without saying where; L4 two workers ask to renew at once: one gets it, the other waits; L5 a kept key replaces the old one in Vault and no other place holds it; L6 ending a link deletes its keys and keeps past figures; L7 a demo can use only `mock_xero`; L8 the audit log has who and when, never a key.
+- [x] Fail, write, pass. Commit.
 
 ### Task 2: The provider contract and Xero's calls
 
@@ -139,8 +139,8 @@ interface AccountsProvider {
 ```
 Amounts are `bigint` pence read from the text of the number, never through a floating-point value.
 
-- [ ] Vitest: X1 a sign-in address asks only for the chosen scopes; X2 a profit and loss with sections, sub-totals and a negative line gives each account once and adds up to Xero's own net profit; X3 `429` waits for `Retry-After` and gives up tidily when the day's allowance is spent; X4 `401` renews once, then "sign in again"; X5 an unknown answer shape is an error naming the part, never £0; X6 no key or amount in any error; X7 pennies such as 1,234.565 are refused, not rounded.
-- [ ] Fixtures are written from Xero's documentation and say so. Task 10 replaces them with answers from Xero's demo company. Commit.
+- [x] Vitest: X1 a sign-in address asks only for the chosen scopes; X2 a profit and loss with sections, sub-totals and a negative line gives each account once and adds up to Xero's own net profit; X3 `429` waits for `Retry-After` and gives up tidily when the day's allowance is spent; X4 `401` renews once, then "sign in again"; X5 an unknown answer shape is an error naming the part, never £0; X6 no key or amount in any error; X7 pennies such as 1,234.565 are refused, not rounded.
+- [x] Fixtures are written from Xero's documentation and say so. Task 10 replaces them with answers from Xero's demo company. Commit.
 
 ### Task 3: Sign in, choose, disconnect
 
@@ -148,7 +148,7 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 
 **Flow:** Connect → Xero's own sign-in page, same tab → the return address checks that the same person is signed in and hands the code to the Edge Function → choose the organisation → done. The code is used once and never stored.
 
-- [ ] Vitest: R1 the return address refuses a wrong, used, old or other person's state; R2 it only ever returns to this app's own page; R3 "Cancel" in Xero comes back with a plain message; R4 the function refuses anybody without a valid session or the cron key.
+- [x] Vitest: R1 the return address refuses a wrong, used, old or other person's state; R2 it only ever returns to this app's own page; R3 "Cancel" in Xero comes back with a plain message; R4 the function refuses anybody without a valid session or the cron key.
 - [ ] Build drawing 1, left. Disconnect tells Xero as well; if Xero cannot be reached, our keys go anyway and the screen says to remove Taventra Hub inside Xero. A disconnection made inside Xero shows "Sign in again" and puts one item in My work.
 - [ ] Browser checks (360 and 1280 px, light, dark, axe 0) with the practice Xero. Commit. **Review; pictures to the owner.**
 
