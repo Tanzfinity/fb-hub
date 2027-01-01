@@ -360,7 +360,8 @@ begin
       end if;
       perform private.blank_person_audit(r.organisation_id, r.membership_id, v_new, r.user_id, v_new_user, v_invitations, v_names, v_all);
       n := n + 1;
-    exception when others then
+    -- "others" leaves out a statement that is cancelled: without it, one erasure past the job's time limit would be tried first in every run, for good
+    exception when query_canceled or others then
       v_state := sqlstate;
       perform set_config('taventra.erasing_person', '', true);
       raise warning 'a deleted person could not be erased (%)', v_state;

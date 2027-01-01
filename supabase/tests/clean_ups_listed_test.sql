@@ -42,7 +42,7 @@ declare
     'private.hr_purge_pay_runs ef63be3b', 'private.hr_purge_questions c56d7e75', 'private.hr_purge_right_to_work a0dc7584', 'private.hr_purge_surveys 446bb1aa',
     'private.hr_purge_tips ccdb00c6', 'private.hr_survey_finish b8392c7e', 'private.hr_survey_night ccd4783f', 'private.integration_purge 5e1882bd', 'private.ns_purge 6efed6f2',
     'private.forget_person c509fc18', 'private.keep_nameless a9a4851d', 'private.pms_fill_practice 8636094c', 'private.pms_purge 626b419e', 'private.purge_ai_core 29fa0258', 'private.purge_ai_requests 584af07a', 'private.purge_app_faults f20461fa',
-    'private.purge_deleted_members 3725cfab', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
+    'private.purge_deleted_members 9903186e', 'private.purge_jobs 51e02de7', 'private.reg_monitor_purge 4d4d2866', 'private.shift_notice_sweep 1ce2d2b5',
     'private.spa_blank_booking_guest 17c3f855', 'private.spa_consult_purge 5fa837df', 'private.spa_guest_purge 23fabd9a', 'private.staff_documents_sweep 235fbfa0',
     'private.storage_purge 5c7c6a34', 'private.weather_queue d396467d'];
   found text[]; fails text[] := '{}'; x text;

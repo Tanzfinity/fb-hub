@@ -1,5 +1,7 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
+import { PagePerson } from "@/components/forms/page-person";
+import { getSessionClaims } from "@/core/auth";
 import { Logo } from "@/components/brand/logo";
 import { NoticeProvider } from "@/components/forms/notices";
 import { AdminTabs } from "./admin-tabs";
@@ -9,6 +11,7 @@ import { consoleTwoStep, requireAdmin } from "./guard";
 /** Taventra Hub's own admin area (platform admins only). */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   await requireAdmin();
+  const person = await getSessionClaims();
   const suggest = (await consoleTwoStep()) === "suggest";
   const t = await getTranslations("platformAdmin");
   return (
@@ -16,6 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       data-look="sunrise-colours"
       className="flex min-h-full flex-1 flex-col items-center px-4 py-8"
     >
+      {person ? <PagePerson id={person.id} /> : null}
       <div className="flex w-full max-w-5xl flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/app" aria-label="Taventra Hub">

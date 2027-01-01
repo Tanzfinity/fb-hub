@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { STUCK_EVENT, type Stuck } from "@/lib/stuck";
 
-/** The way on when trying again is no use: load the page again after a release, or sign in again. What was typed stays until then. */
+/** The way on when trying again is no use: load the page again after a release or when somebody else signed in, or sign in again. What was typed stays until then. */
 export function StuckBar() {
   const [stuck, setStuck] = useState<Stuck | null>(null);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function StuckMessage({ stuck, onClose }: { stuck: Stuck; onClose: () => 
     <div className="fixed inset-x-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md shadow-lg md:bottom-6 print:hidden">
       <Alert tone="warning" className="bg-surface pr-12">
         <p>{t(stuck)}</p>
-        {stuck === "updated" ? (
+        {stuck !== "signedOut" ? (
           <Button
             type="button"
             variant="link"

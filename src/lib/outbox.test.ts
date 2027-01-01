@@ -57,6 +57,15 @@ describe("device outbox", () => {
     expect(result.rejected.map((r) => r.entry.clientId)).toEqual(["a"]);
   });
 
+  it("nothing leaves the device while somebody else is signed in", async () => {
+    foodSafetyOutbox.add("u1", reading("a"));
+    foodSafetyOutbox.add("u1", reading("b"));
+    const result = await foodSafetyOutbox.flush("u1", async () => {
+      throw new Error("OTHER_PERSON");
+    });
+    expect(result).toEqual({ sent: 0, rejected: [], remaining: 2 });
+  });
+
   it("a photo that was uploaded goes with the record", async () => {
     foodSafetyOutbox.add("u1", { ...reading("a"), photoPath: "o/u/p.jpg" });
     const seen: unknown[] = [];

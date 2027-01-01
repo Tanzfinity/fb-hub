@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { notFound, redirect } from "next/navigation";
 import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
-import { SIGNED_OUT } from "@/lib/signed-out";
+import { OTHER_PERSON, SIGNED_OUT } from "@/lib/signed-out";
 import { keepOnLoss } from "./connection";
 
 const say = (key: string) => key;
@@ -69,6 +69,17 @@ describe("keepOnLoss", () => {
     };
     await expect(keepOnLoss(out, say)).resolves.toMatchObject({
       message: "signedOut",
+      retry: true,
+    });
+  });
+
+  it("somebody else signed in meanwhile: nothing is saved as theirs, and it may be sent later", async () => {
+    online(true);
+    const other = async () => {
+      throw new Error(OTHER_PERSON);
+    };
+    await expect(keepOnLoss(other, say)).resolves.toMatchObject({
+      message: "otherPerson",
       retry: true,
     });
   });
