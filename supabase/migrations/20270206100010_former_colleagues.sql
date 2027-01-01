@@ -125,17 +125,18 @@ end $$;
 revoke all on function private.keep_nameless(uuid) from public, anon, authenticated;
 
 -- Somebody's ids and name inside a value, at any depth. A name only as a whole value, never a part of a sentence. Where a colleague has the same name, only
--- next to the person's own id (p_all); elsewhere the names nobody else here has (p_names). An e-mail address is emptied.
+-- next to the person's own id (p_all); elsewhere the names nobody else here has (p_names). An e-mail address is emptied, and so is the payroll number next to their id.
 create function private.json_nameless(p jsonb, p_old uuid, p_new uuid, p_old_user uuid, p_new_user uuid, p_names text[], p_all text[]) returns jsonb
 language plpgsql immutable set search_path = '' as $$
 declare
-  v text; v_names text[] := p_names;
+  v text; v_names text[] := p_names; v_mine boolean;
 begin
   case jsonb_typeof(p)
   when 'object' then
-    if exists (select 1 from jsonb_each(p) e where e.value in (to_jsonb(p_old), to_jsonb(p_old_user))) then v_names := p_all; end if;
+    v_mine := exists (select 1 from jsonb_each(p) e where e.value in (to_jsonb(p_old), to_jsonb(p_old_user)));
+    if v_mine then v_names := p_all; end if;
     return (select coalesce(jsonb_object_agg(replace(replace(e.key, p_old::text, p_new::text), p_old_user::text, coalesce(p_new_user, p_new)::text),
-      private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, v_names, p_all)), '{}') from jsonb_each(p) e);
+      case when v_mine and e.key = 'payroll_id' then 'null'::jsonb else private.json_nameless(e.value, p_old, p_new, p_old_user, p_new_user, v_names, p_all) end), '{}') from jsonb_each(p) e);
   when 'array' then
     return (select coalesce(jsonb_agg(private.json_nameless(x.v, p_old, p_new, p_old_user, p_new_user, p_names, p_all) order by x.i), '[]') from jsonb_array_elements(p) with ordinality x(v, i));
   when 'string' then
