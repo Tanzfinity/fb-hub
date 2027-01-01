@@ -561,6 +561,51 @@ export function withServicePages(model: NavModel, service: readonly NavItem[]): 
   };
 }
 
+/** A section with pages of its own: `href` is its first page. */
+export type SectionPages = { href: string; pages: readonly { href: string; label: string }[] };
+
+/**
+ * The model with the section that holds the current page opened in its place: on a staff phone the
+ * one row above a Stock page is Food & Beverage with Stock's own pages in it, so the page needs no
+ * second row. A page the area already lists stays one tab, under the area's name for it.
+ */
+export function withOpenSection(
+  model: NavModel,
+  sections: readonly SectionPages[],
+  pathname: string,
+): NavModel {
+  const section = sections.find((s) => under(pathname, s.href));
+  if (!section) return model;
+  return {
+    ...model,
+    entries: model.entries.map((entry): NavEntry => {
+      if (entry.kind === "soon") return entry;
+      const own = entry.kind === "group" ? entry.items : [entry.item];
+      const first = own.find((i) => i.href === section.href);
+      if (!first) return entry;
+      const inside = section.pages.map((p): NavItem => {
+        const listed = p === section.pages[0] ? undefined : own.find((i) => i.href === p.href);
+        if (listed) return listed;
+        // Each page lights only its own tab, so the first one leaves the others out.
+        const others = section.pages
+          .map((q) => q.href)
+          .filter((h) => h !== p.href && under(h, p.href));
+        return { icon: first.icon, ...p, ...(others.length ? { exclude: others } : {}) };
+      });
+      const rest = own.filter((i) => !section.pages.some((p) => p.href === i.href));
+      const at = own.slice(0, own.indexOf(first)).filter((i) => rest.includes(i)).length;
+      return {
+        kind: "group",
+        key: entry.key,
+        label: entry.kind === "group" ? entry.label : entry.home.label,
+        icon: GROUP_ICONS[entry.key],
+        items: [...rest.slice(0, at), ...inside, ...rest.slice(at)],
+        home: entry.home,
+      };
+    }),
+  };
+}
+
 /** The area whose dashboard is at `/areas/<slug>`, if the person has that dashboard. */
 export function areaBySlug(model: NavModel, slug: string) {
   return model.entries.find(

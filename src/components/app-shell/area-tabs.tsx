@@ -1,7 +1,13 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { areaTabs, isNavItemActive, type NavModel } from "./nav-model";
+import {
+  areaTabs,
+  isNavItemActive,
+  withOpenSection,
+  type NavModel,
+  type SectionPages,
+} from "./nav-model";
 import { SectionTabList } from "./section-tab-list";
 import { useNeedsState } from "./needs-provider";
 
@@ -24,6 +30,7 @@ export function AreaTabs({
   labels,
   lead,
   names,
+  sections = [],
 }: {
   model: NavModel;
   /** Starts the row from 768 px (the property picker), on every page. */
@@ -31,9 +38,11 @@ export function AreaTabs({
   /** Short area names by key (the header's: "People"); else the area's full name. */
   names?: Partial<Record<string, string>>;
   labels: AreaTabsLabels;
+  /** Sections whose own pages are in this row while one of them is open (staff phones). */
+  sections?: readonly SectionPages[];
 }) {
   const pathname = usePathname();
-  const area = areaTabs(model, pathname);
+  const area = areaTabs(withOpenSection(model, sections, pathname), pathname);
   // Counts come from the person's one shared list; while it loads, or after a failure, none show.
   const state = useNeedsState();
   const known = state.status === "ready" || state.status === "kept" ? state : null;

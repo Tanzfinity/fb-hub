@@ -37,6 +37,7 @@ export async function StaffPhoneTiles({ ws }: Props) {
   const none = { home: "", today: "", myWork: "", rota: "", menu: "", me: "" };
   const tabs = phoneTabs(
     nav,
+    menus,
     base,
     { ...none, checklists: "", tasks: "", clock: "" },
     { level: "staff" },
