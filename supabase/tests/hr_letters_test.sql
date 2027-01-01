@@ -152,10 +152,10 @@ begin
     if not ok then reset role; raise exception 'HR LETTERS TEST FAILED: L3 %', v; end if;
   end loop;
   reset role;
-  update public.memberships set starts_on = d - 4000, ends_on = (d - interval '6 years')::date where id = ms;
+  update public.memberships set starts_on = d - 4000, ends_on = (d - interval '6 years')::date + (to_char(d, 'MMDD') = '0229')::int where id = ms; -- six years before 29 February is 28 February: over yesterday
   perform private.hr_purge(d, 500);
   if not exists (select 1 from private.hr_letters where id = l1) then raise exception 'HR LETTERS TEST FAILED: L3 purged early'; end if;
-  perform private.hr_purge(d + 1, 500);
+  perform private.hr_purge(d + 1 + (to_char(d, 'MMDD') = '0229')::int, 500);
   if exists (select 1 from private.hr_letters where id = l1) then raise exception 'HR LETTERS TEST FAILED: L3 kept for ever'; end if;
   update public.memberships set ends_on = null, status = 'active' where id = ms;
   passed := passed + 1;
