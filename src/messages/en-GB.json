@@ -11947,8 +11947,8 @@
         "steps": {
           "open": {
             "title": "Open the rota for the right week",
-            "body": "Choose <b>HR & Payroll</b> <m>1</m> in the menu, then <b>Rota</b>, and check the property <m>2</m>. Use <b>Previous</b> and <b>Next</b> <m>3</m> to move between weeks. <b>Week</b> <m>4</m>, <b>Day</b> and <b>2 weeks</b> change the view; <b>Month</b> is under <b>More</b>.",
-            "alt": "The rota on a computer, with HR & Payroll in the menu, the property, Next and the Week view highlighted."
+            "body": "Choose <b>HR & Payroll</b> <m>1</m> in the menu, then <b>Rota</b>, and check the property <m>2</m>. Use the arrows beside the dates <m>3</m> to move between weeks, or select the dates to choose one. <b>Week</b> <m>4</m>, <b>Day</b> and <b>2 weeks</b> change the view; <b>Month</b> is under <b>More</b>.",
+            "alt": "The rota on a computer, with HR & Payroll in the menu, the property, the arrow to the next week and the Week view highlighted."
           },
           "add": {
             "title": "Add a shift",
@@ -12645,8 +12645,8 @@
           },
           "calendar": {
             "title": "Find a free room or date",
-            "body": "Open <b>Calendar</b>. Look at the whole month, or select <b>Week by room</b> <m>1</m> to see which rooms are free. Move with <b>Next</b> <m>2</m>. Select a free day <m>3</m> to start a booking on it. On a provisional booking, set <b>Hold until</b>: you are reminded on that day to confirm or release it.",
-            "alt": "The events calendar, with Week by room, Next and a free day highlighted."
+            "body": "Open <b>Calendar</b>. Look at the whole month, or select <b>Week by room</b> <m>1</m> to see which rooms are free. Move with the arrows beside the month <m>2</m>, or select the month to choose a date. Select a free day <m>3</m> to start a booking on it. On a provisional booking, set <b>Hold until</b>: you are reminded on that day to confirm or release it.",
+            "alt": "The events calendar, with Week by room, the arrow to the next month and a free day highlighted."
           },
           "enquiries": {
             "title": "Take enquiries from your website",
@@ -13263,7 +13263,7 @@
           "diary": {
             "title": "Read the diary",
             "body": "Open <b>Diary</b>. Move between days <m>2</m> and choose whether the columns are therapists or rooms <m>3</m>. Peach means booked. Mauve means the guest has confirmed. Green means checked in. Cancelled bookings are crossed out, no-shows are pale with a dashed edge, and a red edge means a clash. Each booking also says its status in words. Select <b>New booking</b> <m>1</m> to add one.",
-            "alt": "The spa diary, with New booking, Next day and By room highlighted."
+            "alt": "The spa diary, with New booking, the arrow to the next day and By room highlighted."
           },
           "book": {
             "title": "Book a guest",
@@ -13646,7 +13646,7 @@
           },
           "missing": {
             "title": "See what a month still needs",
-            "body": "The overview of <b>Finance</b> ends with what is missing at each property, on the <b>Month</b> screen <m>1</m>. Use <b>Previous</b> at the top to look at an earlier month, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0. Where only agency staff work, somebody who can see pay can choose <b>Nothing was spent</b> for wages.",
+            "body": "The overview of <b>Finance</b> ends with what is missing at each property, on the <b>Month</b> screen <m>1</m>. Use the arrow before the month at the top to look at an earlier one, and select a line to go to the page where you enter it. Days without takings are listed too: mark a day you were closed under <b>Profit and loss</b>. The note under the list says when it was worked out. A missing amount is never shown as £0. Where only agency staff work, somebody who can see pay can choose <b>Nothing was spent</b> for wages.",
             "alt": "What a month still needs, with one property's list highlighted."
           }
         }
@@ -13657,7 +13657,7 @@
         "steps": {
           "open": {
             "title": "Choose the month",
-            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Sales</b>. Choose the property, and use <b>Previous</b> to go back to an earlier month <m>1</m>.",
+            "body": "Open <b>Finance</b>, then <b>Set-up</b> and <b>Sales</b>. Choose the property, and use the arrow before the month to go back to an earlier one <m>1</m>.",
             "alt": "Monthly sales, with the month buttons highlighted."
           },
           "type": {
@@ -13759,8 +13759,8 @@
         "steps": {
           "open": {
             "title": "Choose your till",
-            "body": "Open <b>Finance</b>, then <b>Count a till</b>. Find your till and press <b>Count</b> <m>1</m>. It opens on today; <b>Previous</b> <m>2</m> is there for a shift that ended after midnight. The page shows no sales, so that everybody counts what is really there.",
-            "alt": "Count a till on a phone, with Count and Previous highlighted."
+            "body": "Open <b>Finance</b>, then <b>Count a till</b>. Find your till and press <b>Count</b> <m>1</m>. It opens on today; the arrow before the date <m>2</m> is there for a shift that ended after midnight. The page shows no sales, so that everybody counts what is really there.",
+            "alt": "Count a till on a phone, with Count and the arrow to the previous day highlighted."
           },
           "count": {
             "title": "Count the drawer, with the float",
@@ -13902,7 +13902,7 @@
         "steps": {
           "open": {
             "title": "Choose what to look at",
-            "body": "Open <b>Finance</b>, then <b>Profit and loss</b>. Choose <b>Month</b> or <b>Year so far</b> <m>1</m>, the property and the part of the business <m>2</m>. <b>Previous</b> goes a month back. The year so far ends with the last month that is over. The same months a year before stand beside every amount. Amounts are without VAT.",
+            "body": "Open <b>Finance</b>, then <b>Profit and loss</b>. Choose <b>Month</b> or <b>Year so far</b> <m>1</m>, the property and the part of the business <m>2</m>. The arrow before the month goes a month back. The year so far ends with the last month that is over. The same months a year before stand beside every amount. Amounts are without VAT.",
             "alt": "The profit and loss, with Month and Year so far, and the property and part, highlighted."
           },
           "read": {
@@ -13943,7 +13943,7 @@
         "steps": {
           "month": {
             "title": "Choose a screen and a month",
-            "body": "Open <b>Finance</b>. At the top choose <b>Month</b>, <b>Week</b>, <b>Properties</b> or <b>To do</b>; you only see the ones you can use. Each role can open a different one first, and everybody can switch. Use <b>Previous</b> and <b>Next</b> for the month <m>1</m>, and choose the property <m>2</m>.",
+            "body": "Open <b>Finance</b>. At the top choose <b>Month</b>, <b>Week</b>, <b>Properties</b> or <b>To do</b>; you only see the ones you can use. Each role can open a different one first, and everybody can switch. Use the arrows beside the month <m>1</m> to change it, and choose the property <m>2</m>.",
             "alt": "The overview of Finance for one month, with the month button and the property highlighted."
           },
           "profit": {
@@ -15654,6 +15654,7 @@
       "title": "Events calendar",
       "description": "Confirmed events in each room.",
       "descriptionAll": "Every room and date at a glance.",
+      "today": "Today",
       "month": "Month",
       "week": "Week by room",
       "weekOf": "Week of {date}",

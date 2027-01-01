@@ -870,7 +870,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "event-calendar",
       "/events/calendar",
-      [link("Week by room"), link("Next"), link(/New booking on 28/)],
+      [link("Week by room"), link("Next month"), link(/New booking on 28/)],
       {},
     ),
     shot("event-rooms", "/events/rooms", [link("Add a room"), row(/^Terrace Room/)]),
@@ -1102,7 +1102,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       shot(
         "finance-overview",
         "/finance?view=month&month=2026-11",
-        [link("Previous"), css("#finance-property")],
+        [link("Previous month"), css("#finance-property")],
         { ...two, wide: true, property: undefined },
       ),
       shot(
@@ -1261,7 +1261,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         },
         view: "first",
       }),
-      shot("finance-sales-month", "/finance/sales", [link("Previous")], two),
+      shot("finance-sales-month", "/finance/sales", [link("Previous month")], two),
       shot(
         "finance-sales",
         "/finance/sales",
