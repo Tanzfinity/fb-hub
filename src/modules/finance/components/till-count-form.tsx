@@ -1,5 +1,6 @@
 "use client";
 
+import { tellStuck } from "@/lib/stuck";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -143,7 +144,8 @@ export function TillCountForm({
         tell();
         notice?.(result.message ?? t("handedIn"));
         router.push(back);
-      } catch {
+      } catch (error) {
+        tellStuck(error);
         keep();
       }
     });

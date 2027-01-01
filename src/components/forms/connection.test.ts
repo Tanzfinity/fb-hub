@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { notFound, redirect } from "next/navigation";
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error";
+import { SIGNED_OUT } from "@/lib/signed-out";
 import { keepOnLoss } from "./connection";
 
 const say = (key: string) => key;
@@ -45,6 +47,30 @@ describe("keepOnLoss", () => {
       throw new Error("An unexpected response was received from the server.");
     };
     await expect(keepOnLoss(broken, say)).resolves.toMatchObject({ message: "generic" });
+  });
+
+  it("a page from before a release: load it again, and trying again is no use", async () => {
+    online(true);
+    const told: unknown[] = [];
+    vi.stubGlobal("window", { dispatchEvent: (e: CustomEvent) => told.push(e.detail) });
+    const old = async () => {
+      throw new UnrecognizedActionError('Server Action "x" was not found on the server.');
+    };
+    const refused = await keepOnLoss(old, say);
+    expect(refused).toMatchObject({ status: "error", message: "updated" });
+    expect(refused).not.toHaveProperty("retry");
+    expect(told).toEqual(["updated"]);
+  });
+
+  it("signed out meanwhile: sign in, then the same form works", async () => {
+    online(true);
+    const out = async () => {
+      throw new Error(SIGNED_OUT);
+    };
+    await expect(keepOnLoss(out, say)).resolves.toMatchObject({
+      message: "signedOut",
+      retry: true,
+    });
   });
 
   it("lets a redirect and a page not found through", async () => {

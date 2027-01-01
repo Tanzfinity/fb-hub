@@ -5,7 +5,8 @@
 import { createOutbox } from "@/lib/outbox";
 import type { ResponseInput } from "./schemas";
 
-export type OutboxEntry = ResponseInput;
+/** `label`: what was asked, to say which answer was not saved. Not sent on. */
+export type OutboxEntry = ResponseInput & { label?: string };
 
 const outbox = createOutbox<OutboxEntry>("fbhub.outbox.v1.");
 

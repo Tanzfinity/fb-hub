@@ -3,6 +3,7 @@ import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { headers } from "next/headers";
 import { getMessages, getTranslations } from "next-intl/server";
+import { StuckBar } from "@/components/forms/stuck-bar";
 import { pickClientMessages } from "@/i18n/client-namespaces";
 import "./globals.css";
 
@@ -69,7 +70,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {t("skipToContent")}
         </a>
-        <NextIntlClientProvider messages={clientMessages}>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages}>
+          {children}
+          <StuckBar />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -29,6 +29,7 @@ function ReportThread({
   onChanged?: () => Promise<void>;
 }) {
   const t = useTranslations("hr.speakUp");
+  const ta = useTranslations("actions");
   const [text, setText] = useState("");
   const [reader, setReader] = useState("");
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
@@ -38,7 +39,7 @@ function ReportThread({
   function run(call: () => Promise<ActionResult>, after: () => void) {
     setSaid(null);
     start(async () => {
-      const result = await orLost(call(), t("errors.lost"));
+      const result = await orLost(call(), t("errors.lost"), ta);
       const ok = result.status === "success";
       if (ok) {
         after();
@@ -129,6 +130,7 @@ function ReportThread({
 
 function useStateWord() {
   const t = useTranslations("hr.speakUp");
+  const ta = useTranslations("actions");
   return (r: Report) =>
     r.read_by_nobody
       ? t("states.nobody")
@@ -148,6 +150,7 @@ export function MyReports({
   readers: Reader[];
 }) {
   const t = useTranslations("hr.speakUp");
+  const ta = useTranslations("actions");
   const word = useStateWord();
   return (
     <TintBox heading="h2" tone="cream" title={t("mine.title")} count={reports.length}>
@@ -172,6 +175,7 @@ export function MyReports({
 /** Reading a report without a name. The code and the report stay in this page and nowhere else. */
 export function ReadWithCode({ orgSlug, readers }: { orgSlug: string; readers: Reader[] }) {
   const t = useTranslations("hr.speakUp");
+  const ta = useTranslations("actions");
   const word = useStateWord();
   const [code, setCode] = useState("");
   const [open, setOpen] = useState<{ report: Report; code: string } | null>(null);
@@ -179,7 +183,7 @@ export function ReadWithCode({ orgSlug, readers }: { orgSlug: string; readers: R
   const [pending, start] = useTransition();
 
   async function load(value: string) {
-    const result = await orLost(readWithCode(orgSlug, value), t("errors.lost"));
+    const result = await orLost(readWithCode(orgSlug, value), t("errors.lost"), ta);
     if (result.status !== "success") {
       setOpen(null);
       setError(result.message ?? t("code.wrong"));

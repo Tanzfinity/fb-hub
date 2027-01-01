@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createOutbox } from "./outbox";
 import { foodSafetyOutbox, type FoodSafetyEntry } from "@/modules/food-safety/outbox";
@@ -42,6 +43,33 @@ describe("device outbox", () => {
     other.add("u1", { clientId: "b" });
     expect(foodSafetyOutbox.read("u1")).toHaveLength(1);
     expect(other.read("u1")).toEqual([{ clientId: "b" }]);
+  });
+
+  it("a record of a business the person is not in any more doesn't block the ones behind it", async () => {
+    foodSafetyOutbox.add("u1", reading("a"));
+    foodSafetyOutbox.add("u1", reading("b"));
+    const result = await foodSafetyOutbox.flush("u1", async (e) => {
+      if (e.clientId === "a")
+        throw Object.assign(new Error("x"), { digest: "NEXT_HTTP_ERROR_FALLBACK;404" });
+      return { ok: true };
+    });
+    expect(result).toMatchObject({ sent: 1, remaining: 0 });
+    expect(result.rejected.map((r) => r.entry.clientId)).toEqual(["a"]);
+  });
+
+  it("a photo that was uploaded goes with the record", async () => {
+    foodSafetyOutbox.add("u1", { ...reading("a"), photoPath: "o/u/p.jpg" });
+    const seen: unknown[] = [];
+    await foodSafetyOutbox.flush("u1", async (e) => {
+      seen.push(e.photoPath);
+      return { ok: true };
+    });
+    expect(seen).toEqual(["o/u/p.jpg"]);
+    // The forms may not take it off on the way to the device.
+    for (const form of ["temperature-form", "cleaning-signoff"])
+      expect(readFileSync(`src/modules/food-safety/components/${form}.tsx`, "utf8")).not.toMatch(
+        /photoPath: null/,
+      );
   });
 
   it("keeps the device time of each record for the replay", async () => {

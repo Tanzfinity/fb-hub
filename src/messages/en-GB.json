@@ -2015,6 +2015,10 @@
   "actions": {
     "offline": "No connection. Nothing was lost. Try again.",
     "lost": "The connection was lost. What you typed is still here, but it may have been saved already. Look before you send it again.",
+    "updated": "Taventra Hub was updated. Copy what you typed, then load the page again.",
+    "reload": "Load the page again",
+    "signedOut": "You're signed out. Sign in in a new tab, then come back here and try again. What you typed is still here.",
+    "signIn": "Open the sign-in page",
     "saved": "Saved.",
     "forbidden": "You don't have permission to do that.",
     "generic": "Something went wrong. Please try again.",
@@ -2458,6 +2462,8 @@
       "syncNow": "Send now",
       "synced": "{count, plural, one {# answer} other {# answers}} sent.",
       "syncBeforeComplete": "Waiting to send answers saved on this device before completing.",
+      "refused": "You no longer have access, so this can't be saved.",
+      "anotherAnswer": "An answer in another checklist",
       "photoNeedsConnection": "Photos need a connection. Try again when you're back online.",
       "photoFailed": "The photo couldn't be uploaded. Please try again.",
       "complete": "Complete checklist",
@@ -10863,8 +10869,11 @@
       "remove": "Remove photo",
       "preview": "Photo you added",
       "notLoaded": "Photo could not be loaded",
-      "failed": "The photo could not be uploaded. You can save without it.",
-      "needsConnection": "Photos need a connection. You can save without one.",
+      "failed": "The photo could not be uploaded. It is still here.",
+      "needsConnection": "No connection, so the photo isn't uploaded yet. It is still here.",
+      "tryAgain": "Upload again",
+      "waiting": "This photo isn't uploaded yet. Upload it again, or remove it to save without it.",
+      "stillUploading": "The photo is still uploading. Wait a moment, then try again.",
       "view": "Photo"
     },
     "offline": {
@@ -10874,6 +10883,7 @@
       "queued": "{count, plural, one {# record is} other {# records are}} waiting on this device.",
       "sendNow": "Send now",
       "synced": "{count, plural, one {# record} other {# records}} sent from this device.",
+      "refused": "You no longer have access, so this can't be saved.",
       "rejectedTitle": "Not saved"
     },
     "retention": {
@@ -14931,6 +14941,8 @@
       "left": "{count, plural, one {# point} other {# points}} still to answer.",
       "photosLeft": "{count, plural, one {# failed point needs} other {# failed points need}} a photo.",
       "syncBeforeSubmit": "Send the answers saved on this device before submitting.",
+      "refused": "You no longer have access, so this can't be saved.",
+      "anotherAnswer": "An answer in another audit",
       "submit": "Submit audit",
       "saving": "Saving",
       "saved": "Saved",
