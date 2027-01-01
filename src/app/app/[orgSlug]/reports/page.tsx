@@ -4,6 +4,7 @@ import { BoxRow } from "@/components/ui/box-row";
 import { TintBox, type BoxTone } from "@/components/ui/tint-box";
 import { loadMenuScope } from "@/core/home";
 import { getPropertyScope } from "@/core/properties";
+import { ChangeHere } from "@/components/site/change-here";
 import { DepartmentLimit } from "@/components/department-limit";
 import { reportAccess } from "@/modules/reporting/reports/access";
 import type { Metadata } from "next";
@@ -11,7 +12,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { getMfaLevel } from "@/core/mfa";
-import { getWorkspace } from "@/core/tenancy";
+import { can, getWorkspace } from "@/core/tenancy";
 import { twoStepOk } from "@/core/two-step";
 import { formatDate, isoToLondonLocal, londonToday } from "@/core/time";
 import { ReportRow } from "@/modules/reporting/components/report-row";
@@ -127,7 +128,11 @@ export default async function ReportsHubPage({
         </section>
       ) : null}
 
-      {groups.length === 0 ? (
+      {groups.length === 0 && can(ws, "modules.manage") ? (
+        <ChangeHere link={t("openModules")} href={`/app/${ws.organisation.slug}/settings/modules`}>
+          {t("emptyYou")}
+        </ChangeHere>
+      ) : groups.length === 0 ? (
         <p className="text-muted-foreground">{t("empty")}</p>
       ) : (
         <>

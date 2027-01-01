@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
+import { ChangeHere } from "@/components/site/change-here";
+import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
-import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
+import { can, getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { addDays, formatDate, isoToLondonLocal } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { loadMyTills } from "@/modules/finance/close-load";
@@ -68,12 +70,35 @@ export default async function CountPage({
           next: day < today ? { href: at(addDays(day, 1)), label: t("nextDay") } : null,
         }}
       />
-      {properties.length === 0 ? <EmptyState title={t("none1")} body={t("none2")} /> : null}
+      {properties.length ? null : can(ws, "finance.manage") ? (
+        <EmptyState
+          title={t("none1")}
+          body={t("none2You")}
+          action={
+            <Button asChild>
+              <Link href={`/app/${ws.organisation.slug}/finance/setup/daily-close`}>
+                {t("openSettings")}
+              </Link>
+            </Button>
+          }
+        />
+      ) : (
+        <EmptyState title={t("none1")} body={t("none2")} />
+      )}
       {properties.map((p) => (
         <TintBox key={p.id} heading="h2" tone="mauve" title={p.name}>
           {p.closed ? (
             <div className="border-border border-t p-5">
-              <Alert tone="info">{t("closed")}</Alert>
+              {can(ws, "finance.manage") && can(ws, "finance.view") ? (
+                <ChangeHere
+                  link={t("openDay")}
+                  href={`/app/${ws.organisation.slug}/finance/daily-close/${p.id}/${day}`}
+                >
+                  {t("closedYou")}
+                </ChangeHere>
+              ) : (
+                <Alert tone="info">{t("closed")}</Alert>
+              )}
             </div>
           ) : null}
           <ul className="divide-border border-border divide-y border-t">

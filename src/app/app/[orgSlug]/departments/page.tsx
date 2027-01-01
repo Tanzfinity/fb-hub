@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Network } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
+import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { canManageDepartmentPage, canOpenDepartment } from "@/core/department-access";
 import { getCurrentProperty } from "@/core/properties";
-import { getWorkspace } from "@/core/tenancy";
+import { can, getWorkspace } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,7 +52,20 @@ export default async function DepartmentsPage({ params }: PageProps<"/app/[orgSl
       <PageHeader title={t("indexTitle")} description={t("indexIntro")} />
       {error ? <Alert tone="warning">{t("cardFailed")}</Alert> : null}
       {!error && groups.length === 0 ? (
-        <EmptyState icon={Network} title={t("noneTitle")} body={t("noneBody")} />
+        can(ws, "locations.access_all") && can(ws, "locations.manage") ? (
+          <EmptyState
+            icon={Network}
+            title={t("noneTitle")}
+            body={t("noneYou")}
+            action={
+              <Button asChild>
+                <Link href={`${base}/settings/locations`}>{t("openProperties")}</Link>
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState icon={Network} title={t("noneTitle")} body={t("noneBody")} />
+        )
       ) : null}
       {groups.map((g, i) => (
         <ListRows key={g.key} title={g.name} count={g.items.length} tone={TONES[i % TONES.length]}>

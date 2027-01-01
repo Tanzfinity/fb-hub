@@ -859,6 +859,8 @@
       "noProperty": "Choose a property in the top bar to see this page.",
       "loadFailed": "Some figures could not be loaded. Refresh the page to try again.",
       "empty": "Nothing here is switched on for you yet. Ask your manager about the modules this page uses.",
+      "emptyYou": "Nothing here is switched on yet. You can switch on the modules this page uses in Settings, under Modules.",
+      "openModules": "Open Modules",
       "figures": "Today's figures",
       "noData": "No data",
       "noneDue": "Nothing due today",
@@ -1414,8 +1416,19 @@
     "errorTitle": "Something went wrong",
     "errorBody": "Please try again. If the problem continues, contact support.",
     "forbiddenTitle": "You don't have access to this page",
-    "forbiddenBody": "Your role or department doesn't include it. If you need it for your job, ask your manager.",
     "forbiddenHome": "Go to your home page",
+    "offTitle": "This page isn't switched on",
+    "access": {
+      "manager": "Your role or department doesn't include it. If you need it for your job, ask your manager.",
+      "ownRole": "Your role doesn't include it. Roles are changed in Settings, under Roles, but nobody can change their own: ask somebody else who manages roles.",
+      "allergens": "Allergen records are edited and approved only by whoever has the Head Chef role. You choose who that is in Settings, under People.",
+      "off": "{module} is switched off. You can switch it on in Settings, under Modules.",
+      "plan": "{module} isn't in your plan. Settings, under Modules, shows your plan and how to add to it.",
+      "department": "{module} isn't on for your departments. You can change that in Settings, under Modules.",
+      "openRoles": "Open Roles",
+      "openPeople": "Open People",
+      "openModules": "Open Modules"
+    },
     "retry": "Try again"
   },
   "loadProblem": {
@@ -3518,6 +3531,7 @@
     "myRecord": {
       "title": "My record",
       "hint": "What your business holds about your work here. Ask your manager if something is wrong.",
+      "hintYou": "What your business holds about your work here. If something is wrong, your page under Staff is where records are changed.",
       "loadFailed": "Some of your record couldn't be loaded just now. Refresh the page to try again.",
       "email": "Email",
       "phone": "Phone",
@@ -3645,6 +3659,8 @@
     "title": "Reports",
     "range": "{from} – {to}",
     "empty": "No reports are available to you yet. Your manager can give you access.",
+    "emptyYou": "No reports are available yet. They come with the modules your business uses, which you can switch on in Settings, under Modules.",
+    "openModules": "Open Modules",
     "open": "Open",
     "openLabel": "Open {name}",
     "download": "Download",
@@ -4090,6 +4106,8 @@
       "noteHint": "Please do not include health or other private details.",
       "submit": "Send request",
       "noTypes": "There is no type of leave you can request here. Ask your manager.",
+      "noTypesYou": "There is no type of leave you can request here. Choose which types people can ask for on the Leave page.",
+      "openTypes": "Open Leave",
       "notPaid": "Not paid",
       "notPaidHint": "This type of leave is not paid."
     },
@@ -5836,6 +5854,8 @@
       "title": "Clock in and out",
       "notForYou": "Clocking isn't available for you here.",
       "notSetUp": "Clocking hasn't been set up at this property yet. Ask your manager.",
+      "notSetUpYou": "Clocking hasn't been set up at this property yet. Choose how people clock in under Clocking settings.",
+      "openSettings": "Open Clocking settings",
       "loadFailed": "Your clocking status could not be loaded, so you cannot clock here just now. Refresh the page to try again, or tell your manager.",
       "kioskTitle": "Clock in on the tablet",
       "kioskBody": "At {place} you clock in and out on the tablet with your 4-digit PIN. The tablet takes a photo each time.",
@@ -9785,7 +9805,8 @@
         "yours": "Yours",
         "notJoined": "Not joined",
         "more": "More about it",
-        "ask": "To join or leave, ask your manager."
+        "ask": "To join or leave, ask your manager.",
+        "askYou": "To join or leave, open Benefits under Staff."
       },
       "errors": {
         "benefit": "Give the benefit a kind and a name. A link starts with https://",
@@ -17011,7 +17032,12 @@
       "modePractice": "Practice mode",
       "modePracticeHint": "Answers put together from your records with no AI service. Free, and nothing leaves Taventra Hub.",
       "modeLive": "AI answers",
-      "modeLiveHint": "Written by the AI service ({sop} for SOP questions, {copilot} for the Manager Assistant). Each answer counts towards the monthly limit.",
+      "modeLiveHint": "Written by the AI service. SOP questions get \"{sop}\" and the Manager Assistant gives \"{copilot}\". Each answer counts towards the monthly limit.",
+      "answers": {
+        "small": "Everyday answers",
+        "mid": "Longer analysis",
+        "top": "In-depth analysis"
+      },
       "automationLabel": "What the Manager Assistant may do",
       "automation": {
         "suggest": "Suggest only",
@@ -18252,6 +18278,8 @@
     "youRunThis": "You run this",
     "noneTitle": "No departments to show",
     "noneBody": "You're not assigned to a department yet. Ask your manager to add you to one.",
+    "noneYou": "Your business has no departments yet. Add them to a property in Settings, under Properties.",
+    "openProperties": "Open Properties",
     "cardFailed": "This card couldn't be loaded just now. Refresh the page to try again."
   },
   "departmentHome": {
@@ -25826,6 +25854,7 @@
       },
       "setup": {
         "title": "Set up the cash flow",
+        "settingsTitle": "Cash flow settings",
         "description": "Five questions give a first forecast. You can answer them in any order and change them later.",
         "change": "Change the cash flow settings",
         "open": "Open the cash flow",
@@ -26101,7 +26130,11 @@
         "nextDay": "Next day",
         "none1": "No till to count here",
         "none2": "Tills are added in Finance settings, under Daily close. Ask whoever manages Finance.",
+        "none2You": "Add your tills in Finance settings, under Daily close.",
+        "openSettings": "Open Daily close settings",
         "closed": "This day is closed. Ask a manager to open it again if a count is wrong.",
+        "closedYou": "This day is closed. If a count is wrong, open the day again in Daily close.",
+        "openDay": "Open this day",
         "mine": "You counted {amount} at {time}",
         "byOther": "Counted by somebody else",
         "notYet": "Not counted yet",

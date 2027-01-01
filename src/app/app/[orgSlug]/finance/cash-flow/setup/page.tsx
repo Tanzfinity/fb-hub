@@ -74,7 +74,7 @@ export default async function CashSetupPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={t("title")}
+        title={t(cash.balance ? "settingsTitle" : "title")}
         description={t("description")}
         actions={
           <Button asChild variant={cash.balance ? "primary" : "secondary"} size="lg">

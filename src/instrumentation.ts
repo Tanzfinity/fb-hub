@@ -1,6 +1,6 @@
 import type { Instrumentation } from "next";
 import { reportFault, type FaultKind } from "@/lib/log/faults";
-import { FORBIDDEN_DIGEST } from "@/core/permissions";
+import { isRefusal } from "@/core/permissions";
 import { createLogger } from "@/lib/log/logger";
 
 const KIND: Record<string, FaultKind> = {
@@ -16,7 +16,7 @@ const KIND: Record<string, FaultKind> = {
  */
 export const onRequestError: Instrumentation.onRequestError = async (error, _request, context) => {
   // "You don't have access to this page": the app worked, so it is no error in the log either.
-  if ((error as { digest?: string } | null)?.digest === FORBIDDEN_DIGEST) {
+  if (isRefusal((error as { digest?: string } | null)?.digest)) {
     createLogger().info("request.refused", { route: context.routePath });
     return;
   }

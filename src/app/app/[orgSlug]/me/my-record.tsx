@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProperty } from "@/core/properties";
-import type { Workspace } from "@/core/tenancy";
+import { can, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { CertificateBadge } from "@/modules/staff/components/certificate-badge";
 import { certificateStatus } from "@/modules/staff/certificates";
@@ -107,7 +107,9 @@ export async function MyRecord({ ws }: { ws: Workspace }) {
       <Card>
         <CardHeader>
           <CardTitle>{t("title")}</CardTitle>
-          <CardDescription>{t("hint")}</CardDescription>
+          <CardDescription>
+            {t(staffOn && can(ws, "staff.manage") ? "hintYou" : "hint")}
+          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           {failed ? <Alert tone="warning">{t("loadFailed")}</Alert> : null}
