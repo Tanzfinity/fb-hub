@@ -475,7 +475,8 @@ Built on the local harness only; the migrations are not yet on the live database
 
 - [x] Every automatic deletion is listed with its time and who chooses it, and a test fails when a scheduled clean-up is added or changed. It can't see triggers and the server functions that remove files. [V] `docs/WHAT_IS_DELETED.md`, `clean_ups_listed_test.sql`
 - [x] A real business, a property or a person can't be deleted by a fault in our code. [V] `business_stays_test.sql`
-- [ ] Owner: may a business choose how long refusals and new-starter check-ins are kept, and should a manager be reminded before unchecked right-to-work papers go after 90 days? [A]
+- [x] Owner (01/01/2027): a business chooses how long refusals and new-starter check-ins are kept, and managers who may see them are reminded before unchecked right-to-work papers go after 90 days. Built: refusals live; check-ins and the reminder in `20270210100020` and `20270210100030`, not live yet (`new_starter_keeping_test.sql`, `hr_papers_reminder_test.sql`). [A]
+- [ ] Each business: choose how long check-ins of new starters are kept, and say it in the privacy notice for staff. Starts at 12 months after the first 90 days; no law names a time. [A]
 - [ ] A way to close and delete a business that leaves, within the contract's times. Until then it is a change written by hand. [A]
 - [ ] No copy of the live data exists outside Supabase yet, and the free plan has no automatic backup. [V] Plan `2027-01-01-data-safety-and-backups.md`, before any real business enters data.
 

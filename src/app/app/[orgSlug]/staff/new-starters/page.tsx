@@ -17,7 +17,7 @@ import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { KeepCheckins } from "@/modules/staff/components/keep-checkins";
-import { nextCheckin, signsByPerson } from "@/modules/staff/new-starters";
+import { KEEP_MONTHS, nextCheckin, signsByPerson } from "@/modules/staff/new-starters";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("staff.newStarters");
@@ -150,8 +150,21 @@ export default async function NewStartersPage({
                 ) : null}
               </>
             ) : (
-              // Keyed on the saved time, so the choice shows it after saving.
-              <KeepCheckins key={keepMonths} orgSlug={ws.organisation.slug} months={keepMonths} />
+              <KeepCheckins
+                orgSlug={ws.organisation.slug}
+                months={keepMonths}
+                // Another time can come from HR set-up, before HR & Payroll was switched off.
+                choices={[...new Set([...KEEP_MONTHS, keepMonths])]
+                  .sort((a, b) => a - b)
+                  .map((months) => ({ months, label: t("keep.months", { months }) }))}
+                words={{
+                  label: t("keep.label"),
+                  hint: t("keep.hint"),
+                  shorter: t("keep.shorter"),
+                  understood: t("keep.understood"),
+                  save: t("keep.save"),
+                }}
+              />
             )}
           </BoxBody>
         </TintBox>

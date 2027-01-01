@@ -20,9 +20,10 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | Online event enquiries (a booking keeps its own details, and the report keeps the count) | the day it came | 12 months | 3 to 36 | `ev-enquiries-purge` |
 | Name, contact details, notes and room of a spa guest (the visit stays), and blocked spa time | the visit | 24 months | 1 to 84 | `spa-consult-purge` |
 | The description and notes of a refusal (the refusal stays) | the description: the day it happened; each note: the day it was written | 12 months | 3 to 72 | `fnb-retention` |
+| A new starter's buddy, check-ins and notes | the end of the first 90 days (from joining, when no start date is entered), or leaving if that is sooner | 12 months: 365 days until a business chooses | 3 to 72 | `ns-purge` |
 | Spa consultation answers and the decision note. A new time counts for answers given after it | the consultation | chosen when consultations are switched on | 1 to 120 | `spa-consult-purge` |
 
-**Kept for longer:** a hold on a person ("Kept for longer" in HR set-up) keeps the HR records of that person, and since 20270205100030 also closed cases and plans that name them. Surveys aren't about one person, so a hold doesn't change them. Ended holds go after a year.
+**Kept for longer:** a hold on a person ("Kept for longer" in HR set-up) keeps the HR records of that person, and since 20270205100030 also closed cases and plans that name them, and since 20270210100020 their check-ins as a new starter. Surveys aren't about one person, so a hold doesn't change them. Ended holds go after a year.
 
 **Food safety records are never deleted at night.** The owner, or somebody else who may manage the business (`org.manage`), sets a time and presses the button.
 
@@ -31,8 +32,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | What | When | Why |
 |---|---|---|
 | A deleted person: name, email, invitations (also those never accepted), messages to managers that name them, personal details, documents, HR records, the notes and photos about them, and their own comments on tasks and the rota. Section 4 says what stays without the name | 10 years after they were deleted, later if a hold is open or if they are invited back at that moment. **Somebody who has left but was never deleted stays** | Data protection: not for ever |
-| **A new starter's plan and check-ins** | About 15 months after the start (or after joining, when no start date is entered), or 12 after leaving | Notes about a person |
-| **Right-to-work papers a new starter sent and nobody has checked** | 90 days, or when the person leaves; not sent: 1 day | Copies of passports |
+| Right-to-work papers a new starter sent and nobody has checked | 90 days, or when the person leaves; not sent: 1 day. From 14 days before, My work and the Action Centre remind people who may see them | Copies of passports |
 | Who could follow somebody (successors) | The night after that person leaves | No use any more |
 | Clock-in photos (the time stays) | 60 days | Photos of faces |
 | Who owned a lost item (the item stays) | 90 days after it is closed | Details of guests |
@@ -46,7 +46,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | What came in from a partner company | 3 months after it is decided, 6 months at most; an applicant, the time for applicants | |
 | Uploaded files that no record uses | 1 to 2 days | Left over from a cancelled upload |
 
-**Open question for the owner (01/01/2027):** the two records in bold. A claim can need a new starter's check-ins, and a forgotten right-to-work paper is gone before anybody checked it. Recommended: let each business choose the first, starting at today's time, and remind the manager before the second goes.
+**Answered by the owner (01/01/2027):** each business chooses how long check-ins of new starters are kept (section 1), and people who may see them are reminded before unchecked right-to-work papers go (the row above).
 
 ## 3. The app's own notes, and figures it works out again
 

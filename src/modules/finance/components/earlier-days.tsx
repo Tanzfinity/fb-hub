@@ -1,15 +1,21 @@
 import { getTranslations } from "next-intl/server";
 import { Alert } from "@/components/ui/feedback";
-import { ListRow, ListRows } from "@/components/ui/list-row";
+import { ListRow, ListRows, type RowStatus } from "@/components/ui/list-row";
 import type { Workspace } from "@/core/tenancy";
 import { loadUnsigned } from "../close-load";
 import { restOfMonths, type UnsignedDays } from "../day-close";
 import { dayName } from "../day-words";
 import { formatMonth } from "../months";
+import type { Say } from "../pl-words";
 
 /** Properties named on the overview; My work has a line for each. */
 const PLACES_NAMED = 3;
 const TONE = { handed_in: "accent", draft: "warning", reopened: "warning" } as const;
+
+const statusOf = (t: Say, s: UnsignedDays["days"][number]["status"]): RowStatus => ({
+  label: t(s),
+  tone: s === "not_started" ? "neutral" : TONE[s],
+});
 
 /** On the daily close of a property: days of other months that nobody signed, each with a link. Nothing when there is none. */
 export async function EarlierDays({
@@ -46,10 +52,7 @@ export async function EarlierDays({
           href={`${base}/${left.id}/${d.day}`}
           title={dayName(d.day)}
           meta={d.mine ? undefined : t("other")}
-          status={{
-            label: ts(d.status),
-            tone: d.status === "not_started" ? "neutral" : TONE[d.status],
-          }}
+          status={statusOf(ts, d.status)}
           fullTitle
           phoneFit
         />
@@ -84,6 +87,7 @@ export async function EarlierDaysByProperty({
   named: boolean;
 }) {
   const t = await getTranslations("finance.close.earlier");
+  const ts = await getTranslations("finance.close.month.status");
   const loaded = await loadUnsigned(ws, null, month);
   if (!loaded) return <Alert tone="warning">{t("failed")}</Alert>;
   if (!loaded.length) return null;
@@ -103,6 +107,8 @@ export async function EarlierDaysByProperty({
           href={`${base}/daily-close/${l.id}/${l.first}`}
           title={title(l)}
           meta={[named && l.name, !l.mine && t("other")].filter(Boolean).join(". ") || undefined}
+          status={l.total === 1 && l.days[0] ? statusOf(ts, l.days[0].status) : undefined}
+          phoneFit
           fullTitle
         />
       ))}

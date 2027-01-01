@@ -13557,17 +13557,17 @@
           },
           "choose": {
             "title": "Choose times for HR and pay",
-            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, and tips from the day they were paid. When the time is over, the records are deleted at night.",
+            "body": "Open <b>HR & Payroll</b>, then <b>HR set-up</b>. Under <b>How long records are kept</b> <m>1</m>, each kind of record has its own time, such as 36 months for tips and accidents and 72 for pay runs. Some have a shortest time, because the law asks for it. Contracts and right-to-work copies count from the day somebody leaves, cases from the day they are closed, tips from the day they were paid, and a new starter's check-ins from the end of their first 90 days. When the time is over, the records are deleted at night.",
             "alt": "How long records are kept in HR set-up, highlighted, with a time for each kind of record.",
             "tip": "Is a claim open? Add the person under Kept for longer. Their HR records, and closed cases that name them, stay until you end it."
           },
           "places": {
             "title": "Choose times for guests' details",
-            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too. At the bottom of the <b>Refusals log</b>, choose how long descriptions and notes stay. It starts at 12 months."
+            "body": "In the settings for online enquiries, <b>Keep enquiries for (months)</b> starts at 12. In <b>Spa settings</b>, <b>Keep guest contact details for (months)</b> starts at 24: after that the visit stays, without the guest's name and contact details. <b>Keep consultation answers for (months)</b> is there too. At the bottom of the <b>Refusals log</b>, choose how long descriptions and notes stay. It starts at 12 months. Without HR & Payroll, the time for a new starter's check-ins is at the bottom of <b>New starters</b>."
           },
           "itself": {
             "title": "What is deleted by itself",
-            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; a new starter's plan and check-ins about 15 months after they start, or a year after they leave; right-to-work papers a new starter sent and nobody checked, after 90 days; event drafts, and proposals nobody accepted, a year after the event.",
+            "body": "These are deleted at night, at the same time for everybody: clock-in photos after 60 days; the details of an owner of lost property 90 days after the item is closed; questions to the Manager Assistant after 90 days; names on the spa waiting list 30 days after the day; thank-yous and activities after a year; right-to-work papers a new starter sent and nobody checked, after 90 days (<b>My work</b> reminds people who may see them, from 14 days before); event drafts, and proposals nobody accepted, a year after the event.",
             "tip": "The numbers in your reports stay the same when a name is deleted: the reports count without the person or the guest."
           },
           "people": {
@@ -13779,7 +13779,7 @@
           },
           "month": {
             "title": "See which days are left",
-            "body": "Open <b>Finance</b>, then <b>Daily close</b>. The top of the page shows the days closed, those that wait for a signature, the cash differences and what is not banked. The button <m>1</m> goes to the next day that needs you. Every day is in the list <m>2</m>.",
+            "body": "Open <b>Finance</b>, then <b>Daily close</b>. The top of the page shows the days closed, those that wait for a signature, the cash differences and what is not banked. The button <m>1</m> goes to the next day that needs you. Every day is in the list <m>2</m>. Days of earlier months that nobody signed are in a list of their own, also on the Finance overview and in <b>My work</b>, for people who may sign.",
             "alt": "The daily close of a month, with the next day to sign and the list of days highlighted."
           },
           "fill": {
