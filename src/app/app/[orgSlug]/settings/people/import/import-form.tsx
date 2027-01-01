@@ -92,6 +92,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
+            variant="secondary"
             onClick={() =>
               saveCsv(t("linksFile"), [
                 ["Name", "Email", "Invitation link"],

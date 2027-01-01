@@ -1,4 +1,5 @@
 import Link from "@/components/ui/link";
+import { Button } from "@/components/ui/button";
 import { CalendarRange } from "lucide-react";
 import { Input, Label } from "@/components/ui/form-controls";
 import { cn } from "@/lib/utils";
@@ -87,12 +88,9 @@ export function ViewPicker({
             <Label htmlFor="rota-range-end">{labels.to}</Label>
             <Input id="rota-range-end" type="date" name="end" defaultValue={dates.end} required />
           </div>
-          <button
-            type="submit"
-            className="bg-primary text-primary-foreground focus-visible:ring-ring inline-flex h-11 items-center justify-center rounded-[10px] px-4 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none sm:h-10"
-          >
+          <Button type="submit" className="rounded-[10px] px-4 text-sm sm:h-10">
             {labels.show}
-          </button>
+          </Button>
         </form>
       </MoreMenu>
     </div>

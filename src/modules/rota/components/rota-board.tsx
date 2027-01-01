@@ -1354,19 +1354,17 @@ export function RotaBoard(props: RotaBoardProps) {
             {tb("build")}
           </button>
         ) : null}
-        <button
+        <Button
           type="button"
-          className={cn(
-            headButton,
-            "bg-foreground text-background hover:bg-foreground/90 border-transparent font-semibold disabled:opacity-60",
-          )}
+          // The week's main button, in the size of the ones beside it.
+          className="rounded-[10px] px-4 text-sm sm:h-10"
           disabled={dirty || toPublish === 0 || props.locked}
           aria-describedby={publish.wait ? "publish-wait" : undefined}
           title={toPublish && !publish.wait ? tb("changesBadge", { n: toPublish }) : undefined}
           onClick={() => setPublishing(true)}
         >
           {publish.label === "publish" ? tb("publishRota") : t("allPublished")}
-        </button>
+        </Button>
       </>
     ) : null;
   // The rest of this week's actions, in the More menu.

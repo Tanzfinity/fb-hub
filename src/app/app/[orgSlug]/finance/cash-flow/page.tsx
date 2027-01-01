@@ -193,7 +193,7 @@ export default async function CashFlowPage({
           planHref={(id) => `${base}${query({ plan: id })}`}
           addPlan={`${base}${query({ new: "plan" })}`}
           download={
-            <DownloadMenu quiet atRight href={`${base}/download${query({})}`} name={t("title")} />
+            <DownloadMenu atRight href={`${base}/download${query({})}`} name={t("title")} />
           }
         />
       ) : null}
