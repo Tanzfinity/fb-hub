@@ -90,7 +90,7 @@ test("Platform admin: businesses, suspension and module grants", async ({ browse
   await test.step("the admin finds the business with its counts", async () => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-    await page.getByRole("link", { name: "Businesses", exact: true }).click();
+    await page.getByRole("navigation", { name: "Admin sections" }).getByRole("link", { name: "Businesses", exact: true }).click();
     await page.getByLabel("Search").fill(slug);
     await page.getByRole("button", { name: "Show" }).click();
     const row = page.getByRole("row").filter({ hasText: "E2E Admin Cafe" });

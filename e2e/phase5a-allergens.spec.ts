@@ -125,7 +125,9 @@ test("Phase 5a: Head Chef keeps allergens; everyone else reads, confirms and pri
     await expect(page.getByRole("link", { name: "Dishes" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Ingredients" })).toHaveCount(0);
     await page.goto(`/app/${slug}/allergens/dishes`);
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "You don't have access to this page" }),
+    ).toBeVisible();
   });
 
   await test.step("owner appoints Sam as Head Chef", async () => {
