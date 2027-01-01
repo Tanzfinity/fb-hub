@@ -16,6 +16,8 @@ export type AuditOutboxEntry = {
   actionDueOn: string | null;
   clientId: string;
   answeredAt: string;
+  /** What was asked, to say which answer was not saved. Not sent on. */
+  label?: string;
 };
 
 export const auditOutbox = createOutbox<AuditOutboxEntry>("fbhub.audit-outbox.v1.");

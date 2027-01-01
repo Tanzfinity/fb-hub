@@ -10,7 +10,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { loaded } from "@/lib/supabase/loaded";
+import { assertLoaded, loaded } from "@/lib/supabase/loaded";
 import { signOut } from "@/app/(auth)/actions";
 import { acceptInvitation } from "./actions";
 
@@ -25,14 +25,18 @@ export default async function InvitePage({ params }: PageProps<"/invite/[token]"
   const supabase = await createClient();
 
   const valid = /^[A-Za-z0-9_-]{32,128}$/.test(token);
-  const [{ data: rows }, { data: userData }] = await Promise.all([
+  const [{ data: rows }, auth] = await Promise.all([
     loaded(
       valid ? supabase.rpc("get_invitation", { p_token: token }) : Promise.resolve({ data: [] }),
     ),
-    loaded(supabase.auth.getUser()),
+    supabase.auth.getUser(),
   ]);
+  // Supabase answers "not signed in" as an error, and most people who open an invitation are not
+  // signed in. Only when the sign-in service could not answer is this page unsure.
+  if (auth.error?.name === "AuthRetryableFetchError" || (auth.error?.status ?? 0) >= 500)
+    assertLoaded(auth);
   const invitation = rows?.[0];
-  const user = userData.user;
+  const user = auth.data.user;
   const next = `/invite/${token}`;
 
   let body: React.ReactNode;

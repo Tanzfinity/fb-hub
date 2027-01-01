@@ -1,15 +1,15 @@
 -- Taventra Hub · Somebody who left, or was taken off a property, doesn't stop the work of the others (code check, 01/01/2027).
--- R1–R12 the rota: it can be published, shifts that nobody can work become open, and the manager hears whose; the last day, a suspended person,
--- department limits, shifts published before, undoing. T1–T4 tasks. O1–O4 giving an open shift to somebody who asked. H1–H5 forgotten hours.
--- C1–C3 a checklist counts the latest answer.
--- Every check runs; the message lists all that fail. Self-rolling-back. success → "LEAVERS TESTS PASSED (28/28)". Development database only.
+-- R1–R16 the rota: it can be published, shifts that nobody can work become open, and the manager hears whose; the last day, a suspended person,
+-- department limits, shifts published before, undoing, swaps. T1–T4 tasks. O1–O4 giving an open shift to somebody who asked. H1–H5 forgotten hours.
+-- C1–C4 a checklist counts the latest answer.
+-- Every check runs; the message lists all that fail. Self-rolling-back. success → "LEAVERS TESTS PASSED (33/33)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); uk uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); ul uuid := gen_random_uuid(); us uuid := gen_random_uuid(); ux uuid := gen_random_uuid();
   org uuid; loc uuid; loc2 uuid; kitchen uuid; bar uuid; mo uuid; mk uuid; mb uuid; ml uuid; ms uuid;
   today date; mon date; wk2 date; j jsonb; r text; n int; passed int := 0; fails text[] := '{}';
-  s1 uuid; s2 uuid; s3 uuid; s4 uuid; s5 uuid; t1 uuid; t2 uuid; c1 uuid; c2 uuid; v uuid; item uuid; run uuid;
+  s1 uuid; s2 uuid; s3 uuid; s4 uuid; s5 uuid; t1 uuid; t2 uuid; c1 uuid; c2 uuid; v uuid; item uuid; run uuid; run2 uuid;
 begin
   execute $f$
     create function pg_temp.as_user(p_uid uuid, p_sql text) returns text language plpgsql as $b$
@@ -124,6 +124,37 @@ begin
   if r not like 'ERR:%' and (select count(*) = 2 from public.shifts where id in (s1, s3) and membership_id is null) and (select notes is null and membership_id = mo from public.shifts where id = s2) then passed := passed + 1; else fails := fails || ('R12 ' || r); end if;
   update public.memberships set status = 'active' where id = mk;
 
+  -- R13 suspended today with a last day still to come: that day doesn't count any more. The coming shifts become open, and the manager hears whose
+  s1 := pg_temp.shift(org, loc, kitchen, mk, wk2 + 15); s2 := pg_temp.shift(org, loc, kitchen, mk, wk2 + 16);
+  perform pg_temp.as_user(uo, format('select public.publish_rota_week(%L, %L, %L)', org, loc, wk2 + 14));
+  update public.memberships set status = 'suspended', ends_on = wk2 + 15 where id = mk;
+  r := pg_temp.as_user(uo, format('select public.publish_rota_week(%L, %L, %L)', org, loc, wk2 + 14));
+  if r not like 'ERR:%' and r::jsonb #>> '{opened,0,shifts}' = '2' and (select bool_and(membership_id is null and status = 'published') from public.shifts where id in (s1, s2)) then passed := passed + 1; else fails := fails || ('R13 ' || r); end if;
+  -- R14 and they can't be given one; the days until today still count (their hours can be added)
+  r := pg_temp.as_user(uo, format('update public.shifts set membership_id = %L where id = %L returning id', mk, s1));
+  if r like 'ERR:P0001:That person does not work at this property%' and private.member_works_on(mk, loc, today) and not private.member_works_on(mk, loc, today + 1) then passed := passed + 1; else fails := fails || ('R14 ' || r); end if;
+  update public.memberships set status = 'active', ends_on = null where id = mk;
+
+  -- R15 swaps of shifts that publishing opens are closed: a colleague who took the leaver's shift, and a colleague whose swap gave the leaver's back, are told
+  update public.memberships set status = 'active', ends_on = null where id = ml;
+  s1 := pg_temp.shift(org, loc, kitchen, ml, wk2 + 22); s2 := pg_temp.shift(org, loc, kitchen, mk, wk2 + 23); s3 := pg_temp.shift(org, loc, kitchen, ml, wk2 + 24); s4 := pg_temp.shift(org, loc, kitchen, mk, wk2 + 25); s5 := pg_temp.shift(org, loc, kitchen, ml, wk2 + 26);
+  perform pg_temp.as_user(uo, format('select public.publish_rota_week(%L, %L, %L)', org, loc, wk2 + 21));
+  perform pg_temp.as_user(ul, format('insert into public.shift_swaps (organisation_id, shift_id) values (%L, %L), (%L, %L) returning id', org, s1, org, s5));
+  perform pg_temp.as_user(uk, format('insert into public.shift_swaps (organisation_id, shift_id) values (%L, %L), (%L, %L) returning id', org, s2, org, s4));
+  perform pg_temp.as_user(uk, format('update public.shift_swaps set status = ''accepted'' where shift_id = %L returning id', s1));
+  perform pg_temp.as_user(ul, format('update public.shift_swaps set status = ''accepted'', return_shift_id = %L where shift_id = %L returning id', s3, s2));
+  select string_agg(w.status, ' ' order by s.starts_at) into r from public.shift_swaps w join public.shifts s on s.id = w.shift_id where w.shift_id in (s1, s2, s4, s5);
+  if r is distinct from 'accepted accepted offered offered' then fails := fails || ('R15 setup ' || coalesce(r, '-')); end if;
+  delete from public.notifications where organisation_id = org;
+  update public.memberships set status = 'suspended', ends_on = today where id = ml;
+  perform pg_temp.as_user(uo, format('select public.publish_rota_week(%L, %L, %L)', org, loc, wk2 + 21));
+  select string_agg(w.status, ' ' order by s.starts_at) into r from public.shift_swaps w join public.shifts s on s.id = w.shift_id where w.shift_id in (s1, s2, s4, s5);
+  select count(*) into n from public.notifications where organisation_id = org and kind = 'shift.swap_decided' and recipient_id = uk and title like 'A shift offer was withdrawn: %';
+  if r = 'cancelled cancelled offered cancelled' and n = 2 and not exists (select 1 from public.notifications where organisation_id = org and recipient_id = ul) then passed := passed + 1; else fails := fails || format('R15 %s, %s told', r, n); end if;
+  -- R16 nobody else can close a swap that still stands
+  r := pg_temp.as_user(uo, format('update public.shift_swaps set status = ''cancelled'' where shift_id = %L returning status', s4));
+  if r like 'ERR:P0001:Only the person who offered%' or r = '' then passed := passed + 1; else fails := fails || ('R16 ' || r); end if;
+
   -- T: a repeating task of the leaver
   perform set_config('request.jwt.claims', json_build_object('sub', uo, 'role', 'authenticated')::text, true);
   insert into public.tasks (organisation_id, location_id, title, assignee_id, recurrence, due_at, created_by) values (org, loc, 'Wipe the shelves', uk, 'daily', now(), uo) returning id into t1;
@@ -187,6 +218,7 @@ begin
   select i.id into item from public.checklist_items i join public.checklist_templates x on x.current_version_id = i.version_id where x.organisation_id = org and i.kind = 'check';
   insert into public.checklist_runs (organisation_id, location_id, template_id, version_id, run_date)
   select org, loc, x.id, x.current_version_id, today from public.checklist_templates x join public.checklist_items i on i.version_id = x.current_version_id where i.id = item returning id into run;
+  insert into public.checklist_runs (organisation_id, location_id, template_id, version_id, run_date) select organisation_id, location_id, template_id, version_id, today - 1 from public.checklist_runs where id = run returning id into run2;
   insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at) values
     (gen_random_uuid(), org, run, item, true, now() - interval '10 minutes'), (gen_random_uuid(), org, run, item, false, now() - interval '5 minutes');
   -- C1 it isn't done
@@ -200,6 +232,10 @@ begin
   insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at) values (gen_random_uuid(), org, run, item, true, now() - interval '1 minute');
   r := pg_temp.as_user(uo, format('update public.checklist_runs set status = ''completed'' where id = %L returning status', run));
   if r = 'completed' then passed := passed + 1; else fails := fails || ('C3 ' || r); end if;
+
+  -- C4 a phone whose clock is a few minutes ahead: the answer counts from when it was received, so a later one isn't hidden behind it
+  insert into public.checklist_responses (client_id, organisation_id, run_id, item_id, value_bool, responded_at) values (gen_random_uuid(), org, run2, item, true, now() + interval '4 minutes') returning (responded_at = now())::text into r;
+  if r = 'true' then passed := passed + 1; else fails := fails || ('C4 ' || r); end if;
 
   raise exception 'LEAVERS TESTS %', case when fails = '{}' then format('PASSED (%s/%s)', passed, passed) else format('FAILED (%s passed): %s', passed, array_to_string(fails, ' | ')) end;
 end $t$;

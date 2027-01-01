@@ -1,3 +1,5 @@
+import { tellStuck } from "@/lib/stuck";
+
 /** Pure helpers for the clock-in tablet (PIN pad, actions, timers). */
 
 export type KioskState = "in" | "break" | "out";
@@ -37,7 +39,8 @@ export async function orFailed<T>(
 ): Promise<T | { ok: false; error: "failed" }> {
   try {
     return await call();
-  } catch {
+  } catch (error) {
+    tellStuck(error); // the tablet is always open: after a release it must load the page again
     return { ok: false, error: "failed" };
   }
 }

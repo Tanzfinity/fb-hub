@@ -1,3 +1,5 @@
+import { tellStuck } from "./stuck";
+
 /** An entry on the device, with what the server said if it was refused and kept. */
 export type Kept<T> = T & { refused?: string };
 
@@ -21,6 +23,7 @@ export type Outbox<T extends { clientId: string }> = {
    * throws) or at a passing server failure (`retry`), so nothing is lost and order
    * is kept. Entries the server refuses for a reason are reported back, and dropped; with `keepRefused` they stay on
    * the device and are not sent again until the person says so. `remaining` counts what still waits to be sent.
+   * A record of a business the person is not in any more ("not found") is refused too, with an empty `error`.
    * Overlapping flushes for the same user send each entry once.
    */
   flush(
@@ -28,6 +31,10 @@ export type Outbox<T extends { clientId: string }> = {
     send: (entry: T) => Promise<{ ok: boolean; error?: string; retry?: boolean }>,
   ): Promise<{ sent: number; rejected: { entry: T; error: string }[]; remaining: number }>;
 };
+
+/** Next's "not found", thrown by the action: the person has left that business, so it will never be saved. */
+const isNotFound = (error: unknown) =>
+  String((error as { digest?: unknown })?.digest).startsWith("NEXT_HTTP_ERROR_FALLBACK");
 
 export function createOutbox<T extends { clientId: string }>(
   prefix: string,
@@ -89,8 +96,10 @@ export function createOutbox<T extends { clientId: string }>(
           let result: { ok: boolean; error?: string; retry?: boolean };
           try {
             result = await send(entry);
-          } catch {
-            break; // still offline
+          } catch (error) {
+            tellStuck(error);
+            if (!isNotFound(error)) break; // still offline
+            result = { ok: false };
           }
           if (!result.ok && result.retry) break; // server briefly unavailable: keep it
           if (!result.ok && keepRefused) mark(userId, entry.clientId, result.error ?? "");

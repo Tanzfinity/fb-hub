@@ -176,7 +176,7 @@ export type RecordResult =
  * replaying answers saved offline. Idempotent on clientId.
  */
 export async function recordResponse(input: ResponseInput): Promise<RecordResult> {
-  const t = await getTranslations(NS);
+  const [t, common] = await Promise.all([getTranslations(NS), getTranslations("actions")]);
   const parsed = responseSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("runner.errors.invalid") };
   const r = parsed.data;
@@ -216,13 +216,17 @@ export async function recordResponse(input: ResponseInput): Promise<RecordResult
         return { ok: true, outOfRange: stored?.is_out_of_range ?? false };
       }
       if (error.code === "P0001") return { ok: false, error: error.message };
+      // Refused for good: a retry would hold up every answer behind it.
+      if (error.code === "42501") return { ok: false, error: common("forbidden") };
+      if (["22P02", "23503", "23514"].includes(error.code))
+        return { ok: false, error: t("runner.errors.invalid") };
       // Timeouts and lost connections pass: an offline queue keeps the answer.
       return { ok: false, error: t("runner.errors.save"), retry: true };
     }
     return { ok: true, outOfRange: data.is_out_of_range };
   } catch (error) {
     if (isNextControlFlow(error)) throw error;
-    if (error instanceof ForbiddenError) return { ok: false, error: t("runner.errors.save") };
+    if (error instanceof ForbiddenError) return { ok: false, error: common("forbidden") };
     return { ok: false, error: t("runner.errors.save"), retry: true };
   }
 }

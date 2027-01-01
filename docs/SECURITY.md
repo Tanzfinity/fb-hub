@@ -699,7 +699,8 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 - **`publish_rota_week()`** is `SECURITY DEFINER` with an empty `search_path`; it checks `rota.manage`, the property and the caller's departments, and names only people whose shifts the caller may manage. **`assign_open_shift()`** runs as the caller, so RLS and the triggers of the rota decide; it locks the shift and its claims.
 - **Names of leavers** come from `listFormerPeople()` in `src/core/people.ts`, read as the signed-in person: RLS on `memberships` and `profiles` decides, and nobody sees a name that they could not read before.
 - **Lost connection:** `keepOnLoss()` (`src/components/forms/connection.ts`) never says "nothing was lost, try again" when the request may have arrived, unless sending it again is harmless. Redirects and "not found" pass through. `direct-calls.test.ts` fails when a component calls a server action without it.
-- Suites: `leavers_test.sql` 28/28, `scripts/db-local/races.sh` R41 and R42.
+- **Signed out:** the proxy answers a server action without a session with 401 `SIGNED_OUT` instead of a redirect, so the open form keeps what was typed (`src/lib/stuck.ts`). Nothing is done and nothing else is said; pages still go to sign-in.
+- Suites: `leavers_test.sql` 33/33, `scripts/db-local/races.sh` R41 to R44.
 
 ## 2. Rules (mandatory)
 

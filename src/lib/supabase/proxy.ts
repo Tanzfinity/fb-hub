@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { safeNextPath } from "@/lib/utils";
+import { SIGNED_OUT } from "@/lib/signed-out";
 import { REQUESTED_PATH_HEADER, requestedPath } from "@/lib/requested-path";
 import {
   REMEMBER_COOKIE,
@@ -128,6 +129,16 @@ export async function updateSession(
   const isAuthPage = AUTH_PAGES.includes(path);
 
   if (!user && isProtected) {
+    // A form of a page that was open when the sign-in ended: an answer, not a redirect, so that the
+    // page stays with what was typed. Next hands the text on only for exactly this type (lib/stuck.ts).
+    if (request.method === "POST" && request.headers.has("next-action")) {
+      const said = new NextResponse(SIGNED_OUT, {
+        status: 401,
+        headers: { "Content-Type": "text/plain", "Cache-Control": "private, no-store" },
+      });
+      response.cookies.getAll().forEach((cookie) => said.cookies.set(cookie));
+      return said;
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.search = "";

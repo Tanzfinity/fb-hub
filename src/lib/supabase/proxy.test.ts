@@ -43,6 +43,25 @@ describe("updateSession", () => {
   });
 });
 
+describe("without a session", () => {
+  const post = (headers: Record<string, string>) =>
+    updateSession(new NextRequest("https://hub.test/app/x/tasks", { method: "POST", headers }));
+  beforeEach(() => void (s.claims = null));
+
+  it("a form of an open page is told so, and the page with what was typed stays", async () => {
+    const res = await post({ "next-action": "abc" });
+    expect(res.status).toBe(401);
+    // Next hands the text of an error on only for exactly this type.
+    expect(res.headers.get("content-type")).toBe("text/plain");
+    expect(await res.text()).toBe("SIGNED_OUT");
+  });
+
+  it("anything else goes to the sign-in page", async () => {
+    const res = await post({});
+    expect(res.headers.get("location")).toBe("https://hub.test/sign-in?next=%2Fapp%2Fx%2Ftasks");
+  });
+});
+
 /** Safari keeps a cookie written by a page for 7 days at most; one the server sets lasts as asked. */
 describe("a session the browser wrote itself", () => {
   const written =

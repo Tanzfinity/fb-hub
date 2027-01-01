@@ -72,6 +72,16 @@ describe("recordResponse", () => {
     expect(await recordResponse(input)).toEqual({ ok: false, error: "Run is closed" });
   });
 
+  it.each(["42501", "22P02", "23503", "23514"])(
+    "%s never changes, so it doesn't hold up the answers behind it",
+    async (code) => {
+      state.insertResult = { data: null, error: { code, message: "policy" } };
+      const r = await recordResponse(input);
+      expect(r.ok).toBe(false);
+      expect(r).not.toHaveProperty("retry");
+    },
+  );
+
   it("missing permission is not retried", async () => {
     state.permissions = new Set();
     const r = await recordResponse(input);
