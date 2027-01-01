@@ -22,20 +22,22 @@ language sql stable security definer set search_path = '' as $$
     from t cross join private.fin_close_settings s join public.locations l on l.id = s.location_id
     where s.organisation_id = p_org and s.from_day < t.m1 and l.archived_at is null and (p_location is null or l.id = p_location)
       and l.id in (select private.fin_locations(p_org))
-  ), settled as materialized (
-    select m.location_id, m.month from private.fin_latest_months(p_org) m where m.status = 'locked' and m.location_id is not null
+  ), open_months as materialized (   -- first the months that are not closed (a hashed comparison), then their days
+    select p.*, g.month::date as month from places p cross join lateral generate_series(date_trunc('month', p.a), p.b, interval '1 month') g(month)
+    where g.month::date is distinct from date_trunc('month', p_except)::date
+      and (p.id, g.month::date) not in (select m.location_id, m.month from private.fin_latest_months(p_org) m where m.status = 'locked' and m.location_id is not null)
   )
-  select p.id, p.name, g.day, coalesce(d.status, 'not_started'),
-         d.status is distinct from 'handed_in' or not p.second_person or private.fin_day_part(p.id, g.day, (select auth.uid())) is null
-  from places p
-  cross join lateral (select x::date as day, date_trunc('month', x)::date as month from generate_series(p.a, p.b, interval '1 day') x) g
-  left join private.fin_days d on d.location_id = p.id and d.day = g.day
+  select p.id, p.name, d.day, coalesce(d.status, 'not_started'),
+         d.status is distinct from 'handed_in' or not p.second_person or private.fin_day_part(p.id, d.day, (select auth.uid())) is null
+  from open_months p
+  cross join lateral (values (greatest(p.a, p.month), least(p.b, (p.month + interval '1 month - 1 day')::date))) r(a, b)
+  cross join lateral (   -- a month of one property at a time, by index, so other years and other businesses cost nothing
+    select g::date as day, x.status from generate_series(r.a, r.b, interval '1 day') g
+    left join (select y.day, y.status from private.fin_days y where y.location_id = p.id and y.day between r.a and r.b offset 0) x on x.day = g::date) d
   where d.status is distinct from 'closed'
-    and g.month is distinct from date_trunc('month', p_except)::date
-    and not exists (select 1 from settled s where s.location_id = p.id and s.month = g.month)
     -- a day that was shut has nothing to sign, unless it was handed in or closed before
-    and (d.status is not distinct from 'handed_in' or not exists (select 1 from private.fin_closed_days c where c.location_id = p.id and c.day = g.day)
-         or exists (select 1 from private.fin_day_closes z where z.location_id = p.id and z.day = g.day));
+    and (d.status is not distinct from 'handed_in' or not exists (select 1 from private.fin_closed_days c where c.location_id = p.id and c.day = d.day)
+         or exists (select 1 from private.fin_day_closes z where z.location_id = p.id and z.day = d.day));
 $$;
 
 create function public.fin_unsigned_days(p_org uuid, p_location uuid default null, p_except date default null)
