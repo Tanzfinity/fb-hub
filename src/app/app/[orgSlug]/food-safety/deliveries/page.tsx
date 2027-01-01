@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -74,18 +77,28 @@ export default async function DeliveriesPage({
     );
   }
 
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
   const supabase = await createClient();
   const today = londonToday();
   const [{ data: deliveries, error }, supplierList, canAddSupplier] = await Promise.all([
-    supabase
-      .from("fs_deliveries")
-      .select(
-        "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path, supplier_status_at_delivery, unapproved_reason",
-      )
-      .eq("organisation_id", ws.organisation.id)
-      .eq("location_id", current.id)
-      .order("recorded_at", { ascending: false })
-      .limit(30),
+    fetchRecent(month ? null : 30, (a, b) => {
+      const q = supabase
+        .from("fs_deliveries")
+        .select(
+          "id, supplier_name, items, invoice_ref, chilled_temp_c, frozen_temp_c, packaging_ok, dates_ok, outcome, issue, recorded_by, recorded_at, photo_path, supplier_status_at_delivery, unapproved_reason",
+        )
+        .eq("organisation_id", ws.organisation.id)
+        .eq("location_id", current.id);
+      return (month ? q.gte("recorded_at", month.from).lt("recorded_at", month.to) : q)
+        .order("recorded_at", { ascending: false })
+        .order("id")
+        .range(a, b);
+    }),
     canRecord
       ? loadDeliverySuppliers(supabase, ws.organisation.id)
       : Promise.resolve({ failed: false, suppliers: [] }),
@@ -203,8 +216,9 @@ export default async function DeliveriesPage({
         </TintBox>
       ) : null}
 
+      <MonthSteps view={months} />
       <ListRows
-        title={t("deliveries.recentTitle")}
+        title={month ? monthWords(month.first) : t("deliveries.recentTitle")}
         count={error ? undefined : (deliveries ?? []).length}
       >
         {error ? (
@@ -260,7 +274,7 @@ export default async function DeliveriesPage({
             />
           ))
         ) : (
-          <EmptyState title={t("deliveries.none")} />
+          <EmptyState title={month ? tc("months.none") : t("deliveries.none")} />
         )}
       </ListRows>
     </div>

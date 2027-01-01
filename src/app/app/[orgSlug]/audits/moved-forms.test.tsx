@@ -151,6 +151,7 @@ describe("audits", () => {
         "/app/x/audits/runs/00000000-0000-4000-8000-000000000020",
         "/app/x/audits/runs/00000000-0000-4000-8000-000000000021",
         "/app/x/audits/templates",
+        "/app/x/audits?month=2026-12",
         "/app/x/audits?view=awaiting",
         "/app/x/audits?view=in_progress",
       ]

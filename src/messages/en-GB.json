@@ -4,6 +4,12 @@
     "tagline": "One intelligent operational workspace for hospitality teams."
   },
   "common": {
+    "months": {
+      "latest": "Latest",
+      "previous": "Previous month",
+      "next": "Next month",
+      "none": "Nothing recorded in this month."
+    },
     "scrollTable": "Table (scroll sideways to see all columns)",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -19891,11 +19897,6 @@
       "noteAdded": "Note added.",
       "download": "Download CSV",
       "retention": "Refusals stay in the log. Their description and notes are deleted after {months, plural, one {# month} other {# months}}.",
-      "monthBefore": "Previous month",
-      "monthAfter": "Next month",
-      "listMonth": "Refusals in {month}",
-      "listOwnMonth": "Your refusals in {month}",
-      "noneMonth": "No refusals recorded in this month.",
       "keep": {
         "title": "Descriptions and notes",
         "label": "Delete them after",

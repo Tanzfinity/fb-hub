@@ -19,16 +19,10 @@ import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import {
-  formatDateTime,
-  isoToLondonLocal,
-  londonLocalToIso,
-  londonToday,
-  nowMs,
-} from "@/core/time";
-import { PreviousNext } from "@/components/ui/previous-next";
+import { formatDateTime, isoToLondonLocal, nowMs } from "@/core/time";
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
 import { loaded } from "@/lib/supabase/loaded";
-import { addMonths, formatMonth } from "@/modules/finance/months";
 import {
   addRefusalNote,
   recordRefusal,
@@ -85,21 +79,17 @@ export default async function RefusalsPage({
   const { ws: here, limited } = workspaceAt(ws, limits, current.id);
   const view = can(here, "fnb.refusals_view");
   const now = nowMs();
-  // The last 30 days, or one month: back to the first refusal ever recorded.
-  const thisMonth = `${londonToday().slice(0, 7)}-01`;
-  const asked =
-    typeof sp.month === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(sp.month)
-      ? `${sp.month}-01`
-      : null;
-  const month = asked && asked <= thisMonth ? asked : null;
-  const start = (m: string) => londonLocalToIso(`${m}T00:00`)!;
-  const since = month ? start(month) : new Date(now - 30 * 24 * 60 * 60_000).toISOString();
-  const first = `${isoToLondonLocal(ws.organisation.created_at).slice(0, 7)}-01`;
-  const before = addMonths(month ?? thisMonth, month ? -1 : 0);
-  const monthHref = (m: string) => `${base}?month=${m.slice(0, 7)}`;
+  // The last 30 days, or one month: back to when the business started.
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
+  const since = month ? month.from : new Date(now - 30 * 24 * 60 * 60_000).toISOString();
   const supabase = await createClient();
   const [log, active, team, former, setting] = await Promise.all([
-    loadRefusals(ws, supabase, current.id, since, month ? start(addMonths(month, 1)) : undefined),
+    loadRefusals(ws, supabase, current.id, since, month?.to),
     listPeople(ws),
     listTeam(ws),
     month ? listFormerPeople(ws) : [],
@@ -229,34 +219,15 @@ export default async function RefusalsPage({
         </TintBox>
       ) : null}
 
-      <PreviousNext
-        className="self-start"
-        previous={
-          before >= first ? { href: monthHref(before), label: t("refusals.monthBefore") } : null
-        }
-        next={
-          month
-            ? {
-                href: month < thisMonth ? monthHref(addMonths(month, 1)) : base,
-                label: t("refusals.monthAfter"),
-              }
-            : null
-        }
-      />
+      <MonthSteps view={months} />
       <ListRows
         tone="mauve"
-        title={
-          month
-            ? t(view ? "refusals.listMonth" : "refusals.listOwnMonth", {
-                month: formatMonth(month),
-              })
-            : t(view ? "refusals.list" : "refusals.listOwn")
-        }
+        title={month ? monthWords(month.first) : t(view ? "refusals.list" : "refusals.listOwn")}
         count={log.rows.length}
         description={t("refusals.retention", { months: textMonths })}
       >
         {!log.failed && log.rows.length === 0 ? (
-          <EmptyState title={t(month ? "refusals.noneMonth" : "refusals.none")} />
+          <EmptyState title={month ? tc("months.none") : t("refusals.none")} />
         ) : null}
         {rows.map((r) => {
           const notes = log.notes.filter((n) => n.refusal_id === r.id);

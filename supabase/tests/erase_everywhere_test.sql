@@ -62,7 +62,10 @@ begin
     exception when others then q := sqlerrm; end;
     execute format('select to_jsonb(x) from %s x where x.%s = $1', c.tab, case when c.tab like '%spa_access_log' then 'appointment_id' else 'id' end) into a using i;
     if q is null and (a - c.keys - 'updated_at' - 'changed_since_publish') = (b - c.keys - 'updated_at' - 'changed_since_publish')
-       and not exists (select 1 from unnest(c.keys) k where a -> k <> 'null') and not exists (select 1 from auth.users where id = u) then npass := npass + 1;
+       and not exists (select 1 from unnest(c.keys) k where a -> k <> 'null'
+           -- their own shift stays for the reports of its year, under somebody without a name (reports_stay_test.sql)
+           and not (c.tab = 'public.shifts' and k = 'membership_id' and a ->> k <> m::text
+             and exists (select 1 from public.memberships n join public.profiles pr on pr.id = n.user_id where n.id = (a ->> k)::uuid and pr.full_name = 'Former colleague'))) and not exists (select 1 from auth.users where id = u) then npass := npass + 1;
     else fails := fails || (c.name || ': ' || coalesce(q, 'changed ' || (select string_agg(e.key, ',') from jsonb_each(a) e where b -> e.key is distinct from e.value))); end if;
   end loop;
 

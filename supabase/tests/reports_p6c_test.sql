@@ -183,7 +183,7 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   ok := false;
-  begin perform public.report_labour(org_a, wk - 4000, wk);
+  begin perform public.report_labour(org_a, wk - 40000, wk);
   exception when raise_exception then ok := true; end;
   reset role;
   if not ok then raise exception 'REPORTS 6C TEST FAILED: P6 over-long period accepted'; end if;

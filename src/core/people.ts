@@ -96,6 +96,12 @@ export const listFormerPeople = cache(async (ws: Workspace): Promise<FormerPerso
   });
 });
 
+/** Everyone who ever worked here, for the names on records of an earlier month. */
+export async function listPeopleEver(ws: Workspace): Promise<{ userId: string; name: string }[]> {
+  const [people, former] = await Promise.all([listPeople(ws), listFormerPeople(ws)]);
+  return [...people, ...former];
+}
+
 export function displayName(
   people: { userId: string; name: string }[],
   userId: string | null | undefined,

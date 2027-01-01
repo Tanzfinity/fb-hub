@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -8,7 +11,7 @@ import { ListRow, ListRows } from "@/components/ui/list-row";
 import { Alert, Badge, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { cappedTotal } from "@/core/hero-figures";
 import { formatDateTime } from "@/core/time";
@@ -23,24 +26,39 @@ const SEVERITY_TONE = { normal: "neutral", important: "warning", urgent: "danger
 /** The open-issues query stops at this many; the hero then reads "50+". */
 const OPEN_LIMIT = 50;
 
-export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug]/handovers">) {
+export default async function HandoversPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/handovers">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "handovers");
   const t = await getTranslations("handovers");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/handovers`;
+
+  const months = monthView({
+    month: (await searchParams).month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
 
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
   const [{ data: handovers, error: handoversError }, openRes, { data: locations }, people] =
     await Promise.all([
-      supabase
-        .from("handovers")
-        .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
-        .eq("organisation_id", ws.organisation.id)
-        .in("location_id", current ? [current.id] : [])
-        .order("submitted_at", { ascending: false })
-        .limit(30),
+      fetchRecent(month ? null : 30, (a, b) => {
+        const q = supabase
+          .from("handovers")
+          .select("id, location_id, shift_label, notes, author_id, submitted_at, acknowledged_at")
+          .eq("organisation_id", ws.organisation.id)
+          .in("location_id", current ? [current.id] : []);
+        return (month ? q.gte("submitted_at", month.from).lt("submitted_at", month.to) : q)
+          .order("submitted_at", { ascending: false })
+          .order("id")
+          .range(a, b);
+      }),
       // Open issues belong to a handover: keep those from the selected
       // property's handovers (however old), newest 50.
       current
@@ -60,7 +78,7 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
       loaded(
         supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
       ),
-      listPeople(ws),
+      month ? listPeopleEver(ws) : listPeople(ws),
     ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
   const open = openRes.data ?? [];
@@ -120,13 +138,22 @@ export default async function HandoversPage({ params }: PageProps<"/app/[orgSlug
         )}
       </ListRows>
 
-      <ListRows title={t("recent")} count={handovers?.length} tone="mauve">
+      <MonthSteps view={months} />
+      <ListRows
+        title={month ? monthWords(month.first) : t("recent")}
+        count={handovers?.length}
+        tone="mauve"
+      >
         {handoversError ? (
           <Alert tone="danger" className="m-4">
             {t("recentError")}
           </Alert>
         ) : !handovers?.length ? (
-          <EmptyState icon={MessagesSquare} title={t("none")} body={t("noneBody")} />
+          <EmptyState
+            icon={MessagesSquare}
+            title={month ? tc("months.none") : t("none")}
+            body={month ? undefined : t("noneBody")}
+          />
         ) : (
           handovers.map((h) => (
             <ListRow

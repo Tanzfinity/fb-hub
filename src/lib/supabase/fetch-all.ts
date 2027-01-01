@@ -85,3 +85,12 @@ export async function fetchInChunks<T>(
   if (failed) return { data: null, error: failed.error };
   return { data: results.flatMap((r) => r.data ?? []), error: null };
 }
+
+/** The first `limit` rows, or every row when `limit` is null (one month of a list: see month-view.ts). */
+export function fetchRecent<T>(
+  limit: number | null,
+  page: Parameters<typeof fetchAll<T>>[0],
+): ReturnType<typeof fetchAll<T>> {
+  if (limit === null) return fetchAll<T>(page);
+  return Promise.resolve(page(0, limit - 1));
+}

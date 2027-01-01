@@ -99,9 +99,9 @@ begin
   passed := passed + 1;
 
   -- R5 Periods are validated and start no earlier than the business did
-  -- (since 20261202133701: up to ten years, never before the business started)
+  -- (since 20270206100040: up to a hundred years, never before the business started)
   ok := false;
-  begin perform public.report_operations(org_a, today - 4000, today);
+  begin perform public.report_operations(org_a, today - 40000, today);
   exception when raise_exception then ok := true; end;
   if not ok then raise exception 'REPORTS TEST FAILED: R5 over-long period accepted'; end if;
   r := public.report_operations(org_a, today - 365, today);
