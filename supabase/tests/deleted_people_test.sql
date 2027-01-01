@@ -159,6 +159,16 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'DELETED PEOPLE TESTS PASSED (%/11)', passed;
+  -- D12 Erasing somebody that takes longer than the job may ("canceling statement", 57014) is a failure like any other: written down, and the next person is taken
+  create or replace function pg_temp.dp_stop() returns trigger language plpgsql as $s$ begin if old.id = nullif(current_setting('dp.stuck', true), '')::uuid then raise exception 'too long' using errcode = '57014'; end if; return old; end; $s$;
+  update public.deleted_members set erase_tried_on = null where membership_id = mg;
+  begin n := private.purge_deleted_members(1); exception when query_canceled then n := -1; end;
+  if n <> 0 or not exists (select 1 from public.deleted_members where membership_id = mg and erase_tried_on = (now() at time zone 'Europe/London')::date)
+     or not exists (select 1 from private.app_faults where route = 'Erasing deleted people' and digest = '57014' and on_day = (now() at time zone 'Europe/London')::date) then
+    raise exception 'DELETED PEOPLE TEST FAILED: D12 a cancelled erasure (%)', n;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'DELETED PEOPLE TESTS PASSED (%/12)', passed;
 end;
 $t$;

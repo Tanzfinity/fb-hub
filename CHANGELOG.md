@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Faults found by the end-to-end check (01/01/2027, not live)
 
-- **Payroll:** a missing pay rate of somebody who left or was deleted can be added from the payroll check ("Add the pay rate"), also for a "Former colleague". Before, their hours stopped payroll for good. It needs pay access and two-step sign-in, as for anybody else, and is in the HR access log. "Delete person" warns when approved hours have no rate yet.
+- **Payroll:** a missing pay rate of somebody who left or was deleted can be added from the payroll check ("Add the pay rate"), also for a "Former colleague". Before, their hours stopped payroll for good. It needs pay access and two-step sign-in, as for anybody else, and is in the HR access log. "Delete person" warns when approved hours or paid leave have no rate yet.
 - **No access is not a fault:** stock pages show the normal no-access page to people who may not see stock, the cash flow file answers "not found" without the permission, and the Regulatory Library console opens without two-step sign-in and asks for it only where it is needed.
 - **Links:** a repair job or a handover no longer links to an issue or a task that the person can't open.
 - **Typing early:** text typed in a form before the page has started is no longer lost.

@@ -1825,7 +1825,7 @@
       "reasonLabel": "Reason for leaving",
       "reasonChoose": "Choose a reason",
       "reasonHint": "Needed with an end date. Only people who can set this date see it. Never record health reasons: choose \"Prefer not to record\".",
-      "deleteNoRate": "{count, plural, one {{name} has approved hours on {date} without a pay rate.} other {{name} has approved hours on # days without a pay rate, the first on {date}.}} Payroll can't be made until somebody with pay access adds it. They can also do this on Pay & payroll after you delete the person."
+      "deleteNoRate": "{count, plural, one {{name} has approved hours or paid leave on {date} without a pay rate.} other {{name} has approved hours or paid leave on # days without a pay rate, the first on {date}.}} Payroll can't be made until somebody with pay access adds it. They can also do this on Pay & payroll after you delete the person."
     },
     "roles": {
       "createTitle": "Create a custom role",

@@ -161,7 +161,7 @@ export default async function MemberPage({
         )
       : { data: null };
 
-  // Payroll stops on approved hours without a rate, so it is said before the person is gone.
+  // Payroll stops on approved hours or paid leave without a rate, so it is said before the person is gone.
   const { data: unpriced } =
     tab === "leaving"
       ? await loaded(supabase.rpc("hours_without_rate", { p_membership: member.id }).maybeSingle())

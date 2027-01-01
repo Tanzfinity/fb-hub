@@ -1,7 +1,7 @@
 -- Taventra Hub · Pay of somebody who was deleted: the missing rate can be added and payroll goes on (end-to-end check, 01/01/2027).
 -- L1 hours without a rate stop payroll, also of a deleted person. L2 who may add the rate. L3 it is logged, and the hours are in the payroll figures.
--- L4 the same for somebody erased to "Former colleague". L5 a business where a second person agrees. L6–L10 the warning before deleting.
--- Every check runs; the message lists all that fail. Self-rolling-back. success → "PAYROLL LEFT TESTS PASSED (10/10)". Development database only.
+-- L4 the same for somebody erased to "Former colleague". L5 a business where a second person agrees. L6–L11 the warning before deleting.
+-- Every check runs; the message lists all that fail. Self-rolling-back. success → "PAYROLL LEFT TESTS PASSED (11/11)". Development database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -59,6 +59,13 @@ begin
   r := pg_temp.as_user(uo, format('select days from public.hours_without_rate(%L)', mk));
   if r = '' then passed := passed + 1; else fails := fails || ('L8 ' || r); end if;
 
+  -- L11 paid leave without a rate stops payroll too: leave taken on the day of the hours counts once, and leave that is still to come counts
+  perform pg_temp.as_user(uo, format('select count(public.record_leave(%L, %L, t.id, d, d, 8)) from public.leave_types t, unnest(%L::date[]) d where t.organisation_id = %L and t.system_key = %L', org, ml, array[day, day - 1, day + 15], org, 'holiday'));
+  select string_agg(leave_date::text, ',' order by leave_date) into export from private.paid_leave_days(org, day - 1, day + 15) where membership_id = ml;
+  r := pg_temp.as_user(uo, format('select days || %L || first_day from public.hours_without_rate(%L)', '/', ml));
+  if export = concat_ws(',', day - 1, day, day + 15) and r = '3/' || (day - 1) then passed := passed + 1; else fails := fails || format('L11 %s, leave %s', r, export); end if;
+  delete from public.leave_requests where membership_id = ml;
+
   perform pg_temp.as_user(uo, format('select public.delete_member(%L, null)', ml));
   perform pg_temp.as_user(uo, format('select public.delete_member(%L, null)', me));
   -- L1
@@ -106,6 +113,6 @@ begin
   delete from public.organisation_modules where organisation_id = org and module_key = 'hr_pay';
   if r = '1' and pg_temp.as_user(uo, format('select days from public.hours_without_rate(%L)', mk)) = '' then passed := passed + 1; else fails := fails || ('L10 ' || r); end if;
 
-  if cardinality(fails) > 0 then raise exception 'PAYROLL LEFT TESTS FAILED (%/10): %', passed, array_to_string(fails, ' | '); end if;
-  raise exception 'PAYROLL LEFT TESTS PASSED (%/10)', passed;
+  if cardinality(fails) > 0 then raise exception 'PAYROLL LEFT TESTS FAILED (%/11): %', passed, array_to_string(fails, ' | '); end if;
+  raise exception 'PAYROLL LEFT TESTS PASSED (%/11)', passed;
 end $t$;

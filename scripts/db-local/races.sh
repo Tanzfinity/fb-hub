@@ -33,6 +33,7 @@
 #   R38 a demo that ran out is bought, and R39 kept, just before the job deletes it: it stays; R40 bought just after: it is gone, and the Console says so
 #   R41 one delivery is sent twice at the same moment: booked once      R42 two managers give one open shift to two people: one of them has it
 #   R43 two managers publish a week at once: one publication      R44 a leaver's shift is given to a colleague while the week is published: the colleague keeps it
+#   R45 erasing one person hits the time limit of the job: it is written down, and the next run takes the next person
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -444,8 +445,29 @@ q "$leaves" >/dev/null
 race "R44 a leaver's shift is given to a colleague while the week is published" "$o1" "update public.shifts set membership_id = '$m2' where id = '$gone'" "$o2" "$publish" \
   "select (membership_id = '$m2')::text || ' ' || changed_since_publish::text from public.shifts where id = '$gone'" "true false"
 
+# The job that erases people hits its time limit: here a lock holds the first person, and the limit is one second. It is written down, and the next run takes the next person.
+for i in 1 2; do
+  q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+     values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-e$i-$sfx@example.test', now(), now(), now());
+     insert into public.memberships (organisation_id, user_id, role_id, status, deleted_at) select '$org', u.id, r.id, 'suspended', now() from auth.users u, public.roles r where u.email = 'race-e$i-$sfx@example.test' and r.organisation_id = '$org' and r.key = 'team_member';
+     insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, retain_until) select '$org', m.id, m.user_id, 'Race erased $i', '2001-01-0$i' from public.memberships m join auth.users u on u.id = m.user_id where u.email = 'race-e$i-$sfx@example.test'" >/dev/null
+done
+db_psql -qAt -c "begin" -c "select 1 from public.memberships m join public.deleted_members d on d.membership_id = m.id where d.full_name = 'Race erased 1' and d.organisation_id = '$org' for update of m" -c "select pg_sleep(4)" -c "commit" >/dev/null 2>&1 &
+held=$!
+sleep 0.6
+first="$(db_psql -qAt -c "set statement_timeout = '1s'" -c "select private.purge_deleted_members(1)" 2>/dev/null || true)"
+second="$(db_psql -qAt -c "set statement_timeout = '30s'" -c "select private.purge_deleted_members(1)" 2>/dev/null || true)"
+wait "$held" || true
+made="$first $second $(q "select string_agg(full_name || ' ' || (erase_tried_on is not null)::text, ',') from public.deleted_members where organisation_id = '$org' and full_name like 'Race erased %'") $(q "select count(*) from private.app_faults where route = 'Erasing deleted people' and digest = '57014' and last_at > now() - interval '1 minute'")"
+if [[ "$made" == "0 1 Race erased 1 true 1" ]]; then
+  echo "PASS R45 erasing one person hits the time limit: written down, and the next run takes the next person"
+else
+  echo "FAIL R45 erasing one person hits the time limit ($made)"
+  fails=$((fails + 1))
+fi
+
 if ((fails > 0)); then
-  echo "$fails of 41 checks failed" >&2
+  echo "$fails of 42 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (41/41)"
+echo "RACE CHECKS PASSED (42/42)"
