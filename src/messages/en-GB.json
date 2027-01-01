@@ -12848,7 +12848,7 @@
           },
           "report": {
             "title": "See how you are doing",
-            "body": "Open <b>Reports</b>, <b>Trends and comparisons</b>, then <b>Costs</b>. <b>Event enquiries</b> <m>1</m> shows how many came in each month, how many you answered, how long it took and how many became confirmed bookings.",
+            "body": "Open <b>Reports</b>, then <b>Open</b> beside <b>Operations summary</b>, and then <b>Costs</b>. <b>Event enquiries</b> <m>1</m> shows how many came in each month, how many you answered, how long it took and how many became confirmed bookings.",
             "alt": "The Event enquiries part of the report highlighted."
           },
           "off": {
