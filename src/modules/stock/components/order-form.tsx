@@ -38,7 +38,7 @@ export function SaveOrderForm({
   // One order for one form, however often it is sent.
   const [clientId] = useState(() => crypto.randomUUID());
   return (
-    <ActionForm action={saveOrder} errorInView>
+    <ActionForm action={saveOrder}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="locationId" value={locationId} />
       <input type="hidden" name="supplierId" value={supplierId} />

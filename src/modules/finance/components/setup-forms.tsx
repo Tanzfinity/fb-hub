@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { useNotice } from "@/components/forms/notices";
+import { FormError } from "@/components/forms/form-error";
 import { useKeptForm } from "@/components/forms/use-kept-form";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
@@ -209,9 +210,7 @@ function useAsked(save: (state: ActionResult, fd: FormData) => Promise<ActionRes
 
 function Refused({ state }: { state: ActionResult }) {
   return state.status === "error" && !state.data ? (
-    <Alert key={state.at} tone="danger">
-      {state.message}
-    </Alert>
+    <FormError key={state.at}>{state.message}</FormError>
   ) : null;
 }
 

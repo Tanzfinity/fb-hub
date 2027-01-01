@@ -4,12 +4,14 @@ import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { cn } from "@/lib/utils";
 import type { ActionResult } from "@/core/action-result";
+import { FormError } from "./form-error";
+import { keepFocusNear } from "./keep-focus";
 import { useNotice } from "./notices";
 import { useKeptForm } from "./use-kept-form";
 
 /**
  * A form bound to a server action that returns an ActionResult.
- * Errors show above the fields. Success messages go to the workspace notice
+ * Errors show above the fields, and come back on screen when the button is far below them. Success messages go to the workspace notice
  * area (so they survive the form disappearing), or inline outside a workspace.
  */
 export function ActionForm({
@@ -17,7 +19,6 @@ export function ActionForm({
   children,
   className,
   hideSuccess = false,
-  errorInView = false,
   onSuccess,
   autoComplete,
   id,
@@ -26,8 +27,6 @@ export function ActionForm({
   children: React.ReactNode;
   className?: string;
   hideSuccess?: boolean;
-  /** For a long form: brings the error, above the fields, back on screen. */
-  errorInView?: boolean;
   /** Called after a successful submit (client components only), e.g. to clear controlled inputs. */
   onSuccess?: () => void;
   /** "off" also stops a browser putting old answers back into a reloaded page. */
@@ -41,7 +40,10 @@ export function ActionForm({
     if (notice && !hideSuccess && result.status === "success" && result.message) {
       notice(result.message, result.next);
     }
-    if (result.status === "success") onSuccess?.();
+    if (result.status === "success") {
+      keepFocusNear();
+      onSuccess?.();
+    }
     return result;
   }, {});
   return (
@@ -53,13 +55,7 @@ export function ActionForm({
       className={cn("flex flex-col gap-4", className)}
     >
       {state.status === "error" && state.message ? (
-        <Alert tone="danger" key={state.at}>
-          {errorInView ? (
-            <span ref={(text) => text?.scrollIntoView({ block: "center" })}>{state.message}</span>
-          ) : (
-            state.message
-          )}
-        </Alert>
+        <FormError key={state.at}>{state.message}</FormError>
       ) : null}
       {state.status === "success" && state.message && !hideSuccess && !notice ? (
         <Alert tone="success" key={state.at}>
