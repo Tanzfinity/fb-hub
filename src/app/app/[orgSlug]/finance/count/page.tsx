@@ -41,6 +41,7 @@ export default async function CountPage({
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
+          back={{ href: at(day), label: t("title") }}
           title={t("countTitle", { till: till.name })}
           description={t("where", { property: place.name, day: formatDate(day) })}
         />

@@ -63,6 +63,7 @@ export default async function GrossProfitPage({
   const ws = await getWorkspace(orgSlug);
   const t = (await getTranslations("finance")) as unknown as Say;
   const base = `/app/${ws.organisation.slug}/finance/gross-profit`;
+  const profit = `/app/${ws.organisation.slug}/finance/profit-and-loss`;
   const now = monthOf(londonToday());
   const gate = await financeGate(ws, "finance.view", { title: t("gross.title"), next: base });
   if (gate) return gate;
@@ -72,7 +73,11 @@ export default async function GrossProfitPage({
   if (place === undefined)
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("gross.title")} description={t("gross.description")} />
+        <PageHeader
+          back={{ href: profit, label: t("pl.title") }}
+          title={t("gross.title")}
+          description={t("gross.description")}
+        />
         <FinanceTabs ws={ws} />
         <EmptyState title={t("noProperty")} />
       </div>
@@ -96,6 +101,7 @@ export default async function GrossProfitPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: `${profit}?${query()}`, label: t("pl.title") }}
         title={t("gross.title")}
         description={t("gross.description")}
         actions={<DownloadMenu name={t("gross.title")} href={`${base}/download?${query()}`} />}

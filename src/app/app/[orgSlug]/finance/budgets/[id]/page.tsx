@@ -128,7 +128,6 @@ export default async function BudgetPage({
         title={b.name}
         eyebrow={byline}
         back={{ href: list, label: t("budgets.back") }}
-        keepBack
         actions={
           b.whole ? (
             <>

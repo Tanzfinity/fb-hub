@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -69,7 +69,10 @@ export default async function RotaRangePage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader
+          back={{ href: base, label: (await getTranslations("rota"))("title") }}
+          title={t("title")}
+        />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -156,6 +159,10 @@ export default async function RotaRangePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{
+          href: `${base}?week=${mondayOf(days[0])}&dept=${encodeURIComponent(dept)}`,
+          label: tr("title"),
+        }}
         title={t(
           span === "month" ? "monthTitle" : span === "custom" ? "customTitle" : "fortnightTitle",
           {
@@ -185,12 +192,6 @@ export default async function RotaRangePage({
             show: tvs("show"),
           }}
         />
-        <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${mondayOf(days[0])}&dept=${encodeURIComponent(dept)}`}>
-            <ArrowLeft aria-hidden />
-            {t("backToWeek")}
-          </Link>
-        </Button>
         <Button asChild variant="ghost" size="sm">
           <Link href={href(shift(prev))} aria-label={t("previous")}>
             <ChevronLeft aria-hidden />

@@ -72,6 +72,7 @@ export default async function ReportsSummaryPage({
   requireModule(ws, "reporting");
   if (!can(ws, "reports.view")) notFound();
   const t = await getTranslations("reports");
+  const th = await getTranslations("reportsHub");
   const tl = await getTranslations("departmentLimits");
   const ti = await getTranslations("incidents");
   const m = ws.enabledModules;
@@ -384,6 +385,7 @@ export default async function ReportsSummaryPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: reports, label: th("title") }}
         title={t("title")}
         description={t("periodNote", { from: formatDate(r?.from ?? from), to: formatDate(to) })}
         actions={

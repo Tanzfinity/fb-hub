@@ -55,7 +55,6 @@ export default async function MyInterviewPage({
     <div className="flex w-full max-w-2xl flex-col gap-5">
       <PageHeader
         back={back}
-        keepBack
         title={i.name}
         eyebrow={[i.job, `${formatDate(i.on_date)}, ${i.at_time}`, i.place]
           .filter(Boolean)

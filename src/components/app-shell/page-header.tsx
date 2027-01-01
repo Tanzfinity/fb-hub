@@ -4,6 +4,36 @@ import { PageHelp } from "@/components/help/page-help";
 import { cn } from "@/lib/utils";
 
 /**
+ * The one way back, to the page above this one; its words are that page's name. On a phone only:
+ * on a computer the path above the title has it as a step (breadcrumbs.tsx, globals.css). Give
+ * `back` to `PageHeader`; this part is for the few pages with no page header.
+ */
+export function BackLink({
+  href,
+  label,
+  className,
+}: {
+  href: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      data-back=""
+      // 44px tall to tap; the negative margin keeps the title close.
+      className={cn(
+        "text-accent-text -my-3 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline print:hidden",
+        className,
+      )}
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      {label}
+    </Link>
+  );
+}
+
+/**
  * The top of every signed-in page (design 2026-12-23, section 7): one plain title, at most one
  * short line under it and the page's actions on the right. No panel and no picture. Today's date
  * and the property are not repeated here: the property picker is in the header.
@@ -17,7 +47,6 @@ export function PageHeader({
   actions,
   wideActions,
   back,
-  keepBack,
   visual,
 }: {
   eyebrow?: string;
@@ -27,25 +56,14 @@ export function PageHeader({
   actions?: React.ReactNode;
   /** The actions are not shown on phones, so they leave no gap there. */
   wideActions?: boolean;
+  /** The page above this one, by its name. See `BackLink`. */
   back?: { href: string; label: string };
-  /** On a computer too: for a page inside a record, which the path above the title does not name. */
-  keepBack?: boolean;
   /** What is next, under the title. Being moved into the pages themselves (plan, Task 10). */
   visual?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      {back ? (
-        <Link
-          href={back.href}
-          data-back={keepBack ? undefined : ""}
-          // 44px tall to tap; the negative margin keeps the title close.
-          className="text-accent-text -my-3 inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          {back.label}
-        </Link>
-      ) : null}
+      {back ? <BackLink {...back} /> : null}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 lg:flex lg:items-center lg:gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1 lg:mr-4">
           <h1 className="text-[26px] leading-[1.15] font-bold tracking-[-0.02em] break-words lg:text-[32px]">

@@ -4,41 +4,64 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import Link from "@/components/ui/link";
-import { trailFor } from "./breadcrumb-trail";
+import { trailFor, withBack, type WayBack } from "./breadcrumb-trail";
 import type { Menu } from "./menu-map";
 
+type Here = { path: string; title: string; back: WayBack | null };
+
+/** What the page shown says about itself: its heading, and its back link when it has one. */
+function readPage(main: HTMLElement): Omit<Here, "path"> | null {
+  const title = main.querySelector("h1")?.textContent?.trim();
+  if (!title) return null;
+  const link = main.querySelector("a[data-back]");
+  const href = link?.getAttribute("href");
+  const label = link?.textContent?.trim();
+  return { title, back: href && label ? { href, label } : null };
+}
+
 /**
- * Menu › Section › this page, above pages that are not in the menus themselves (Phase A3). The trail
- * comes from the menu; the last step is the page's own heading, read once the page shows, so
- * the detail pages need no edits. On a phone the page's own "back" link takes its place (globals.css).
+ * Menu › Section › record › this page, above pages that are not in the menus themselves (Phase A3).
+ * The trail comes from the menu; the way back and the page's own name are read from the page once
+ * it shows, so the pages need no edits. A computer shows this trail and a phone the page's back
+ * link, never both (globals.css, `data-trail` and `data-back`).
  */
 export function Breadcrumbs({ menus, label }: { menus: Menu[]; label: string }) {
   const pathname = usePathname();
-  const trail = trailFor(menus, pathname);
-  const [here, setHere] = useState<{ path: string; title: string } | null>(null);
+  const [here, setHere] = useState<Here | null>(null);
 
   useEffect(() => {
-    // The heading may arrive after the address changes (the loading screen shows first), so
-    // watch the page until it does.
     const main = document.querySelector("main");
+    if (!main) return;
     const read = () => {
-      const title = main?.querySelector("h1")?.textContent?.trim();
-      if (!title) return false;
-      setHere({ path: pathname, title });
-      return true;
+      const page = readPage(main);
+      if (!page) return;
+      setHere((was) =>
+        was?.path === pathname &&
+        was.title === page.title &&
+        was.back?.href === page.back?.href &&
+        was.back?.label === page.back?.label
+          ? was
+          : { path: pathname, ...page },
+      );
     };
-    if (!main || read()) return;
-    const watch = new MutationObserver(() => {
-      if (read()) watch.disconnect();
+    read();
+    // The heading may arrive after the address changes (the loading screen shows first), and the
+    // way back may change with the week or month on show, so keep watching.
+    const watch = new MutationObserver(read);
+    watch.observe(main, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["href"],
     });
-    watch.observe(main, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, [pathname]);
 
+  const shown = here?.path === pathname ? here : null;
+  const trail = withBack(trailFor(menus, pathname), shown?.back ?? null);
   if (!trail.length) return null;
   // A tab of a section has the section's own heading: it is not said twice.
-  const current =
-    here?.path === pathname && here.title !== trail[trail.length - 1].label ? here.title : null;
+  const current = shown && shown.title !== trail[trail.length - 1].label ? shown.title : null;
   return (
     <nav aria-label={label} data-trail className="mb-3 max-md:hidden print:hidden">
       <ol className="text-muted-foreground flex flex-wrap items-center gap-1 text-sm">

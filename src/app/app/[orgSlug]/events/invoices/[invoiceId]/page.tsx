@@ -91,7 +91,6 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       <div className="print:hidden">
         <PageHeader
           back={{ href: `${events}/invoices`, label: t("title") }}
-          keepBack
           title={t("numbered", { kind: t(`kinds.${invoice.kind}`), number: invoice.number })}
           actions={
             <div className="flex flex-wrap gap-2">

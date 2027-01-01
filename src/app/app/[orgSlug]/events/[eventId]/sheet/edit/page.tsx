@@ -88,7 +88,6 @@ export default async function EditSheetPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${base}/${event.id}`, label: event.title }}
-        keepBack
         title={t("sheet.editTitle")}
         description={t("sheet.editHint")}
       />
@@ -103,7 +102,7 @@ export default async function EditSheetPage({
             <Alert tone="info">
               {event.status === "confirmed" ? t("sheet.issueFromEvent") : t("sheet.confirmFirst")}{" "}
               <Link className="font-medium underline" href={`${base}/${event.id}`}>
-                {t("sheet.backToEvent")}
+                {t("sheet.openEvent")}
               </Link>
             </Alert>
           ) : null}

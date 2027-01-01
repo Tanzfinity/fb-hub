@@ -38,7 +38,7 @@ export default async function NewLostItemPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("lost.logItem")} />
+        <PageHeader back={{ href: base, label: t("lost.back") }} title={t("lost.logItem")} />
         <EmptyState title={t("noProperty")} />
       </div>
     );

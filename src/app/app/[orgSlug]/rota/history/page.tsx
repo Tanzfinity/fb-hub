@@ -54,7 +54,7 @@ export default async function RotaHistoryPage({
   if (!current)
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader back={{ href: base, label: tr("title") }} title={t("title")} />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
     );
@@ -109,7 +109,11 @@ export default async function RotaHistoryPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        back={{ href: `${base}?week=${monday}`, label: tr("title") }}
+        title={t("title")}
+        description={t("description")}
+      />
       <LinkTabs
         label={t("title")}
         tabs={TABS.map((k) => ({ href: link(monday, k), label: t(k), active: k === tab }))}
@@ -128,12 +132,6 @@ export default async function RotaHistoryPage({
             <ChevronRight aria-hidden />
           </Link>
         </Button>
-        <Link
-          href={`${base}?week=${monday}`}
-          className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline sm:ml-auto"
-        >
-          {t("back")}
-        </Link>
       </div>
       {coversWholeProperty(ws, current.id) ? null : <Alert tone="info">{td("history")}</Alert>}
 

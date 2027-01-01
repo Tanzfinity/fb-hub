@@ -43,7 +43,7 @@ export default async function EditDocumentPage({ params }: Props) {
     : startingDraft({ guests: p.event.guests, details: p.details, today });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader back={{ href: p.tab, label: p.event.title }} keepBack title={title} />
+      <PageHeader back={{ href: p.tab, label: p.event.title }} title={title} />
       {drafts.failed || prices.failed || seller.failed ? (
         <Alert tone="danger">{t("loadError")}</Alert>
       ) : !p.open ? (

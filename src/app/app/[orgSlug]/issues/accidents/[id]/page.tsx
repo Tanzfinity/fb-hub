@@ -44,7 +44,10 @@ export default async function AccidentPage({
     if (!hr || twoStepOk(ws)) notFound();
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("one")} />
+        <PageHeader
+          back={{ href: `/app/${slug}/issues/accidents`, label: t("title") }}
+          title={t("one")}
+        />
         <MfaRequired next={`/app/${slug}/issues/accidents`} />
       </div>
     );
@@ -75,7 +78,6 @@ export default async function AccidentPage({
             ? { href: `/app/${slug}/issues/accidents`, label: t("title") }
             : { href: `/app/${slug}/me`, label: t("me") }
         }
-        keepBack
         title={a.person_name}
         eyebrow={[formatDate(a.happened_on), a.happened_at.slice(0, 5), a.location]
           .filter(Boolean)

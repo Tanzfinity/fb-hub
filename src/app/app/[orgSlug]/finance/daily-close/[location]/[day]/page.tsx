@@ -253,6 +253,10 @@ export default async function DayPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{
+          href: `${base}?month=${day.slice(0, 7)}&property=${location}`,
+          label: t("title"),
+        }}
         title={dayName(day)}
         description={about()}
         actions={inUse ? action() : undefined}

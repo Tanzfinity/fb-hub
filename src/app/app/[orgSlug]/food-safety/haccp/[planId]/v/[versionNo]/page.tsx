@@ -45,6 +45,10 @@ export default async function HaccpVersionPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{
+          href: `/app/${ws.organisation.slug}/food-safety/haccp/${plan.id}`,
+          label: t("haccp.currentPlan"),
+        }}
         title={plan.propertyName}
         description={t("haccp.versionLine", {
           version: version.version_no,
@@ -52,12 +56,6 @@ export default async function HaccpVersionPage({
         })}
         actions={<HaccpPrintButton label={t("haccp.print")} />}
       />
-      <Link
-        href={`/app/${ws.organisation.slug}/food-safety/haccp/${plan.id}`}
-        className="text-accent-text inline-flex min-h-11 items-center self-start font-semibold hover:underline print:hidden"
-      >
-        {t("haccp.backToPlan")}
-      </Link>
       {version.status === "superseded" ? (
         <Alert tone="warning">{t("haccp.supersededNote")}</Alert>
       ) : null}

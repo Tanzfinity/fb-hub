@@ -49,6 +49,7 @@ export default async function CashSetupPage({
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("finance.cash.setup");
   const tf = await getTranslations("finance");
+  const tc = await getTranslations("finance.cash");
   const slug = ws.organisation.slug;
   const finance = `/app/${slug}/finance`;
   const base = `${finance}/cash-flow`;
@@ -74,6 +75,7 @@ export default async function CashSetupPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{ href: `${base}${q}`, label: tc("title") }}
         title={t("title")}
         description={t("description")}
         actions={
