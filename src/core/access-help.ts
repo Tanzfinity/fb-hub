@@ -59,11 +59,11 @@ export function moduleAnswer(
   help: AccessHelp | null,
   needs: readonly ModuleKey[],
 ): AccessAnswer | null {
-  const module = needs.find((m) => help?.off?.[m]);
-  const why = module && help!.off![module];
+  const missing = needs.find((m) => help?.off?.[m]);
+  const why = missing && help!.off![missing];
   if (!why) return null;
   const href = `${help!.base}/settings/modules${why === "department" ? "/departments" : ""}`;
-  return { say: why, module, link: { words: "openModules", href } };
+  return { say: why, module: missing, link: { words: "openModules", href } };
 }
 
 /** The answer for an address that was not found; null keeps "Page not found". */
