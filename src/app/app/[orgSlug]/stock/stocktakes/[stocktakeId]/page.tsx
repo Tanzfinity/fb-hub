@@ -22,7 +22,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { approveStocktake, cancelStocktake } from "@/modules/stock/actions";
 import { CountSheet } from "@/modules/stock/components/count-sheet";
 import { formatQuantity, latestCounts } from "@/modules/stock/constants";
-import { loadStock, stockAccess } from "@/modules/stock/data";
+import { loadStock, requireStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -37,6 +37,7 @@ export default async function StocktakePage({
   const { submitted } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   if (!uuidSchema.safeParse(stocktakeId).success) notFound();
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;

@@ -81,6 +81,14 @@ export default async function HandoverPage({
         : Promise.resolve({ data: null }),
     ),
   ]);
+  // Whoever can read the handover can't always see the task made from it: no link to a page they can't open.
+  const made = (items ?? []).flatMap((i) => (i.converted_task_id ? [i.converted_task_id] : []));
+  const { data: tasks } = await loaded(
+    made.length && ws.enabledModules.has("tasks")
+      ? supabase.from("tasks").select("id").in("id", made)
+      : Promise.resolve({ data: null }),
+  );
+  const openable = new Set((tasks ?? []).map((t) => t.id));
   const jobFor = new Map((jobs ?? []).map((j) => [j.source_id, j.id]));
 
   const canAck =
@@ -172,12 +180,14 @@ export default async function HandoverPage({
                       </ActionForm>
                       {tasksOn && item.status === "open" ? (
                         item.converted_task_id ? (
-                          <Link
-                            href={`/app/${slug}/tasks/${item.converted_task_id}`}
-                            className={ITEM_LINK}
-                          >
-                            {t("viewTask")}
-                          </Link>
+                          openable.has(item.converted_task_id) ? (
+                            <Link
+                              href={`/app/${slug}/tasks/${item.converted_task_id}`}
+                              className={ITEM_LINK}
+                            >
+                              {t("viewTask")}
+                            </Link>
+                          ) : null
                         ) : (
                           <ActionForm action={convertItemToTask}>
                             <input type="hidden" name="orgSlug" value={slug} />

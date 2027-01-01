@@ -2,7 +2,7 @@ import { loaded } from "@/lib/supabase/loaded";
 import { monthView, monthWords } from "@/core/month-view";
 import { MonthSteps } from "@/components/app-shell/month-steps";
 import { fetchRecent } from "@/lib/supabase/fetch-all";
-import { stockAccess } from "@/modules/stock/data";
+import { requireStock, stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
@@ -40,6 +40,7 @@ export default async function StocktakesPage({
   const adding = sp.new === "stocktake";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/stock`;

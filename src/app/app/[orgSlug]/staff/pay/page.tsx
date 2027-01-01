@@ -34,6 +34,7 @@ import {
   hours,
   loadPayroll,
   loadPayrollChecks,
+  type PayrollCheck,
 } from "@/modules/hr/payroll";
 import { KeptFiles, MakeFile } from "@/modules/hr/components/pay-files";
 import { extrasCount, type PayRunItem, type PayWaiting } from "@/modules/hr/pay-run";
@@ -137,6 +138,15 @@ export default async function PayPage({
       // Minimum wage checks carry the hourly minimum in pence.
       minimum: c.detail === null ? "" : formatPence(c.detail),
     });
+  const active = new Set(team.map((m) => m.membershipId));
+  /** Where a pay rate is put right. Somebody who left has no page any more, only their pay. */
+  const rateHref = (c: PayrollCheck) => {
+    if (!["no_rate", "below_minimum"].includes(c.key) || c.membershipId === ws.membershipId)
+      return null;
+    if (active.has(c.membershipId)) return `${base}/${c.membershipId}?tab=pay`;
+    const q = new URLSearchParams({ day: c.date ?? from, from, to, location: loc });
+    return `${self}/left/${c.membershipId}?${q}`;
+  };
   const MIN_WAGE_KEYS = new Set(["below_minimum", "min_wage_no_dob", "apprentice_year"]);
   const showsMinWage = [...blocking, ...warnings].some((c) => MIN_WAGE_KEYS.has(c.key));
   const rate = new Map((current.data ?? []).map((r) => [r.membership_id, r]));
@@ -257,11 +267,26 @@ export default async function PayPage({
                     title={t("checks.blockingTitle", { count: blocking.length })}
                   >
                     <ul className="mt-1 list-disc pl-5">
-                      {blocking.map((c, i) => (
-                        <li key={i}>
-                          {c.name}: {checkText(c)}
-                        </li>
-                      ))}
+                      {blocking.map((c, i) => {
+                        const href = rateHref(c);
+                        return (
+                          <li key={i}>
+                            {c.name}: {checkText(c)}
+                            {href ? (
+                              <>
+                                {" "}
+                                <Link
+                                  href={href}
+                                  className="font-semibold underline underline-offset-4"
+                                >
+                                  {t(c.key === "no_rate" ? "checks.addRate" : "checks.changeRate")}
+                                  <span className="sr-only">, {c.name}</span>
+                                </Link>
+                              </>
+                            ) : null}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </Alert>
                 ) : null}

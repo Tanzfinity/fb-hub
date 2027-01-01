@@ -77,6 +77,7 @@ export default async function JobPage({
     everyone,
     photo,
     { data: handover },
+    { data: issue },
     costs,
   ] = await Promise.all([
     loaded(supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle()),
@@ -107,6 +108,12 @@ export default async function JobPage({
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ),
+    // Whoever can see the job can't always see the issue it came from: no link to a page they can't open.
+    loaded(
+      job.source_type === "incident" && job.source_id && ws.enabledModules.has("incidents")
+        ? supabase.from("incident_reports").select("id").eq("id", job.source_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
     // What it cost is kept apart from the job: only the people who manage repairs here read it.
     manager
       ? supabase
@@ -126,12 +133,11 @@ export default async function JobPage({
   const statusOptions = manager ? [...JOB_STATUSES] : assignee ? assigneeStatuses(job.status) : [];
   const photoUrl = photo.data?.signedUrl ?? null;
   const overdue = open && job.due_on !== null && job.due_on < londonToday();
-  const sourceHref =
-    job.source_type === "incident" && job.source_id
-      ? `/app/${slug}/issues/${job.source_id}`
-      : handover
-        ? `/app/${slug}/handovers/${handover.handover_id}`
-        : null;
+  const sourceHref = issue
+    ? `/app/${slug}/issues/${issue.id}`
+    : handover
+      ? `/app/${slug}/handovers/${handover.handover_id}`
+      : null;
   const who = (id: string | null | undefined) => displayName(everyone, id) || t("someone");
 
   function describe(n: { kind: string; meta: unknown; author_id: string | null }) {

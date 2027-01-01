@@ -161,6 +161,12 @@ export default async function MemberPage({
         )
       : { data: null };
 
+  // Payroll stops on approved hours without a rate, so it is said before the person is gone.
+  const { data: unpriced } =
+    tab === "leaving"
+      ? await loaded(supabase.rpc("hours_without_rate", { p_membership: member.id }).maybeSingle())
+      : { data: null };
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -459,6 +465,15 @@ export default async function MemberPage({
             tone="cream"
           >
             <BoxBody>
+              {unpriced ? (
+                <Alert tone="warning">
+                  {t("deleteNoRate", {
+                    name,
+                    count: unpriced.days,
+                    date: formatDate(unpriced.first_day),
+                  })}
+                </Alert>
+              ) : null}
               <ActionForm action={deleteMember}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="membershipId" value={member.id} />

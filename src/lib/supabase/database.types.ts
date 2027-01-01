@@ -4856,6 +4856,10 @@ export type Database = {
           worked_minutes: number | null; cost_pence: number | null;
         }[];
       };
+      hours_without_rate: {
+        Args: { p_membership: string };
+        Returns: { days: number; first_day: string }[];
+      };
       hr_access_log_list: {
         Args: { p_org: string; p_limit?: number };
         Returns: {

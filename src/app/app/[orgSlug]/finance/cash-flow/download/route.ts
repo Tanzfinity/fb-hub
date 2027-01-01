@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import { deliverReport, formatOr400 } from "@/core/report-download";
-import { getWorkspace } from "@/core/tenancy";
+import { can, getWorkspace } from "@/core/tenancy";
 import { twoStepOk } from "@/core/two-step";
 import { addDays } from "@/core/time";
 import { mayOpenCash } from "@/modules/finance/cash-access";
@@ -19,7 +19,8 @@ export async function GET(
 ) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
-  if (!ws.enabledModules.has("finance") || !twoStepOk(ws))
+  // Before anything is read: the set-up itself refuses whoever may not open Finance.
+  if (!ws.enabledModules.has("finance") || !can(ws, "finance.cash") || !twoStepOk(ws))
     return new Response(null, { status: 404 });
   if (!mayOpenCash(ws, await loadSetup(ws))) return new Response(null, { status: 404 });
   const sp = request.nextUrl.searchParams;

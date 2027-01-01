@@ -22,7 +22,7 @@ import { getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
 import { GIVEN_REASONS, formatQuantity, isGiven } from "@/modules/stock/constants";
-import { loadStock, stockAccess } from "@/modules/stock/data";
+import { loadStock, requireStock, stockAccess } from "@/modules/stock/data";
 import {
   mondayOf,
   oftenWasted,
@@ -44,6 +44,7 @@ export default async function StockWastePage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
