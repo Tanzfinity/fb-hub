@@ -4,11 +4,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Nothing is deleted by accident (01/01/2027, not live)
 
-- A real business, a property and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
+- A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
 - Hotel figures (rooms and guests a day, no names) are no longer deleted after 400 days: Finance counts old months from them.
 - New Help guide, "How long records are kept", and a list of everything the app deletes by itself (`docs/WHAT_IS_DELETED.md`). A test fails when a new clean-up is not on the list.
 - Fixed: copies of the example business could not be built in the first days of a month.
-- Migrations `20270205100010` and `20270205100020`. Rollbacks: `docs/rollback/2027-02-05-*.sql`.
+- Fixed: "Kept for longer" on a person didn't keep closed cases and plans that name them. And a new starter's plan was deleted the same night when no start date was entered.
+- Migrations `20270205100010` to `20270205100030`. Rollbacks: `docs/rollback/2027-02-05-*.sql`.
 
 ## My work number every 5 minutes (31/12/2026, live the same day)
 

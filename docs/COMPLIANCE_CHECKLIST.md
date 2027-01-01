@@ -473,9 +473,9 @@ Built on the local harness only; the migrations are not yet on the live database
 
 ### Keeping and deleting records (01/01/2027; not live)
 
-- [x] Every automatic deletion is listed with its time and who chooses it, and a test fails when one is missing. [V] `docs/WHAT_IS_DELETED.md`, `clean_ups_listed_test.sql`
+- [x] Every automatic deletion is listed with its time and who chooses it, and a test fails when a scheduled clean-up is added or changed. It can't see triggers and the server functions that remove files. [V] `docs/WHAT_IS_DELETED.md`, `clean_ups_listed_test.sql`
 - [x] A real business, a property or a person can't be deleted by a fault in our code. [V] `business_stays_test.sql`
-- [ ] Owner: may a business choose how long refusals and new-starter check-ins are kept? Both go after about a year today. [A]
+- [ ] Owner: may a business choose how long refusals and new-starter check-ins are kept, and should a manager be reminded before unchecked right-to-work papers go after 90 days? [A]
 - [ ] A way to close and delete a business that leaves, within the contract's times. Until then it is a change written by hand. [A]
 - [ ] No copy of the live data exists outside Supabase yet, and the free plan has no automatic backup. [V] Plan `2027-01-01-data-safety-and-backups.md`, before any real business enters data.
 

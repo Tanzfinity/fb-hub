@@ -2,6 +2,7 @@
 -- 337 tables go with a business and 124 with a property, so one wrong line in a server function or a migration could take years of records.
 -- People using the app could never do it: they have no right to delete these rows. This stops our own code, and the service role.
 -- What may still go: demos; a deleted person whose kept-until date has passed (private.purge_deleted_members); rows made in the same transaction.
+-- Departments have the same rule: shifts and stations go with one.
 -- A business that leaves is closed on purpose in a migration of its own, until the closing steps of stage 4 exist.
 -- No change for the app's users. Roll back: docs/rollback/2027-02-05-business-stays.sql
 
@@ -23,11 +24,12 @@ begin
     return old;
   end if;
   if tg_table_name = 'memberships' and exists (select 1 from public.deleted_members d
-      where d.membership_id = old.id and d.restored_at is null and d.retain_until <= (now() at time zone 'Europe/London')::date) then
+      where d.membership_id = old.id and d.restored_at is null and d.retain_until <= (now() at time zone 'Europe/London')::date)
+     and not exists (select 1 from private.hr_holds h where h.membership_id = old.id and h.released_at is null) then
     return old;
   end if;
   raise exception 'A % of a real business can''t be deleted: its records would go with it. Archive it instead. Nothing was changed.',
-    case tg_table_name when 'locations' then 'property' else 'person' end
+    case tg_table_name when 'locations' then 'property' when 'departments' then 'department' else 'person' end
     using errcode = 'P0001', hint = 'See docs/SECURITY.md, "Nothing is deleted by accident".';
 end $$;
 
@@ -45,13 +47,30 @@ begin
   raise exception '"%" is a real business, so it can''t become a demo.', old.name using errcode = 'P0001';
 end $$;
 
-revoke all on function private.business_stays(), private.property_or_person_stays(), private.never_emptied(), private.real_stays_real() from public, anon, authenticated;
+-- The two columns that the rules above read can't be changed on a real business's rows: that would be a way round them.
+create function private.same_business() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.created_at = now() or new.created_at is not distinct from old.created_at and to_jsonb(new) ->> 'organisation_id' is not distinct from to_jsonb(old) ->> 'organisation_id' then
+    return new;
+  end if;
+  if not exists (select 1 from public.organisations o where o.id = coalesce((to_jsonb(old) ->> 'organisation_id')::uuid, old.id) and not o.is_demo) then return new; end if;
+  raise exception 'A row of a real business keeps its business and the day it was made. Nothing was changed.' using errcode = 'P0001';
+end $$;
+
+revoke all on function private.same_business(), private.business_stays(), private.property_or_person_stays(), private.never_emptied(), private.real_stays_real() from public, anon, authenticated;
 
 create trigger a_business_stays before delete on public.organisations for each row execute function private.business_stays();
 create trigger a_property_stays before delete on public.locations for each row execute function private.property_or_person_stays();
 create trigger a_person_stays before delete on public.memberships for each row execute function private.property_or_person_stays();
+create trigger a_department_stays before delete on public.departments for each row execute function private.property_or_person_stays();
+create trigger a_same_business before update of created_at on public.organisations for each row execute function private.same_business();
+create trigger a_same_business before update of created_at, organisation_id on public.locations for each row execute function private.same_business();
+create trigger a_same_business before update of created_at, organisation_id on public.departments for each row execute function private.same_business();
+create trigger a_same_business before update of created_at, organisation_id on public.memberships for each row execute function private.same_business();
 create trigger a_never_emptied before truncate on public.organisations for each statement execute function private.never_emptied();
 create trigger a_never_emptied before truncate on public.locations for each statement execute function private.never_emptied();
+create trigger a_never_emptied before truncate on public.departments for each statement execute function private.never_emptied();
 create trigger a_never_emptied before truncate on public.memberships for each statement execute function private.never_emptied();
 -- beside bought_is_for_good, which comes later in the alphabet and keeps its own message for a demo that was bought in this transaction
 create trigger real_stays_real before update of is_demo on public.organisations for each row

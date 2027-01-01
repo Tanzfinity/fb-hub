@@ -1,10 +1,10 @@
--- Taventra Hub · A business, a property or a person's place in it is never deleted by accident (20270205100010), and hotel figures stay.
+-- Taventra Hub · A business, a property or a person's place in it is never deleted by accident (20270205100010), hotel figures stay, and holds are kept (20270205100030).
 -- Rows made in this same transaction may go again, so the checks set created_at back first, as it is in real life.
 -- Self-rolling-back. LOCAL HARNESS AND CI ONLY. Every check runs; the message lists all that fail.
 do $t$
 declare
   u uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); sfx text := substr(md5(random()::text), 1, 8);
-  org uuid; org_d uuid; org_n uuid; loc uuid; loc_d uuid; m uuid; m2 uuid; r uuid; n int; v text;
+  org uuid; org_d uuid; org_n uuid; loc uuid; loc_d uuid; m uuid; m2 uuid; r uuid; c1 uuid; c2 uuid; d uuid; n int; v text;
   passed int := 0; fails text[] := '{}';
 begin
   insert into auth.users (id, email) values (u, 'bs1-' || sfx || '@example.test'), (u2, 'bs2-' || sfx || '@example.test');
@@ -78,6 +78,44 @@ begin
   select count(*) into n from public.pms_daily_figures where location_id = loc and day = current_date - 900 and inhouse_rooms = 31;
   if n = 1 then passed := passed + 1; else fails := fails || '10 figures of 900 days ago were deleted'::text; end if;
 
+  -- 11. a hold on a person keeps the closed case and the plan that name them; without it both go
+  insert into private.hr_cases (organisation_id, kind, origin, opened_on, state, closed_on) values (org, 'grievance', 'handler', current_date - 4000, 'closed', current_date - 3900) returning id into c1;
+  insert into private.hr_case_people (case_id, organisation_id, role, user_id, name) values (c1, org, 'witness', u, 'Held Person');
+  insert into private.hr_changes (organisation_id, kind, opened_on, state, closed_on) values (org, 'other', current_date - 4000, 'closed', current_date - 3900) returning id into c2;
+  insert into private.hr_changes_people (change_id, organisation_id, user_id, name) values (c2, org, u, 'Held Person');
+  insert into private.hr_holds (organisation_id, membership_id, reason) values (org, m, 'A claim is open');
+  perform private.hr_purge();
+  select (select count(*) from private.hr_cases where id = c1) + (select count(*) from private.hr_changes where id = c2) into n;
+  update private.hr_holds set released_at = now() where organisation_id = org;
+  perform private.hr_purge();
+  if n = 2 and not exists (select 1 from private.hr_cases where id = c1) and not exists (select 1 from private.hr_changes where id = c2) then passed := passed + 1;
+  else fails := fails || format('11 kept %s of 2 while on hold, or kept afterwards', n); end if;
+
+  -- 12. a new starter without a start date: the plan stays from the day they joined, and goes about 15 months later
+  update public.memberships set starts_on = null, joined_at = now() - interval '20 days' where id = m;
+  insert into public.ns_plans (organisation_id, membership_id) values (org, m);
+  perform private.ns_purge(); select count(*) into n from public.ns_plans where membership_id = m;
+  update public.memberships set joined_at = now() - interval '500 days' where id = m; perform private.ns_purge();
+  if n = 1 and not exists (select 1 from public.ns_plans where membership_id = m) then passed := passed + 1; else fails := fails || format('12 %s plans after the first night', n); end if;
+
+  -- 13. a department, and ways round: another day or another business on the row
+  insert into public.departments (organisation_id, location_id, name, created_at) values (org, loc, 'Stays department', now() - interval '1 year') returning id into d;
+  v := '';
+  begin delete from public.departments where id = d; v := v || 'department deleted '; exception when others then if sqlerrm not like '%department of a real business%' then v := v || sqlerrm; end if; end;
+  begin update public.organisations set created_at = now() where id = org; v := v || 'day of the business '; exception when raise_exception then null; end;
+  begin update public.locations set created_at = now() where id = loc; v := v || 'day of the property '; exception when raise_exception then null; end;
+  begin update public.memberships set organisation_id = org_n where id = m; v := v || 'business of the person '; exception when others then null; end;
+  update public.locations set name = 'Renamed' where id = loc;
+  if v = '' then passed := passed + 1; else fails := fails || ('13 ' || v); end if;
+
+  -- 14. a deleted person on hold stays after the date as well
+  update public.memberships set deleted_at = now() - interval '11 years', status = 'suspended' where id = m;
+  insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, deleted_at, retain_until) values (org, m, u, 'Held Person', now() - interval '11 years', current_date - 2);
+  insert into private.hr_holds (organisation_id, membership_id, reason) values (org, m, 'A claim is open');
+  v := 'deleted';
+  begin delete from public.memberships where id = m; exception when raise_exception then v := 'stays'; end;
+  if v = 'stays' then passed := passed + 1; else fails := fails || ('14 ' || v); end if;
+
   if array_length(fails, 1) > 0 then raise exception E'BUSINESS STAYS TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'BUSINESS STAYS TESTS PASSED (%/10)', passed;
+  raise exception 'BUSINESS STAYS TESTS PASSED (%/14)', passed;
 end $t$;

@@ -671,12 +671,12 @@ An internal review, not a penetration test: it checks the rules in §2 across th
 
 ### 1zz. Nothing is deleted by accident (01/01/2027, not live)
 
-- **What:** triggers on `organisations`, `locations` and `memberships` (20270205100010) refuse to delete a real business, a property of one, or a person's place in one, for every role, the service role and the table's owner included. 337 tables go with a business and 124 with a property. The three tables can't be emptied with `TRUNCATE`.
-- **What may go:** a demo that was not bought; rows made in the same transaction; a deleted person whose kept-until date has passed (`private.purge_deleted_members`).
+- **What:** triggers on `organisations`, `locations`, `departments` and `memberships` (20270205100010) refuse to delete a real business, a property or department of one, or a person's place in one, for every role, the service role and the table's owner included. 337 tables go with a business and 124 with a property. The four tables can't be emptied with `TRUNCATE`, and a real row can't change its business or the day it was made.
+- **What may go:** a demo that was not bought; rows made in the same transaction; a deleted person whose kept-until date has passed and who isn't on hold (`private.purge_deleted_members`).
 - **A real business can't become a demo**, because ended demos are deleted at night.
-- **What it doesn't stop:** somebody with the owner's database password can switch a trigger off. Only a copy elsewhere helps against that: plan `2027-01-01-data-safety-and-backups.md`, stage 2.
+- **What it doesn't stop:** our own code deleting or emptying another table (time entries, job positions, events), with the service role. And somebody with the owner's database password can switch a trigger off. Only a copy elsewhere helps against that: plan `2027-01-01-data-safety-and-backups.md`, stage 2.
 - **Closing a business on purpose** needs a migration written for it that switches `a_business_stays` off and on again around one named business, with the owner's written yes, until stage 4 exists.
-- **Clean-ups:** each is listed in `docs/WHAT_IS_DELETED.md`. Suites: `business_stays_test.sql` 10/10, `clean_ups_listed_test.sql` 2/2.
+- **Clean-ups:** each is listed in `docs/WHAT_IS_DELETED.md`. Suites: `business_stays_test.sql` 14/14, `clean_ups_listed_test.sql` 3/3.
 
 ## 2. Rules (mandatory)
 

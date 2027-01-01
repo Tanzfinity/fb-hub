@@ -78,10 +78,10 @@ Stages 1 to 3 must be finished, and the practice passed, **before any real busin
 ### Stage 1: no accidental deletion (free)
 
 - **Task 1. A real business can't be deleted by accident.** *Built 01/01/2027, not live.*
-  Migration `20270205100010_business_stays`, suite `business_stays_test.sql`: a real business, its properties and its people can't be deleted, not even by the service role or the table's owner, and the three tables can't be emptied. Ended demos still go; a demo that was bought is a real business; a real business can't be turned into a demo. A deleted person is still erased after 10 years.
+  Migration `20270205100010_business_stays`, suite `business_stays_test.sql`: a real business, its properties, departments and people can't be deleted, not even by the service role or the table's owner, and the four tables can't be emptied. Ended demos still go; a demo that was bought is a real business; a real business can't be turned into a demo. A deleted person is still erased after 10 years.
   Simpler than first planned: there is no approved closing request yet. A business that leaves is closed by a change written for it, until stage 4 adds the proper steps.
 - **Task 2. What the app deletes by itself.** *Built 01/01/2027, not live.*
-  `docs/WHAT_IS_DELETED.md` lists every clean-up, `clean_ups_listed_test.sql` fails when one is missing, and the Help guide "How long records are kept" tells the customers. Fixed: hotel figures were deleted after 400 days, although Finance needs them. Left for the owner: the records in section 2 of that document that go at a time the business can't change.
+  `docs/WHAT_IS_DELETED.md` lists every clean-up, `clean_ups_listed_test.sql` fails when one is missing, and the Help guide "How long records are kept" tells the customers. Fixed: hotel figures were deleted after 400 days, although Finance needs them; a hold on a person didn't keep their closed cases (`20270205100030`). Left for the owner: the records in section 2 of that document that go at a time the business can't change.
 
 ### Stage 2: the locked copy
 
