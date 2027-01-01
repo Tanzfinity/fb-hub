@@ -51,7 +51,7 @@ export default async function ChangePage({
   if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={titles("changes")} />
+        <PageHeader back={back} title={titles("changes")} />
         <MfaRequired next={back.href} />
       </div>
     );
@@ -79,7 +79,6 @@ export default async function ChangePage({
     <div className="flex flex-col gap-6">
       <PageHeader
         back={back}
-        keepBack
         title={c.title ?? t(`kinds.${c.kind}`)}
         eyebrow={[
           c.title ? t(`kinds.${c.kind}`) : null,

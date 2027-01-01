@@ -53,6 +53,7 @@ export async function CalendarCard({ ctx }: { ctx: DashCtx }) {
           labels={{
             previous: t("previous"),
             next: t("next"),
+            thisMonth: t("thisMonth"),
             loading: t("loading"),
             loadFailed: t("loadFailed"),
           }}

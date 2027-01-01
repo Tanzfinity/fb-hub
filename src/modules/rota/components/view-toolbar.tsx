@@ -3,9 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { CalendarDays, Clock, Download, Printer, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
+import { DateSteps } from "@/components/ui/date-steps";
 import { DepartmentIcon } from "@/components/ui/department-icon";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { deptClass } from "@/core/department-colours";
+import { addDays, formatDate } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { pillParam } from "../head";
 import { moreItem } from "./more-item";
@@ -18,21 +20,34 @@ import { headButton } from "./head-button";
  * the URL, so a view can be bookmarked, shared or printed as seen.
  */
 
-/** Previous and Next week. */
-export async function RotaNav({ prevHref, nextHref }: { prevHref: string; nextHref: string }) {
+/** The week between its two arrows, in the size of the head's other buttons. */
+export async function RotaNav({
+  monday,
+  prevHref,
+  nextHref,
+  nowHref,
+  hereHref,
+}: {
+  monday: string;
+  prevHref: string;
+  nextHref: string;
+  /** This week, when another one is on show. */
+  nowHref: string | null;
+  /** The address on show; choosing a date changes only its week. */
+  hereHref: string;
+}) {
   const t = await getTranslations("rota");
-  const tv = await getTranslations("rota.view");
+  const day = (d: string) => formatDate(d).slice(0, 5);
   return (
-    <>
-      <Link href={prevHref} aria-label={t("previousWeek")} className={headButton}>
-        <span aria-hidden>‹</span>
-        {tv("previous")}
-      </Link>
-      <Link href={nextHref} aria-label={t("nextWeek")} className={headButton}>
-        {tv("next")}
-        <span aria-hidden>›</span>
-      </Link>
-    </>
+    <DateSteps
+      previous={{ href: prevHref, label: t("previousWeek") }}
+      next={{ href: nextHref, label: t("nextWeek") }}
+      now={nowHref ? { href: nowHref, label: t("thisWeek") } : null}
+      pick={{ href: hereHref, name: "week", value: monday, week: true }}
+      className="col-span-2 text-sm"
+    >
+      {t("weekOf", { start: day(monday), end: day(addDays(monday, 6)) })}
+    </DateSteps>
   );
 }
 

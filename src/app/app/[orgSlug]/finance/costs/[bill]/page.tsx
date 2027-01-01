@@ -146,7 +146,6 @@ export default async function BillPage({
           .filter(Boolean)
           .join(". ")}
         back={{ href: `${list}?month=${bill.from_month.slice(0, 7)}`, label: t("bills.one.back") }}
-        keepBack
         actions={
           <>
             {mayChange && !editing ? (

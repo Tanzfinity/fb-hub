@@ -7,6 +7,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Staff phones:** Food safety and Stock pages have one row of tabs instead of two. It starts with the section's own pages and holds every page the two rows had, each once, and the open page is marked. Managers and computers stay as they were.
 - **Bottom bar on a phone:** the lit button is the one the page belongs to. Every rota page lights Rota (also Timesheets, Rota set-up, My requests, Team requests and Clock in and out, unless Clock has a button of its own); Me is lit only on a person's own pages and Menu only on All pages and while the menu is open. A page that belongs to none of the buttons lights nothing.
 - **Buttons:** Publish rota has the business's main colour, like every other main button. So have Show in the rota's view list and Save in the choice of header background. Download is the plain second button everywhere: Finance, a report's page, the payroll file and the invitation links had it in the main colour.
+## One way to move between dates and one way back (01/01/2027, not live)
+
+- **Dates:** every page that goes by day, week, month or year has the same control: an arrow, the date or period, an arrow, and "Today", "This week", "This month" or "Latest" only when you are somewhere else. Before, it was arrows on one page and "Previous / Next", "Earlier" or "Previous week" on others. On the pages that go by day or week, the date opens a date field. Addresses, limits and filters are as they were.
+- **Where:** rota (week, day, two weeks, month, dates), week plan, rota changes, takings, timesheets, short-notice changes, spa diary and bookings, events calendar, the Home calendar, performance summary, waste, headcount, Finance, and every list with months (checklist history, handovers, briefings, audits, refusals, stocktakes, deliveries).
+- **Back:** on a computer the path at the top is the way back, on a phone the back link. Never both, never none. The path now names the record a page belongs to ("Events › Summer party › Function sheet"), and goes back to the month or tab you came from. Pages that had no back link on a phone have one: a day of the daily close, gross profit, cash flow set-up, the management report, rota changes, the two-week and month rota, and the clock-in poster.
+- Back links have the name of the page ("Tasks"), not "Back to tasks".
 
 ## Faults found by the end-to-end check (01/01/2027, live 01/01/2027)
 ## Temperature limits can be read again (01/01/2027)

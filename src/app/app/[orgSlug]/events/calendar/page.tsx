@@ -3,11 +3,11 @@ import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DateSteps } from "@/components/ui/date-steps";
 import { EventsTabs } from "@/components/app-shell/section-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
-import { PreviousNext } from "@/components/ui/previous-next";
 import { departmentCover } from "@/core/department-kind";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -64,6 +64,7 @@ export default async function EventsCalendarPage({
   if (isReader(access)) redirect(base);
   const { allStatuses } = listAccess(access);
   const t = await getTranslations("events");
+  const td = await getTranslations("common.dates");
 
   const days = asked.view === "month" ? monthWeeks(asked.date).flat() : weekDays(asked.date);
   const from = londonDayStart(days[0]);
@@ -139,27 +140,33 @@ export default async function EventsCalendarPage({
 
       <section aria-labelledby="calendar-heading" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 id="calendar-heading" className="text-xl font-bold">
-              {title}
-            </h2>
-            <PreviousNext
-              previous={{
-                href: href({ date: step(choice.view, choice.date, -1) }),
-                label: t(`calendar.previousOf.${choice.view}`),
-              }}
-              next={{
-                href: href({ date: step(choice.view, choice.date, 1) }),
-                label: t(`calendar.nextOf.${choice.view}`),
-              }}
-            />
-            <Link
-              href={href({ date: today })}
-              className="inline-flex min-h-11 items-center px-1 underline underline-offset-4"
-            >
-              {t("calendar.today")}
-            </Link>
-          </div>
+          <DateSteps
+            as="h2"
+            id="calendar-heading"
+            previous={{
+              href: href({ date: step(choice.view, choice.date, -1) }),
+              label: t(`calendar.previousOf.${choice.view}`),
+            }}
+            next={{
+              href: href({ date: step(choice.view, choice.date, 1) }),
+              label: t(`calendar.nextOf.${choice.view}`),
+            }}
+            now={
+              (
+                choice.view === "month"
+                  ? choice.date.slice(0, 7) === today.slice(0, 7)
+                  : days.includes(today)
+              )
+                ? null
+                : {
+                    href: href({ date: today }),
+                    label: td(choice.view === "month" ? "thisMonth" : "thisWeek"),
+                  }
+            }
+            pick={{ href: href({}), name: "date", value: choice.date }}
+          >
+            {title}
+          </DateSteps>
           <div className="flex flex-wrap items-center gap-3">
             {rooms.length > 1 ? (
               // The key closes the list once a room is chosen.

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -185,19 +183,7 @@ export default async function WeekPlanPage({
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(days[6]) })}
-        </p>
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
+        <WeekSteps monday={monday} thisMonday={parseWeek(undefined, londonToday())} href={link} />
         {lock.data ? <Badge tone="warning">{t("locked")}</Badge> : null}
       </div>
       {(events.data ?? []).length ? (

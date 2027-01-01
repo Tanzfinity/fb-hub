@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
-import { PreviousNext } from "@/components/ui/previous-next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Button } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { TintBox } from "@/components/ui/tint-box";
@@ -229,15 +229,11 @@ export default async function TimesheetsPage({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-2 font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
-        </p>
-        <PreviousNext
-          previous={{ href: weekHref(keepView, addDays(monday, -7)), label: tr("previousWeek") }}
-          next={{ href: weekHref(keepView, addDays(monday, 7)), label: tr("nextWeek") }}
-        />
-      </div>
+      <WeekSteps
+        monday={monday}
+        thisMonday={parseWeek(undefined, today)}
+        href={(w) => weekHref(keepView, w)}
+      />
 
       {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 

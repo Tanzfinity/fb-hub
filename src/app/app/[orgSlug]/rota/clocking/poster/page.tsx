@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
+import { BackLink } from "@/components/app-shell/page-header";
 import { PrintButton } from "@/modules/time/components/print-button";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,8 +40,14 @@ export default async function PosterPage({
     margin: 1,
     errorCorrectionLevel: "M",
   });
+  const ts = await getTranslations("time.setup");
   return (
     <div className="paper mx-auto flex max-w-xl flex-col items-center gap-6 p-4 text-center sm:p-8">
+      <BackLink
+        href={`/app/${ws.organisation.slug}/rota/clocking`}
+        label={ts("title")}
+        className="-mt-3 mb-0"
+      />
       <p className="text-sm font-semibold">{ws.organisation.name}</p>
       <h1 className="text-3xl font-bold sm:text-4xl">{t("heading")}</h1>
       <p className="text-xl">{current.name}</p>

@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { DateSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
@@ -82,6 +80,7 @@ export default async function ShiftNoticePage({
   if (!can(ws, "rota.manage")) notFound();
   const t = await getTranslations("shiftNotice");
   const tr = await getTranslations("rota");
+  const tm = await getTranslations("common.months");
   const { current } = await getCurrentProperty(ws);
   if (!current)
     return (
@@ -91,7 +90,8 @@ export default async function ShiftNoticePage({
       </div>
     );
   const today = londonToday();
-  const from = parseWeek(sp.from, addDays(today, -(PERIOD_DAYS - 7)));
+  const latest = parseWeek(undefined, addDays(today, -(PERIOD_DAYS - 7)));
+  const from = parseWeek(sp.from, latest);
   const to = addDays(from, PERIOD_DAYS);
   const showAll = sp.show === "all";
   const base = `/app/${ws.organisation.slug}/rota`;
@@ -172,21 +172,14 @@ export default async function ShiftNoticePage({
       />
 
       {view === "hours" ? null : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="secondary" size="icon">
-            <Link href={link(addDays(from, -PERIOD_DAYS))} aria-label={t("previous")}>
-              <ChevronLeft aria-hidden />
-            </Link>
-          </Button>
-          <p className="font-semibold">
-            {t("period", { start: formatDate(from), end: formatDate(addDays(to, -1)) })}
-          </p>
-          <Button asChild variant="secondary" size="icon">
-            <Link href={link(addDays(from, PERIOD_DAYS))} aria-label={t("next")}>
-              <ChevronRight aria-hidden />
-            </Link>
-          </Button>
-        </div>
+        <DateSteps
+          previous={{ href: link(addDays(from, -PERIOD_DAYS)), label: t("previous") }}
+          next={{ href: link(addDays(from, PERIOD_DAYS)), label: t("next") }}
+          now={from === latest ? null : { href: link(latest), label: tm("latest") }}
+          pick={{ href: link(from), name: "from", value: from, week: true }}
+        >
+          {t("period", { start: formatDate(from), end: formatDate(addDays(to, -1)) })}
+        </DateSteps>
       )}
 
       {view === "hours" ? null : failed ? (

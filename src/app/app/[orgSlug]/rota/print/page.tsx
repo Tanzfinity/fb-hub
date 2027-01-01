@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft } from "lucide-react";
-import { PageHelp } from "@/components/help/page-help";
+import { PageHeader } from "@/components/app-shell/page-header";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
@@ -258,17 +256,10 @@ export default async function PrintRotaPage({
     <div className="flex flex-col gap-6">
       <style>{`@page { size: A4 ${orient}; margin: 10mm; } @media print { html, body { background: #fff !important; } main#main { max-width: none !important; padding: 0 !important; } }`}</style>
       <div className="flex flex-col gap-4 print:hidden">
-        <Link
-          href={`${base}?week=${monday}`}
-          className="text-primary flex items-center gap-1 self-start text-sm font-semibold hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden />
-          {tr("backToRota")}
-        </Link>
-        <div className="-my-1.5 flex items-center justify-between gap-3 sm:-my-1">
-          <h1 className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{t("title")}</h1>
-          <PageHelp />
-        </div>
+        <PageHeader
+          back={{ href: `${base}?week=${monday}`, label: tr("title") }}
+          title={t("title")}
+        />
         {data.awayFailed ? <Alert tone="warning">{tr("visitorsAwayFailed")}</Alert> : null}
         <form
           method="get"

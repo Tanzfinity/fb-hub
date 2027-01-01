@@ -1,16 +1,16 @@
 import { getTranslations } from "next-intl/server";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { Label } from "@/components/ui/form-controls";
-import { PreviousNext } from "@/components/ui/previous-next";
+import { DateSteps } from "@/components/ui/date-steps";
+import { londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
-import { addMonths, formatMonth } from "../months";
+import { addMonths, formatMonth, monthOf } from "../months";
 
 /**
- * The month on show with its Previous and Next, and the property when there is a choice. Everything is in the
+ * The month on show between its two arrows, and the property when there is a choice. Everything is in the
  * address, so Back works.
  */
 export async function MonthBar({
-  title,
   month,
   href,
   steps,
@@ -20,13 +20,11 @@ export async function MonthBar({
   hidden = {},
   part,
 }: {
-  /** Defaults to the month in words. */
-  title?: string;
   /** Left out for lists that do not go by month. */
   month?: string;
   href?: (month: string) => string;
-  /** Previous and Next of something else than a month, with its `title`. */
-  steps?: React.ComponentProps<typeof PreviousNext>;
+  /** The steps of something else than a month: `WeekSteps`, `DaySteps` or `DateSteps`. */
+  steps?: React.ReactNode;
   /** The latest month that can be opened. */
   last?: string;
   /** The choices of the property list; none with fewer than two. */
@@ -39,22 +37,29 @@ export async function MonthBar({
 }) {
   const choose = !!properties && properties.length > 1;
   const t = await getTranslations("finance");
+  const td = await getTranslations("common.dates");
+  const now = monthOf(londonToday());
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 print:hidden">
-      {steps || (month && href) ? (
-        <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
-          <h2 className="text-xl font-bold">{title ?? formatMonth(month!)}</h2>
-          <PreviousNext
-            {...(steps ?? {
-              previous: { href: href!(addMonths(month!, -1)), label: t("previousMonth") },
-              next:
-                last && month! >= last
-                  ? null
-                  : { href: href!(addMonths(month!, 1)), label: t("nextMonth") },
-            })}
-          />
-        </div>
-      ) : null}
+      {steps ??
+        (month && href ? (
+          <DateSteps
+            as="h2"
+            previous={{ href: href(addMonths(month, -1)), label: td("previousMonth") }}
+            next={
+              last && month >= last
+                ? null
+                : { href: href(addMonths(month, 1)), label: td("nextMonth") }
+            }
+            now={
+              month === now || (last && last < now)
+                ? null
+                : { href: href(now), label: td("thisMonth") }
+            }
+          >
+            {formatMonth(month)}
+          </DateSteps>
+        ) : null)}
       {choose || part ? (
         <form
           method="get"

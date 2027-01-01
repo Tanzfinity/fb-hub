@@ -9,9 +9,9 @@ import { ListRow } from "@/components/ui/list-row";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
-import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
@@ -19,7 +19,7 @@ import { formatPence } from "@/core/money";
 import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
 import { GIVEN_REASONS, formatQuantity, isGiven } from "@/modules/stock/constants";
 import { loadStock, requireStock, stockAccess } from "@/modules/stock/data";
@@ -162,26 +162,15 @@ export default async function StockWastePage({
               </span>
             )
           }
-          action={
-            <nav aria-label={t("waste.weekNav")} className="flex gap-5">
-              <Link
-                href={`${base}/waste?week=${addDays(week, -7)}`}
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
-              >
-                {t("waste.prevWeek")}
-              </Link>
-              {week < thisWeek ? (
-                <Link
-                  href={`${base}/waste?week=${addDays(week, 7)}`}
-                  className="inline-flex min-h-11 items-center underline underline-offset-4"
-                >
-                  {t("waste.nextWeek")}
-                </Link>
-              ) : null}
-            </nav>
-          }
         >
           <BoxBody>
+            <WeekSteps
+              label={t("waste.weekNav")}
+              monday={week}
+              thisMonday={thisWeek}
+              href={(w) => `${base}/waste?week=${w}`}
+              last={thisWeek}
+            />
             {weekFailed ? (
               <Alert tone="danger">{t("loadError")}</Alert>
             ) : (

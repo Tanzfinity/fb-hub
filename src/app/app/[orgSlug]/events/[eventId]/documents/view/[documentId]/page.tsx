@@ -69,7 +69,6 @@ export default async function DocumentPage({
       <div className="print:hidden">
         <PageHeader
           back={{ href: p.tab, label: p.event.title }}
-          keepBack
           title={t("versionOf", { kind: t(`kinds.${doc.kind}`), version: doc.version })}
           actions={<PrintButton label={t("print")} />}
         />

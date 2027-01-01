@@ -50,7 +50,7 @@ export default async function ApplicantPage({
   if (!twoStepOk(ws))
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader back={{ href: list, label: t("title") }} title={t("title")} />
         <MfaRequired next={list} />
       </div>
     );
@@ -80,7 +80,6 @@ export default async function ApplicantPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: `${list}?vacancy=${a.vacancy_id}`, label: t("title") }}
-        keepBack
         title={a.name}
         eyebrow={[
           a.job,
