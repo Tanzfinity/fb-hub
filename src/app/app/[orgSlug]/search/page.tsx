@@ -4,6 +4,8 @@ import { ListRow } from "@/components/ui/list-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { SearchField } from "@/components/ui/search-field";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { filterPages } from "@/components/app-shell/jump-filter";
+import { jumpPages } from "@/components/app-shell/jump-pages";
 import { EmptyState } from "@/components/ui/feedback";
 import { searchHref, type SearchKind } from "@/core/search";
 import { searchRecords } from "@/core/search-records";
@@ -17,10 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Hit = { href: string; title: string; detail?: string };
-type GroupKey = SearchKind | "people";
+type GroupKey = SearchKind | "people" | "pages";
 
 /**
- * Searches what the user can already see: one database call for records (Phase A2) plus the
+ * Searches what the user can already see: the pages they may open, one database call for records (Phase A2) plus the
  * team list. Both run as the signed-in user, so RLS limits results to their organisation,
  * modules and permissions. Spa guests, consultations, HR and pay are never searched.
  */
@@ -69,10 +71,15 @@ export default async function SearchPage({
 
   const groups: { key: GroupKey; hits: Hit[] }[] = [];
   if (q.length >= 2) {
-    const [records, team] = await Promise.all([
+    const [pages, records, team] = await Promise.all([
+      jumpPages(ws),
       searchRecords(ws, q),
       m.has("staff") && can(ws, "staff.view") ? listTeam(ws) : null,
     ]);
+    groups.push({
+      key: "pages",
+      hits: filterPages(pages, q).map((p) => ({ href: p.href, title: p.label, detail: p.group })),
+    });
     for (const { kind, records: rows } of records) {
       groups.push({
         key: kind,

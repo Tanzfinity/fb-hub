@@ -42,7 +42,7 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
           <ul className="flex flex-col gap-1.5">
             {data.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">
+                <span className="min-w-0 break-words">
                   <span className="font-semibold">{name.get(e.membership_id) ?? t("someone")}</span>
                   <span className="text-muted-foreground">
                     {" "}

@@ -287,9 +287,12 @@ export default async function JobPage({
                           </option>
                         ))}
                       </Select>
-                      <p className="text-muted-foreground text-sm">
-                        {open ? t("statusHints.waiting") : t("reopenHint")}
-                      </p>
+                      {/* The waiting words only for a job that is waiting. */}
+                      {open && job.status !== "waiting" ? null : (
+                        <p className="text-muted-foreground text-sm">
+                          {open ? t("statusHints.waiting") : t("reopenHint")}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="job-cost">

@@ -39,6 +39,7 @@ export default async function HaccpEditPage({
   const slug = ws.organisation.slug;
   const planHref = `/app/${slug}/food-safety/haccp/${planId}`;
   const today = londonToday();
+  const back = { href: `/app/${slug}/food-safety/haccp`, label: t("haccp.title") };
 
   const supabase = await createClient();
   const { plan, versions } = await loadPlan(supabase, ws.organisation.id, planId);
@@ -47,10 +48,7 @@ export default async function HaccpEditPage({
   if (!setup.allowed)
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader
-          back={{ href: `/app/${slug}/food-safety/haccp`, label: t("haccp.title") }}
-          title={plan.propertyName}
-        />
+        <PageHeader back={back} title={plan.propertyName} />
         <FoodSafetyTabs ws={ws} />
         <SetupNote access={setup} />
       </div>
@@ -62,7 +60,7 @@ export default async function HaccpEditPage({
     if (!versions.length) redirect(`/app/${slug}/food-safety/haccp`);
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={plan.propertyName} description={t("haccp.title")} />
+        <PageHeader back={back} title={plan.propertyName} description={t("haccp.title")} />
         <FoodSafetyTabs ws={ws} />
         <Alert tone="info">{t("haccp.noDraft")}</Alert>
         <ActionForm action={newDraft}>
@@ -85,6 +83,7 @@ export default async function HaccpEditPage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={back}
         title={plan.propertyName}
         description={t("haccp.draftLine", { version: draft.version_no })}
       />

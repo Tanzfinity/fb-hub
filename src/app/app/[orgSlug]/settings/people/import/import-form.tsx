@@ -152,6 +152,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
           required
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={() => setChangedAt(Date.now())}
+          className="h-auto py-2 file:mr-3"
         />
       </Field>
       <SubmitButton className="self-start" variant="secondary">

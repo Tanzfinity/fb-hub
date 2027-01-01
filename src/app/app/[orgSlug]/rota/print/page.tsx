@@ -6,6 +6,7 @@ import { PageHelp } from "@/components/help/page-help";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
+import { TableScroll } from "@/components/ui/table-scroll";
 import { CheckboxTile } from "@/components/ui/checkbox-tile";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { getCurrentProperty } from "@/core/properties";
@@ -174,63 +175,71 @@ export default async function PrintRotaPage({
     ) / 10;
 
   const table = (days: string[]) => (
-    <table className="w-full table-fixed border-collapse text-xs">
-      <thead>
-        <tr>
-          <th className="border-border w-32 border p-1 text-left">{t("person")}</th>
-          {days.map((d) => (
-            <th key={d} className="border-border border p-1 text-left">
-              {tw(String(dow(d)))} {formatDate(d).slice(0, 5)}
-              {data.bankHolidays.get(d) ? (
-                <span className="block text-[10px] font-normal">{data.bankHolidays.get(d)}</span>
-              ) : null}
-            </th>
-          ))}
-          <th className="border-border w-14 border p-1 text-right">{t("hours")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {groups.map((g) => [
-          group === "department" ? (
-            <tr key={`g-${g.id}`}>
-              <th colSpan={days.length + 2} className="border-border border p-1 text-left">
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={cn(deptClass(g.colour), "dept-swatch size-2.5 rounded-full")}
-                    aria-hidden
-                  />
-                  {g.name}
-                </span>
-              </th>
-            </tr>
-          ) : null,
-          ...g.people.map((p) => (
-            <tr key={`${g.id}-${p.membershipId}`} className="break-inside-avoid">
-              <th scope="row" className="border-border border p-1 text-left font-medium">
-                {p.name}
-              </th>
-              {days.map((d) => cell(p.membershipId, d))}
-              <td className="border-border border p-1 text-right tabular-nums">
-                {hoursOf(p.membershipId, days)}
-              </td>
-            </tr>
-          )),
-        ])}
-        {openShifts.some((s) => days.includes(dayOf(s.starts_at))) ? (
+    // On a phone the preview scrolls sideways at the size of the sheet; paper always fits.
+    <TableScroll label={t("preview")}>
+      <table
+        className={cn(
+          "w-full table-fixed border-collapse text-xs print:min-w-0",
+          days.length > 1 && "min-w-[46rem]",
+        )}
+      >
+        <thead>
           <tr>
-            <th scope="row" className="border-border border p-1 text-left italic">
-              {t("open")}
-            </th>
-            {days.map((d) => cell(null, d))}
-            <td className="border-border border p-1" />
+            <th className="border-border w-32 border p-1 text-left">{t("person")}</th>
+            {days.map((d) => (
+              <th key={d} className="border-border border p-1 text-left">
+                {tw(String(dow(d)))} {formatDate(d).slice(0, 5)}
+                {data.bankHolidays.get(d) ? (
+                  <span className="block text-[10px] font-normal">{data.bankHolidays.get(d)}</span>
+                ) : null}
+              </th>
+            ))}
+            <th className="border-border w-14 border p-1 text-right">{t("hours")}</th>
           </tr>
-        ) : null}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {groups.map((g) => [
+            group === "department" ? (
+              <tr key={`g-${g.id}`}>
+                <th colSpan={days.length + 2} className="border-border border p-1 text-left">
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={cn(deptClass(g.colour), "dept-swatch size-2.5 rounded-full")}
+                      aria-hidden
+                    />
+                    {g.name}
+                  </span>
+                </th>
+              </tr>
+            ) : null,
+            ...g.people.map((p) => (
+              <tr key={`${g.id}-${p.membershipId}`} className="break-inside-avoid">
+                <th scope="row" className="border-border border p-1 text-left font-medium">
+                  {p.name}
+                </th>
+                {days.map((d) => cell(p.membershipId, d))}
+                <td className="border-border border p-1 text-right tabular-nums">
+                  {hoursOf(p.membershipId, days)}
+                </td>
+              </tr>
+            )),
+          ])}
+          {openShifts.some((s) => days.includes(dayOf(s.starts_at))) ? (
+            <tr>
+              <th scope="row" className="border-border border p-1 text-left italic">
+                {t("open")}
+              </th>
+              {days.map((d) => cell(null, d))}
+              <td className="border-border border p-1" />
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+    </TableScroll>
   );
 
   const heading = (sub: string) => (
-    <header className="mb-2 flex items-end justify-between gap-4">
+    <header className="mb-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
       <div>
         <p className="text-xs font-semibold">
           {ws.organisation.name} · {current.name}

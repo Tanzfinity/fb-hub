@@ -1,26 +1,57 @@
-export type JumpItem = { label: string; href: string; group?: string };
+export type JumpItem = {
+  label: string;
+  href: string;
+  group?: string;
+  /** Other words people use for the page ("holiday" for Leave), separated by commas. */
+  words?: string;
+};
+
+const lower = (s: string) => s.toLocaleLowerCase("en-GB");
+/** True when a word in `text` starts with `q`. */
+const startsWord = (text: string, q: string) => ` ${text}`.includes(` ${q}`);
 
 /**
- * Pages matching what someone typed in the jump box: label starts with it,
- * then label contains it, then the page's group contains it. Case-insensitive;
- * the menu order is kept within each rank.
+ * Pages matching what someone typed in the jump box: label starts with it, then label contains
+ * it, then one of the page's other words, then every word typed is found somewhere, then the
+ * page's group contains it. Help articles come after every page. Case-insensitive; the menu
+ * order is kept within each rank.
  */
 export function filterPages(items: JumpItem[], query: string, limit = 8): JumpItem[] {
-  const q = query.trim().toLocaleLowerCase("en-GB");
+  const q = lower(query).trim().replace(/\s+/g, " ");
   if (!q) return [];
+  const typed = q.split(" ");
   const rank = (item: JumpItem) => {
-    const label = item.label.toLocaleLowerCase("en-GB");
+    const label = lower(item.label);
+    const words = lower(item.words ?? "").replaceAll(",", "");
+    const group = lower(item.group ?? "");
     if (label.startsWith(q)) return 0;
     if (label.includes(q)) return 1;
-    if (item.group?.toLocaleLowerCase("en-GB").includes(q)) return 2;
+    // One letter would match nearly every page's other words.
+    if (q.length > 1 && startsWord(words, q)) return 2;
+    if (typed.length > 1 && typed.every((w) => startsWord(`${label} ${words} ${group}`, w)))
+      return 3;
+    if (group.includes(q)) return 4;
     return -1;
   };
+  const help = (item: JumpItem) => (item.href.startsWith("/help/") ? 1 : 0);
   return items
-    .map((item, index) => ({ item, index, rank: rank(item) }))
+    .map((item, index) => ({ item, index, rank: rank(item), help: help(item) }))
     .filter((r) => r.rank >= 0)
-    .sort((x, y) => x.rank - y.rank || x.index - y.index)
+    .sort((x, y) => x.help - y.help || x.rank - y.rank || x.index - y.index)
     .slice(0, limit)
     .map((r) => r.item);
+}
+
+/** Gives pages their other words; `words` is keyed by the address inside the business ("/rota"). */
+export function withWords(
+  items: JumpItem[],
+  base: string,
+  words: Record<string, string>,
+): JumpItem[] {
+  return items.map((i) => {
+    const own = i.href.startsWith(`${base}/`) ? words[i.href.slice(base.length)] : undefined;
+    return own ? { ...i, words: own } : i;
+  });
 }
 
 /**

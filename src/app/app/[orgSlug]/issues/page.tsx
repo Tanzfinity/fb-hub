@@ -118,8 +118,8 @@ export default async function IssuesPage({
         {issuesError ? null : sorted.length === 0 ? (
           <EmptyState
             icon={TriangleAlert}
-            title={view === "mine" ? t("noneMine") : t("none")}
-            body={t("noneBody")}
+            title={t(view === "mine" ? "noneMine" : view === "resolved" ? "noneResolved" : "none")}
+            body={t(view === "resolved" ? "noneResolvedBody" : "noneBody")}
           />
         ) : (
           <ListRows title={t(`views.${view}`)} count={sorted.length}>

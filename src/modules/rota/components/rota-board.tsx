@@ -1678,8 +1678,15 @@ export function RotaBoard(props: RotaBoardProps) {
                                   {tb(`guests.${m}`)}
                                 </span>
                                 {g?.[m] === null || g?.[m] === undefined ? (
-                                  <span className="text-muted-foreground">
-                                    {props.guests?.limited?.cell ?? tb("guests.noData")}
+                                  // A dash, so the meal's name fits; the week's cell says it in words.
+                                  <span
+                                    className="text-muted-foreground"
+                                    title={props.guests?.limited?.cell ?? tb("guests.noData")}
+                                  >
+                                    <span aria-hidden="true">–</span>
+                                    <span className="sr-only">
+                                      {props.guests?.limited?.cell ?? tb("guests.noData")}
+                                    </span>
                                   </span>
                                 ) : (
                                   <span className="font-bold tabular-nums">{g[m]}</span>

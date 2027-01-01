@@ -224,10 +224,10 @@ export default async function StocktakePage({
                     <th scope="col" className="py-2 pr-3 font-medium">
                       {t("results.item")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">
+                    <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
                       {t("results.expected")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">
+                    <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
                       {t("results.counted")}
                     </th>
                     <th scope="col" className="py-2 pr-3 text-right font-medium">
@@ -256,11 +256,16 @@ export default async function StocktakePage({
                         ) : (
                           t("waste.archivedItem")
                         )}
+                        {/* Phones: the two counts under the name, so the difference fits. */}
+                        <span className="text-muted-foreground block text-sm tabular-nums sm:hidden">
+                          {t("results.expected")} {formatQuantity(r.expected)} ·{" "}
+                          {t("results.counted")} {formatQuantity(r.counted)}
+                        </span>
                       </th>
-                      <td className="py-2 pr-3 text-right tabular-nums">
+                      <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">
                         {formatQuantity(r.expected)}
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums">
+                      <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">
                         {formatQuantity(r.counted)}
                       </td>
                       <td

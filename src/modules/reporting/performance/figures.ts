@@ -206,3 +206,21 @@ export function cardMeasures(states: Record<MeasureKey, FigureState>): Measure[]
     MEASURES.find((m) => m.key === k)!,
   );
 }
+
+/**
+ * A period with nothing recorded at all: the business was not using the app then. The database
+ * answers 0 for it, which is not a figure to compare with.
+ */
+export function noFigures(f: SiteFigures): boolean {
+  return [
+    f.takings,
+    f.labour,
+    f.labourUncosted,
+    f.sickDays,
+    f.sicknessCost,
+    f.waste,
+    f.wasteUncosted,
+    f.complaints,
+    f.checksDue,
+  ].every((v) => !v);
+}

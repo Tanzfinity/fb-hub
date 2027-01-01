@@ -16,7 +16,7 @@ type Labels = {
 };
 
 const option =
-  "text-foreground hover:bg-surface-muted focus-visible:ring-ring inline-flex h-11 flex-1 items-center justify-center rounded-[8px] px-3 text-sm font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none sm:h-8 sm:flex-none";
+  "text-foreground hover:bg-surface-muted focus-visible:ring-ring inline-flex h-11 flex-1 items-center justify-center rounded-[8px] px-3 text-sm max-[359px]:px-1.5 font-medium whitespace-nowrap focus-visible:ring-2 focus-visible:outline-none sm:h-8 sm:flex-none";
 const selected = "bg-primary/8 ring-primary font-semibold ring-1";
 
 /**

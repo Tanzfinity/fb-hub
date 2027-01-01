@@ -7,6 +7,9 @@ import { showOpenTab } from "./show-open-tab";
 
 export type LinkTab = { href: string; label: React.ReactNode; active: boolean };
 
+/** Two addresses of one page, which differ only after the "?". */
+const samePage = (a: string, b: string | undefined) => a.split(/[?#]/)[0] === b?.split(/[?#]/)[0];
+
 /**
  * Word tabs made of links, for changing the view of the same page (design 2026-12-23, section 7):
  * the open one is bold with a 3 px line under it and marked `aria-current="page"`. Scrolls
@@ -16,9 +19,12 @@ export function LinkTabs({
   tabs,
   label,
   className,
+  stay = false,
 }: {
   tabs: LinkTab[];
   label: string;
+  /** The tabs are pages of their own under one shared top: keep the place there too. */
+  stay?: boolean;
   className?: string;
 }) {
   const nav = useRef<HTMLElement>(null);
@@ -36,6 +42,8 @@ export function LinkTabs({
           <li key={tab.href}>
             <Link
               href={tab.href}
+              // Another view of this same page: stay where the tabs are, not back at the top.
+              scroll={stay || samePage(tab.href, open) ? false : undefined}
               aria-current={tab.active ? "page" : undefined}
               className={cn(
                 "flex min-h-[46px] items-center text-base whitespace-nowrap focus-visible:outline-offset-[-3px]",
