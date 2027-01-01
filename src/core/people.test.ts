@@ -25,8 +25,8 @@ beforeEach(() =>
   answer({
     memberships: {
       data: [
-        { id: "m2", user_id: "u2", status: "deactivated", ends_on: "2026-12-01" },
-        { id: "m3", user_id: "u3", status: "deactivated", ends_on: null },
+        { id: "m2", user_id: "u2", status: "suspended", ends_on: "2026-12-01" },
+        { id: "m3", user_id: "u3", status: "suspended", ends_on: null },
       ],
     },
     profiles: {
