@@ -8,9 +8,10 @@ import { AllergenTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { formatDate, formatDateTime } from "@/core/time";
+import { formatDateTime } from "@/core/time";
 import { ALLERGEN_KEYS } from "@/modules/allergens/constants";
 import { loadApprovedChart } from "@/modules/allergens/data";
+import { cellWords, ChartPaper, dishLine } from "@/modules/allergens/components/chart-paper";
 import { matrixCell } from "@/modules/allergens/format";
 import { PrintButton } from "@/modules/time/components/print-button";
 import { TableScroll } from "@/components/ui/table-scroll";
@@ -37,7 +38,9 @@ export default async function AllergenChartPage({
   requireModule(ws, "allergens");
   const t = await getTranslations("allergens");
   const { rows, failed } = await loadApprovedChart(ws);
-  const kind = (k: string) => t(`kinds.${k}`);
+  const note = `${t("chart.legend")} ${t("chart.printedAt", {
+    date: formatDateTime(new Date().toISOString()),
+  })}`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,12 +73,11 @@ export default async function AllergenChartPage({
       {rows.length ? (
         <TintBox heading="h2" title={t("lookup.listTitle")} count={rows.length} tone="peach">
           <BoxBody>
-            <TableScroll>
+            <ChartPaper rows={rows} note={note} />
+            {/* On paper the chart is the two tables above: this one is wider than a page. */}
+            <TableScroll className="print:hidden">
               <Table className="text-xs">
-                <caption className="text-muted-foreground pb-3 text-left text-sm">
-                  {t("chart.legend")}{" "}
-                  {t("chart.printedAt", { date: formatDateTime(new Date().toISOString()) })}
-                </caption>
+                <caption className="text-muted-foreground pb-3 text-left text-sm">{note}</caption>
                 <TableHeader>
                   <tr>
                     <TableHead className="text-foreground py-2 align-bottom text-sm">
@@ -97,16 +99,7 @@ export default async function AllergenChartPage({
                       <TableRowHead className="py-2 text-sm">
                         <span className="block">{r.name}</span>
                         <span className="text-muted-foreground block text-xs font-normal">
-                          {[
-                            r.category,
-                            t("chart.version", {
-                              number: r.versionNo,
-                              date: formatDate(r.approvedAt),
-                            }),
-                            r.needsReview ? t("status.needsReview") : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
+                          {dishLine(t, r)}
                         </span>
                       </TableRowHead>
                       {ALLERGEN_KEYS.map((k) => {
@@ -122,11 +115,7 @@ export default async function AllergenChartPage({
                                   : "text-muted-foreground px-1 py-2"
                             }
                           >
-                            {cell
-                              ? `${cell.status === "contains" ? t("chart.yes") : t("chart.may")}${
-                                  cell.kinds.length ? ` (${cell.kinds.map(kind).join(", ")})` : ""
-                                }`
-                              : t("chart.none")}
+                            {cellWords(t, cell)}
                           </TableCell>
                         );
                       })}
