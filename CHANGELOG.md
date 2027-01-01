@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## One word per action, and clear messages (01/01/2027, not live)
+
+- **One name for one thing:** "Report an issue", "Record a temperature" and "Shift handover" ("Write a shift handover") on every button, page, menu and message. "Set-up" is only the first-time guide of Finance; whatever can be changed later is "Settings" (rota, clocking, HR, Finance, bills, daily close, rooms, spa, cash flow). Addresses stay the same, and the earlier words still find the page and the help guide.
+- **Two report pages, two names:** the list of reports is "Reports" in the menu and on the page; the page that compares periods and properties is "Trends and comparisons".
+- **A page that says no** tells whoever can change it where: Roles for roles, People for the Head Chef role (allergen records), Modules for a module that is off, not in the plan or not on for their departments. Anyone else is told to ask their manager. An address of a module that is off gets the same answer whatever the record, so a hidden record is never given away.
+- **Empty pages** (Food & Beverage hubs, Reports, clocking, till counts, leave types, departments) link to the right settings for whoever can open them.
+- **Assistant settings** show "Everyday answers" and "Longer analysis", not the names of AI models.
+- No database changes. Messages that come from the database still say "set-up".
+
 ## Faults found by the end-to-end check (01/01/2027, live 01/01/2027)
 
 - **Shared tablets:** when somebody signs in while a page of a colleague is still open in another tab, nothing from that page is saved under the wrong name. The page says so, and answers waiting on the device (checklists, temperatures, cleaning, audits, counts, bills) wait until that colleague signs in again. The colleague's page is locked until they are back, so nobody can go on answering on it.
