@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { joinWords } from "@/lib/join-words";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Link from "@/components/ui/link";
@@ -165,13 +166,13 @@ export default async function StaffPage({
               key={m.membershipId}
               href={`${base}/${m.membershipId}`}
               title={m.name}
-              meta={[
+              fullTitle
+              phoneFit
+              meta={joinWords([
                 jobTitle.get(m.membershipId),
                 m.roleName,
                 stepIds.size > 0 ? t("onboardingProgress", { done, total: stepIds.size }) : null,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              ])}
               status={
                 cert === "expired" || cert === "expiring"
                   ? {

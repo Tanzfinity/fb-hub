@@ -39,7 +39,6 @@ export function SendSurveyForm({
     <ActionForm
       action={sendSurvey}
       className="md:max-w-3xl"
-      errorInView
       onSuccess={() => setRows([(rows.at(-1) ?? 0) + 1])}
     >
       <input type="hidden" name="orgSlug" value={orgSlug} />

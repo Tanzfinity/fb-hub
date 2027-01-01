@@ -181,3 +181,32 @@ export function lowStock<T extends StockRow>(items: T[]): T[] {
     .filter((i) => i.on_hand <= 0 || (i.reorder_level !== null && i.on_hand <= i.reorder_level))
     .sort((a, b) => fill(a) - fill(b) || a.name.localeCompare(b.name, "en-GB"));
 }
+
+/** The kind of department each page is for (never its name). */
+const HUB_DEPARTMENT: Record<HubKind, string> = {
+  restaurant: "foh",
+  kitchen: "kitchen",
+  bar: "bar",
+};
+
+/** A checklist that names a department. */
+export type CheckHome = { id: string; department_id: string | null };
+
+/**
+ * Today's checklists that belong on a hub: its own department's, and those that name no
+ * department, which are for the whole property. Another department's stay on the Checklists page.
+ */
+export function hubChecks<T extends { template_id: string }>(
+  kind: HubKind,
+  checks: T[],
+  homes: CheckHome[],
+  departments: { id: string; kind: string }[],
+): (T & { own: boolean })[] {
+  const kindOf = new Map(departments.map((d) => [d.id, d.kind]));
+  const own = new Map(
+    homes.map((h) => [h.id, kindOf.get(h.department_id ?? "") === HUB_DEPARTMENT[kind]]),
+  );
+  return checks.flatMap((c) =>
+    own.get(c.template_id) === false ? [] : [{ ...c, own: own.has(c.template_id) }],
+  );
+}

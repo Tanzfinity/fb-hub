@@ -104,7 +104,7 @@ export async function CalendarSettings({
                   return (
                     <div
                       key={d}
-                      className="grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[6rem_1fr_1fr_auto]"
+                      className="grid grid-cols-2 items-center gap-2 max-sm:pb-2 sm:grid-cols-[6rem_1fr_1fr_auto]"
                     >
                       <span className="text-sm font-semibold">{tw(String(d))}</span>
                       <Input
@@ -121,7 +121,7 @@ export async function CalendarSettings({
                         aria-label={t("closes", { day: tw(String(d)) })}
                         defaultValue={hhmm(h?.closes_at)}
                       />
-                      <label className="flex min-h-11 items-center gap-2">
+                      <label className="flex min-h-11 items-center gap-2 max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end">
                         <input
                           type="checkbox"
                           name={`closed_${d}`}

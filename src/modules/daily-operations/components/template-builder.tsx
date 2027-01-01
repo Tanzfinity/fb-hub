@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/forms/form-error";
 import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -174,9 +175,7 @@ export function TemplateBuilder({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="payload" value={payload} />
       {state.status === "error" && state.message ? (
-        <Alert tone="danger" key={state.at}>
-          {state.message}
-        </Alert>
+        <FormError key={state.at}>{state.message}</FormError>
       ) : null}
       {versionNote ? <Alert tone="info">{versionNote}</Alert> : null}
 

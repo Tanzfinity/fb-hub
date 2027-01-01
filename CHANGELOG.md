@@ -35,6 +35,19 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Two Finance checks count days from the business's own day. Test suites that depended on the date were corrected.
 - Migrations `20270207100010` to `20270207100080`. Rollbacks: `docs/rollback/2027-02-07-*.sql`, in reverse order. The app needs the migrations first.
 
+## Faults found by the screen check (01/01/2027, not live)
+
+- **Printing:** no table is cut on A4 any more. The HACCP plan, the HACCP and suppliers report and every other report print all their columns, upright and sideways; a table with more than 12 columns prints in parts. The printed rota shows whole job titles. The demo notice stays off the paper.
+- **Forms:** a save that is refused is shown, also when the message is above the screen on a phone, and the keyboard focus stays near the button that was used.
+- **Phones:** whole names, statuses and prices on Handovers, Equipment, Checklist history, Housekeeping, Staff, People, Today, Who's working today and a spa booking; whole times in Opening hours; the difference column of a stocktake; the rota's print preview; the top of Help. My requests, Rota, a range of weeks and Pay bands no longer scroll sideways. The draft of a HACCP plan has a way back.
+- **Tabs:** choosing a tab keeps the place on the page (Hiring, Pay bands, HR integration and every page with tabs of its own).
+- **Search** finds pages by the words people use ("holiday", "wages", "fridge", "shift swap"), before Help articles, and the Search page lists pages too. Only pages the person may open.
+- **Bar and Restaurant** show their own department's checklists and those that name no department, not the Kitchen's or Reception's.
+- **Notifications** count them all, not only the 50 on the page. The notice of a briefing no longer shows ** and - marks.
+- A checklist of another department can be read, as the page says. A maintenance job says "Waiting for a part…" only when it is waiting. Resolved issues have their own words when there are none. The Performance summary says "No figures last year" in place of £0.00 and a red change.
+- The week's rota shows whole meal names; a missing number of guests is a dash, in words for screen readers. Small words corrected.
+- Migration `20270208100010`. Rollback: `docs/rollback/2027-02-08-briefing-notice-words.sql`.
+
 ## Nothing is deleted by accident (01/01/2027, not live)
 
 - A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.

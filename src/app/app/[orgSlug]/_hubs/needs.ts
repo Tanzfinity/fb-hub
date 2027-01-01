@@ -42,7 +42,7 @@ export function needRows(input: {
       id: `check-${c.id}`,
       href: `${base}/checklists`,
       title: c.name,
-      meta: t(kind === "bar" ? "cards.barChecks.title" : "cards.checks.title"),
+      meta: t(kind === "bar" && c.own ? "cards.barChecks.title" : "cards.checks.title"),
       word: t(c.overdue ? "status.overdue" : "status.toDo"),
       alert: c.overdue,
     });

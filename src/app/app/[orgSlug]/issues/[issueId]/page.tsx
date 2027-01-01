@@ -213,7 +213,7 @@ export default async function IssuePage({
       </TintBox>
 
       {canUpdate ? (
-        <ActionForm action={updateIssue} className="gap-6" errorInView>
+        <ActionForm action={updateIssue} className="gap-6">
           <input type="hidden" name="orgSlug" value={slug} />
           <input type="hidden" name="issueId" value={issue.id} />
           <input type="hidden" name="issueWas" value={issueWas} />

@@ -1,6 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { LinkTabs } from "./link-tabs";
+import { describe, expect, it, vi } from "vitest";
+
+const links = vi.hoisted(() => [] as { scroll?: boolean }[]);
+vi.mock("@/components/ui/link", () => ({
+  default: ({ scroll, ...rest }: React.ComponentProps<"a"> & { scroll?: boolean }) => {
+    links.push({ scroll });
+    return <a {...rest} />;
+  },
+}));
+const { LinkTabs } = await import("./link-tabs");
 
 const tabs = [
   { href: "/a", label: "This property", active: true },
@@ -25,5 +33,31 @@ describe("LinkTabs", () => {
     expect(html).toContain("min-h-[46px]");
     expect(html.match(/inset_0_-3px_var\(--accent-text\)/g)).toHaveLength(1);
     expect(html).not.toContain("bg-");
+  });
+});
+
+describe("the place on the page when a tab is chosen", () => {
+  const scrolls = (hrefs: string[], stay?: boolean) => {
+    links.length = 0;
+    renderToStaticMarkup(
+      <LinkTabs
+        stay={stay}
+        label="Show"
+        tabs={hrefs.map((href, i) => ({ href, label: href, active: !i }))}
+      />,
+    );
+    return links.map((l) => l.scroll);
+  };
+
+  it("is kept for another view of the same page", () => {
+    expect(scrolls(["/hiring", "/hiring?tab=offers"])).toEqual([false, false]);
+  });
+
+  it("is the top, as usual, for another page", () => {
+    expect(scrolls(["/hiring", "/surveys"])).toEqual([false, undefined]);
+  });
+
+  it("is kept for pages under one shared top", () => {
+    expect(scrolls(["/hiring", "/hiring/results"], true)).toEqual([false, false]);
   });
 });

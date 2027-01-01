@@ -168,6 +168,7 @@ export async function HiringFrame({
         </Card>
       ) : null}
       <LinkTabs
+        stay
         label={t("tabs.label")}
         tabs={tabs.map((k) => ({
           href: `${base}${PATHS[k]}`,

@@ -125,6 +125,7 @@ export default async function HistoryPage({
               href={`${base}/runs/${r.id}`}
               title={name.get(r.template_id) ?? "—"}
               fullTitle
+              phoneFit
               meta={
                 <>
                   {formatDate(r.run_date)} · {site.get(r.location_id)}

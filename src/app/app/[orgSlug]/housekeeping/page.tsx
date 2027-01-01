@@ -138,6 +138,8 @@ export default async function HousekeepingBoardPage({
                       key={r.room_id}
                       href={`${base}/rooms/${r.room_id}`}
                       title={t("roomTitle", { number: r.number })}
+                      fullTitle
+                      phoneFit
                       meta={[
                         r.room_type_name,
                         t(`occupancy.${r.occupancy}` as "occupancy.vacant"),

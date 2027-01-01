@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/forms/form-error";
 import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
@@ -71,9 +72,7 @@ export function BulkLeaveList({
   return (
     <div className="flex flex-col gap-3">
       {state.status === "error" && state.message ? (
-        <Alert tone="danger" key={state.at}>
-          {state.message}
-        </Alert>
+        <FormError key={state.at}>{state.message}</FormError>
       ) : null}
       {outcome?.failed.length ? (
         <Alert tone="warning" key={state.at}>

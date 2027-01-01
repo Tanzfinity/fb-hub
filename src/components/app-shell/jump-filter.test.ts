@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { filterPages, jumpPopup, withHelpAndSettings, type JumpItem } from "./jump-filter";
+import {
+  filterPages,
+  jumpPopup,
+  withHelpAndSettings,
+  withWords,
+  type JumpItem,
+} from "./jump-filter";
+import messages from "@/messages/en-GB.json";
+import { menuJumpPages, menuPagesOf } from "./menu-map";
+import { flattenNav } from "./nav-model";
+import { OWNER_MENUS, OWNER_MODEL, OWNER_SETTINGS } from "./test-menus";
 
 const items: JumpItem[] = [
   { label: "Overview", href: "/o" },
@@ -110,5 +120,53 @@ describe("withHelpAndSettings", () => {
     });
     expect(labels(filterPages(list, "co"))).toEqual(["Count your stock"]);
     expect(labels(filterPages(list, "st"))).toEqual(["Stock", "Count your stock"]);
+  });
+});
+
+describe("the words people use", () => {
+  const words = messages.app.jump.words as Record<string, string>;
+  const pages = withHelpAndSettings(
+    withWords(
+      menuJumpPages({
+        menus: OWNER_MENUS,
+        settings: OWNER_SETTINGS,
+        pages: [...flattenNav(OWNER_MODEL), ...OWNER_MENUS.flatMap(menuPagesOf)],
+        settingsLabel: "Settings",
+      }),
+      "/app/x",
+      words,
+    ),
+    [],
+    [
+      { slug: "holiday", title: "Holiday, wages and labour" },
+      { slug: "fridge", title: "Fridge, waste report, staff report, shift swap" },
+    ],
+    { settings: "Settings", help: "Help" },
+  );
+  const first = (q: string) => filterPages(pages, q).map((p) => p.href.replace("/app/x", ""));
+
+  it.each([
+    ["holiday", "/rota/leave"],
+    ["wages", "/staff/pay"],
+    ["labour", "/rota/planning"],
+    ["fridge", "/food-safety"],
+    ["shift swap", "/rota"],
+    ["waste report", "/stock/waste"],
+    ["staff report", "/staff/reports"],
+  ])("%s finds its page, before any help article", (q, path) => {
+    const found = first(q);
+    expect(found).toContain(path);
+    expect(found[0]).not.toMatch(/^\/help\//);
+    // The page most people mean is near the top, not last of eight.
+    expect(found.indexOf(path)).toBeLessThan(3);
+  });
+
+  it("only names pages that exist", () => {
+    const known = new Set([...pages.map((p) => p.href.replace("/app/x", "")), "/settings/people"]);
+    expect(Object.keys(words).filter((path) => !known.has(path))).toEqual([]);
+  });
+
+  it("never adds a page the person does not have", () => {
+    expect(withWords([{ label: "Rota", href: "/app/x/rota" }], "/app/x", words)).toHaveLength(1);
   });
 });

@@ -124,6 +124,7 @@ export default async function HandoversPage({
                 tone={SEVERITY_TONE[severity]}
                 title={item.body}
                 fullTitle
+                phoneFit
                 meta={[
                   t(`severities.${severity}`),
                   t(`kinds.${item.kind}`),
@@ -162,6 +163,7 @@ export default async function HandoversPage({
               tone={h.acknowledged_at ? "accent" : "warning"}
               title={`${h.shift_label} · ${site.get(h.location_id) ?? ""}`}
               fullTitle
+              phoneFit
               meta={`${displayName(people, h.author_id)} · ${formatDateTime(h.submitted_at)}${
                 h.notes ? ` · ${h.notes}` : ""
               }`}

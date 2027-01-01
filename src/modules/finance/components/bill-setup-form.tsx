@@ -82,7 +82,7 @@ export function BillSetupForm({
   const s = setup.settings;
   const [on, setOn] = useState(s.approve_from !== null);
   return (
-    <ActionForm id={id} action={saveBillSetup} errorInView className="gap-5">
+    <ActionForm id={id} action={saveBillSetup} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">

@@ -684,6 +684,30 @@ html:has([data-bottom-bar]) {
   }
 }
 
+/*
+ * Tables on paper. Paper cannot scroll, so a table that is wider than the sheet must never be cut
+ * without a word: no box around a table clips it, cells lose their screen widths and wrap, and what
+ * is still too wide makes the browser print the whole page smaller. A row is not split over two
+ * sheets. Outside the layers, so it wins over the utility classes.
+ */
+@media print {
+  *:has(table) {
+    max-height: none;
+    overflow: visible;
+  }
+  table,
+  th,
+  td {
+    min-width: 0;
+  }
+  th {
+    white-space: normal;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
 /* On paper, the ground behind a .brand-navy page is its own grey, not the app's. */
 @media print {
   body:has(.brand-navy) {

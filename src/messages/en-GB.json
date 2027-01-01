@@ -10,6 +10,7 @@
       "next": "Next month",
       "none": "Nothing recorded in this month."
     },
+    "tablePart": "Part {part} of {parts}: {first} to {last}",
     "scrollTable": "Table (scroll sideways to see all columns)",
     "continue": "Continue",
     "cancel": "Cancel",
@@ -468,7 +469,7 @@
       },
       "health": {
         "title": "Operational Health",
-        "byArea": "Operational Health by Area",
+        "byArea": "Operational Health by area",
         "areasLabel": "Areas",
         "areas": {
           "foodSafety": "Food safety",
@@ -739,6 +740,7 @@
       "none": "Nothing found for “{q}”",
       "noneHint": "Try a shorter word, or check the spelling.",
       "groups": {
+        "pages": "Pages",
         "tasks": "Tasks",
         "procedures": "SOPs",
         "checklists": "Checklists",
@@ -782,7 +784,40 @@
       "shortcutApple": "⌘ K",
       "recent": "Recent",
       "groupSettings": "Settings",
-      "groupHelp": "Help"
+      "groupHelp": "Help",
+      "words": {
+        "/rota": "shift swap, swaps, schedule, shifts",
+        "/rota/leave": "holiday, annual leave, time off, sick, absence",
+        "/requests": "holiday, annual leave, time off, book holiday, day off",
+        "/approvals/requests": "time off, holiday, annual leave, shift swap",
+        "/approvals": "shift swap, holiday, sign off",
+        "/rota/planning": "labour, opening hours, cover, budget",
+        "/rota/timesheets": "hours worked, wages, clock-ins",
+        "/rota/week-plan": "labour, forecast, wages",
+        "/clock": "sign in, start work, break",
+        "/staff": "team, people, employees",
+        "/staff/pay": "wages, salary, payslip, labour",
+        "/staff/pay/bands": "wages, salary",
+        "/staff/reports": "staff report, people report, turnover, headcount",
+        "/staff/competency": "training, certificates",
+        "/finance/profit-and-loss": "labour, wages, costs, sales",
+        "/rota/takings": "sales, revenue, labour",
+        "/food-safety": "fridge, freezer, temperature, probe",
+        "/maintenance/equipment": "fridge, freezer, oven, appliance",
+        "/maintenance": "repair, broken, fault",
+        "/stock/waste": "waste report, food waste, spoilage",
+        "/stock/costing": "gross profit, food cost",
+        "/stock/deliveries": "goods in",
+        "/food-safety/deliveries": "goods in",
+        "/eighty-six": "sold out, out of stock",
+        "/issues": "accident, incident, near miss",
+        "/reports": "waste report, staff report, labour report, sales report, export",
+        "/reports/performance": "sales, labour",
+        "/briefings": "announcement, news, message",
+        "/sops": "procedures, policies",
+        "/allergens": "dishes, menu",
+        "/settings/people": "invite, users, logins"
+      }
     },
     "newMenu": {
       "button": "New",
@@ -1643,7 +1678,7 @@
       "revoked": "Invitation withdrawn.",
       "newLinkHint": "To resend, create a new link for the same email address — the previous link stops working.",
       "privacyNote": "Only people in your organisation can see this list. Personal details are used to run your workspace and are never shared.",
-      "backToPeople": "Back to people",
+      "backToPeople": "Back to People",
       "outOfReach": "This person doesn't work at a property or department you manage, so you can't change their details. If they work at another property, you can give them work at yours: use Add from another property on the People page. For anything else, ask someone with access to all properties.",
       "otherProperty": {
         "title": "Add from another property",
@@ -2308,6 +2343,7 @@
   },
   "notifications": {
     "title": "Notifications",
+    "newestOf": "Newest {shown} of {total}",
     "unreadCount": "{count, plural, =0 {You're all caught up.} one {# unread} other {# unread}}",
     "markAllRead": "Mark all as read",
     "allRead": "All notifications marked as read.",
@@ -2355,6 +2391,7 @@
       "weekly": "Selected days",
       "on_demand": "Any time (not scheduled)"
     },
+    "noChecks": "No checks on it yet",
     "kinds": {
       "check": "Tick box",
       "text": "Note",
@@ -3128,6 +3165,8 @@
       "mine": "Mine"
     },
     "none": "No open issues",
+    "noneResolved": "No resolved issues yet",
+    "noneResolvedBody": "An issue moves here when it is marked as resolved.",
     "noneMine": "You haven't reported anything yet",
     "noneBody": "Spotted something broken, unsafe or missing? Report it from your phone in a few seconds.",
     "unassigned": "No owner yet",
@@ -13541,7 +13580,7 @@
           },
           "search": {
             "title": "Search",
-            "body": "Type at least 2 characters in <b>Search</b> <m>1</m> to find tasks, events, stock, people and more. Select a result <m>2</m> to open it. Results only include what you have access to.",
+            "body": "Type at least 2 characters in <b>Search</b> <m>1</m> to find pages, tasks, events, stock, people and more. Select a result <m>2</m> to open it. Results only include what you have access to.",
             "alt": "The Search page with the word wedding, and an event in the results highlighted."
           }
         }
@@ -15034,7 +15073,7 @@
       "passMark": "Pass mark",
       "passMarkHint": "The score needed to pass, from 0 to 100.",
       "questionsTitle": "Questions",
-      "questionsHint": "{count, plural, one {# question} other {# questions}} · {weight} points in total",
+      "questionsHint": "{count, plural, one {# question} other {# questions}} · {weight, plural, one {# point} other {# points}} in total",
       "moveUp": "Move question {n} up",
       "moveDown": "Move question {n} down",
       "remove": "Remove question {n}",
@@ -15150,7 +15189,7 @@
       "noneManager": "Add the things you buy, with a reorder level, to see what is running low.",
       "noneStaff": "A manager needs to add stock items first.",
       "levels": "Reorder at {reorder} · par {par}",
-      "costPer": "{cost} per {unit}",
+      "costPer": "{unit, select, each {{cost} each} other {{cost} per {unit}}}",
       "name": "Item name",
       "category": "Category",
       "unit": "Counted in",
@@ -22467,6 +22506,7 @@
     },
     "pctChange": "{sign}{value}%",
     "pointsChange": "{sign}{value} pts",
+    "noLastYear": "No figures last year",
     "newSinceZero": "up from none",
     "notes": {
       "verify": "Sign in with two-step sign-in to see this",

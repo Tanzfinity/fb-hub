@@ -91,7 +91,7 @@ export function BillForm({
   }
 
   return (
-    <ActionForm action={save} className="gap-5" errorInView>
+    <ActionForm action={save} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={bill?.id ?? ""} />
       {/* The version this form was opened with, whatever is on the page by the time it is sent. */}
