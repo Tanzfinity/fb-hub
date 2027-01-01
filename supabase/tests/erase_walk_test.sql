@@ -15,10 +15,10 @@ begin
   -- W1 Every check that can refuse a change lets the erasure through, in a migration written later too
   ntotal := ntotal + 1;
   select string_agg(distinct p.proname, ', ') into x from pg_proc p join pg_trigger t on t.tgfoid = p.oid join pg_class k on k.oid = t.tgrelid
-  where not t.tgisinternal and t.tgtype & 17 = 17 and k.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~* 'raise exception' and p.prosrc not like '%private.erasing_person()%'
+  where not t.tgisinternal and t.tgtype & 17 = 17 and k.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~* 'raise exception' and p.prosrc !~ $r$\n  if (tg_op = 'UPDATE' and )?current_setting\('taventra\.erasing_person', true\) = 'on' and session_user <> 'authenticator' then return new; end if;\n$r$
     and p.proname <> all (array['same_business', 'real_stays_real', 'bought_is_for_good', 'demo_keeps_colours', 'demo_stays_inside', 'protect_last_owner', 'protect_role_in_use',
         'guard_wage_totals', 'keep_demo_login_out', 'check_module_rules', 'check_entitlement_plan', 'membership_deleted_guard', 'department_name_once', 'workspace_templates_check', 'shared_demo_read_only']);
-  if x is null then npass := npass + 1; else fails := fails || ('W1 refuse an erasure (add the line with private.erasing_person(), see 20270206100010): ' || x); end if;
+  if x is null then npass := npass + 1; else fails := fails || ('W1 refuse an erasure (add the line with taventra.erasing_person, see 20270206100010; it asks for the setting itself, because some checks run as somebody who may not open the schema private): ' || x); end if;
 
   -- W2 Every column that can hold a colleague's name is cleaned, or is known to hold something else
   ntotal := ntotal + 1;
@@ -202,20 +202,19 @@ begin
       if before = after and exists (select 1 from auth.users where id = m.user_id and email = v_email) and exists (select 1 from public.memberships where id = m2 and status = 'active') then npass := npass + 1;
       else fails := fails || 'W10 the other business changed'::text; end if;
 
-      -- W11 A colleague with the same name keeps it, next to their own id
+      -- W11 A colleague with the same name keeps it, next to their own id (in the share added above: the demo's own tips can have them under their first name)
       ntotal := ntotal + 1;
       if (select full_name from public.profiles where id = twin) = 'Zelda Uniquename2'
-         and not exists (select 1 from private.tip_steps t, jsonb_array_elements(t.shares) e where t.period_id = tp and e ->> 'membership_id' = mt::text and e ->> 'person' <> 'Zelda Uniquename2') then npass := npass + 1;
+         and (select count(*) from private.tip_steps t, jsonb_array_elements(t.shares) e where t.period_id = tp and e ->> 'membership_id' = mt::text and e ->> 'pence' = '777' and e ->> 'person' = 'Zelda Uniquename2') = 1 then npass := npass + 1;
       else fails := fails || 'W11 a colleague with the same name lost it'::text; end if;
     end if;
   end loop;
 
-  -- W12 Nobody signed in can run any part of it. They can ask whether an erasure runs: checks that run as the person who saves need that
+  -- W12 Nobody signed in can run any part of it
   ntotal := ntotal + 1;
   select string_agg(p.proname, ', ') into x from pg_proc p where p.pronamespace = 'private'::regnamespace
-    and p.proname in ('purge_deleted_members', 'keep_nameless', 'forget_person', 'blank_person_audit', 'json_nameless', 'rows_of_a_business', 'shift_details_nameless')
+    and p.proname in ('purge_deleted_members', 'keep_nameless', 'forget_person', 'blank_person_audit', 'json_nameless', 'rows_of_a_business', 'shift_details_nameless', 'whole_words')
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'));
-  if not has_function_privilege('authenticated', 'private.erasing_person()', 'execute') then x := concat_ws(', ', x, 'erasing_person is closed'); end if;
   if x is null then npass := npass + 1; else fails := fails || ('W12 open to people who are signed in: ' || x); end if;
 
   if cardinality(fails) > 0 then raise exception E'ERASE WALK TESTS FAILED (%/%):\n  %', npass, ntotal, array_to_string(fails, E'\n  '); end if;

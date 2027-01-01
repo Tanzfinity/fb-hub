@@ -76,6 +76,7 @@ export type Database = {
           deleted_by: string | null;
           deleted_by_name: string | null;
           email: string | null;
+          erase_tried_on: string | null;
           full_name: string;
           id: string;
           joined_at: string | null;
@@ -93,6 +94,7 @@ export type Database = {
           deleted_by?: string | null;
           deleted_by_name?: string | null;
           email?: string | null;
+          erase_tried_on?: string | null;
           full_name: string;
           id?: string;
           joined_at?: string | null;
@@ -110,6 +112,7 @@ export type Database = {
           deleted_by?: string | null;
           deleted_by_name?: string | null;
           email?: string | null;
+          erase_tried_on?: string | null;
           full_name?: string;
           id?: string;
           joined_at?: string | null;
