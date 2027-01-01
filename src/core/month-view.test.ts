@@ -10,6 +10,7 @@ describe("monthView", () => {
     expect(v.month).toBeNull();
     expect(v.previous).toBe("/x?view=recent&month=2027-01");
     expect(v.next).toBeNull();
+    expect(v.latest).toBeNull();
   });
   it("opens a month twenty years back, in London time", () => {
     const v = view("2007-07");
@@ -21,6 +22,7 @@ describe("monthView", () => {
     });
     expect(v.previous).toBe("/x?view=recent&month=2007-06");
     expect(v.next).toBe("/x?view=recent&month=2007-08");
+    expect(v.latest).toBe("/x?view=recent");
   });
   it("stops at the month the business started, and goes from this month to the latest", () => {
     expect(view("2007-03").previous).toBeNull();

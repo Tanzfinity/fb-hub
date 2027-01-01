@@ -10,6 +10,28 @@
       "next": "Next month",
       "none": "Nothing recorded in this month."
     },
+    "dates": {
+      "label": "Change the date",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "today": "Today",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "thisWeek": "This week",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "thisMonth": "This month",
+      "previousYear": "Previous year",
+      "nextYear": "Next year",
+      "thisYear": "This year",
+      "noEarlier": "Nothing earlier to open",
+      "noLater": "Nothing later to open",
+      "range": "{from} – {to}",
+      "choose": "choose a date",
+      "goTo": "Go to this date",
+      "goToWeek": "Go to the week of",
+      "show": "Show"
+    },
     "tablePart": "Part {part} of {parts}: {first} to {last}",
     "scrollTable": "Table (scroll sideways to see all columns)",
     "continue": "Continue",
@@ -48,9 +70,7 @@
     "showMoreCount": "Show more ({count})",
     "openRow": "Open",
     "editRow": "Edit",
-    "closeRow": "Close",
-    "previous": "Previous",
-    "next": "Next"
+    "closeRow": "Close"
   },
   "auth": {
     "email": "Email address",
@@ -593,6 +613,7 @@
         "leave": "Leave",
         "previous": "Previous month",
         "next": "Next month",
+        "thisMonth": "This month",
         "dayLabel": "{date}, {count, plural, one {# item} other {# items}}",
         "items": "{count, plural, =0 {Nothing on} one {# item} other {# items}}",
         "eventLine": "{space}, {guests, plural, one {# guest} other {# guests}}, {time}",
@@ -4763,8 +4784,6 @@
         "check": "Check and save"
       },
       "agendaAdd": "Add shift",
-      "previous": "Previous",
-      "next": "Next",
       "printShort": "Print",
       "more": "More",
       "moreView": "View",
@@ -4986,8 +5005,21 @@
       "customTitle": "{from} – {to}",
       "clipped": "Showing the first 31 days",
       "description": "A read-only overview. Open a day to make changes in the week view.",
-      "previous": "Earlier",
-      "next": "Later",
+      "previousOf": {
+        "fortnight": "Previous 2 weeks",
+        "month": "Previous month",
+        "custom": "Previous dates"
+      },
+      "nextOf": {
+        "fortnight": "Next 2 weeks",
+        "month": "Next month",
+        "custom": "Next dates"
+      },
+      "nowOf": {
+        "fortnight": "These 2 weeks",
+        "month": "This month",
+        "custom": "Today"
+      },
       "showFortnight": "Show 2 weeks",
       "showMonth": "Show the month",
       "summary": "{hours} hours · {shifts} shifts · {open} open",
@@ -5708,8 +5740,8 @@
     "lawNote": "The Employment Rights Act 2025 will give workers a right to reasonable notice of shifts and to payment when shifts are cancelled, moved or cut short at short notice. The notice periods and payments have not been set yet. This page shows the notice people had against your own window; it does not work out payments or decide anything. Check the final rules before relying on it.",
     "recordedFrom": "Notice is recorded from the day this page was added. Earlier changes are in the rota history.",
     "period": "{start} to {end}",
-    "previous": "Earlier 4 weeks",
-    "next": "Later 4 weeks",
+    "previous": "Previous 4 weeks",
+    "next": "Next 4 weeks",
     "loadFailed": "Shift notice could not be loaded. Try again in a moment.",
     "told": "Times people were told",
     "short": "Inside your notice window",
@@ -15265,8 +15297,6 @@
       "quantityIn": "How much was wasted ({unit})",
       "weekTitle": "Most wasted, week of {date}",
       "weekNav": "Choose a week",
-      "prevWeek": "Previous week",
-      "nextWeek": "Next week",
       "weekCost": "Waste this week",
       "prevCost": "The week before",
       "records": "Times recorded",
@@ -15624,7 +15654,6 @@
       "title": "Events calendar",
       "description": "Confirmed events in each room.",
       "descriptionAll": "Every room and date at a glance.",
-      "today": "Today",
       "month": "Month",
       "week": "Week by room",
       "weekOf": "Week of {date}",
@@ -21791,11 +21820,6 @@
       "byTherapist": "By therapist",
       "byRoom": "By room",
       "dateNav": "Change date",
-      "prevWeek": "Previous week",
-      "prevDay": "Previous day",
-      "today": "Today",
-      "nextWeek": "Next week",
-      "nextDay": "Next day",
       "emptyTitle": "Nothing to show yet",
       "emptyBody": "Add rooms and treatments in set-up, then book from this page.",
       "noTherapist": "No therapist",
@@ -22008,9 +22032,6 @@
       },
       "show": "Show",
       "dateNav": "Change day",
-      "prevDay": "Previous day",
-      "today": "Today",
-      "nextDay": "Next day",
       "listTitle": "Bookings",
       "erasedGuest": "Guest details erased",
       "guests": "{count, plural, one {# guest} other {# guests}}",
@@ -22477,8 +22498,6 @@
     "soFarLabel": "Complete or so far",
     "weekTitle": "Week {week}, {year}",
     "range": "{from} to {to}",
-    "earlier": "Earlier period",
-    "later": "Later period",
     "business": "Whole business",
     "cols": {
       "figure": "Figure",
@@ -22527,9 +22546,7 @@
       "body": "Against the week before",
       "see": "See the summary",
       "loadFailed": "Last week's figures couldn't be loaded. Refresh the page to try again."
-    },
-    "earlierShort": "Earlier",
-    "laterShort": "Later"
+    }
   },
   "departmentLimits": {
     "checkFailed": "We could not check what your department covers here. Nothing has been changed. Please try again.",
@@ -22578,8 +22595,8 @@
     "guests": "Guests",
     "guestCount": "{count, plural, one {# guest} other {# guests}}",
     "days": "Days",
-    "earlier": "Earlier days",
-    "later": "Later days",
+    "earlier": "Previous days",
+    "later": "Next days",
     "loadingTimes": "Looking for times",
     "noTimes": "No times left on {date}.",
     "nextDay": "Try the next day",
@@ -23047,8 +23064,6 @@
     "propertyLabel": "Property",
     "allProperties": "All properties",
     "show": "Show",
-    "previousMonth": "Previous month",
-    "nextMonth": "Next month",
     "noProperty": "You have no property to show in Finance.",
     "busy": "The figures are being worked out right now. Try again in a moment.",
     "twoStep": {
@@ -24846,8 +24861,6 @@
       },
       "week": {
         "title": "Week of {day}",
-        "previous": "Previous week",
-        "next": "Next week",
         "answer": {
           "over": "The rota is {amount} above its budget.",
           "under": "The rota is {amount} below its budget.",
@@ -25023,8 +25036,6 @@
       "title": "CAPEX",
       "description": "Big purchases the business will use for more than a year. {place}, {year}.",
       "ask": "Ask for a purchase",
-      "previousYear": "Previous year",
-      "nextYear": "Next year",
       "everyProperty": "All properties",
       "download": "CAPEX",
       "figures": {
@@ -26067,8 +26078,6 @@
         "description": "Count the cash and hand it in. This page shows no sales.",
         "countTitle": "Count {till}",
         "where": "{property}, {day}",
-        "previousDay": "Previous day",
-        "nextDay": "Next day",
         "none1": "No till to count here",
         "none2": "Tills are added in Finance set-up, under Daily close. Ask whoever manages Finance.",
         "closed": "This day is closed. Ask a manager to open it again if a count is wrong.",
@@ -26138,8 +26147,6 @@
       },
       "day": {
         "title": "Daily close",
-        "previousDay": "Previous day",
-        "nextDay": "Next day",
         "about": {
           "not_started": "{property}. Nothing is entered yet.",
           "draft": "{property}. Not handed in yet.",

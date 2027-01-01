@@ -9,7 +9,13 @@ export type ChosenMonth = {
   to: string;
 };
 
-export type MonthView = { month: ChosenMonth | null; previous: string | null; next: string | null };
+export type MonthView = {
+  month: ChosenMonth | null;
+  previous: string | null;
+  next: string | null;
+  /** Back to the latest records; null while they are on show. */
+  latest: string | null;
+};
 
 const plus = (first: string, n: number) => {
   const [y, m] = first.split("-").map(Number) as [number, number];
@@ -44,7 +50,8 @@ export function monthView({
   };
   const first =
     typeof month === "string" && /^20\d{2}-(0[1-9]|1[0-2])$/.test(month) ? `${month}-01` : null;
-  if (!first || first > thisMonth) return { month: null, previous: href(thisMonth), next: null };
+  if (!first || first > thisMonth)
+    return { month: null, previous: href(thisMonth), next: null, latest: null };
   const after = plus(first, 1);
   return {
     month: {
@@ -55,6 +62,7 @@ export function monthView({
     },
     previous: first > start ? href(plus(first, -1)) : null,
     next: href(first === thisMonth ? null : after),
+    latest: href(null),
   };
 }
 

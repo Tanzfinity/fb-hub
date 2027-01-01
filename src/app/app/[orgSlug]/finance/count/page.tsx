@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DaySteps } from "@/components/ui/date-steps";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { TintBox } from "@/components/ui/tint-box";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
-import { addDays, formatDate, isoToLondonLocal } from "@/core/time";
+import { formatDate, isoToLondonLocal } from "@/core/time";
 import { formatPence } from "@/core/money";
 import { loadMyTills } from "@/modules/finance/close-load";
 import { TillCountForm, WaitingCounts } from "@/modules/finance/components/till-count-form";
@@ -63,11 +64,7 @@ export default async function CountPage({
       <FinanceTabs ws={ws} />
       <WaitingCounts userId={ws.user.id} />
       <MonthBar
-        title={formatDate(day)}
-        steps={{
-          previous: { href: at(addDays(day, -1)), label: t("previousDay") },
-          next: day < today ? { href: at(addDays(day, 1)), label: t("nextDay") } : null,
-        }}
+        steps={<DaySteps as="h2" day={day} today={today} href={at} name="day" last={today} />}
       />
       {properties.length === 0 ? <EmptyState title={t("none1")} body={t("none2")} /> : null}
       {properties.map((p) => (

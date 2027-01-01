@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DateSteps } from "@/components/ui/date-steps";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
@@ -11,6 +12,7 @@ import { formatPence } from "@/core/money";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
 import { accountsCheck, ownedTotals } from "@/modules/finance/assets";
+import { yearName } from "@/modules/finance/budget";
 import { buyingPlaces, capexView } from "@/modules/finance/capex-page";
 import { lifeWords } from "@/modules/finance/capex-words";
 import {
@@ -295,6 +297,9 @@ async function Check({
   if (!company) return null;
   const saved = await loadCapexCheck(ws, company.id, year);
   const sum = accountsCheck(saved);
+  const td = await getTranslations("common.dates");
+  const now = monthOf(londonToday());
+  const thisYear = year <= now && now < addMonths(year, 12);
   const to = (o: { year?: string; company?: string }) =>
     `${here}?property=all&year=${o.year ?? year}&company=${o.company ?? company.id}#check`;
   const link = "text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline";
@@ -304,13 +309,15 @@ async function Check({
         <p className="max-w-3xl">
           {t("check.hint", { company: company.name, month: formatMonth(year) })}
         </p>
-        <nav className="flex flex-wrap gap-x-5" aria-label={t("check.year")}>
-          <Link href={to({ year: addMonths(year, -12) })} className={link}>
-            {t("previousYear")}
-          </Link>
-          <Link href={to({ year: addMonths(year, 12) })} className={link}>
-            {t("nextYear")}
-          </Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <DateSteps
+            label={t("check.year")}
+            previous={{ href: to({ year: addMonths(year, -12) }), label: td("previousYear") }}
+            next={{ href: to({ year: addMonths(year, 12) }), label: td("nextYear") }}
+            now={thisYear ? null : { href: to({ year: now }), label: td("thisYear") }}
+          >
+            {yearName(year)}
+          </DateSteps>
           {companies
             .filter((c) => c.id !== company.id)
             .map((c) => (
@@ -318,7 +325,7 @@ async function Check({
                 {c.name}
               </Link>
             ))}
-        </nav>
+        </div>
       </BoxBody>
       {sum ? (
         <>

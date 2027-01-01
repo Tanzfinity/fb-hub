@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { MfaRequired } from "@/components/mfa/mfa-required";
-import { PreviousNext } from "@/components/ui/previous-next";
+import { DateSteps } from "@/components/ui/date-steps";
 import { loaded } from "@/lib/supabase/loaded";
 import { createClient } from "@/lib/supabase/server";
 import { formatMonth } from "@/modules/finance/months";
@@ -26,6 +26,7 @@ export default async function HeadcountPage({
   const { year } = await searchParams;
   const ws = await getHrWorkspace(orgSlug);
   const t = await getTranslations("hr.plan.headcount");
+  const td = await getTranslations("common.dates");
   const slug = ws.organisation.slug;
   const path = `/app/${slug}/staff/hr-plan/headcount`;
   const header = <PlanHeader ws={ws} page="headcount" />;
@@ -50,27 +51,30 @@ export default async function HeadcountPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">
-          {t("year", {
-            from: formatMonth(plan.year),
-            to: formatMonth(monthOn(plan.year, 11)),
-          })}
-        </h2>
-        <PreviousNext
-          previous={
-            // back to the year the business started here, and at least to last year
-            plan.year > since || plan.year > monthOn(plan.today, -12)
-              ? { href: `${path}?year=${before}`, label: t("yearBefore") }
-              : null
-          }
-          next={
-            after <= monthOn(plan.today, 24)
-              ? { href: `${path}?year=${after}`, label: t("yearAfter") }
-              : null
-          }
-        />
-      </div>
+      <DateSteps
+        as="h2"
+        previous={
+          // back to the year the business started here, and at least to last year
+          plan.year > since || plan.year > monthOn(plan.today, -12)
+            ? { href: `${path}?year=${before}`, label: t("yearBefore") }
+            : null
+        }
+        next={
+          after <= monthOn(plan.today, 24)
+            ? { href: `${path}?year=${after}`, label: t("yearAfter") }
+            : null
+        }
+        now={
+          plan.year <= plan.today && plan.today < after
+            ? null
+            : { href: path, label: td("thisYear") }
+        }
+      >
+        {t("year", {
+          from: formatMonth(plan.year),
+          to: formatMonth(monthOn(plan.year, 11)),
+        })}
+      </DateSteps>
       <HeadcountList slug={slug} plan={plan} />
       {plan.places.length ? <PlanPosition slug={slug} plan={plan} /> : null}
       <HeadcountCost slug={slug} plan={plan} />

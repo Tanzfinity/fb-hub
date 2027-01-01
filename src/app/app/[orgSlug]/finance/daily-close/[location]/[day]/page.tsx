@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DaySteps } from "@/components/ui/date-steps";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { OpenRow, OpenRows } from "@/components/ui/open-row";
-import { PreviousNext } from "@/components/ui/previous-next";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, getWorkspace } from "@/core/tenancy";
-import { addDays, formatClock, formatDateTime } from "@/core/time";
+import { formatClock, formatDateTime } from "@/core/time";
 import { loadDay, loadMonthOfDays } from "@/modules/finance/close-load";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { Answer, type Headline } from "@/modules/finance/components/dash/headline";
@@ -265,13 +265,12 @@ export default async function DayPage({
       <FinanceTabs ws={ws} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <CashSwitch ws={ws} setup={setup} at="close" />
-        <PreviousNext
-          previous={{ href: `${base}/${location}/${addDays(day, -1)}`, label: t("previousDay") }}
-          next={
-            day < record.today
-              ? { href: `${base}/${location}/${addDays(day, 1)}`, label: t("nextDay") }
-              : null
-          }
+        <DaySteps
+          day={day}
+          today={record.today}
+          href={(d) => `${base}/${location}/${d}`}
+          name={null}
+          last={record.today}
         />
       </div>
       {record.sent_back?.reason && status !== "closed" ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DateSteps } from "@/components/ui/date-steps";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
@@ -42,6 +43,7 @@ export default async function CapexPage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("finance.capex");
+  const td = await getTranslations("common.dates");
   const say = (await getTranslations("finance")) as unknown as Say;
   const base = `/app/${ws.organisation.slug}/finance/capex`;
   const gate = await capexGate(ws, { title: t("title"), next: base });
@@ -201,6 +203,7 @@ export default async function CapexPage({
     ...earlier.map((r, i) => row(r, i ? undefined : t("list.earlier"))),
   ];
   const month = monthOf(londonToday());
+  const thisYear = year.year <= month && month < addMonths(year.year, 12);
   const { count } = ownedTotals(owned);
 
   return (
@@ -227,11 +230,16 @@ export default async function CapexPage({
       />
       <FinanceTabs ws={ws} />
       <MonthBar
-        title={name}
-        steps={{
-          previous: { href: at(addMonths(year.year, -12)), label: t("previousYear") },
-          next: { href: at(addMonths(year.year, 12)), label: t("nextYear") },
-        }}
+        steps={
+          <DateSteps
+            as="h2"
+            previous={{ href: at(addMonths(year.year, -12)), label: td("previousYear") }}
+            next={{ href: at(addMonths(year.year, 12)), label: td("nextYear") }}
+            now={thisYear ? null : { href: at(month), label: td("thisYear") }}
+          >
+            {name}
+          </DateSteps>
+        }
         properties={[
           { value: "all", label: t("everyProperty") },
           ...places.map((p) => ({ value: p.id, label: p.name })),

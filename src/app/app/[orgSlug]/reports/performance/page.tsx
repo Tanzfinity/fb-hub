@@ -4,10 +4,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DateSteps } from "@/components/ui/date-steps";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import type { BoxTone } from "@/components/ui/tint-box";
-import { Button } from "@/components/ui/button";
-import Link from "@/components/ui/link";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { twoStepOk } from "@/core/two-step";
 import { getCurrentProperty } from "@/core/properties";
@@ -36,6 +35,12 @@ const TONES: BoxTone[] = ["mauve", "cream", "peach"];
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+const STEP_WORDS = {
+  week: ["previousWeek", "nextWeek"],
+  month: ["previousMonth", "nextMonth"],
+  year: ["previousYear", "nextYear"],
+} as const;
+
 /**
  * Performance summary: five figures per site and for the whole business, for a week, month or
  * year, against the period before and the same period last year. Worked out when opened
@@ -51,6 +56,8 @@ export default async function PerformanceSummaryPage({
   requireModule(ws, "reporting");
   if (!can(ws, "reports.view")) notFound();
   const t = await getTranslations("performance");
+  const td = await getTranslations("common.dates");
+  const tm = await getTranslations("common.months");
 
   const periods = resolvePerformancePeriod({
     kind: one(sp.period),
@@ -125,26 +132,31 @@ export default async function PerformanceSummaryPage({
             { href: here(current.kind, { soFar: true }), label: t("soFar"), active: current.soFar },
           ]}
         />
-        <div className="flex items-center gap-2 sm:ml-auto">
-          <Button asChild variant="secondary" aria-label={t("earlier")}>
-            <Link href={here(current.kind, { start: stepPeriod(current, -1) })}>
-              {t("earlierShort")}
-            </Link>
-          </Button>
-          <div className="min-w-0 text-center">
-            <p className="font-bold">{title(current)}</p>
-            <p className="text-muted-foreground text-sm">
-              {t("range", { from: formatDate(current.from), to: formatDate(current.to) })}
-            </p>
-          </div>
-          {periods.canGoForward ? (
-            <Button asChild variant="secondary" aria-label={t("later")}>
-              <Link href={here(current.kind, { start: stepPeriod(current, 1) })}>
-                {t("laterShort")}
-              </Link>
-            </Button>
-          ) : null}
-        </div>
+        <DateSteps
+          className="sm:ml-auto"
+          previous={{
+            href: here(current.kind, { start: stepPeriod(current, -1) }),
+            label: td(STEP_WORDS[current.kind][0]),
+          }}
+          next={
+            periods.canGoForward
+              ? {
+                  href: here(current.kind, { start: stepPeriod(current, 1) }),
+                  label: td(STEP_WORDS[current.kind][1]),
+                }
+              : null
+          }
+          now={
+            periods.canGoForward
+              ? { href: here(current.kind, { soFar: current.soFar }), label: tm("latest") }
+              : null
+          }
+        >
+          <span className="block">{title(current)}</span>
+          <span className="text-muted-foreground block text-sm font-normal">
+            {t("range", { from: formatDate(current.from), to: formatDate(current.to) })}
+          </span>
+        </DateSteps>
       </div>
 
       {limits.failed ? <DepartmentLimit area="report" failed /> : null}

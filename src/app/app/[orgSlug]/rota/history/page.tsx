@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -118,21 +116,7 @@ export default async function RotaHistoryPage({
         label={t("title")}
         tabs={TABS.map((k) => ({ href: link(monday, k), label: t(k), active: k === tab }))}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
-        </p>
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
-      </div>
+      <WeekSteps monday={monday} thisMonday={parseWeek(undefined, londonToday())} href={link} />
       {coversWholeProperty(ws, current.id) ? null : <Alert tone="info">{td("history")}</Alert>}
 
       {tab === "edits" ? (

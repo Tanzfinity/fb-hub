@@ -781,8 +781,15 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         labels={viewLabels}
       />
       <RotaNav
+        monday={monday}
         prevHref={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
         nextHref={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
+        nowHref={
+          monday === parseWeek(undefined, today)
+            ? null
+            : link({ week: parseWeek(undefined, today), day: today })
+        }
+        hereHref={link({})}
       />
     </>
   );
