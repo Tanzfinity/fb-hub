@@ -279,6 +279,10 @@ begin
     'fin_decide_bill select public.fin_decide_bill(@org, @bill, null, ''approve'')',
     -- a photo of a bill has no amount
     'fin_send_bill select public.fin_send_bill(@org, @loc, gen_random_uuid(), ''{"pages": []}'')', 'fin_set_photo_aside select public.fin_set_photo_aside(@org, gen_random_uuid(), null)',
+    -- a company and its accounting software: no amount (stage 5A)
+    'fin_link_start select public.fin_link_start(@org, @com, ''xero'')', 'fin_link_found select public.fin_link_found(@org, gen_random_uuid())', 'fin_link_choose select public.fin_link_choose(@org, gen_random_uuid(), ''x'')',
+    'fin_link_options select public.fin_link_options(@org, gen_random_uuid(), null, ''{"can_send": true}'')', 'fin_links_switch select public.fin_links_switch(@org, false)', 'fin_link_check select public.fin_link_check(@org, gen_random_uuid())',
+    'fin_link_may_end select public.fin_link_may_end(@org, gen_random_uuid())', 'fin_link_end select public.fin_link_end(@org, gen_random_uuid())',
     -- outside Finance: what a department is, which decides the part of the business it starts in
     'departments update public.departments set archived_at = now() where id = @bar returning id', 'departments update public.departments set name = ''Renamed'' where id = @bar returning id',
     'fin_release_wages select public.fin_release_wages(@org, @loc, ''2026-06-01'')', 'fin_set_month_status select public.fin_set_month_status(@org, @loc, ''2026-06-01'', ''open'', ''because'')',

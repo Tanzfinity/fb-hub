@@ -163,7 +163,7 @@ begin
     union all select w::text from private.jobs w where organisation_id = org union all select a::text from public.audit_logs a where organisation_id = org and entity_type like 'integration%' union all select h::text from private.hr_access_log h where organisation_id = org
     union all select s::text from private.hr_partner_inbox s where organisation_id = org union all select s::text from public.notifications s where organisation_id = org and kind like 'hr.%') x);
   -- an amount counts only as a number of its own: a random id or a time can hold the same digits
-  n := 0; foreach word in array secrets loop if case when word ~ '^[0-9]+$' then q ~ ('(^|[^0-9a-zA-Z.-])' || word || '([^0-9a-zA-Z-]|$)') else position(word in q) > 0 end then n := n + 1; fails := fails || ('O5 kept: ' || word); end if; end loop;
+  n := 0; foreach word in array secrets loop if (case when word ~ '^[0-9]+$' then q ~ ('(^|[^0-9a-zA-Z.-])' || word || '([^0-9a-zA-Z-]|$)') else position(word in q) > 0 end) then n := n + 1; fails := fails || ('O5 kept: ' || word); end if; end loop;
   if n = 0 and length(q) > 1000 then npass := npass + 1; end if;
 
   -- O3 Disconnected: what waits is cancelled, what had no answer says so, the credential is gone, the numbers stay.
