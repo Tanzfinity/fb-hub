@@ -1,51 +1,42 @@
 -- Rollback of 20270207100010_rota_with_leavers.sql: one shift of somebody who left stops a week from being published again. Put the old app back first: the new one calls publish_rota_week().
-CREATE OR REPLACE FUNCTION private.shift_before_write()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+do $p$
 declare
-  v_user uuid;
-begin
-  -- Somebody was erased: only their name leaves the record.
-  if tg_op = 'UPDATE' and private.only_person_gone(to_jsonb(old), to_jsonb(new), '{membership_id,created_by}') then return new; end if;
-  if new.membership_id is not null and not private.member_at_location(new.membership_id, new.location_id) then
-    raise exception 'That person does not work at this property.' using errcode = 'P0001';
-  end if;
-  if new.department_id is not null and not exists (
-    select 1 from public.departments d where d.id = new.department_id and d.location_id = new.location_id
-  ) then
-    raise exception 'That department is not at the chosen property.' using errcode = 'P0001';
-  end if;
-  -- A department-limited manager can only rota people from that department.
-  if new.membership_id is not null and new.department_id is not null
-     and (select auth.uid()) is not null
-     and (tg_op = 'INSERT' or new.membership_id is distinct from old.membership_id
-          or new.department_id is distinct from old.department_id)
-     and private.has_permission(new.organisation_id, 'rota.manage')
-     and not private.manages_all_departments(new.organisation_id, new.location_id) then
-    select user_id into v_user from public.memberships where id = new.membership_id;
-    if not private.person_can_access_department(new.organisation_id, v_user, new.location_id, new.department_id) then
-      raise exception 'That person is not in this department''s team.' using errcode = 'P0001';
+  d text := pg_get_functiondef('private.shift_before_write()'::regprocedure);
+  was1 constant text := $q$  -- The person is checked when they are given the shift. Somebody who left since keeps it until the week is published:
+  -- publish_rota_week() makes it an open shift. revert_rota_week() decides for itself.
+  if new.membership_id is not null
+     and (tg_op = 'INSERT' or new.membership_id is distinct from old.membership_id or new.location_id is distinct from old.location_id)
+     and coalesce(current_setting('fbhub.rota_action', true), '') <> 'reverted' then
+    select (new.starts_at at time zone coalesce(o.timezone, 'Europe/London'))::date, m.ends_on into v_day, v_last
+      from public.memberships m join public.organisations o on o.id = m.organisation_id where m.id = new.membership_id;
+    if not (private.member_at_location(new.membership_id, new.location_id) or private.member_works_on(new.membership_id, new.location_id, v_day)) then
+      raise exception 'That person does not work at this property.' using errcode = 'P0001';
+    end if;
+    -- A draft may still be moved about; a shift that staff can see may not go to somebody who has left by then.
+    if new.status = 'published' and v_day > v_last then
+      raise exception 'Their last day is %, before this shift.', to_char(v_last, 'DD/MM/YYYY') using errcode = 'P0001';
     end if;
   end if;
-  if new.membership_id is not null and exists (
-    select 1 from public.shifts s
-    where s.membership_id = new.membership_id and s.id <> new.id
-      and tstzrange(s.starts_at, s.ends_at) && tstzrange(new.starts_at, new.ends_at)
-  ) then
-    raise exception 'This person already has a shift at that time.' using errcode = 'P0001';
+$q$;
+  now1 constant text := $q$  if new.membership_id is not null and not private.member_at_location(new.membership_id, new.location_id) then
+    raise exception 'That person does not work at this property.' using errcode = 'P0001';
   end if;
-  if tg_op = 'INSERT' and coalesce(current_setting('fbhub.rota_restore', true), '') <> 'on' then
-    new.status := 'draft';
-    new.published_at := null;
-  end if;
-  new.updated_at := now();
-  return new;
-end;
-$function$
-;
+$q$;
+  was2 constant text := $q$declare
+  v_user uuid;
+  v_day date;
+  v_last date;
+$q$;
+  now2 constant text := $q$declare
+  v_user uuid;
+$q$;
+begin
+  if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'private.shift_before_write has changed: read it again.'; end if;
+  d := replace(d, was1, now1);
+  if (length(d) - length(replace(d, was2, ''))) / length(was2) <> 1 then raise exception 'private.shift_before_write has changed: read it again.'; end if;
+  d := replace(d, was2, now2);
+  execute d;
+end $p$;
 
 CREATE OR REPLACE FUNCTION public.publish_rota(p_organisation_id uuid, p_location_id uuid, p_week_start date)
  RETURNS integer
@@ -150,87 +141,23 @@ end;
 $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.revert_rota_week(p_organisation_id uuid, p_location_id uuid, p_week_start date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+do $p$
 declare
-  v_tz text;
-  v_from timestamptz;
-  v_to timestamptz;
-  r record;
-  v_restored int := 0;
-  v_reverted int := 0;
-  v_drafts int := 0;
-  pv jsonb;
+  d text := pg_get_functiondef('public.revert_rota_week(uuid,uuid,date)'::regprocedure);
+  was1 constant text := $q$    values (r.shift_id, p_organisation_id, p_location_id,
+            private.shift_person_still(nullif(pv ->> 'membership_id', '')::uuid, p_location_id, (pv ->> 'starts_at')::timestamptz),$q$;
+  now1 constant text := $q$    values (r.shift_id, p_organisation_id, p_location_id, nullif(pv ->> 'membership_id', '')::uuid,$q$;
+  was2 constant text := $q$    update public.shifts set
+      membership_id = private.shift_person_still(nullif(pv ->> 'membership_id', '')::uuid, p_location_id, (pv ->> 'starts_at')::timestamptz),$q$;
+  now2 constant text := $q$    update public.shifts set
+      membership_id = nullif(pv ->> 'membership_id', '')::uuid,$q$;
 begin
-  if not (private.module_member(p_organisation_id, 'rota')
-          and private.has_permission(p_organisation_id, 'rota.manage')
-          and private.can_access_location(p_organisation_id, p_location_id)) then
-    raise exception 'You cannot change this rota.' using errcode = '42501';
-  end if;
-  select coalesce(timezone, 'Europe/London') into v_tz from public.organisations where id = p_organisation_id;
-  v_from := (p_week_start::timestamp) at time zone v_tz;
-  v_to := ((p_week_start + 7)::timestamp) at time zone v_tz;
-  perform set_config('fbhub.rota_action', 'reverted', true);
-  -- Changed published shifts go back to their published version.
-  for r in
-    select s.id, s.published_version from public.shifts s
-    where s.organisation_id = p_organisation_id and s.location_id = p_location_id
-      and s.status = 'published' and s.changed_since_publish
-      and s.starts_at >= v_from and s.starts_at < v_to
-      and private.can_manage_department(p_organisation_id, p_location_id, s.department_id)
-  loop
-    pv := r.published_version;
-    update public.shifts set
-      membership_id = nullif(pv ->> 'membership_id', '')::uuid,
-      department_id = nullif(pv ->> 'department_id', '')::uuid,
-      starts_at = (pv ->> 'starts_at')::timestamptz, ends_at = (pv ->> 'ends_at')::timestamptz,
-      break_minutes = (pv ->> 'break_minutes')::int, break_start = nullif(pv ->> 'break_start', '')::time,
-      role_label = pv ->> 'role_label', notes = pv ->> 'notes',
-      is_training = coalesce((pv ->> 'is_training')::boolean, false),
-      required_skill_id = nullif(pv ->> 'required_skill_id', '')::uuid
-    where id = r.id;
-    v_reverted := v_reverted + 1;
-  end loop;
-  -- Drafts that were never published come off (kept in the history).
-  with gone as (
-    delete from public.shifts s
-    where s.organisation_id = p_organisation_id and s.location_id = p_location_id
-      and s.status = 'draft' and s.starts_at >= v_from and s.starts_at < v_to
-      and private.can_manage_department(p_organisation_id, p_location_id, s.department_id)
-    returning 1
-  )
-  select count(*) into v_drafts from gone;
-  -- Published shifts taken off but not yet announced come back.
-  perform set_config('fbhub.rota_restore', 'on', true);
-  for r in
-    select h.* from public.shift_history h
-    where h.organisation_id = p_organisation_id and h.location_id = p_location_id
-      and h.action = 'cancelled' and h.was_published and h.announced_at is null
-      and h.shift_starts_at >= v_from and h.shift_starts_at < v_to
-      and private.can_manage_department(p_organisation_id, p_location_id, nullif(h.before ->> 'department_id', '')::uuid)
-  loop
-    pv := coalesce(r.before -> 'published_version', r.before);
-    insert into public.shifts (id, organisation_id, location_id, membership_id, department_id, starts_at, ends_at,
-                               break_minutes, break_start, role_label, notes, is_training, required_skill_id,
-                               status, published_at, published_version, previous_version)
-    values (r.shift_id, p_organisation_id, p_location_id, nullif(pv ->> 'membership_id', '')::uuid,
-            nullif(pv ->> 'department_id', '')::uuid, (pv ->> 'starts_at')::timestamptz, (pv ->> 'ends_at')::timestamptz,
-            (pv ->> 'break_minutes')::int, nullif(pv ->> 'break_start', '')::time, pv ->> 'role_label', pv ->> 'notes',
-            coalesce((pv ->> 'is_training')::boolean, false), nullif(pv ->> 'required_skill_id', '')::uuid,
-            'published', (r.before ->> 'published_at')::timestamptz, pv, r.before -> 'previous_version');
-    update public.shift_history set announced_at = now(), withdrawn_at = now() where id = r.id;
-    v_restored := v_restored + 1;
-  end loop;
-  perform set_config('fbhub.rota_restore', '', true);
-  perform set_config('fbhub.rota_action', '', true);
-  return jsonb_build_object('reverted', v_reverted, 'drafts', v_drafts, 'restored', v_restored);
-end;
-$function$
-;
+  if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'public.revert_rota_week has changed: read it again.'; end if;
+  d := replace(d, was1, now1);
+  if (length(d) - length(replace(d, was2, ''))) / length(was2) <> 1 then raise exception 'public.revert_rota_week has changed: read it again.'; end if;
+  d := replace(d, was2, now2);
+  execute d;
+end $p$;
 
 drop function public.publish_rota_week(uuid, uuid, date);
 drop function private.shift_person_still(uuid, uuid, timestamptz);
