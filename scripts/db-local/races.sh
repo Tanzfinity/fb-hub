@@ -31,6 +31,7 @@
 #   R34 two people type the same new bill, each in their own way: one bill      R35 two bills are joined to one delivery: it is on one
 #   R36 a bill is paid twice at once: one payment  R37 a bill that a till paid is approved twice at once: one payment, on the day of the till
 #   R38 a demo that ran out is bought, and R39 kept, just before the job deletes it: it stays; R40 bought just after: it is gone, and the Console says so
+#   R41 one delivery is sent twice at the same moment: booked once      R42 two managers give one open shift to two people: one of them has it
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -414,8 +415,17 @@ yes="select public.fin_decide_bill('$org', '$b1', '$seen', 'approve')"
 race "R37 a bill that a till paid is approved twice at once" "$o2" "$yes" "$o2" "$yes" \
   "select (select approval from private.fin_bills where id = '$b1') || ' ' || count(*) || ' ' || sum(amount_pence) || ' ' || bool_and(paid_on = current_date - 1) from private.fin_bill_payments where bill_id = '$b1'" "approved 1 2500 true"
 
+twice="$(q 'select gen_random_uuid()')"
+book="select public.st_book_delivery('$org', '$loc', null, 'DN 1', '[{\"item_id\": \"$item\", \"quantity\": 5}]', '$twice')"
+race "R41 one delivery is sent twice at the same moment" "$o1" "$book" "$o1" "$book" \
+  "select count(*) || ' ' || sum(quantity_change)::int from public.st_movements where batch_id = '$twice'" "1 5"
+open="$(q "insert into public.shifts (organisation_id, location_id, starts_at, ends_at) values ('$org', '$loc', now() + interval '20 days', now() + interval '20 days 6 hours') returning id")"
+race "R42 two managers give one open shift to two people" \
+  "$o1" "select public.assign_open_shift('$org', '$open', '$m1')" "$o2" "select public.assign_open_shift('$org', '$open', '$m2')" \
+  "select (membership_id = '$m1')::text from public.shifts where id = '$open'" true
+
 if ((fails > 0)); then
-  echo "$fails of 37 checks failed" >&2
+  echo "$fails of 39 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (37/37)"
+echo "RACE CHECKS PASSED (39/39)"
