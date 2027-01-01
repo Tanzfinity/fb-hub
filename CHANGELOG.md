@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Temperature limits can be read again (01/01/2027, not live)
+
+- **Food safety:** the limits beside a fridge, freezer or hot-holding unit showed a code word instead of the temperatures. They say, for example, "5°C or below" again, on the temperatures, records and equipment pages.
+
 ## Faults found by the end-to-end check (01/01/2027, not live)
 
 - **Shared tablets:** when somebody signs in while a page of a colleague is still open in another tab, nothing from that page is saved under the wrong name. The page says so, and answers waiting on the device (checklists, temperatures, cleaning, audits, counts, bills) wait until that colleague signs in again. The colleague's page is locked until they are back, so nobody can go on answering on it.
