@@ -1,6 +1,6 @@
 # Keeping every business's data safe: plan
 
-> **For agentic workers:** use superpowers:executing-plans, task by task, tests first. Status: **waiting for the owner's approval**. Nothing here has been built, bought or switched on.
+> **For agentic workers:** use superpowers:executing-plans, task by task, tests first. Status: **approved by the owner on 01/01/2027; stage 1 started.** Nothing bought or switched on. The choice between A and B (section 4) is still open.
 
 **Goal:** no business loses its data, whatever fails: a person's mistake, a fault in our code, an attack, or a supplier. Records and documents stay available for as long as the business uses Taventra Hub, and it can take them all with it.
 
