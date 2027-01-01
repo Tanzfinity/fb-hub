@@ -11,6 +11,9 @@ export type CheckinDay = (typeof CHECKIN_DAYS)[number];
 export const RATINGS = ["good", "some_concerns", "worried"] as const;
 export type Rating = (typeof RATINGS)[number];
 
+/** How long a plan and its check-ins can be kept: the limits of private.hr_retention_kinds, 3 months to 6 years. */
+export const KEEP_MONTHS = [3, 6, 12, 18, 24, 36, 48, 60, 72] as const;
+
 /** Signs in the order they are shown. Facts to talk about, never a score. */
 export const SIGN_KEYS = [
   "checkin_overdue",

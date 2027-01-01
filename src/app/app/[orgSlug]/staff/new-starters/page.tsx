@@ -4,14 +4,19 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/ui/feedback";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { WorkforceTabs } from "@/components/app-shell/section-tabs";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListRow, ListRows } from "@/components/ui/list-row";
+import Link from "@/components/ui/link";
+import { BoxBody } from "@/components/ui/open-row";
+import { TintBox } from "@/components/ui/tint-box";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
+import { KeepCheckins } from "@/modules/staff/components/keep-checkins";
 import { nextCheckin, signsByPerson } from "@/modules/staff/new-starters";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,15 +35,27 @@ export default async function NewStartersPage({
   const t = await getTranslations("staff.newStarters");
   const supabase = await createClient();
   const orgId = ws.organisation.id;
-  const [team, former, { properties }, { data: starters }, { data: signRows }, { data: leavers }] =
-    await Promise.all([
-      listTeam(ws),
-      listFormerPeople(ws),
-      getCurrentProperty(ws),
-      loaded(supabase.rpc("ns_new_starters", { p_org: orgId })),
-      loaded(supabase.rpc("ns_signs", { p_org: orgId })),
-      loaded(supabase.rpc("ns_early_leavers", { p_org: orgId, p_months: 12 })),
-    ]);
+  // With HR & Payroll every keeping time is chosen in HR set-up; here only without it.
+  const hrSetup = ws.enabledModules.has("hr_pay");
+  const showKeep = can(ws, "org.manage") || (hrSetup && can(ws, "hr.view"));
+  const [
+    team,
+    former,
+    { properties },
+    { data: starters },
+    { data: signRows },
+    { data: leavers },
+    keep,
+  ] = await Promise.all([
+    listTeam(ws),
+    listFormerPeople(ws),
+    getCurrentProperty(ws),
+    loaded(supabase.rpc("ns_new_starters", { p_org: orgId })),
+    loaded(supabase.rpc("ns_signs", { p_org: orgId })),
+    loaded(supabase.rpc("ns_early_leavers", { p_org: orgId, p_months: 12 })),
+    showKeep ? loaded(supabase.rpc("ns_keep_months", { p_org: orgId })) : null,
+  ]);
+  const keepMonths = keep?.data ?? null;
   const nameOf = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const siteName = new Map(properties.map((p) => [p.id, p.name]));
   const signs = signsByPerson(signRows ?? []);
@@ -119,6 +136,26 @@ export default async function NewStartersPage({
           )}
         </CardContent>
       </Card>
+
+      {keepMonths === null ? null : (
+        <TintBox heading="h2" tone="peach" title={t("keep.title")}>
+          <BoxBody>
+            {hrSetup ? (
+              <>
+                <p>{t("keep.now", { months: keepMonths })}</p>
+                {can(ws, "hr.view") ? (
+                  <Button asChild variant="secondary" size="md" className="self-start">
+                    <Link href={`${base}/staff/hr-setup`}>{t("keep.inHr")}</Link>
+                  </Button>
+                ) : null}
+              </>
+            ) : (
+              // Keyed on the saved time, so the choice shows it after saving.
+              <KeepCheckins key={keepMonths} orgSlug={ws.organisation.slug} months={keepMonths} />
+            )}
+          </BoxBody>
+        </TintBox>
+      )}
     </div>
   );
 }

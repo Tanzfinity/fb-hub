@@ -3,6 +3,7 @@ import {
   checksOf,
   dayTotals,
   nextStep,
+  restOfMonths,
   summaryOf,
   type DayFigures,
   type DayRow,
@@ -306,5 +307,25 @@ describe("summaryOf", () => {
     const mine = [row("2026-11-12", { status: "handed_in", my_part: "counted" })];
     expect(summaryOf(mine, "2026-11-14", me).next).toBeNull();
     expect(summaryOf([], "2026-11-14", me).cashDifference).toBeNull();
+  });
+});
+
+describe("restOfMonths: earlier days that nobody signed (01/01/2027)", () => {
+  const day = (d: string) => ({ day: d, status: "draft" as const, mine: true });
+  it("counts the days that are not named, by month", () => {
+    expect(
+      restOfMonths({
+        days: [day("2026-11-29"), day("2026-11-30"), day("2026-12-01")],
+        months: [
+          { month: "2026-11-01", n: 2 },
+          { month: "2026-12-01", n: 31 },
+        ],
+      }),
+    ).toEqual([{ month: "2026-12-01", n: 30 }]);
+  });
+  it("is empty when every day is named", () => {
+    expect(
+      restOfMonths({ days: [day("2026-12-31")], months: [{ month: "2026-12-01", n: 1 }] }),
+    ).toEqual([]);
   });
 });

@@ -2186,7 +2186,9 @@
       "six_months_soon": "Six months soon",
       "one_to_one_due": "One-to-ones due",
       "bill_to_approve": "Bills to approve",
-      "bill_question": "A question about a bill"
+      "bill_question": "A question about a bill",
+      "day_unsigned": "Days not signed in the daily close",
+      "starter_papers_unchecked": "Papers of a new starter to check"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -3001,7 +3003,20 @@
       "leaversTitle": "Early leavers",
       "leaversHint": "Per site over the last 12 months: people who left within 90 days of starting, against everyone who started. Counts only.",
       "leaversLine": "{leavers} left early of {starters} started",
-      "noLeavers": "No starters in the last 12 months."
+      "noLeavers": "No starters in the last 12 months.",
+      "keep": {
+        "title": "How long check-ins are kept",
+        "now": "The buddy, the check-ins and their notes are kept for {months} months after the first 90 days, or after the person leaves if that is sooner.",
+        "label": "Keep them for",
+        "months": "{months} months",
+        "hint": "Counted from the end of the first 90 days, or from leaving if that is sooner. After that they are deleted at night.",
+        "shorter": "Older check-ins than this are deleted tonight. They can't be brought back.",
+        "understood": "I understand that older check-ins are deleted",
+        "notUnderstood": "Tick that you understand that older check-ins are deleted.",
+        "save": "Save",
+        "saved": "Saved. Check-ins are kept for {months} months.",
+        "inHr": "Change it in HR set-up"
+      }
     },
     "profileTabs": {
       "details": "Details",
@@ -7815,7 +7830,8 @@
         "tips": "Tips and everybody's share, from the day they were paid",
         "surveys": "Survey answers, from the day the survey ends (the totals stay)",
         "questions": "Questions to HR, from the last answer",
-        "applicants": "Applicants, from the day of the decision"
+        "applicants": "Applicants, from the day of the decision",
+        "new_starters": "New starters' buddy and check-ins, from the end of the first 90 days (from leaving, if that is sooner)"
       },
       "time": {
         "months": "{n, plural, one {# month} other {# months}}",
@@ -17562,6 +17578,7 @@
       "availability_pending": "An availability change waiting",
       "timesheets_to_approve": "Timesheets to approve",
       "new_starter_checkin": "A new starter check-in due",
+      "starter_papers_unchecked": "Papers of a new starter to check",
       "letter_to_sign": "A letter to read",
       "six_months_soon": "Somebody reaches six months soon",
       "one_to_one_due": "One-to-ones due"
@@ -26430,6 +26447,7 @@
           "closed": "Days closed",
           "of": "{closed} of {of}",
           "toSign": "Waiting for a signature",
+          "earlier": "{n, plural, one {# day} other {# days}} of other months not signed",
           "changed": "{n, plural, one {# day} other {# days}} changed after closing",
           "cash": "Cash differences",
           "cashNote": "Of the days that are closed",
@@ -26492,6 +26510,17 @@
         "countMeta": "So that the gross profit is counted, not an estimate",
         "countTitle": "Stock count",
         "countFailed": "The stock counts did not load. Open this page again in a moment."
+      },
+      "earlier": {
+        "title": "Earlier days not signed",
+        "hint": "Days of other months, oldest first. A day of a closed month is not in this list.",
+        "count": "{n, plural, one {# day} other {# days}}",
+        "other": "Somebody else has to sign, because you counted a till or handed it in",
+        "oldest": "{n} days. The oldest is {day}",
+        "more": "{n, plural, one {# more day} other {# more days}} in {month}",
+        "places": "{n} more properties",
+        "placesHint": "My work has a line for each of them",
+        "failed": "The earlier days that nobody signed did not load. Open this page again in a moment."
       }
     },
     "used": {

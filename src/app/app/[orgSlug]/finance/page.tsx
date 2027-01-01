@@ -16,6 +16,7 @@ import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { NothingSpentForm } from "@/modules/finance/components/nothing-spent-form";
+import { EarlierDaysByProperty } from "@/modules/finance/components/earlier-days";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { BusinessView } from "@/modules/finance/components/dash/business-view";
 import { MonthHead } from "@/modules/finance/components/dash/head";
@@ -223,6 +224,17 @@ export default async function FinancePage({
       </div>
       <FinanceTabs ws={ws} />
       {setup.settings.set_up_at ? null : <SetupBox setup={setup} manage={manage} base={base} />}
+      {nothing ? null : (
+        // What has to be done lists the days of the month on the screen itself.
+        <Suspense key={view === "work" ? month : now} fallback={null}>
+          <EarlierDaysByProperty
+            {...{ ws, base }}
+            month={view === "work" ? month : now}
+            all={view === "work"}
+            named={setup.locations.length > 1}
+          />
+        </Suspense>
+      )}
       {nothing ? (
         setup.whole_business ? (
           <AddProperty ws={ws} />
