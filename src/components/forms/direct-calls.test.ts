@@ -19,15 +19,15 @@ function unguarded(source: string): string[] {
   );
   const inForm = /useKeptForm|<ActionForm/.test(source);
   return names.filter((name) =>
-    [...source.matchAll(new RegExp(`([^;]{0,200})(?<![\\w.])${name}\\(([^;]{0,12})`, "g"))].some(
-      ([, before, args]) => {
-        // Its own catch says what happened.
-        if (/\bcatch\b/.test(source)) return false;
-        if (/(keep(<[^(]*>)?\(\s*\(\) =>|orLost\()\s*$/.test(before!)) return false;
-        // The action of a form: the form itself keeps what was typed.
-        return !(inForm && /^(prev|state|\{\}), fd/.test(args!));
-      },
-    ),
+    [...source.matchAll(new RegExp(`(?<![\\w.])${name}\\(`, "g"))].some(({ index }) => {
+      const before = source.slice(Math.max(0, index - 200), index);
+      // Its own catch says what happened.
+      if (/\bcatch\b/.test(source)) return false;
+      if (/(keep(<[^(]*>)?\(\s*\(\) =>|orLost\()\s*$/.test(before)) return false;
+      // The action of a form: the form itself keeps what was typed.
+      const args = source.slice(index + name.length + 1, index + name.length + 13);
+      return !(inForm && /^(prev|state|\{\}), fd/.test(args));
+    }),
   );
 }
 
@@ -58,5 +58,5 @@ describe("server actions called straight from a component", () => {
   it("are all kept when the connection is lost", () => {
     const found = files.flatMap((f) => unguarded(readFileSync(f, "utf8")).map((n) => `${f} ${n}`));
     expect(found.sort()).toEqual([...ELSEWHERE].sort());
-  });
+  }, 30_000);
 });

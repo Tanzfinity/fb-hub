@@ -56,6 +56,9 @@ begin
   -- Outbox consumer for completed tasks (fixture only)
   insert into private.event_handlers (event_kind, job_kind) values ('task.completed', 'test.on_task_done');
 
+  -- What the monthly job does: this month has its partition, also in a database that stood for months.
+  perform private.business_events_ensure_partitions(0);
+
   -- E1 Each source writes one event of its kind, in the same transaction, with the actor and
   --    only the listed payload fields (no titles or notes); an in-range reading writes none
   perform set_config('request.jwt.claims', c_a, true);

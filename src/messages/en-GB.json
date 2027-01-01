@@ -11881,7 +11881,7 @@
           },
           "confirm": {
             "title": "Confirm and tell the team",
-            "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified.",
+            "body": "Read any warnings, for example someone who said they are not available. Tick the box to confirm <m>1</m>, then select <b>Publish</b> <m>2</m>. Everyone with a new, changed or removed shift is notified. If a coming shift belongs to somebody who has left by then, it becomes an open shift and the message says whose it was.",
             "alt": "The Publish this week window with two availability warnings, and the confirmation box and Publish button highlighted."
           },
           "history": {
@@ -12072,7 +12072,7 @@
         "steps": {
           "task": {
             "title": "Create a task",
-            "body": "Open <b>Tasks</b> and <b>New task</b>. Say what needs doing <m>1</m>, choose who does it <m>2</m>, and whether it repeats <m>3</m>, for example every week. Add a due time if it has one, then press <b>Create task</b> <m>4</m>. They see it in <b>My tasks</b> and in the Action Centre if it becomes overdue.",
+            "body": "Open <b>Tasks</b> and <b>New task</b>. Say what needs doing <m>1</m>, choose who does it <m>2</m>, and whether it repeats <m>3</m>, for example every week. Add a due time if it has one, then press <b>Create task</b> <m>4</m>. They see it in <b>My tasks</b> and in the Action Centre if it becomes overdue. To hand it to somebody else later, open the task and use <b>Give to</b>.",
             "alt": "The New task form, with the task, Assign to, Repeats and Create task controls highlighted."
           },
           "handover": {
@@ -12181,7 +12181,7 @@
           },
           "timesheets": {
             "title": "Check and approve the week",
-            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
+            "body": "Timesheets show each person's clocked time against their shifts. Move between weeks <m>1</m>. If something is wrong, open <b>Correct</b> <m>3</m> under the entry and fix the times with a note. If someone forgot to clock out, select <b>Add finish time</b>. For a whole shift nobody clocked, use <b>Add missing time</b>; people who left in the last 60 days are in the list too, for the days up to their last one. When the week looks right, approve each person, or everything at once <m>2</m>. <b>Download (CSV)</b> <m>4</m> gives the week's hours for your payroll.",
             "tip": "Nobody can approve their own timesheet. Someone who manages pay can reopen approved time, with a reason. The person is told.",
             "alt": "Timesheets, with the next week link, the Approve all button, the Correct panel and Download (CSV) highlighted."
           }

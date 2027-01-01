@@ -161,7 +161,7 @@ begin
   v := concat_ws(' ', (select count(*) from public.organisations where id in (oc, oh)), (select count(*) from private.demos where id in (dc, dh)), (select count(*) from public.audit_logs where organisation_id = oc), (select count(*) from auth.users where id in (uc, uh)),
     (select count(*) from auth.users where id in (ua, us, ue)), (select count(*) from public.organisations where id in (oe, og, od)), (select count(*) from private.storage_purge_queue q where q.path like oc || '/%'),
     (select count(*) from private.platform_audit_log l where l.action = 'demo.run_out' and l.organisation_id in (oc, oh) and l.admin_user_id is null and l.detail in ('{"business": "DF cleo"}', '{"business": "DF hana"}')),
-    pg_temp.r(ua, 'select count(*) from public.admin_activity(50) a where a.action = ''demo.run_out''', 'aal2'));
+    pg_temp.r(ua, 'select count(*) from public.admin_activity(50) a where a.action = ''demo.run_out'' and a.detail->>''business'' in (''DF cleo'', ''DF hana'')', 'aal2'));
   t := pg_temp.r(ua, format('select public.admin_create_demo(%L, ''own'', ''DF nia'', ''Contact Person'', %L, ''{tasks}'', %L)', dn, 'nia-' || sfx || '@example.test', today + 5), 'aal2');
   perform pg_temp.over(dn, 100);
   v2 := pg_temp.r(null, format('select public.demo_link(%L)', t));

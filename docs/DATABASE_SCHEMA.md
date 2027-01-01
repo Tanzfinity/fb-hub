@@ -913,6 +913,14 @@ All tables are in `private`: row-level security on, no policy and no grant. They
 | `20270205100010_business_stays` | 01/01/2027, not live | A real business, its properties, departments and people can't be deleted, emptied, moved or turned into a demo; `private.pms_purge()` keeps the daily hotel figures. Suites `business_stays_test.sql` 14/14, `clean_ups_listed_test.sql` 3/3 |
 | `20270205100030_holds_and_new_starters` | 01/01/2027, not live | A hold on a person also keeps closed cases and plans that name them; a new starter's plan without a start date counts from joining |
 | `20270205100020_demo_start_of_month` | 01/01/2027, not live | `private.demo_hr()`: last month's tips are shared among everybody at the property, so a demo can be built in the first days of a month. Suite `showcase_demo_test.sql` 15/15 on 1, 4, 15 and 31 January |
+| `20270207100010_rota_with_leavers` | 01/01/2027, not live | `private.member_works_on()` and `private.shift_person_still()`; `private.shift_before_write()` checks the person when they are given the shift; new `publish_rota_week()` opens coming shifts nobody can work and answers whose; `revert_rota_week()` does the same. Suite `leavers_test.sql` 28/28 (this and the next six) |
+| `20270207100020_tasks_of_leavers` | 01/01/2027, not live | A task checks its person only when that changes; the next copy of a repeating task has nobody when that person left |
+| `20270207100030_delivery_booked_once` | 01/01/2027, not live | `st_book_delivery()` locks the delivery, so it is booked once. `races.sh` R41 |
+| `20270207100040_assign_open_shift` | 01/01/2027, not live | New `assign_open_shift()`: the check and the change in one step. `races.sh` R42 |
+| `20270207100050_hours_of_leavers` | 01/01/2027, not live | `add_time_entry()` takes hours of somebody who left, up to their last day |
+| `20270207100060_checklist_latest_answer` | 01/01/2027, not live | `private.checklist_run_before_update()` counts the latest answer to each item |
+| `20270207100070_cash_check_own_day` | 01/01/2027, not live | `private.fin_cash_check()` uses the day of the business, not of the server |
+| `20270207100080_cash_events_own_day` | 01/01/2027, not live | `private.fin_cash_events()` counts its 400 days from the day of the business |
 | `20270122010010_demo_months_ready` | 30/12/2026 | A new copy of Oakmere has its Finance months worked out by the build |
 | `20270123010010_library_start` | 30/12/2026 | My work of a business without a decision about a regulation lists only those verified since it joined |
 | `20270123010020_finance_overview_faster` | 30/12/2026 | `fin_unentered` and `fin_asset_rows` with less work, same answers; new `private.fin_source_none` |
