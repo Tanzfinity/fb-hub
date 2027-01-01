@@ -17,8 +17,9 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | Questions to HR (a removed one goes the next night) | the last message | 24 months | 1 to 120 | `hr-retention` |
 | A survey's written answers and its split by group. The totals stay | its end | 12 months | 1 to 120 | `hr-retention` |
 | Applicants. Without a decision: at least 12 months after the last step | the decision | 7 months | 1 to 24 | `hr-retention` |
-| Online event enquiries (a booking keeps its own details) | the day it came | 12 months | 3 to 36 | `ev-enquiries-purge` |
+| Online event enquiries (a booking keeps its own details, and the report keeps the count) | the day it came | 12 months | 3 to 36 | `ev-enquiries-purge` |
 | Name, contact details, notes and room of a spa guest (the visit stays), and blocked spa time | the visit | 24 months | 1 to 84 | `spa-consult-purge` |
+| The description and notes of a refusal (the refusal stays) | the day it was written down | 12 months | 3 to 72 | `fnb-retention` |
 | Spa consultation answers and the decision note. A new time counts for answers given after it | the consultation | chosen when consultations are switched on | 1 to 120 | `spa-consult-purge` |
 
 **Kept for longer:** a hold on a person ("Kept for longer" in HR set-up) keeps the HR records of that person, and since 20270205100030 also closed cases and plans that name them. Surveys aren't about one person, so a hold doesn't change them. Ended holds go after a year.
@@ -29,8 +30,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 
 | What | When | Why |
 |---|---|---|
-| A deleted person, with their personal details, pay rates, rota and time records in that business | 10 years after they were deleted, later if a hold is open. **Somebody who has left but was never deleted stays** | Data protection: not for ever |
-| **Refusals log and the 86 list** | 12 months | Descriptions of guests |
+| A deleted person: name, email, invitation, personal details, documents, HR records, and the notes and photos about them. Section 4 says what stays without the name | 10 years after they were deleted, later if a hold is open. **Somebody who has left but was never deleted stays** | Data protection: not for ever |
 | **A new starter's plan and check-ins** | About 15 months after the start (or after joining, when no start date is entered), or 12 after leaving | Notes about a person |
 | **Right-to-work papers a new starter sent and nobody has checked** | 90 days, or when the person leaves; not sent: 1 day | Copies of passports |
 | Who could follow somebody (successors) | The night after that person leaves | No use any more |
@@ -38,7 +38,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | Who owned a lost item (the item stays) | 90 days after it is closed | Details of guests |
 | Event drafts, and proposals and contracts nobody accepted | 12 months after the event | Accepted versions and issued invoices stay |
 | Enquiries marked as spam | 30 days | |
-| Names on the spa waiting list | 30 days after the day | Details of guests |
+| Names on the spa waiting list (the count stays) | 30 days after the day | Details of guests |
 | Thank-yous and activities | 365 days; who is coming, 28 days | Names of colleagues |
 | Who answered a survey, and single answers; all results of a survey with too few answers | When the survey is counted | The promise made to the people who answer |
 | Questions to the Manager Assistant with its answers, what it did and its suggestions | 90 days | Shown in its settings |
@@ -46,7 +46,7 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 | What came in from a partner company | 3 months after it is decided, 6 months at most; an applicant, the time for applicants | |
 | Uploaded files that no record uses | 1 to 2 days | Left over from a cancelled upload |
 
-**Open question for the owner (01/01/2027):** the three records in bold. A licensing review can ask for older refusals, a claim can need a new starter's check-ins, and a forgotten right-to-work paper is gone before anybody checked it. Recommended: let each business choose the first two, starting at today's times, and remind the manager before the third goes.
+**Open question for the owner (01/01/2027):** the two records in bold. A claim can need a new starter's check-ins, and a forgotten right-to-work paper is gone before anybody checked it. Recommended: let each business choose the first, starting at today's time, and remind the manager before the second goes.
 
 ## 3. The app's own notes, and figures it works out again
 
@@ -54,7 +54,14 @@ Notes of the system: sign-ins to other systems and sync logs (`integrations-purg
 
 ## 4. What is never deleted by itself
 
-Rotas and timesheets, checklists, tasks, handovers, SOPs, allergens, food safety, maintenance, audits, stock, events, issued invoices and payments, bills, daily closes, finance, budgets, hotel figures (since 20270205100010; they were deleted after 400 days before), licences, and the audit log.
+Rotas and timesheets, checklists, tasks, handovers, SOPs, allergens, food safety, maintenance, audits, stock, events, issued invoices and payments, bills, daily closes, finance, budgets, hotel figures (since 20270205100010; they were deleted after 400 days before), licences, refusals, the 86 list, and the audit log.
+
+**The figures of reports stay for as long as the business uses Taventra Hub** (owner, 01/01/2027; `reports_stay_test.sql`). When something a report counts has to lose its name, the count stays:
+
+- **A person erased after 10 years** becomes "Former colleague". Their shifts, hours, leave, pay rates, role, department, property, start and end dates, shares of tips, spa appointments and "read" ticks stay under a new number that leads to nobody. Their name, contact details, payroll number, job title, notes, photos and documents are gone, and so is their name in the audit log. The month of birth stays only for somebody who was under 21 (an apprentice: under 25) at their start, because the wage cost of those years depends on it.
+- **Event enquiries and the spa waiting list** leave a number per month or day, without the guest.
+
+Without a name is not the same as anonymous: in a small team, a colleague can still guess whose hours they were. Who may see hours and pay doesn't change.
 
 A real business, a property, a department and a person's place in a business can't be deleted at all, by a mistake in our code either: SECURITY.md, "Nothing is deleted by accident".
 

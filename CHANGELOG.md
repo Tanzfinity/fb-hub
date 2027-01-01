@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Reports of old years stay (01/01/2027, not live)
+
+- The figures of reports no longer shrink for as long as a business uses Taventra Hub (owner, 01/01/2027). When a deleted person is erased after 10 years, their hours, shifts, leave and pay rates stay under "Former colleague". Their name, contact details, documents, notes and photos are gone.
+- Refusals and the 86 list stay. Only the descriptions and notes of refusals go, after 12 months; each business can choose 3 to 72 months on the Refusals log.
+- Event enquiries and the spa waiting list still lose the guest's details, and the reports keep counting them.
+- Reports take periods of more than ten years and name colleagues who have left. A report that shows a shorter time at once says so instead of failing.
+- "Previous month" opens any month since the business started: checklist history, refusals, handovers, briefings, audits, stocktakes, stock deliveries, waste and food deliveries.
+- A report never shows part of the records as if it were all of them (more than 100,000 rows).
+- Migrations `20270206100010` to `20270206100040`. Rollbacks: `docs/rollback/2027-02-06-*.sql`, in the opposite order.
+
 ## Nothing is deleted by accident (01/01/2027, not live)
 
 - A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
