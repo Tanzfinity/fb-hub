@@ -81,6 +81,7 @@ const WHEN: Record<string, { say: WhenKey; day?: true } | null> = {
   one_to_one_due: null,
   bill_to_approve: null,
   bill_question: null,
+  accounts_sign_in: null,
   checklist_countersign: { say: "completed" },
   sop_acknowledgement: { say: "published" },
   briefing_unread: { say: "published" },

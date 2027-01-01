@@ -3462,6 +3462,42 @@ export type Database = {
         Args: { p_org: string; p_company: string; p: Json };
         Returns: string;
       };
+      fin_link_start: {
+        Args: { p_org: string; p_company: string; p_provider: string };
+        Returns: string;
+      };
+      fin_link_found: {
+        Args: { p_org: string; p_start: string };
+        Returns: Json;
+      };
+      fin_link_choose: {
+        Args: { p_org: string; p_start: string; p_external_id: string };
+        Returns: string;
+      };
+      fin_links: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
+      fin_link_options: {
+        Args: { p_org: string; p_link: string; p_seen: string; p_options: Json };
+        Returns: string;
+      };
+      fin_links_switch: {
+        Args: { p_org: string; p_on: boolean };
+        Returns: undefined;
+      };
+      fin_link_check: {
+        Args: { p_org: string; p_link: string };
+        Returns: number;
+      };
+      fin_link_may_end: {
+        Args: { p_org: string; p_link: string };
+        Returns: boolean;
+      };
+      fin_link_end: {
+        Args: { p_org: string; p_link: string };
+        Returns: undefined;
+      };
       fin_bill_setup: {
         Args: { p_org: string };
         Returns: Json;

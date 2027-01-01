@@ -5,6 +5,7 @@ import { Alert, Badge } from "@/components/ui/feedback";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { requestIntegrationSync, setIntegrationStatus } from "@/core/integrations/actions";
+import { ACCOUNTS_PROVIDERS } from "@/core/integrations/accounts/provider";
 import { integrationRegistry } from "@/core/integrations";
 import {
   connectionLabel,
@@ -47,8 +48,12 @@ export async function ConnectionsSection({
   const connectionsOf = (key: string) => overview.connections.filter((c) => c.provider === key);
   // The test stand-ins are for development only: customers never see one, unless it is already
   // connected, so it can still be managed (owner, 24/12/2026).
+  // Xero has keys of its own for each company and its own page: Finance shows it (AccountsConnections).
+  const elsewhere: readonly string[] = ACCOUNTS_PROVIDERS;
   const shown = overview.providers.filter(
-    (p) => !p.isMock || providerAvailable(p) || connectionsOf(p.provider).length > 0,
+    (p) =>
+      !elsewhere.includes(p.provider) &&
+      (!p.isMock || providerAvailable(p) || connectionsOf(p.provider).length > 0),
   );
 
   return (

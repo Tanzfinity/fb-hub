@@ -2132,7 +2132,8 @@
       "six_months_soon": "Six months soon",
       "one_to_one_due": "One-to-ones due",
       "bill_to_approve": "Bills to approve",
-      "bill_question": "A question about a bill"
+      "bill_question": "A question about a bill",
+      "accounts_sign_in": "Accounting software to sign in to again"
     },
     "correctiveTitle": "Corrective actions",
     "correctiveDescription": "Raised automatically when a reading is outside its safe range. Record what was done so there is a complete record.",
@@ -22873,6 +22874,91 @@
     "change": "Change to {property}"
   },
   "finance": {
+    "links": {
+      "title": "Accounting software",
+      "description": "Connect the accounting software each company uses.",
+      "whole": "Only somebody who manages Finance for the whole business can open this page.",
+      "noCompanies": "There is no company yet. Answer the Finance questions first.",
+      "practice": "Practice",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "toSignIn": "Sign in again",
+      "archived": "This company is archived, so nothing is read for it any more.",
+      "organisation": "Xero organisation",
+      "connectedOn": "Connected",
+      "connectedBy": "{when} by {who}",
+      "checkedOn": "Last checked",
+      "notChecked": "Not yet",
+      "lostOn": "Stopped working",
+      "connectHint": "You sign in on Xero’s own page. Taventra Hub never sees your password.",
+      "practiceHint": "This demo uses a practice Xero with made-up companies. Nothing goes to the real Xero.",
+      "connectedHint": "Taventra Hub can’t read figures from Xero yet. You can check the connection, or disconnect it.",
+      "againHint": "Xero no longer accepts this connection. Sign in again to go on with the same organisation.",
+      "connect": "Connect to Xero",
+      "signInAgain": "Sign in again",
+      "checkNow": "Check now",
+      "checkedNow": "The connection works. {n, plural, =0 {That was the last check for today.} one {You can check # more time today.} other {You can check # more times today.}}",
+      "checkedLost": "Xero no longer accepts this connection. Sign in again.",
+      "checkOff": "Nothing was asked of Xero, because the connection is switched off or has ended.",
+      "checkFailed": "Xero didn’t answer as it should. The connection stays as it is. {n, plural, =0 {You can check again tomorrow.} one {You can check # more time today.} other {You can check # more times today.}}",
+      "disconnect": "Disconnect",
+      "disconnectAsk": "Disconnect {company} from {organisation}? To connect again, somebody has to sign in to Xero.",
+      "disconnectYes": "Yes, disconnect",
+      "disconnectNo": "Keep it",
+      "ended": "Disconnected. Taventra Hub no longer has a key to this organisation.",
+      "endedHereOnly": "Disconnected here, and the key is deleted. Xero couldn’t be told, so also remove Taventra Hub in Xero, under connected apps.",
+      "chooseTitle": "Choose the Xero organisation",
+      "chooseHint": "Check the name. The wrong one would bring in another company’s accounts.",
+      "chooseWhich": "Which organisation is {company}?",
+      "chooseYes": "Connect this one",
+      "chooseNo": "Cancel",
+      "notPounds": "Its accounts are in {currency}. Taventra Hub works in pounds only.",
+      "connectedNow": "Connected.",
+      "switchTitle": "All connections of your business",
+      "switchOnHint": "Switch them off to stop Taventra Hub asking Xero for anything. The connections stay, so nobody has to sign in again.",
+      "switchOffHint": "They are switched off. Nothing is asked of Xero.",
+      "switchOff": "Switch off",
+      "switchOn": "Switch on",
+      "switchedOn": "Connections are switched on.",
+      "switchedOff": "Connections are switched off. Nothing is asked of Xero.",
+      "sharedDemo": "Many visitors share this example business, so nothing can be connected or changed here.",
+      "askManager": "Only somebody who also manages integrations can connect, check or disconnect.",
+      "settingsRow": "Connect, check or disconnect the accounting software of each company",
+      "settingsOpen": "Open",
+      "off": {
+        "platform": "Connections to other systems are switched off for Taventra Hub at the moment.",
+        "provider": "Connecting to Xero is not available yet.",
+        "practice": "Practice systems are switched off for Taventra Hub at the moment.",
+        "closed": "This business can’t be connected at the moment.",
+        "module": "Finance is switched off for your business.",
+        "business": "Connections to accounting software are switched off for your business. Nothing is asked of Xero."
+      },
+      "problem": {
+        "over": "That sign-in is over: it works once, for a few minutes. Connect again.",
+        "cancelled": "You cancelled in Xero. Nothing is connected.",
+        "none": "That Xero sign-in has no organisation that Taventra Hub may open. Nothing is connected.",
+        "not_set_up": "Taventra Hub isn’t ready to connect to Xero yet. Nothing is connected.",
+        "busy": "Xero is busy. Wait a few minutes, then try again.",
+        "failed": "Xero couldn’t be reached, or didn’t answer as it should. Nothing has changed. Try again in a few minutes.",
+        "platform": "Connections to other systems were switched off for Taventra Hub meanwhile. Nothing is connected.",
+        "provider": "Connecting to Xero was switched off meanwhile. Nothing is connected.",
+        "practice": "Practice systems were switched off meanwhile. Nothing is connected.",
+        "closed": "This business can’t be connected at the moment.",
+        "module": "Finance was switched off for your business meanwhile. Nothing is connected.",
+        "business": "Connections were switched off for your business meanwhile. Nothing is connected."
+      },
+      "practicePage": {
+        "title": "Practice sign-in",
+        "notXero": "This is a practice page of Taventra Hub, not the real Xero. In your own business you would sign in on Xero’s own page here. Nobody asks you for a password.",
+        "ask": "Taventra Hub asks to read",
+        "reads": {
+          "names": "The names and settings of your organisations",
+          "figures": "The profit and loss"
+        },
+        "allow": "Allow",
+        "cancel": "Cancel"
+      }
+    },
     "notes": {
       "purchases_not_stock_used": "Some stock is what was bought, not what was used, because it wasn’t counted at the start and the end of the month. The gross profit is then an estimate.",
       "employer_costs_assumed": "Employer National Insurance and pension are worked out from pay, as if everyone were in the pension scheme. Payroll may differ.",
@@ -23507,7 +23593,8 @@
         "sales": "Sales",
         "import": "Accounts",
         "close": "Daily close",
-        "bills": "Bills"
+        "bills": "Bills",
+        "accounts": "Xero"
       },
       "overview": {
         "tab": "First screens",
@@ -23543,6 +23630,7 @@
       }
     },
     "errors": {
+      "chooseOrganisation": "Choose an organisation.",
       "twoStep": "Finance needs two-step sign-in. Sign in again with your code, then save.",
       "busy": "Someone else is saving in Finance. Try again in a moment.",
       "property": "Choose a property.",

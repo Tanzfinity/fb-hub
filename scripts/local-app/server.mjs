@@ -287,6 +287,70 @@ async function applicantFile(request, url, body, entry, timing) {
   };
 }
 
+/** The Edge Function fin-accounts: its real code, with the practice Xero only. Nothing goes out to a network. */
+async function finAccounts(request, url, body, entry, timing) {
+  Object.assign(entry, { type: "function", name: "fin-accounts" });
+  const { handleAccounts } =
+    await import("../../supabase/functions/_shared/fin-accounts/handler.ts");
+  const rpcAs = (claims) => async (name, args) => {
+    const given = Object.entries(args);
+    const text = given.map(([, v]) =>
+      v === null || typeof v !== "object"
+        ? v === null
+          ? null
+          : String(v)
+        : name === "fin_link_keep_start" && Array.isArray(v) && typeof v[0] !== "object"
+          ? `{${v.join(",")}}`
+          : JSON.stringify(v),
+    );
+    const list = given.map(([k], i) => `${k} => $${i + 1}`).join(", ");
+    try {
+      const rows = await restPool.transaction(
+        async (query) => {
+          await impersonate(query, schema, claims, { method: "POST", path: "/", headers: {} });
+          return (
+            await query(
+              name === "fin_link_take_key"
+                ? `select coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.${name}(${list}) x`
+                : `select to_jsonb(public.${name}(${list}))`,
+              text,
+            )
+          ).rows;
+        },
+        { timing },
+      );
+      return { data: JSON.parse(rows[0][0] ?? "null"), error: null };
+    } catch (error) {
+      return { data: null, error: { code: error.code, message: error.message } };
+    }
+  };
+  const answer = await handleAccounts(
+    new Request(url, {
+      method: request.method,
+      headers: { authorization: request.headers.authorization ?? "" },
+      body: request.method === "POST" ? body : undefined,
+    }),
+    {
+      user: async (token) => auth.verify(token)?.sub ?? null,
+      isSchedule: async () => false,
+      asUser: (token) => rpcAs(auth.verify(token)),
+      asService: () => rpcAs({ role: "service_role" }),
+      xero: null,
+      siteUrl: null,
+      transport: async () => {
+        throw new Error("no network here");
+      },
+      log: (fields) => console.log(JSON.stringify(fields)),
+    },
+  );
+  entry.status = answer.status;
+  return {
+    status: answer.status,
+    headers: { "content-type": "application/json" },
+    text: await answer.text(),
+  };
+}
+
 /** /__local/*: used by ctl.mjs and by preload.mjs in the app's server. */
 async function control(request, url, body) {
   const action = url.pathname.slice("/__local/".length);
@@ -352,6 +416,7 @@ const server = http.createServer(async (request, response) => {
       "/auth/v1/": authRequest,
       "/storage/v1/": storageRequest,
       "/functions/v1/applicant-file": applicantFile,
+      "/functions/v1/fin-accounts": finAccounts,
     };
     const handler = Object.entries(service).find(([prefix]) =>
       url.pathname.startsWith(prefix),
