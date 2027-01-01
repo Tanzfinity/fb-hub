@@ -400,7 +400,7 @@ begin
   -- I24 "See wage totals" and accounts that hold wages: one total for the property, once somebody said that they are for five
   -- people, and nothing while an account is not matched. It opens no import.
   v := '';
-  m3 := '2026-06-01';   -- a month with published employer figures, before every other month here
+  m3 := '2026-04-01';   -- the first month with published employer figures: from January 2027 before every other month here, which move with today
   perform set_config('request.jwt.claims', '', true);
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'pay.manage' from public.memberships m where m.user_id = uo and m.organisation_id = org;
   insert into public.role_permissions (organisation_id, role_id, permission_key) select org, m.role_id, 'finance.wage_totals' from public.memberships m where m.user_id = ug and m.organisation_id = org;

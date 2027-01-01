@@ -157,8 +157,8 @@ begin
   k := pg_temp.as_user(uo, format('select public.pay_answer_tip_request(%L)', p2))::jsonb;
   j := pg_temp.as_user(u3, format('select public.pay_my_tips(%L)', org), 'aal1')::jsonb;
   if q = 'ERR:42501ERR:P0002' and (select string_agg((x ->> 'place') || (x ->> 'total_pence') || '/' || (x ->> 'own_pence'), ',' order by x ->> 'place') from jsonb_array_elements(k) x) = 'Hotel A10000/2000,Inn A900/900' and j -> 'requests' -> 0 -> 'record' = k then npass := npass + 1; else fails := fails || ('T5 answered: ' || coalesce((q || k)::text, '(null)')); end if;
-  q := pg_temp.as_user(uo, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m1, mon, mon, today - 3)) || pg_temp.as_user(uz, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m1, mon, mon, today)) || pg_temp.as_user(up, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m3, mon, mon, today));
-  if q like '%ERR:P0002%ERR:42501%' and exists (select 1 from private.tip_requests where membership_id = m1 and written_by = uo and asked_on = today - 3) then npass := npass + 1; else fails := fails || ('T5 a leaver on paper: ' || coalesce((q)::text, '(null)')); end if;
+  q := pg_temp.as_user(uo, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m1, mon, mon, greatest(today - 3, date_trunc('month', today)::date))) || pg_temp.as_user(uz, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m1, mon, mon, today)) || pg_temp.as_user(up, format('select public.pay_write_tip_request(%L, %L, %L, %L)', m3, mon, mon, today));
+  if q like '%ERR:P0002%ERR:42501%' and exists (select 1 from private.tip_requests where membership_id = m1 and written_by = uo and asked_on = greatest(today - 3, date_trunc('month', today)::date)) then npass := npass + 1; else fails := fails || ('T5 a leaver on paper: ' || coalesce((q)::text, '(null)')); end if;
 
   -- T7 The policy: when people were asked, a summary, a review within three years, and a reminder before it.
   q := pg_temp.as_user(uo, format('select public.pay_save_tip_policy(%L, ''Tips'', null, %L, %L, ''Most people chose hours.'', %L, %L)', org, today - 40, today - 20, today, today + 1200))
