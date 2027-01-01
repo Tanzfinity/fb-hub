@@ -118,7 +118,7 @@ begin
   r := pg_temp.svc(format('select public.fin_link_exchange(%L, %L)', st, un)); if r <> '' then v := v || ' another person: ' || r; end if;
   r := pg_temp.svc(format('select public.fin_link_exchange(%L, null)', st)); if r <> '' then v := v || ' nobody: ' || r; end if;
   r := pg_temp.svc(format('select public.fin_link_exchange(%L, %L)', st, uo)); j := case when r like '{%' then r::jsonb end;
-  if j ->> 'start' is null or j ->> 'slug' is distinct from 'fl-a-' || sfx or j ->> 'provider' is distinct from 'xero' or j ->> 'why' is not null then v := v || ' first: ' || r; end if;
+  if j ->> 'start' is null or j ->> 'slug' is distinct from 'fl-a-' || sfx or j ->> 'provider' is distinct from 'xero' or j ->> 'why' is not null or j -> 'options' is distinct from 'null' then v := v || ' first: ' || r; end if;
   r := pg_temp.svc(format('select public.fin_link_exchange(%L, %L)', st, uo)); if (case when r like '{%' then r::jsonb end) ->> 'why' is distinct from 'over' or r like '%start%' then v := v || ' second: ' || r; end if;
   st := pg_temp.r(uo, format('select public.fin_link_start(%L, %L, ''xero'')', a, a1)); update private.fin_link_starts set expires_at = now() - interval '1 second' where used_at is null;
   r := pg_temp.svc(format('select public.fin_link_exchange(%L, %L)', st, uo)); if (case when r like '{%' then r::jsonb end) ->> 'why' is distinct from 'over' then v := v || ' old: ' || r; end if;
@@ -301,6 +301,9 @@ begin
   r := pg_temp.r(uo, format('select public.fin_link_options(%L, %L, %L, ''{"reads_bank": true, "use_figures": "open_months"}'')', a, la, st)); if r like 'ERR%' or r = st then v := v || ' saved: ' || r; end if;
   r := pg_temp.r(uo, format('select public.fin_link_options(%L, %L, %L, ''{"can_send": true}'')', a, la, st)); if r not like 'ERR 22023 %changed%' then v := v || ' old page: ' || r; end if;
   select concat_ws('|', can_send, reads_bank, bills_in, use_figures) into r from private.fin_links where id = la; if r <> 'f|t|taventra|open_months' then v := v || ' ' || r; end if;
+  -- signing in again asks for what they need
+  r := pg_temp.r(uo, format('select public.fin_link_start(%L, %L, ''xero'')', a, a1)); r := pg_temp.svc(format('select public.fin_link_exchange(%L, %L) -> ''options''', r, uo));
+  if r::jsonb is distinct from '{"can_send": false, "reads_bank": true, "bills_in": "taventra"}' then v := v || ' options: ' || r; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('16' || v); end if;
 
   -- 17 the business's own switch

@@ -249,7 +249,9 @@ begin
   update private.fin_link_starts x set used_at = now() where x.id = s.id;
   v_why := private.fin_link_off(s.organisation_id, s.provider);
   if v_why is not null then return jsonb_build_object('slug', v_slug, 'why', v_why); end if;
-  return jsonb_build_object('slug', v_slug, 'start', s.id, 'provider', s.provider);
+  -- the choices say which permissions were asked for; null: the first time
+  return jsonb_build_object('slug', v_slug, 'start', s.id, 'provider', s.provider, 'options', (
+    select jsonb_build_object('can_send', l.can_send, 'reads_bank', l.reads_bank, 'bills_in', l.bills_in) from private.fin_links l where l.company_id = s.company_id and l.status <> 'disconnected'));
 end;
 $$;
 

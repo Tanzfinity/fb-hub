@@ -1,0 +1,295 @@
+// Taventra Hub · a company's accounting software: signing in, the check, and telling it that the link has ended
+// (shared by the fin-accounts Edge Function, its tests and the local app).
+//
+// A person's wish is asked of the database as that person, so every rule is the database's. Only what a browser must
+// never have (the keys) is done as the service role, and only after the database has said yes to the person.
+// Nothing that came from outside is logged or sent back: codes of ours, and the database's own words.
+import { IntegrationError } from "../../../../src/core/integrations/errors.ts";
+import type { Transport } from "../../../../src/core/integrations/types.ts";
+import { createMockXero } from "../../../../src/core/integrations/accounts/mock-xero.ts";
+import {
+  FIRST_OPTIONS,
+  packKeys,
+  scopesFor,
+  type AccountsProvider,
+  type LinkOptions,
+} from "../../../../src/core/integrations/accounts/provider.ts";
+import { LinkEnded, withKeys } from "../../../../src/core/integrations/accounts/session.ts";
+import { createXero } from "../../../../src/core/integrations/accounts/xero.ts";
+
+export type Rpc = (
+  name: string,
+  args: Record<string, unknown>,
+) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
+export type Deps = {
+  /** The person of a valid session, else null. */
+  user: (token: string) => Promise<string | null>;
+  /** The service key: the schedule. It may do nothing that is a person's. */
+  isSchedule: (token: string) => Promise<boolean>;
+  asUser: (token: string) => Rpc;
+  asService: () => Rpc;
+  /** Taventra Hub's own id and secret at Xero; null until the owner has saved them. */
+  xero: { clientId: string; clientSecret: string } | null;
+  /** https://… of the app: the one place a sign-in comes back to. */
+  siteUrl: string | null;
+  transport: Transport;
+  sleep?: (ms: number) => Promise<void>;
+  /** Codes only. */
+  log: (fields: Record<string, string>) => void;
+};
+
+export const RETURN_PATH = "/api/finance/accounts/return";
+const PRACTICE_PATH = (slug: string) => `/app/${slug}/finance/setup/accounts/practice`;
+const MOST_BYTES = 10_000;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const STATE = /^[0-9a-f]{64}$/;
+const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
+const reply = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+
+/** The database said no, in words written for the person. */
+class Refused extends Error {}
+class NotSetUp extends Error {}
+
+async function ask<T>(rpc: Rpc, name: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await rpc(name, args);
+  if (!error) return data as T;
+  if (error.code === "22023" || error.code === "42501" || error.code === "P0001")
+    throw new Refused(error.message);
+  throw new IntegrationError("fault", name);
+}
+
+type FinLinks = {
+  provider: string;
+  companies: { id: string; link: (LinkOptions & { id: string; provider: string }) | null }[];
+};
+
+export async function handleAccounts(req: Request, deps: Deps): Promise<Response> {
+  if (req.method !== "POST") return reply(405, { error: "method" });
+  const token = /^Bearer (\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
+  if (!token) return reply(401, { error: "unauthorised" });
+  const schedule = await deps.isSchedule(token);
+  const user = schedule ? null : await deps.user(token);
+  if (!schedule && !user) return reply(401, { error: "unauthorised" });
+
+  const text = await req.text();
+  let body: Record<string, unknown>;
+  try {
+    if (text.length > MOST_BYTES) throw new Error("size");
+    const parsed = JSON.parse(text);
+    if (typeof parsed !== "object" || parsed === null) throw new Error("shape");
+    body = parsed;
+  } catch {
+    return reply(400, { error: "bad_request" });
+  }
+  const action = typeof body.action === "string" ? body.action : "";
+  const work = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
+  if (!work) return reply(400, { error: "bad_request" });
+  // Every action so far is a person's.
+  if (!user) return reply(403, { error: "forbidden" });
+  const say = (outcome: string) => deps.log({ fn: "fin-accounts", action, outcome });
+  try {
+    const answer = await work(body, {
+      user,
+      mine: deps.asUser(token),
+      ours: deps.asService(),
+      deps,
+    });
+    say(typeof answer.error === "string" ? answer.error : "ok");
+    return reply(200, answer);
+  } catch (e) {
+    if (e instanceof BadRequest) return reply(400, { error: "bad_request" });
+    if (e instanceof Refused) {
+      say("refused");
+      return reply(200, { error: "refused", message: e.message });
+    }
+    const error = problemOf(e);
+    say(e instanceof IntegrationError ? `${error}: ${e.code} ${e.detail ?? ""}`.trim() : error);
+    return reply(200, { error });
+  }
+}
+
+/** One word for the screen; what exactly went wrong stays in our log, without data. */
+function problemOf(e: unknown): string {
+  if (e instanceof NotSetUp) return "not_set_up";
+  if (e instanceof LinkEnded) return e.why;
+  if (e instanceof IntegrationError) {
+    if (e.code === "config") return "not_set_up";
+    if (e.code === "rate_limited") return "busy";
+    if (e.code === "auth") return "over";
+  }
+  return "failed";
+}
+
+class BadRequest extends Error {}
+function field(body: Record<string, unknown>, name: string, shape: RegExp): string {
+  const v = body[name];
+  if (typeof v !== "string" || !shape.test(v)) throw new BadRequest(name);
+  return v;
+}
+
+type Context = { user: string; mine: Rpc; ours: Rpc; deps: Deps };
+
+function providerFor(key: string, deps: Deps, slug = "-"): AccountsProvider {
+  if (key === "mock_xero") return createMockXero(PRACTICE_PATH(slug));
+  if (key !== "xero" || !deps.xero || !deps.siteUrl) throw new NotSetUp();
+  return createXero({
+    ...deps.xero,
+    returnUrl: new URL(RETURN_PATH, deps.siteUrl).href,
+    transport: deps.transport,
+    sleep: deps.sleep,
+    // somebody is waiting for the page
+    mostWait: 5,
+  });
+}
+
+type Action = (body: Record<string, unknown>, c: Context) => Promise<Record<string, unknown>>;
+const ACTIONS: Record<string, Action> = {
+  /** The address of the sign-in page, for one company. */
+  async start(body, { mine, deps }) {
+    const org = field(body, "org", UUID);
+    const company = field(body, "company", UUID);
+    const slug = field(body, "slug", SLUG);
+    const links = await ask<FinLinks>(mine, "fin_links", { p_org: org });
+    const now = links.companies.find((c) => c.id === company)?.link;
+    // before the start is made: nothing is begun that can't be finished
+    const provider = providerFor(links.provider, deps, slug);
+    const state = await ask<string>(mine, "fin_link_start", {
+      p_org: org,
+      p_company: company,
+      p_provider: links.provider,
+    });
+    return { url: provider.signInUrl(state, scopesFor(now ?? FIRST_OPTIONS)) };
+  },
+
+  /** Back from the sign-in page, with a code or without. */
+  async return(body, { user, ours, deps }) {
+    const state = field(body, "state", STATE);
+    const begun = await ask<{
+      slug: string;
+      why?: string;
+      start: string;
+      provider: string;
+      options: LinkOptions | null;
+    } | null>(ours, "fin_link_exchange", { p_state: state, p_user: user });
+    if (!begun) return { error: "unknown" };
+    const { slug } = begun;
+    if (begun.why) return { slug, error: begun.why };
+    if (body.cancelled === true) return { slug, error: "cancelled" };
+    if (typeof body.code !== "string" || body.code === "" || body.code.length > 2000)
+      return { slug, error: "failed" };
+    try {
+      const provider = providerFor(begun.provider, deps, slug);
+      const keys = await provider.exchange(body.code);
+      const found = await provider.organisations(keys);
+      if (found.length === 0) return { slug, error: "none" };
+      const practice = provider.key === "mock_xero";
+      const kept = await ask<boolean>(ours, "fin_link_keep_start", {
+        p_start: begun.start,
+        p_key: practice ? null : packKeys(keys),
+        p_key_expires_at: practice ? null : keys.expiresAt,
+        p_scopes: scopesFor(begun.options ?? FIRST_OPTIONS),
+        p_found: found.map(({ id, name, currency }) => ({ id, name, currency })),
+      });
+      return kept ? { slug, start: begun.start } : { slug, error: "over" };
+    } catch (e) {
+      if (e instanceof IntegrationError)
+        deps.log({
+          fn: "fin-accounts",
+          action: "return",
+          why: `${e.code} ${e.detail ?? ""}`.trim(),
+        });
+      return { slug, error: problemOf(e) };
+    }
+  },
+
+  /** "Check now": the day's allowance first, then one look at the organisation. */
+  async check(body, { mine, ours, deps }) {
+    const org = field(body, "org", UUID);
+    const link = field(body, "link", UUID);
+    const left = await ask<number>(mine, "fin_link_check", { p_org: org, p_link: link });
+    try {
+      const provider = await providerOf(link, { mine, org, deps });
+      const store = storeOf(link, ours);
+      const gone = await withKeys(
+        provider,
+        store,
+        async (keys, external) => {
+          const there = await provider.organisation(keys, external);
+          if (!there) return provider.key === "mock_xero" ? null : packKeys(keys);
+          await ask(ours, "fin_link_checked", { p_link: link, p_name: there.name });
+          return false;
+        },
+        deps.sleep,
+      );
+      if (gone === false) return { left };
+      await store.lost(gone);
+      return { left, error: "sign_in_again" };
+    } catch (e) {
+      if (e instanceof Refused) throw e;
+      return { left, error: problemOf(e) };
+    }
+  },
+
+  /**
+   * The link is about to end: the other side is told, if it can be. told: false means that the person removes
+   * Taventra Hub there. The app ends the link whatever this answers.
+   */
+  async tell_ended(body, { mine, ours, deps }) {
+    const org = field(body, "org", UUID);
+    const link = field(body, "link", UUID);
+    const live = await ask<boolean>(mine, "fin_link_may_end", { p_org: org, p_link: link });
+    if (!live) return { told: true };
+    try {
+      const provider = await providerOf(link, { mine, org, deps });
+      await withKeys(
+        provider,
+        storeOf(link, ours),
+        (keys, external) => provider.disconnect(keys, external),
+        deps.sleep,
+      );
+      return { told: true };
+    } catch {
+      return { told: false };
+    }
+  },
+};
+
+async function providerOf(
+  link: string,
+  { mine, org, deps }: { mine: Rpc; org: string; deps: Deps },
+) {
+  const links = await ask<FinLinks>(mine, "fin_links", { p_org: org });
+  const key = links.companies.find((c) => c.link?.id === link)?.link?.provider;
+  return providerFor(key ?? "", deps);
+}
+
+function storeOf(link: string, ours: Rpc) {
+  const worker = crypto.randomUUID();
+  return {
+    take: async (rejected: boolean) => {
+      const rows = await ask<
+        {
+          state: "ready" | "renew" | "wait" | "off" | "sign_in_again";
+          key: string | null;
+          external_id: string;
+        }[]
+      >(ours, "fin_link_take_key", { p_link: link, p_worker: worker, p_rejected: rejected });
+      return rows[0] ?? null;
+    },
+    keep: (key: string, expiresAt: string) =>
+      ask<boolean>(ours, "fin_link_keep_key", {
+        p_link: link,
+        p_worker: worker,
+        p_key: key,
+        p_expires_at: expiresAt,
+      }),
+    lost: async (key: string | null) => {
+      await ask(ours, "fin_link_lost", { p_link: link, p_key: key });
+    },
+  };
+}
