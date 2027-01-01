@@ -536,14 +536,15 @@ $q$);
   execute v;
 end $p$;
 
-do $$
-declare f record;
-begin
-  for f in select p.oid::regprocedure as n, p.pronamespace = 'private'::regnamespace or p.proname ~ '^fin_link_(exchange|keep_start|take_key|keep_key|lost|checked)$' as server
-           from pg_catalog.pg_proc p where p.pronamespace in ('private'::regnamespace, 'public'::regnamespace) and p.proname ~ '^(tg_|require_)?fin_link' loop
-    execute format('revoke all on function %s from public, anon, authenticated, service_role', f.n);
-    if not f.server then execute format('grant execute on function %s to authenticated', f.n); end if;
-  end loop;
-end $$;
+-- by name: public.fin_link_bill (a bill and its delivery) is not one of these
+revoke all on function private.tg_fin_link_rules(), private.tg_fin_link_key_gone(), private.tg_fin_link_member_gone(), private.fin_link_off(uuid, text), private.fin_link_off_words(text, text),
+  private.fin_link_check_on(uuid, text), private.fin_links_can(uuid), private.require_fin_links(uuid), private.require_fin_link(uuid, uuid), private.fin_link_waiting_start(uuid, uuid), private.fin_link_checks_a_day(),
+  private.fin_link_tidy() from public, anon, authenticated, service_role;
+revoke all on function public.fin_link_start(uuid, uuid, text), public.fin_link_found(uuid, uuid), public.fin_link_choose(uuid, uuid, text), public.fin_links(uuid), public.fin_link_options(uuid, uuid, text, jsonb),
+  public.fin_links_switch(uuid, boolean), public.fin_link_check(uuid, uuid), public.fin_link_may_end(uuid, uuid), public.fin_link_end(uuid, uuid) from public, anon, service_role;
+grant execute on function public.fin_link_start(uuid, uuid, text), public.fin_link_found(uuid, uuid), public.fin_link_choose(uuid, uuid, text), public.fin_links(uuid), public.fin_link_options(uuid, uuid, text, jsonb),
+  public.fin_links_switch(uuid, boolean), public.fin_link_check(uuid, uuid), public.fin_link_may_end(uuid, uuid), public.fin_link_end(uuid, uuid) to authenticated;
+revoke all on function public.fin_link_exchange(text, uuid), public.fin_link_keep_start(uuid, text, timestamptz, text[], jsonb), public.fin_link_take_key(uuid, text, boolean),
+  public.fin_link_keep_key(uuid, text, text, timestamptz), public.fin_link_lost(uuid, text), public.fin_link_checked(uuid, text) from public, anon, authenticated;
 grant execute on function public.fin_link_exchange(text, uuid), public.fin_link_keep_start(uuid, text, timestamptz, text[], jsonb), public.fin_link_take_key(uuid, text, boolean),
   public.fin_link_keep_key(uuid, text, text, timestamptz), public.fin_link_lost(uuid, text), public.fin_link_checked(uuid, text) to service_role;
