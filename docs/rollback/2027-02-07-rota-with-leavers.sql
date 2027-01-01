@@ -38,6 +38,28 @@ begin
   execute d;
 end $p$;
 
+do $p$
+declare
+  d text := pg_get_functiondef('private.shift_swap_before_write()'::regprocedure);
+  was1 constant text := $q$    if (v_me is distinct from old.from_membership_id
+        and v_shift.membership_id is not distinct from old.from_membership_id
+        and (old.return_shift_id is null
+             or (select s.membership_id from public.shifts s where s.id = old.return_shift_id) is not distinct from old.taker_membership_id))
+       or old.status not in ('offered', 'accepted') then$q$;
+  was2 constant text := $q$    for v_user in select user_id from public.memberships where id in (old.from_membership_id, old.taker_membership_id) and status = 'active' loop
+      perform private.notify(new.organisation_id, v_user, 'shift.swap_decided',
+        'A shift offer was withdrawn: ' || v_when, '', '/rota/me');
+    end loop;$q$;
+begin
+  if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'private.shift_swap_before_write has changed: read it again.'; end if;
+  execute replace(d, was1, $q$    if v_me is distinct from old.from_membership_id or old.status not in ('offered', 'accepted') then$q$);
+  d := pg_get_functiondef('private.shift_swap_after_write()'::regprocedure);
+  if (length(d) - length(replace(d, was2, ''))) / length(was2) <> 1 then raise exception 'private.shift_swap_after_write has changed: read it again.'; end if;
+  execute replace(d, was2, $q$    select user_id into v_user from public.memberships where id = old.taker_membership_id;
+    perform private.notify(new.organisation_id, v_user, 'shift.swap_decided',
+      'A shift offer was withdrawn: ' || v_when, '', '/rota/me');$q$);
+end $p$;
+
 CREATE OR REPLACE FUNCTION public.publish_rota(p_organisation_id uuid, p_location_id uuid, p_week_start date)
  RETURNS integer
  LANGUAGE plpgsql

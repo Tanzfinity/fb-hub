@@ -15,10 +15,11 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 ## Faults found by the code check (01/01/2027, not live)
 
-- **Rota:** a shift of somebody who left no longer stops the week from being published. The board shows their row with "(left)" so the shifts can be moved. Publishing turns the coming ones that nobody can work into open shifts and says whose they were.
+- **Rota:** a shift of somebody who left no longer stops the week from being published. The board shows their row with "(left)" so the shifts can be moved. Publishing turns the coming ones that nobody can work into open shifts and says whose they were. Swaps of those shifts are closed, and the colleague is told. Two managers who publish at once make one publication.
 - **Names:** records keep the name of who did the work after that person left. Somebody who was erased is called "Former colleague". Lists to choose from still have active people only.
 - **Tasks:** a task of somebody who left can be completed, cancelled or given to somebody else ("Give to", for people who may manage tasks). The next copy of a repeating task is then free to take.
 - **Lost connection:** saving without a connection keeps the page and what was typed. If the request had already left, the message says it may have been saved and to look first. Answers, readings and sign-offs that could not be saved wait on the device.
+- **Page open during a release, or signed out meanwhile:** the form says so and keeps what was typed, with a way to load the page again or to sign in. A photo of a reading or a cleaning check goes with the record; one that isn't uploaded stays in the form. An answer that is refused for good no longer holds up the ones behind it, and the page says which it was.
 - **Hours:** missing time can be added for somebody who left in the last 60 days, up to their last day.
 - **Booked once:** a delivery sent twice is booked once, and an open shift is given to one person only, also when two managers do it at the same moment.
 - A task made from a handover keeps the handover's department; the Done tab has the latest first; a checklist run counts the latest answer; notes on a sick pay estimate are shown in the payroll export.

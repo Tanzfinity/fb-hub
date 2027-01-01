@@ -20,3 +20,13 @@ begin
   d := replace(d, was1, now1);
   execute d;
 end $p$;
+
+do $p$
+declare
+  d text := pg_get_functiondef('private.checklist_response_before_insert()'::regprocedure);
+  was1 constant text := $q$  new.responded_at := least(new.responded_at, now());
+$q$;
+begin
+  if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'private.checklist_response_before_insert has changed: read it again.'; end if;
+  execute replace(d, was1, '');
+end $p$;

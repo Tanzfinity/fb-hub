@@ -1,5 +1,7 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
+import { tellStuck } from "@/lib/stuck";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/(auth)/actions";
 
@@ -25,7 +27,14 @@ export function SignOutForm({ className, children }: { className?: string; child
         } catch {
           // No service worker or push support: nothing to clean up.
         }
-        await signOut(fd);
+        try {
+          await signOut(fd);
+        } catch (error) {
+          unstable_rethrow(error); // to the sign-in page
+          // Signed out already, or a page from before a release: loading it again is the way on.
+          if (!tellStuck(error)) throw error;
+          window.location.reload();
+        }
       }}
     >
       {children}

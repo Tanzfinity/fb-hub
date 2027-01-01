@@ -32,6 +32,7 @@
 #   R36 a bill is paid twice at once: one payment  R37 a bill that a till paid is approved twice at once: one payment, on the day of the till
 #   R38 a demo that ran out is bought, and R39 kept, just before the job deletes it: it stays; R40 bought just after: it is gone, and the Console says so
 #   R41 one delivery is sent twice at the same moment: booked once      R42 two managers give one open shift to two people: one of them has it
+#   R43 two managers publish a week at once: one publication      R44 a leaver's shift is given to a colleague while the week is published: the colleague keeps it
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -423,9 +424,28 @@ open="$(q "insert into public.shifts (organisation_id, location_id, starts_at, e
 race "R42 two managers give one open shift to two people" \
   "$o1" "select public.assign_open_shift('$org', '$open', '$m1')" "$o2" "select public.assign_open_shift('$org', '$open', '$m2')" \
   "select (membership_id = '$m1')::text from public.shifts where id = '$open'" true
+# Publishing opens the shifts of somebody who left. Two managers publish at once: one publication. And a shift that another manager gives to a colleague at that moment stays with the colleague.
+lv="$(q 'select gen_random_uuid()')"
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   values ('$lv', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-l-$sfx@example.test', now(), now(), now())" >/dev/null
+m3="$(q "insert into public.memberships (organisation_id, user_id, role_id) select '$org', '$lv', id from public.roles where organisation_id = '$org' and key = 'owner' returning id")"
+gone="$(q "insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at) values ('$org', '$loc', '$m3', now() + interval '30 days', now() + interval '30 days 6 hours') returning id")"
+week="$(q "select date_trunc('week', (now() + interval '30 days') at time zone 'Europe/London')::date")"
+publish="select public.publish_rota_week('$org', '$loc', '$week')"
+publications="(select count(*) from public.rota_publications where location_id = '$loc' and week_start = '$week')"
+leaves="update public.memberships set status = 'suspended' where id = '$m3'"
+q "$(as "$o1") $publish" >/dev/null
+q "$leaves" >/dev/null
+race "R43 two managers publish a week at once" "$o1" "$publish" "$o2" "$publish" \
+  "select $publications || ' ' || (membership_id is null)::text from public.shifts where id = '$gone'" "2 true"
+q "update public.memberships set status = 'active' where id = '$m3'; update public.shifts set membership_id = '$m3' where id = '$gone'" >/dev/null
+q "$(as "$o1") $publish" >/dev/null
+q "$leaves" >/dev/null
+race "R44 a leaver's shift is given to a colleague while the week is published" "$o1" "update public.shifts set membership_id = '$m2' where id = '$gone'" "$o2" "$publish" \
+  "select (membership_id = '$m2')::text || ' ' || changed_since_publish::text from public.shifts where id = '$gone'" "true false"
 
 if ((fails > 0)); then
-  echo "$fails of 39 checks failed" >&2
+  echo "$fails of 41 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (39/39)"
+echo "RACE CHECKS PASSED (41/41)"

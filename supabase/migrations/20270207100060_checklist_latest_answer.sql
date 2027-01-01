@@ -1,5 +1,6 @@
 -- Taventra Hub · A required check that was unticked again isn't done.
 -- Before: any earlier tick counted, so a checklist could be finished with a required check open. Finished checklists don't change.
+-- A phone whose clock is ahead: its answer counts from when it was received, as for temperatures and cleaning (private.fs_device_time).
 -- Roll back: docs/rollback/2027-02-07-checklist-latest-answer.sql
 do $p$
 declare
@@ -21,4 +22,15 @@ begin
   if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'private.checklist_run_before_update has changed: read it again.'; end if;
   d := replace(d, was1, now1);
   execute d;
+end $p$;
+
+do $p$
+declare
+  d text := pg_get_functiondef('private.checklist_response_before_insert()'::regprocedure);
+  was1 constant text := $q$  new.received_at := now();
+$q$;
+begin
+  if (length(d) - length(replace(d, was1, ''))) / length(was1) <> 1 then raise exception 'private.checklist_response_before_insert has changed: read it again.'; end if;
+  execute replace(d, was1, was1 || $q$  new.responded_at := least(new.responded_at, now());
+$q$);
 end $p$;
