@@ -10526,6 +10526,7 @@
       "csv": "Download CSV",
       "legend": "Contains = in the approved recipe. May contain = possible cross-contact. A dash means not recorded in the approved recipe; it is not a free-from claim.",
       "printedAt": "Produced {date}.",
+      "part": "Part {part} of 2: 7 of the 14 allergens, {first} to {last}. The other 7 are in part {other}.",
       "dish": "Dish",
       "version": "version {number}, {date}",
       "yes": "Contains",

@@ -26,6 +26,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
 - The red My work number and the numbers on the tabs are kept for 5 minutes instead of 1 (owner, 31/12/2026), to spare the database. Pages that show the list itself still read it fresh and update the number at once, and so does the first page after Approvals. After a failure it is tried again after 1 minute.
 
+## Printed allergen chart shows all 14 allergens (01/01/2027, live the same day)
+
+- On A4 the printed chart lost allergens on the right (7 of 14 upright, 2 sideways) and the end of the note about the dash. It now prints as two tables of 7 allergens, upright and sideways, with the allergen names and the part number on every sheet. The screen and the download do not change.
+
 ## Lighter access checks for My work (31/12/2026, live the same day)
 
 - Ten small access checks keep their query plans between statements, and a module check looks up the one module it is asked about. Who may see what does not change.
