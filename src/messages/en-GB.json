@@ -14164,7 +14164,7 @@
           },
           "file": {
             "title": "Make the payroll file",
-            "body": "Open <b>Pay & payroll</b>, then <b>Payroll export</b>. Choose the days and select <b>Show</b>. Put the red checks right, then select <b>Make the payroll file</b>. Agreed bonuses and confirmed tips go into it once. Download it as CSV, Excel or PDF."
+            "body": "Open <b>Pay & payroll</b>, then <b>Payroll export</b>. Choose the days and select <b>Show</b>. Put the red checks right, then select <b>Make the payroll file</b>. If a rate is missing, also for somebody who has left, select <b>Add the pay rate</b> beside their name. Agreed bonuses and confirmed tips go into it once. Download it as CSV, Excel or PDF."
           },
           "again": {
             "title": "If something changes",

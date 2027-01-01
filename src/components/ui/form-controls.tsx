@@ -76,10 +76,7 @@ export function Field({
   );
 }
 
-export function Textarea({
-  className,
-  ...props
-}: React.ComponentProps<"textarea">) {
+export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   const Box = props.value !== undefined && props.onChange ? ControlledTextarea : "textarea";
   return (
     <Box
