@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Invitation links open again (01/01/2027)
+
+- Somebody who is not signed in can open an invitation link again. Since 29/12/2026 it showed "Something went wrong". Nothing changed for people who were already signed in, and invitations already sent work again until they run out.
+
 ## My work number every 5 minutes (31/12/2026, live the same day)
 
 - The red My work number and the numbers on the tabs are kept for 5 minutes instead of 1 (owner, 31/12/2026), to spare the database. Pages that show the list itself still read it fresh and update the number at once, and so does the first page after Approvals. After a failure it is tried again after 1 minute.
