@@ -1,0 +1,41 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answer": [
+    {
+      "id": "22222222-0000-4000-8000-000000000001",
+      "authEventId": "33333333-0000-4000-8000-000000000001",
+      "tenantId": "11111111-0000-4000-8000-000000000001",
+      "tenantType": "ORGANISATION",
+      "tenantName": "Practice Brasserie Ltd",
+      "createdDateUtc": "2026-10-01T09:00:00.0000000",
+      "updatedDateUtc": "2026-10-01T09:00:00.0000000"
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000002",
+      "authEventId": "33333333-0000-4000-8000-000000000001",
+      "tenantId": "11111111-0000-4000-8000-000000000002",
+      "tenantType": "ORGANISATION",
+      "tenantName": "Practice House Ltd",
+      "createdDateUtc": "2026-10-01T09:00:00.0000000",
+      "updatedDateUtc": "2026-10-01T09:00:00.0000000"
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000003",
+      "authEventId": "33333333-0000-4000-8000-000000000001",
+      "tenantId": "11111111-0000-4000-8000-000000000003",
+      "tenantType": "ORGANISATION",
+      "tenantName": "Practice Dublin Ltd",
+      "createdDateUtc": "2026-10-01T09:00:00.0000000",
+      "updatedDateUtc": "2026-10-01T09:00:00.0000000"
+    },
+    {
+      "id": "22222222-0000-4000-8000-000000000004",
+      "authEventId": "33333333-0000-4000-8000-000000000001",
+      "tenantId": "11111111-0000-4000-8000-000000000004",
+      "tenantType": "PRACTICE",
+      "tenantName": null,
+      "createdDateUtc": "2026-10-01T09:00:00.0000000",
+      "updatedDateUtc": "2026-10-01T09:00:00.0000000"
+    }
+  ]
+}

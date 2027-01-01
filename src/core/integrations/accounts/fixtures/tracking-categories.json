@@ -1,0 +1,30 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answer": {
+    "Status": "OK",
+    "TrackingCategories": [
+      {
+        "Name": "Department",
+        "Status": "ACTIVE",
+        "TrackingCategoryID": "55555555-0000-4000-8000-000000000001",
+        "Options": [
+          {
+            "TrackingOptionID": "55555555-0000-4000-8000-000000000011",
+            "Name": "Restaurant",
+            "Status": "ACTIVE"
+          },
+          {
+            "TrackingOptionID": "55555555-0000-4000-8000-000000000012",
+            "Name": "Rooms",
+            "Status": "ACTIVE"
+          },
+          {
+            "TrackingOptionID": "55555555-0000-4000-8000-000000000013",
+            "Name": "Old bar",
+            "Status": "ARCHIVED"
+          }
+        ]
+      }
+    ]
+  }
+}

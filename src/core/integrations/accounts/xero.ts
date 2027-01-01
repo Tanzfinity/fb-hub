@@ -1,0 +1,336 @@
+// Xero's calls. Facts from Xero's documentation, read 01/01/2027 (developer.xero.com: guides/oauth2/auth-flow, tenants,
+// limits and scopes; api/accounting/reports and organisation). Not yet tried against Xero itself: task 10 does that.
+// Every error names the part that failed and nothing that came in an answer: no key, no name, no amount.
+import { IntegrationError } from "../errors.ts";
+import type { Transport } from "../types.ts";
+import {
+  netProfit,
+  penceFromText,
+  type AccountAmount,
+  type AccountsProvider,
+  type Keys,
+  type Organisation,
+  type ProviderDeps,
+  type Section,
+  type Split,
+} from "./provider.ts";
+
+export const XERO_SIGN_IN = "https://login.xero.com/identity/connect/authorize";
+const TOKEN = "https://identity.xero.com/connect/token";
+const CONNECTIONS = "https://api.xero.com/connections";
+const API = "https://api.xero.com/api.xro/2.0";
+
+type Json = Record<string, unknown>;
+const isObject = (v: unknown): v is Json =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const wrong = (part: string) => new IntegrationError("validation", `${part}: not as expected`);
+function text(v: unknown, part: string): string {
+  if (typeof v !== "string" || v.trim() === "") throw wrong(part);
+  return v;
+}
+function list(v: unknown, part: string): Json[] {
+  if (!Array.isArray(v) || !v.every(isObject)) throw wrong(part);
+  return v;
+}
+function parse(body: string, part: string): unknown {
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw wrong(part);
+  }
+}
+
+/** "/Date(1717200000000+0000)/" as the day it stands for. */
+function day(v: unknown, part: string): string | null {
+  if (v === undefined || v === null || v === "") return null;
+  const m = typeof v === "string" && /^\/Date\((-?\d+)(?:[+-]\d{4})?\)\/$/.exec(v);
+  if (!m) throw wrong(part);
+  return new Date(Number(m[1])).toISOString().slice(0, 10);
+}
+
+export function createXero(deps: ProviderDeps): AccountsProvider {
+  const now = deps.now ?? Date.now;
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const mostWait = deps.mostWait ?? 30;
+
+  /** One call; "too many calls" waits as long as Xero says, up to three times, unless it is the day's allowance. */
+  async function call(part: string, request: Parameters<Transport>[0]) {
+    for (let tries = 1; ; tries++) {
+      const answer = await deps.transport(request);
+      if (answer.status !== 429) return answer;
+      const head = answer.headers ?? {};
+      const wait = Number(head["retry-after"] ?? "60");
+      if (head["x-rate-limit-problem"]?.toLowerCase() === "day")
+        throw new IntegrationError("rate_limited", "the day's calls are used up");
+      if (tries === 3 || !(wait >= 0 && wait <= mostWait))
+        throw new IntegrationError("rate_limited", part);
+      await sleep(wait * 1000);
+    }
+  }
+  function good(status: number, part: string) {
+    if (status >= 200 && status < 300) return;
+    if (status === 401) throw new IntegrationError("auth", part);
+    if (status === 408 || status === 504) throw new IntegrationError("timeout", part);
+    if (status >= 500) throw new IntegrationError("fault", `${part}: ${status}`);
+    throw new IntegrationError(status === 403 ? "config" : "validation", `${part}: ${status}`);
+  }
+  async function get(part: string, url: string, keys: Keys, org?: string): Promise<unknown> {
+    const answer = await call(part, {
+      url,
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${keys.access}`,
+        Accept: "application/json",
+        ...(org ? { "xero-tenant-id": org } : {}),
+      },
+    });
+    good(answer.status, part);
+    return parse(answer.text, part);
+  }
+
+  async function token(part: string, form: Record<string, string>): Promise<Keys> {
+    const answer = await call(part, {
+      url: TOKEN,
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${deps.clientId}:${deps.clientSecret}`)}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams(form).toString(),
+    });
+    if (answer.status === 400 || answer.status === 401) {
+      // invalid_grant: this sign-in is over. Anything else is about Taventra Hub's own id, secret or address.
+      let why: unknown;
+      try {
+        why = JSON.parse(answer.text)?.error;
+      } catch {
+        why = null;
+      }
+      throw new IntegrationError(why === "invalid_grant" ? "auth" : "config", part);
+    }
+    good(answer.status, part);
+    const body = parse(answer.text, part);
+    if (!isObject(body)) throw wrong(part);
+    if (typeof body.expires_in !== "number" || !(body.expires_in > 0)) throw wrong(part);
+    return {
+      access: text(body.access_token, part),
+      refresh: text(body.refresh_token, part),
+      expiresAt: new Date(now() + body.expires_in * 1000).toISOString(),
+    };
+  }
+
+  /** The joined organisations; an accountant's own practice is not one. */
+  async function connections(keys: Keys) {
+    const part = "connections";
+    return list(await get(part, CONNECTIONS, keys), part)
+      .filter((c) => text(c.tenantType, part) === "ORGANISATION")
+      .map((c) => ({ id: text(c.id, part), org: text(c.tenantId, part) }));
+  }
+  async function details(keys: Keys, org: string): Promise<Organisation> {
+    const part = "organisation";
+    const body = await get(part, `${API}/Organisation`, keys, org);
+    const [o, ...more] = list(isObject(body) ? body.Organisations : null, part);
+    if (!o || more.length > 0) throw wrong(part);
+    const locks = [day(o.PeriodLockDate, "lock date"), day(o.EndOfYearLockDate, "lock date")];
+    return {
+      id: org,
+      name: text(o.Name, part),
+      currency: text(o.BaseCurrency, part),
+      lockedTo:
+        locks
+          .filter((d) => d !== null)
+          .sort()
+          .at(-1) ?? null,
+    };
+  }
+
+  return {
+    key: "xero",
+
+    signInUrl(state, scopes) {
+      const q = {
+        response_type: "code",
+        client_id: deps.clientId,
+        redirect_uri: deps.returnUrl,
+        scope: scopes.join(" "),
+        state,
+      };
+      // %20 between the permissions, as in Xero's own example
+      return `${XERO_SIGN_IN}?${Object.entries(q)
+        .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+        .join("&")}`;
+    },
+    exchange: (code) =>
+      token("sign-in", { grant_type: "authorization_code", code, redirect_uri: deps.returnUrl }),
+    renew: (keys) => token("renewal", { grant_type: "refresh_token", refresh_token: keys.refresh }),
+
+    async organisations(keys) {
+      const all: Organisation[] = [];
+      let refused: unknown = null;
+      for (const c of await connections(keys)) {
+        try {
+          all.push(await details(keys, c.org));
+        } catch (e) {
+          // one that this person may not open doesn't keep the others away
+          if (!(e instanceof IntegrationError && e.code === "config")) throw e;
+          refused = e;
+        }
+      }
+      if (all.length === 0 && refused) throw refused;
+      return all;
+    },
+    async organisation(keys, org) {
+      if (!(await connections(keys)).some((c) => c.org === org)) return null;
+      return details(keys, org);
+    },
+
+    async splits(keys, org) {
+      const part = "tracking categories";
+      const body = await get(part, `${API}/TrackingCategories`, keys, org);
+      return list(isObject(body) ? body.TrackingCategories : null, part)
+        .filter((c) => c.Status === "ACTIVE")
+        .map((c) => ({
+          id: text(c.TrackingCategoryID, part),
+          name: text(c.Name, part),
+          options: list(c.Options, part)
+            .filter((o) => o.Status === "ACTIVE")
+            .map((o) => ({ id: text(o.TrackingOptionID, part), name: text(o.Name, part) })),
+        }));
+    },
+
+    async profitAndLoss(keys, org, month, split) {
+      const part = "profit and loss";
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new IntegrationError("config", "the month");
+      const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0));
+      const q = new URLSearchParams({
+        fromDate: `${month}-01`,
+        toDate: last.toISOString().slice(0, 10),
+        standardLayout: "true",
+        ...(split ? { trackingCategoryID: split.id } : {}),
+      });
+      return readProfitAndLoss(
+        await get(part, `${API}/Reports/ProfitAndLoss?${q}`, keys, org),
+        split,
+      );
+    },
+
+    async disconnect(keys, org) {
+      const part = "disconnect";
+      const found = (await connections(keys)).find((c) => c.org === org);
+      if (!found) return;
+      const answer = await call(part, {
+        url: `${CONNECTIONS}/${encodeURIComponent(found.id)}`,
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${keys.access}`, Accept: "application/json" },
+      });
+      if (answer.status !== 404) good(answer.status, part);
+    },
+  };
+}
+
+// The standard layout's headings. One that is not here stops the read: a guess could turn a cost into income.
+const HEADINGS: [RegExp, Section][] = [
+  [/^(less )?cost of (sales|goods sold)$/, "cost_of_sales"],
+  [/^(plus )?other income$/, "other_income"],
+  [/^(trading )?(income|revenue|turnover|sales)$/, "income"],
+  [/^(less )?((operating|other|administrative) )?(expenses|costs|overheads)$/, "expenses"],
+];
+const sectionOf = (title: unknown): Section | null => {
+  const t = typeof title === "string" ? title.trim().toLowerCase().replace(/\s+/g, " ") : "";
+  return HEADINGS.find(([re]) => re.test(t))?.[1] ?? null;
+};
+const cells = (row: Json, part: string) => list(row.Cells, part);
+const value = (cell: Json | undefined) =>
+  typeof cell?.Value === "string" ? cell.Value.trim() : "";
+
+/**
+ * Every account of the report, once for each column. Sub-totals are left out, and the sum has to be the report's own net
+ * profit in every column, so a section or a sign that was read wrongly is an error and never a figure.
+ * With a split the columns carry only names: the options', "Unassigned" and "Total" [A: to be confirmed with Xero's demo company].
+ */
+export function readProfitAndLoss(body: unknown, split?: Split): AccountAmount[] {
+  const part = "profit and loss";
+  const [report, ...more] = list(isObject(body) ? body.Reports : null, part);
+  if (!report || more.length > 0 || report.ReportID !== "ProfitAndLoss") throw wrong(part);
+  const rows = list(report.Rows, part);
+  const header = rows.find((r) => r.RowType === "Header");
+  if (!header) throw wrong(`${part}: heading`);
+  const names = cells(header, part).slice(1).map(value);
+  const columns = split
+    ? names.map((name) => {
+        const option = split.options.find((o) => o.name.trim() === name);
+        if (option) return { option: option.id, total: false };
+        if (name === "Unassigned") return { option: null, total: false };
+        if (name === "Total") return { option: null, total: true };
+        throw wrong(`${part}: a column of the split`);
+      })
+    : names.map(() => ({ option: null, total: true }));
+  const distinct = new Set(names).size === names.length;
+  const totals = columns.filter((c) => c.total).length;
+  if (!distinct || (split ? totals > 1 || totals === columns.length : columns.length !== 1))
+    throw wrong(`${part}: columns`);
+
+  const accounts: { id: string; name: string; section: Section; amounts: bigint[] }[] = [];
+  let profit: bigint[] | null = null;
+  const amounts = (row: Json) => {
+    const cs = cells(row, part).slice(1);
+    if (cs.length !== columns.length) throw wrong(`${part}: a row's columns`);
+    return cs.map((c) => penceFromText(value(c)));
+  };
+  for (const section of rows) {
+    if (section.RowType === "Header") continue;
+    if (section.RowType !== "Section") throw wrong(`${part}: a kind of row`);
+    for (const row of list(section.Rows ?? [], part)) {
+      if (row.RowType === "SummaryRow") continue;
+      if (row.RowType !== "Row") throw wrong(`${part}: a kind of row`);
+      const first = cells(row, part)[0];
+      const id = list(first?.Attributes ?? [], part).find((a) => a.Id === "account")?.Value;
+      if (id === undefined) {
+        const label = value(first).toLowerCase();
+        if (/^net (profit|loss|income)$|^(profit|loss) for the (year|period)$/.test(label)) {
+          if (profit) throw wrong(`${part}: net profit`);
+          profit = amounts(row);
+        } else if (label !== "gross profit" && label !== "operating profit")
+          throw wrong(`${part}: a line without an account`);
+        continue;
+      }
+      const which = sectionOf(section.Title);
+      if (!which) throw wrong(`${part}: a section's heading`);
+      const account = text(id, part);
+      if (accounts.some((a) => a.id === account)) throw wrong(`${part}: an account twice`);
+      accounts.push({
+        id: account,
+        name: text(first?.Value, part),
+        section: which,
+        amounts: amounts(row),
+      });
+    }
+  }
+  // A month without accounts is empty, not nought.
+  if (accounts.length === 0) {
+    if (profit?.some((p) => p !== BigInt(0))) throw wrong(`${part}: net profit`);
+    return [];
+  }
+  if (!profit) throw wrong(`${part}: net profit`);
+  const pick = (i: number): AccountAmount[] =>
+    accounts.map((a) => ({
+      id: a.id,
+      name: a.name,
+      section: a.section,
+      pence: a.amounts[i],
+      option: columns[i].option,
+    }));
+  columns.forEach((_, i) => {
+    if (netProfit(pick(i)) !== profit[i]) throw wrong(`${part}: the sum is not its net profit`);
+  });
+  if (!split) return pick(0);
+  const parts = columns.flatMap((c, i) => (c.total ? [] : pick(i)));
+  const totalAt = columns.findIndex((c) => c.total);
+  if (totalAt >= 0)
+    for (const a of accounts) {
+      const sum = parts.filter((p) => p.id === a.id).reduce((s, p) => s + p.pence, BigInt(0));
+      if (sum !== a.amounts[totalAt]) throw wrong(`${part}: the parts of an account`);
+    }
+  return parts;
+}

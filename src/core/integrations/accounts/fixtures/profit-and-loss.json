@@ -1,0 +1,319 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answer": {
+    "Status": "OK",
+    "Reports": [
+      {
+        "ReportID": "ProfitAndLoss",
+        "ReportName": "Profit and Loss",
+        "ReportType": "ProfitAndLoss",
+        "ReportTitles": [
+          "Profit & Loss",
+          "Practice Brasserie Ltd",
+          "1 November 2026 to 30 November 2026"
+        ],
+        "ReportDate": "1 December 2026",
+        "UpdatedDateUTC": "/Date(1796083200000)/",
+        "Rows": [
+          {
+            "RowType": "Header",
+            "Cells": [
+              {
+                "Value": ""
+              },
+              {
+                "Value": "30 Nov 26"
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "Income",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Food sales",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000001",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "9220.05",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000001",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Drinks sales",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000002",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "1180.40",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000002",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Discounts given",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000003",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "-85.25",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000003",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "SummaryRow",
+                "Cells": [
+                  {
+                    "Value": "Total Income"
+                  },
+                  {
+                    "Value": "10315.20"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "Less Cost of Sales",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Food bought",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000004",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "3050.10",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000004",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "SummaryRow",
+                "Cells": [
+                  {
+                    "Value": "Total Cost of Sales"
+                  },
+                  {
+                    "Value": "3050.10"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Gross Profit"
+                  },
+                  {
+                    "Value": "7265.10"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "Plus Other Income",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Realised Currency Gains",
+                    "Attributes": [
+                      {
+                        "Value": "FXGROUPID",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "12.10",
+                    "Attributes": [
+                      {
+                        "Value": "FXGROUPID",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "SummaryRow",
+                "Cells": [
+                  {
+                    "Value": "Total Other Income"
+                  },
+                  {
+                    "Value": "12.10"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "Less Operating Expenses",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Wages",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000006",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "2100.00",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000006",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Cleaning",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000007",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "340.55",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000007",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Bank charges",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000008",
+                        "Id": "account"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "-15.00",
+                    "Attributes": [
+                      {
+                        "Value": "66666666-0000-4000-8000-000000000008",
+                        "Id": "account"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "SummaryRow",
+                "Cells": [
+                  {
+                    "Value": "Total Operating Expenses"
+                  },
+                  {
+                    "Value": "2425.55"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Net Profit"
+                  },
+                  {
+                    "Value": "4851.65"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -52,11 +52,16 @@ export type Capabilities = {
  */
 export type Transport = (request: {
   url: string;
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   headers: Record<string, string>;
   body?: string;
   signal?: AbortSignal;
-}) => Promise<{ status: number; text: string }>;
+}) => Promise<{
+  status: number;
+  text: string;
+  /** The answer's own headers, names in lower case, where the system says something there (how long to wait). */
+  headers?: Record<string, string>;
+}>;
 
 /** A transport that refuses every call: the default while no real provider is switched on. */
 export const noNetwork: Transport = async () => {

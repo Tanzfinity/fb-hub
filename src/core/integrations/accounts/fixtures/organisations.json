@@ -1,0 +1,67 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answers": {
+    "11111111-0000-4000-8000-000000000001": {
+      "Id": "44444444-0000-4000-8000-000000000001",
+      "Status": "OK",
+      "ProviderName": "Taventra Hub",
+      "DateTimeUTC": "/Date(1790000000000)/",
+      "Organisations": [
+        {
+          "Name": "Practice Brasserie Ltd",
+          "LegalName": "Practice Brasserie Ltd",
+          "PaysTax": true,
+          "Version": "UK",
+          "OrganisationType": "COMPANY",
+          "BaseCurrency": "GBP",
+          "CountryCode": "GB",
+          "IsDemoCompany": false,
+          "OrganisationStatus": "ACTIVE",
+          "PeriodLockDate": "/Date(1788134400000+0000)/",
+          "EndOfYearLockDate": "/Date(1774915200000+0000)/",
+          "OrganisationID": "11111111-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    "11111111-0000-4000-8000-000000000002": {
+      "Id": "44444444-0000-4000-8000-000000000001",
+      "Status": "OK",
+      "ProviderName": "Taventra Hub",
+      "DateTimeUTC": "/Date(1790000000000)/",
+      "Organisations": [
+        {
+          "Name": "Practice House Ltd",
+          "LegalName": "Practice House Ltd",
+          "PaysTax": true,
+          "Version": "UK",
+          "OrganisationType": "COMPANY",
+          "BaseCurrency": "GBP",
+          "CountryCode": "GB",
+          "IsDemoCompany": false,
+          "OrganisationStatus": "ACTIVE",
+          "OrganisationID": "11111111-0000-4000-8000-000000000002"
+        }
+      ]
+    },
+    "11111111-0000-4000-8000-000000000003": {
+      "Id": "44444444-0000-4000-8000-000000000001",
+      "Status": "OK",
+      "ProviderName": "Taventra Hub",
+      "DateTimeUTC": "/Date(1790000000000)/",
+      "Organisations": [
+        {
+          "Name": "Practice Dublin Ltd",
+          "LegalName": "Practice Dublin Ltd",
+          "PaysTax": true,
+          "Version": "UK",
+          "OrganisationType": "COMPANY",
+          "BaseCurrency": "EUR",
+          "CountryCode": "IE",
+          "IsDemoCompany": false,
+          "OrganisationStatus": "ACTIVE",
+          "OrganisationID": "11111111-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  }
+}
