@@ -59,30 +59,30 @@ describe("one row of tabs on a staff phone (owner, 01/01/2027)", () => {
     }
   }
 
-  it("keeps the area's order, with the section's pages in its place", () => {
+  it("starts with the section's own pages, then the rest of the area in its order", () => {
     const { model, sections } = PEOPLE["records temperatures and counts stock"];
     const row = (at: string) =>
       areaTabs(withOpenSection(model, sections, base + at), base + at)!.tabs.map((t) =>
         t.href.slice(base.length),
       );
     expect(row("/stock/waste")).toEqual([
+      "/stock",
+      "/stock/waste",
+      "/stock/deliveries",
+      "/stock/stocktakes",
       "/areas/food-beverage",
       "/restaurant",
       "/kitchen",
       "/bar",
       "/allergens",
-      "/stock",
-      "/stock/waste",
-      "/stock/deliveries",
-      "/stock/stocktakes",
     ]);
     expect(row("/food-safety/cleaning")).toEqual([
-      "/areas/safety",
       "/food-safety",
       "/food-safety/cleaning",
       "/food-safety/deliveries",
       "/food-safety/haccp",
       "/food-safety/suppliers",
+      "/areas/safety",
     ]);
   });
 

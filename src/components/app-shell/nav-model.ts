@@ -565,9 +565,10 @@ export function withServicePages(model: NavModel, service: readonly NavItem[]): 
 export type SectionPages = { href: string; pages: readonly { href: string; label: string }[] };
 
 /**
- * The model with the section that holds the current page opened in its place: on a staff phone the
- * one row above a Stock page is Food & Beverage with Stock's own pages in it, so the page needs no
- * second row. A page the area already lists stays one tab, under the area's name for it.
+ * The model with the section that holds the current page opened: on a staff phone the one row above
+ * a Stock page is Stock's own pages and then the rest of Food & Beverage, its dashboard first, so the
+ * page needs no second row and the pages used together are on screen together. A page the area
+ * already lists stays one tab, under the area's name for it.
  */
 export function withOpenSection(
   model: NavModel,
@@ -592,14 +593,13 @@ export function withOpenSection(
           .filter((h) => h !== p.href && under(h, p.href));
         return { icon: first.icon, ...p, ...(others.length ? { exclude: others } : {}) };
       });
-      const rest = own.filter((i) => !section.pages.some((p) => p.href === i.href));
-      const at = own.slice(0, own.indexOf(first)).filter((i) => rest.includes(i)).length;
+      const rest = [...(own.some((i) => i.href === entry.home.href) ? [] : [entry.home]), ...own];
       return {
         kind: "group",
         key: entry.key,
         label: entry.kind === "group" ? entry.label : entry.home.label,
         icon: GROUP_ICONS[entry.key],
-        items: [...rest.slice(0, at), ...inside, ...rest.slice(at)],
+        items: [...inside, ...rest.filter((i) => !section.pages.some((p) => p.href === i.href))],
         home: entry.home,
       };
     }),
