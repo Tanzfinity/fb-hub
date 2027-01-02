@@ -11,7 +11,14 @@ import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row"
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import type { MatchLine } from "../import/match";
-import { addsUp, compare, hasWages, type ComparedRow, type Here } from "../link-compare";
+import {
+  addsUp,
+  compare,
+  firstPlace,
+  hasWages,
+  type ComparedRow,
+  type Here,
+} from "../link-compare";
 import { applyFigures } from "../link-figure-actions";
 import {
   choiceKey,
@@ -70,7 +77,7 @@ export function LinkFigures({
   may: "use" | "match" | null;
   company: string;
   places: PlaceOfMonth[];
-  /** The place to start with. */
+  /** The place chosen at the top of Taventra Hub. */
   first: string | null;
   own: number | null;
   accounts: ReadAccount[];
@@ -89,9 +96,7 @@ export function LinkFigures({
     startingMatches(accounts, (location) => linesAt(location).map((l) => l.key)),
   );
   const [choices, setChoices] = useState<ReadChoices>(start);
-  const [shown, setShown] = useState(
-    at((places.find((p) => p.location !== null && p.location === first) ?? places[0]).location),
-  );
+  const [shown, setShown] = useState(at(firstPlace(places, first).location));
   const [people, setPeople] = useState<Record<string, string>>(() =>
     Object.fromEntries(places.map((p) => [at(p.location), String(p.now_people ?? "")])),
   );

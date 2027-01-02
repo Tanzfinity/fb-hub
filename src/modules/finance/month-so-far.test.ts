@@ -167,6 +167,10 @@ describe("what a month is expected to end at", () => {
     expect(of([row("energy", 20_000)], "2026-12-02")).toBe(100_000);
     // a cost that is the same every month is known
     expect(of([row("energy", 90_000, { source: "regular" })], "2026-12-02")).toBe(90_000);
+    // also while nobody has said which company pays it
+    expect(of([row("energy", 90_000, { source: "regular_no_company" })], "2026-12-02")).toBe(
+      90_000,
+    );
     // somebody said that nothing was spent
     expect(of([row("energy", 0, { source: "nothing_spent" })], "2026-12-02")).toBe(0);
   });

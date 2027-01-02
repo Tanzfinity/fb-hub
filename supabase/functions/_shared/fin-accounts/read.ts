@@ -15,11 +15,14 @@ import { withKeys, type KeyStore } from "../../../../src/core/integrations/accou
 /**
  * public.fin_link_claim(). months: YYYY-MM, the most needed first. split: the category of a split. bank_day: read the balances
  * at the end of this day; bills_from: bills are kept there from this day. Both null unless they are switched on and allowed.
+ * After a reading that did not get to its end: only what is left, which can be nothing. options: the parts of the split that
+ * belong to a property.
  */
 export type Claimed = {
   link: string;
   provider: string;
   split: string | null;
+  options: string[];
   months: string[];
   bank_day: string | null;
   bills_from: string | null;
@@ -76,9 +79,9 @@ export type ReadDeps = {
   sleep?: (ms: number) => Promise<void>;
 };
 
-/** null: every month was asked for. Otherwise why it stopped; what was read until then is kept. */
+/** null: every month was asked for. "stopped": the database said "gone". Otherwise why it stopped; what was read until then is kept. */
 export async function readLink(
-  { split: category, months, provider: key, bank_day, bills_from, paid_from }: Claimed,
+  { split: category, options, months, provider: key, bank_day, bills_from, paid_from }: Claimed,
   until: number,
   { provider, store, checked, save, saveBank, saveBills, sleep }: ReadDeps,
 ): Promise<string | null> {
@@ -92,7 +95,10 @@ export async function readLink(
       if (there.currency !== "GBP") return { problem: "currency" };
       if (category === null) return { split: undefined };
       const split = (await provider.splits(keys, org, true)).find((s) => s.id === category);
-      return split ? { split } : { problem: "split_gone" };
+      // also when a part of it was merged into another or deleted: its figures would silently count as "not split"
+      return split && options.every((id) => split.options.some((o) => o.id === id))
+        ? { split }
+        : { problem: "split_gone" };
     },
     sleep,
   );
@@ -126,7 +132,7 @@ export async function readLink(
     );
   for (const read of money) {
     if (Date.now() >= until) return "busy";
-    if ((await read()) === "gone") return null;
+    if ((await read()) === "gone") return "stopped";
   }
 
   for (const month of months) {
@@ -152,7 +158,7 @@ export async function readLink(
       if (!(e instanceof IntegrationError && e.code === "validation")) throw e;
       answer = await save(month, null, null, true);
     }
-    if (answer === "gone") return null;
+    if (answer === "gone") return "stopped";
   }
   return null;
 }

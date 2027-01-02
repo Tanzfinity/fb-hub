@@ -33,9 +33,17 @@ export async function LinkMonth({
   const words = formatMonth(month.month);
   const names = new Map([...setup.locations, ...setup.closed_locations].map((l) => [l.id, l.name]));
   const nameOf = (p: { location: string | null; part: boolean }) =>
-    p.location !== null ? (names.get(p.location) ?? "") : p.part ? t("rest") : tf("wholeBusiness");
+    p.location !== null
+      ? (names.get(p.location) ?? t("gonePlace"))
+      : p.part
+        ? t("rest")
+        : tf("wholeBusiness");
   const parts = month.parts;
-  const shut = parts.filter((p) => p.state === "closed");
+  const shut = parts.filter(
+    // a property that is no longer there blocks the month, which says so itself
+    (p) => p.state === "closed" && names.has(p.location ?? ""),
+  );
+  const blocked = link.blocked ?? month.blocked;
   const locked = parts.filter((p) => p.state === "locked");
   const problem =
     month.problem === "does_not_add_up"
@@ -52,12 +60,12 @@ export async function LinkMonth({
           {problem}
         </Alert>
       ) : null}
-      {link.blocked ? (
+      {blocked ? (
         <Alert tone="warning" live={false} title={t("blocked")}>
-          {link.blocked}
+          {blocked}
         </Alert>
       ) : null}
-      {shut.length ? (
+      {shut.length && !blocked ? (
         <Alert tone="warning" live={false}>
           {t("closedProperty", { places: shut.map(nameOf).join(", ") })}
         </Alert>

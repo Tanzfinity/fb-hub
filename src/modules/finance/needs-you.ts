@@ -41,11 +41,12 @@ export function needsYou(places: NeedsPlace[], from: number): { list: Need[]; mo
 }
 
 export type AccountsNeed = {
-  kind: "figures" | "unmatched";
+  /** stuck: nothing can be used as it is split. */
+  kind: "figures" | "unmatched" | "stuck";
   link: string;
   company: string;
-  /** The newest. */
-  month: string;
+  /** The newest; null when it is about all of them. */
+  month: string | null;
   /** How many more months. */
   more: number;
 };
@@ -54,7 +55,9 @@ export type AccountsNeed = {
  * is different every day. Without pay access there are no months, so nothing is said.
  */
 export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
-  return (w?.links ?? []).flatMap((l) => {
+  return (w?.links ?? []).flatMap((l): AccountsNeed[] => {
+    if (l.months && (l.blocked !== null || l.problem === "split_gone"))
+      return [{ kind: "stuck", link: l.link, company: l.company_name, month: null, more: 0 }];
     const ended = (l.months ?? []).filter((m) => m.month < now);
     const need = (kind: AccountsNeed["kind"], list: ReadMonth[]): AccountsNeed[] => {
       const months = list.map((m) => m.month).sort();

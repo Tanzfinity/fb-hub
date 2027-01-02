@@ -39,8 +39,10 @@ export async function LinkSplit({
   const now = reading.split
     ? reading.split.name
     : reading.all_at
-      ? t("split.oneIs", { place: name(reading.all_at) })
-      : t("split.whole");
+      ? t("split.oneIs", { place: name(reading.all_at) || (reading.all_at_name ?? "") })
+      : reading.all_at_name
+        ? t("split.oneGone", { place: reading.all_at_name })
+        : t("split.whole");
   const live = company.link.status === "connected" && links.off === null && !company.archived;
   const old = live && reading.read_at !== null && isOld(reading.read_at, new Date());
   return (

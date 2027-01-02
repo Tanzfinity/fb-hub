@@ -23271,6 +23271,7 @@
         "hidden": "Accounts can hold wages, so only somebody who can see pay can look at the figures from Xero and use them.",
         "nothingRead": "Nothing has been read yet. Xero is read each night. You can also read it now.",
         "blocked": "The figures can’t be used yet.",
+        "gonePlace": "A property that is no longer there",
         "chooseSplit": "Choose how they are split",
         "toAccounts": "Open the connection to Xero",
         "look": "Check the figures",
@@ -23278,7 +23279,7 @@
         "now": {
           "button": "Read now",
           "busy": "Reading takes about a minute. Keep this page open.",
-          "limit": "At most once every 10 minutes.",
+          "limit": "At most once every 10 minutes and 10 times a day.",
           "until": "You can read again at {time}.",
           "done": "Read from Xero. Check the figures of each month.",
           "slow": "Xero is taking longer than usual, or couldn’t be reached. Open the page again in a few minutes to see what was read."
@@ -23290,11 +23291,14 @@
           "split_gone": "The way the accounts were split is no longer in Xero. Choose again how they are split.",
           "currency": "The accounts in Xero are no longer in pounds, so they can’t be read.",
           "sign_in_again": "Xero no longer accepts this connection. Sign in again.",
-          "reading": "Xero is already being read. Open the page again in a few minutes."
+          "reading": "Xero is already being read. Open the page again in a few minutes.",
+          "stopped": "The connection was switched off or ended while Xero was being read. What was read before is still here."
         },
         "state": {
           "waiting": "To check",
           "same": "In use",
+          "left_out": "In use, part left out",
+          "blocked": "Can’t be used yet",
           "locked": "Closed, different",
           "closed": "Closed",
           "empty": "Missing",
@@ -23306,6 +23310,9 @@
           "replaces": "Changed in Xero since you used them.",
           "spreadsheet": "A spreadsheet counts for this month.",
           "same": "These figures count.",
+          "left_out": "Some accounts are left out.",
+          "leftOutIs": "{amount} of it is left out.",
+          "blocked": "Open the month to see why.",
           "sameOpen": "{count, plural, one {# account is not matched} other {# accounts are not matched}}",
           "locked": "The month is closed, so nothing changed here.",
           "closed": "Closed with Taventra Hub’s own figures.",
@@ -23427,17 +23434,19 @@
         "unreadable": "Xero’s answer for this month couldn’t be understood, so it was not kept. Read it again.",
         "unreadableKept": "Xero’s last answer for this month couldn’t be understood. Below is the one before. It can’t be used until a reading is whole again.",
         "listFrom": "From Xero, read {when}",
-        "fileOrName": "File or organisation",
-        "addedBy": "Added by {name} on {when}",
-        "addedOn": "Added on {when}",
+        "organisation": "Organisation in Xero",
+        "usedBy": "From Xero, used by {name} on {when}",
+        "usedOn": "From Xero, used on {when}",
         "removeBody": "{month} goes back to Taventra Hub’s own records, at every place that the accounts of this company are used. They stay on this list.",
         "needs": {
           "figures": "New figures from Xero",
           "unmatched": "Accounts are not matched",
+          "stuck": "Figures from Xero can’t be used",
           "meta": "{company}, {month}",
           "more": "{count, plural, one {{company}, {month} and # more month} other {{company}, {month} and # more months}}",
           "figuresWord": "To check",
-          "unmatchedWord": "To match"
+          "unmatchedWord": "To match",
+          "stuckWord": "See why"
         },
         "split": {
           "title": "How Xero splits the accounts",
@@ -23446,6 +23455,7 @@
           "wholeHint": "One set of figures for the whole business.",
           "one": "Everything at one property",
           "oneIs": "All at {place}",
+          "oneGone": "All at {place}, which is no longer there",
           "oneHint": "Every account belongs to the property you choose.",
           "byProperty": "By property",
           "byPropertyHint": "Xero has a tracking category, such as Location, with a part for each property.",
@@ -23611,6 +23621,7 @@
         "missing": "Not entered",
         "not_connected": "Not connected",
         "choose_source": "Choose one",
+        "no_company": "No company chosen",
         "not_matched": "Not matched"
       },
       "why": {
@@ -23649,6 +23660,8 @@
         "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in Finance settings, for each property, who pays it, or leave the account out.",
         "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it.",
         "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it.",
+        "noCompany": "It counts, but nobody has said which company pays it. Open the bill or monthly cost and choose the company: one whose accounts come from Xero may have it there too.",
+        "noCompanyAsk": "It counts, but nobody has said which company pays it. Someone who can add bills in Finance needs to choose the company.",
         "budgeted": "It is in the budget and nothing is entered. Add a bill or a monthly cost, or say that nothing was spent.",
         "budgetedAsk": "It is in the budget and nothing is entered. Someone who can add bills in Finance can enter it.",
         "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent."
@@ -24536,6 +24549,7 @@
         "missing": "Missing",
         "not_connected": "Not connected",
         "choose_source": "Choose a source",
+        "no_company": "No company chosen",
         "held_by_business": "Paid by the business",
         "not_matched": "Not matched",
         "incomplete": "Not complete",

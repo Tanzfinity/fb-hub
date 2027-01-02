@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
+import { monthGaps } from "./month-gaps";
+import type { FinanceSetup } from "./setup";
 import {
   canBeNothing,
   daysToAsk,
@@ -58,6 +60,45 @@ describe("missingByProperty", () => {
       row({ line: "accounts_not_matched", status: "hidden", source: "accounts_not_matched" }),
     ];
     expect(missingByProperty(hidden).get("a")?.[0].fix).toBe("accounts");
+  });
+
+  it("what a company's accounts do not split is not the accounts of the whole business", () => {
+    for (const source of ["accounts_part", "accounts_part_and_costs"]) {
+      const rows = [row({ location_id: null, line: "energy", status: "ok", source })];
+      expect(isWholeAccounts(rows)).toBe(false);
+      // what was typed for that company would not count: depreciation and tax are matched in its accounts
+      expect(unanswered(rows, []).find((m) => m.line === "tax")?.fix).toBe("accounts");
+      const setup = {
+        whole_business: true,
+        locations: [{ id: "a", name: "House", line_choices: [] }],
+        closed_locations: [],
+      } as unknown as FinanceSetup;
+      const month = { rows: [...rows, row({})], days: new Map(), unentered: [], closed: [] };
+      const gaps = monthGaps(setup, month, "2026-11-01");
+      expect(gaps).toMatchObject({ whole: false, complete: false });
+      expect(gaps.missing.get("a")?.map((m) => m.line)).toEqual(["rent"]);
+    }
+    for (const source of ["accounts", "not_in_accounts"])
+      expect(isWholeAccounts([row({ location_id: null, source })])).toBe(true);
+  });
+
+  it("a cost of the business that no company is said to pay counts, and is a gap", () => {
+    const rows = [
+      row({ location_id: null, line: "marketing", status: "ok", source: "regular_no_company" }),
+      row({ location_id: null, line: "admin", status: "ok", source: "bills" }),
+    ];
+    const list = missingByProperty(rows).get(null) ?? [];
+    expect(list).toEqual([
+      { line: "marketing", status: "no_company", source: "regular_no_company", fix: "costs" },
+    ]);
+    const can = { manage: true, whole: true, enter: true };
+    expect(reasonFor(list[0], can)).toBe("noCompany");
+    expect(reasonFor(list[0], { ...can, enter: false })).toBe("noCompanyAsk");
+    expect(canBeNothing(list[0])).toBe(false);
+    for (const key of ["noCompany", "noCompanyAsk"] as const)
+      expect(messages.finance.start.why[key]).toContain("company");
+    expect(messages.finance.start.status).toHaveProperty("no_company");
+    expect(messages.finance.pl.words).toHaveProperty("no_company");
   });
 
   it("what a split in Xero leaves with the business is added to the properties, and is not their accounts", () => {

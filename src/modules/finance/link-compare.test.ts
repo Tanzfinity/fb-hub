@@ -4,6 +4,7 @@ import {
   closedDifference,
   compare,
   differsSince,
+  firstPlace,
   hasWages,
   hereOf,
   isUnlike,
@@ -51,6 +52,8 @@ const part = (over: Partial<ReadPart> = {}): ReadPart => ({
   accounts: 9,
   not_matched: 0,
   pence: 1_181_000,
+  left_out: 0,
+  left_out_pence: 0,
   now_source: null,
   now_pence: null,
   now_people: null,
@@ -232,6 +235,7 @@ const month = (over: Partial<ReadMonth> = {}): ReadMonth => ({
   own_pence: 1_590_000,
   problem: null,
   difference_pence: null,
+  blocked: null,
   state: "waiting",
   parts: [
     part(),
@@ -256,6 +260,7 @@ const link = (over: Partial<LinkReading> = {}): LinkReading => ({
   blocked: null,
   split: null,
   all_at: null,
+  all_at_name: null,
   months: [month()],
   ...over,
 });
@@ -304,6 +309,26 @@ describe("what may be done", () => {
     ] as Partial<ReadMonth>[])
       expect(mayDo(link(), month(over))).toBeNull();
   });
+  it("a month with accounts left out is in use: its matches can change, its figures are not new", () => {
+    const m = month({ state: "left_out", parts: [part({ state: "left_out", left_out: 1 })] });
+    expect(mayDo(link(), m)).toBe("match");
+    expect(closedDifference({ parts: [part({ state: "left_out", difference_pence: null })] })).toBe(
+      null,
+    );
+    expect(
+      closedDifference({
+        parts: [
+          part({ state: "left_out", difference_pence: 0 }),
+          part({ state: "locked", now_source: "link", difference_pence: 4_500 }),
+        ],
+      }),
+    ).toBe(4_500);
+  });
+  it("a month that is blocked by itself can be neither used nor matched", () => {
+    const blocked = "The Lodge has costs of its own in this month.";
+    expect(mayDo(link(), month({ blocked }))).toBe(null);
+    expect(mayDo(link(), month({ blocked, state: "same" }))).toBe(null);
+  });
   it("asks for the people only where there are wages", () => {
     const choices = { [choiceKey(HOUSE, "Wages")]: { line: "wages", area: "shared" } as const };
     const list = [account("Wages", null, -5)];
@@ -319,6 +344,19 @@ describe("what may be done", () => {
       ]?.line;
     expect(line("income")).toBe("sales_food_drink");
     expect(line("cost_of_sales")).toBe("stock_food");
+  });
+});
+
+describe("the place that a month starts with", () => {
+  const house = part({ state: "same" });
+  const coach = part({ location: "coach", state: "left_out" });
+  const rest = part({ location: null, part: true, state: "replaces" });
+  it("is the one chosen at the top, unless only another one is different", () => {
+    expect(firstPlace([house, coach, rest], HOUSE)).toBe(rest);
+    expect(firstPlace([house, coach], "coach")).toBe(coach);
+    expect(firstPlace([part(), coach, rest], HOUSE)).toMatchObject({ location: HOUSE });
+    expect(firstPlace([part({ state: "locked" }), rest], null)).toMatchObject({ location: HOUSE });
+    expect(firstPlace([house, coach], null)).toBe(house);
   });
 });
 
@@ -361,6 +399,15 @@ describe("needs you", () => {
     expect(of(month({ state: "same", parts: [part({ not_matched: 2 })] }))).toMatchObject([
       { kind: "unmatched", month: "2026-11-01", more: 0 },
     ]);
+  });
+  it("figures that can't be used as they are split are said once, without a month", () => {
+    const blocked = "The Lodge is no longer there. Choose again how the accounts are split.";
+    const stuck = { kind: "stuck", link: "l", company: "Oakmere Hotels Ltd", month: null, more: 0 };
+    expect(accountsNeeds({ hidden: false, links: [link({ blocked })] }, "2026-12-01")).toEqual([
+      stuck,
+    ]);
+    const gone = link({ problem: "split_gone", months: [] });
+    expect(accountsNeeds({ hidden: false, links: [gone] }, "2026-12-01")).toEqual([stuck]);
   });
   it("somebody who can't see pay is told nothing, not even that there is something", () => {
     const hidden = link({ months: undefined });

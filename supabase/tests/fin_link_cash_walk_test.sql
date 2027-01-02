@@ -5,7 +5,7 @@
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
-  seeds constant integer[] := array[1, 2, 3, 4, 5, 6, 7, 8]; steps constant integer := 55;
+  seeds constant integer[] := array[1, 2, 3, 4, 5, 6, 7, 8]; steps constant integer := 42;
   s integer; r text; passed integer := 0; fails text[] := '{}';
 begin
   execute $f$

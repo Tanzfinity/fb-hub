@@ -40,6 +40,9 @@ import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
 import { accountLines, isTypedPay, locationsFor, type FinanceSetup } from "@/modules/finance/setup";
 import type { Area } from "@/modules/finance/statement";
 
+/** "Read now" waits for Xero for up to 90 seconds (link-figure-actions.ts): this is the limit of the actions of this page. */
+export const maxDuration = 120;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.import");
   return { title: t("title") };
@@ -152,11 +155,10 @@ export default async function FinanceImportPage({
   const open = imports.find((i) => i.id === sp.import);
   const today = londonToday();
 
-  /** The list doesn't say where accounts came from that no longer count, so with Xero in use none are called uploaded. */
   const usedWords = (i: Import) => {
     const when = formatDateTime(i.imported_at);
-    if (connected || readAt.size)
-      return i.imported_by ? tl("addedBy", { name: i.imported_by, when }) : tl("addedOn", { when });
+    if (i.source === "link")
+      return i.imported_by ? tl("usedBy", { name: i.imported_by, when }) : tl("usedOn", { when });
     return i.imported_by
       ? t("uploadedBy", { name: i.imported_by, when })
       : t("uploadedOn", { when });
@@ -178,7 +180,6 @@ export default async function FinanceImportPage({
           location={location}
           record={open}
           readAt={readAt.get(open.id) ?? null}
-          mixed={connected || readAt.size > 0}
           mayMatch={mayMatch}
           back={here}
         />
@@ -243,7 +244,6 @@ async function ImportDetail({
   location,
   record,
   readAt,
-  mixed,
   mayMatch,
   back,
 }: {
@@ -251,10 +251,8 @@ async function ImportDetail({
   setup: FinanceSetup;
   location: string | null;
   record: Import;
-  /** From the accounting software, as it was read then. */
+  /** When what counts was read from the accounting software. */
   readAt: string | null;
-  /** Some accounts came from there, and the record doesn't say which once they no longer count. */
-  mixed: boolean;
   mayMatch: boolean;
   back: string;
 }) {
@@ -285,11 +283,14 @@ async function ImportDetail({
         phoneFit
         facts={[
           readAt ? { label: tl("readFact"), value: formatDateTime(readAt) } : null,
-          record.file_name && !readAt
-            ? { label: mixed ? tl("fileOrName") : t("facts.file"), value: record.file_name }
+          record.file_name
+            ? {
+                label: record.source === "link" ? tl("organisation") : t("facts.file"),
+                value: record.file_name,
+              }
             : null,
           {
-            label: readAt ? tl("usedFact") : t("facts.by"),
+            label: record.source === "link" ? tl("usedFact") : t("facts.by"),
             value: record.imported_by ? t("byWhen", { name: record.imported_by, when }) : when,
           },
           record.total_pence !== null

@@ -35,6 +35,7 @@
 #   R43 two managers publish a week at once: one publication      R44 a leaver's shift is given to a colleague while the week is published: the colleague keeps it
 #   R45 erasing one person hits the time limit of the job: it is written down, and the next run takes the next person
 #   R46 the night's function is called twice with one job: one reading        R47 a person presses Read now as the night begins: one reading
+#   R48 one person divides the accounts anew as another uses what was read: no deadlock, and nothing of the old division is used
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -486,8 +487,16 @@ job="$(q "update private.fin_links set job_id = gen_random_uuid(), job_at = now(
 race "R47 a person presses Read now as the night begins" "$o1" "$server select public.fin_link_claim('person', '$link')" "$o2" "$server select public.fin_link_claim('night', null, '$job')" \
   "select read_worker || ' ' || tries from private.fin_links where id = '$link'" "person 1"
 
+# session 1 has the company and deletes what was read a moment later, as fin_link_split() and the end of a link do; session 2 uses what was read
+month="$(q "select date_trunc('month', now() - interval '2 months')::date")"
+q "update private.fin_links set read_worker = 'w', reading_until = now() + interval '5 minutes' where id = '$link'; select public.fin_link_save_read('$link', 'w', '$month', '[{\"id\": \"a\", \"name\": \"A\", \"section\": \"income\", \"pence\": \"100\"}]', 100)" >/dev/null
+IFS='|' read -r read seen stamp <<<"$(q "$(as "$o1") select m ->> 'read', m ->> 'seen' from jsonb_array_elements(public.fin_link_waiting('$org') -> 'links' -> 0 -> 'months') m" | tail -1)|$(q "select updated_at from private.fin_links where id = '$link'")"
+race "R48 the accounts are divided anew as somebody uses what was read" "$o1" "reset role; select 1 from private.fin_links where id = '$link' for update; select pg_sleep(1.2); $(as "$o1") select public.fin_link_split('$org', '$link', '$stamp', '{}')" \
+  "$o2" "select public.fin_use_read('$org', '$read', '$seen')" \
+  "select (select count(*) from private.fin_link_reads where link_id = '$link') || ' ' || (select count(*) from private.fin_imports where organisation_id = '$org' and source = 'link')" "0 0"
+
 if ((fails > 0)); then
-  echo "$fails of 44 checks failed" >&2
+  echo "$fails of 45 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (44/44)"
+echo "RACE CHECKS PASSED (45/45)"
