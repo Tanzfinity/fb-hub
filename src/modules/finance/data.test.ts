@@ -136,6 +136,18 @@ describe("loadRows", () => {
     expect(got!.months[0]).toMatchObject({ status: "locked", changed: false, days: 0 });
   });
 
+  it("reads the year of a chart in parts, one after another: months that are out of date would take too long together", async () => {
+    const got = await loadRows(ws, null, "2025-11-01", "2026-10-01", false);
+    expect(calls("fin_profit_and_loss").map((c) => [c.p_from, c.p_to])).toEqual([
+      ["2025-11-01", "2026-01-01"],
+      ["2026-02-01", "2026-04-01"],
+      ["2026-05-01", "2026-07-01"],
+      ["2026-08-01", "2026-10-01"],
+    ]);
+    expect(got!.rows.filter((r) => r.line === "rent")).toHaveLength(4);
+    expect(calls("fin_unentered")).toHaveLength(1);
+  });
+
   it("goes on after a month that fails, and says that it is not up to date", async () => {
     answers = [{ data: null, error: { code: "57014" } }];
     expect((await loadRows(ws, null, "2026-10-01", "2026-11-01"))?.current).toBe(false);

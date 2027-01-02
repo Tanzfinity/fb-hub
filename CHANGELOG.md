@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Disconnecting takes open questions about bills along, with the other bills in Xero that they show. What people wrote on the lines of such bills is no longer kept.
 - A visitor of the shared example can't send its waiting bill by asking the function directly.
 - "Bills and Xero" stays quick with thousands of bills when the database's statistics are out of date.
+- My work, which every page asks, takes about a quarter of the time in a business with 3,000 bills in Xero.
+- The Overview reads the year of its chart in parts. After a change that reaches every month, such as newly matched accounts, ten properties could take longer than the database's 8 seconds, and the page failed.
 - The function has the package list that it needs, and passes Deno's type check.
 
 ## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)

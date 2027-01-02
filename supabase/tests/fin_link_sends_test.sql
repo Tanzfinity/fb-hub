@@ -9,7 +9,7 @@ declare
   -- Olive owns A; Nora manages Finance, its bills and its connections for all of A, and can't see pay; Vic only looks; Bo owns B
   uo uuid := gen_random_uuid(); un uuid := gen_random_uuid(); uv uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   a uuid; b uuid; house uuid; co uuid; co2 uuid; cob uuid; l uuid; lb uuid; l2 uuid; b1 uuid; b2 uuid; b3 uuid; b4 uuid; b5 uuid;
-  v text := ''; r text; q text; j jsonb; u uuid; i uuid; n bigint; x record; t0 timestamptz;
+  v text := ''; d numeric[]; r text; q text; j jsonb; u uuid; i uuid; n bigint; x record; t0 timestamptz;
   passed int := 0; fails text[] := '{}';
   nope constant text := 'ERR 42501%';
 begin
@@ -21,6 +21,12 @@ begin
       begin execute p_sql into o; exception when others then o := 'ERR ' || sqlstate || ' ' || sqlerrm; end;
       perform set_config('role', 'none', true), set_config('request.jwt.claims', '', true);
       return coalesce(o, '');
+    end $b$;
+    create function pg_temp.ms(p_user uuid, p_sql text, p_org uuid) returns numeric language plpgsql volatile as $b$
+    declare t timestamptz := clock_timestamp();
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true); execute format(p_sql, p_org); perform set_config('request.jwt.claims', '', true);
+      return round(extract(epoch from clock_timestamp() - t) * 1000);
     end $b$;
     create function pg_temp.svc(p_sql text) returns text language sql as $b$ select pg_temp.r(null, p_sql, 'aal1', 'service_role') $b$;
     -- a Xero of its own: what is in it is what was really made there
@@ -619,6 +625,9 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_sends(%L)', a)); raise notice 'before analyze in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '8 seconds' then v := v || ' slow with old statistics: ' || (clock_timestamp() - t0) || left(r, 100); end if;
   analyze private.fin_bills; analyze private.fin_link_sends;
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_sends(%L)', a)); raise notice 'the list of 3,000 in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' slow: ' || (clock_timestamp() - t0) || left(r, 100); end if;
+  -- My work asks on every page. Whether a person sees a bill is asked only of those that need somebody, not of all 3,000
+  select array_agg(z.ms) into d from (select min(y.ms) as ms from (select g, pg_temp.ms(uo, case g when 1 then 'select count(*) from private.fin_send_problems(%L)' else 'select count(*) from private.fin_send_asks(%L)' end, a) as ms from generate_series(1, 2) g, generate_series(1, 3)) y group by y.g order by y.g) z;
+  raise notice 'problems and asks in % ms', d; if d[2] > d[1] * 1.5 + 100 then v := v || ' My work asks of every bill: ' || d::text; end if;
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 

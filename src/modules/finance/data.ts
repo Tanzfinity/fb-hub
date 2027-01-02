@@ -7,7 +7,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import type { MonthRow } from "./missing";
 import { soFarSchema, type SoFar } from "./month-so-far";
-import { monthsBetween } from "./months";
+import { addMonths, monthsBetween } from "./months";
 import { unenteredRows, type Unentered } from "./profit-loss";
 import { locationsIn, type FinanceSetup } from "./setup";
 import type { FinRow } from "./statement";
@@ -206,6 +206,13 @@ export type FinanceRows = {
   current: boolean;
 };
 
+/** Months in one part of a year. */
+const PART = 3;
+const partEnd = (from: string, to: string) => {
+  const end = addMonths(from, PART - 1);
+  return end < to ? end : to;
+};
+
 /**
  * The rows of up to 13 months as this person may see them: the database decides what is hidden, and nothing here
  * tells more. `place` null: the whole business. Null while another request holds the months.
@@ -221,10 +228,10 @@ export async function loadRows(
   const supabase = await createClient();
   const p_org = ws.organisation.id;
   const current = !refresh || (await refreshOnce(p_org, [place], monthsBetween(from, to)));
-  const read = () =>
+  const readPart = (p_from: string, p_to: string) =>
     fetchAll((first, last) =>
       supabase
-        .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from: from, p_to: to })
+        .rpc("fin_profit_and_loss", { p_org, p_location: place, p_from, p_to })
         .order("month")
         .order("location_id")
         .order("line")
@@ -232,6 +239,22 @@ export async function loadRows(
         .order("status")
         .range(first, last),
     );
+  // Not worked out before, a year is read in parts, one after another: after a change that reaches every month (new
+  // figures from Xero, a matched account) ten properties take longer than one question may, and nothing of it is kept.
+  const read = async () => {
+    let result = await readPart(from, refresh ? to : partEnd(from, to));
+    for (
+      let m = addMonths(from, PART);
+      !refresh && !result.error && m <= to;
+      m = addMonths(m, PART)
+    ) {
+      const next = await readPart(m, partEnd(m, to));
+      result = next.error
+        ? next
+        : { ...next, data: [...(result.data ?? []), ...(next.data ?? [])] };
+    }
+    return result;
+  };
   const gaps = () => loadUnentered(ws, place, from, to);
   // Without a refresh, reading the figures is what works out a month that never was. What is missing from it is
   // known only after that, so it is read second.

@@ -591,9 +591,9 @@ $$;
 create function private.fin_send_problems(p_org uuid, p_bill uuid default null)
 returns table (send_id uuid, bill_id uuid, kind text, facts jsonb, stamp text, looked boolean, pay boolean)
 language sql stable security definer set search_path = '' as $$
-  with cfg as (select (private.fin_settings_of(p_org)).payments_from as pay_from, private.org_today(p_org) as today),
+  with cfg as materialized (select (private.fin_settings_of(p_org)).payments_from as pay_from, private.org_today(p_org) as today),
   a as materialized (
-    select s, y.b, k.l, s.id as sid, s.there as th, s.sent_figures as f, s.there ->> 'status' as status, private.fin_send_gone(s.there) as gone, (y.b).voided_at is not null as void, (y.b).net_pence + (y.b).vat_pence as total, nullif(btrim((y.b).reference), '') as number,
+    select s, y.b, k.l, s.id as sid, s.there as th, s.sent_figures as f, s.there ->> 'status' as status, private.fin_send_gone(s.there) as gone, private.fin_send_foreign(s.there) as fx, (y.b).voided_at is not null as void, (y.b).net_pence + (y.b).vat_pence as total, nullif(btrim((y.b).reference), '') as number,
       coalesce((s.there ->> 'paid')::bigint, 0) as paid_there, s.ours,
       coalesce((select sum(p.amount_pence) from private.fin_bill_payments p where p.bill_id = (y.b).id and p.reversed_at is null and p.method <> 'credit' and p.in_books is distinct from false), 0)::bigint as paid_here,
       case when (y.b).voided_at is null and cfg.pay_from is not null then (select z.owed from private.fin_bill_state(y.b, cfg.pay_from, cfg.today) z) end as owed_here, cfg.today
@@ -603,9 +603,10 @@ language sql stable security definer set search_path = '' as $$
   select a.sid, (a.b).id, f.kind, f.facts, md5(f.facts::text), coalesce((a.s).looked -> f.kind ? md5(f.facts::text), false), private.fin_send_pay_like(a.l, a.th)
   from a
   cross join lateral (   -- payments there that are not here
-    select jsonb_agg(jsonb_build_object('on', y.paid_on, 'pence', y.amount_pence, 'why', w.why) order by y.paid_on, y.external_id) as list, min(w.why) as why
-    from private.fin_link_payments y cross join lateral (select coalesce(private.fin_send_pay_why(a.s, a.b, y), 'soon') as why) w
-    where y.send_id = a.sid and y.removed_at is null and (y.payment_id is null or exists (select 1 from private.fin_bill_payments p where p.id = y.payment_id and p.reversed_at is not null)) and w.why not in ('future', 'soon', 'off')) m
+    select jsonb_agg(jsonb_build_object('on', (o.y).paid_on, 'pence', (o.y).amount_pence, 'why', w.why) order by (o.y).paid_on, (o.y).external_id) as list, min(w.why) as why
+    from (select y from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is null
+            and (y.payment_id is null or exists (select 1 from private.fin_bill_payments p where p.id = y.payment_id and p.reversed_at is not null)) offset 0) o
+      cross join lateral (select coalesce(private.fin_send_pay_why(a.s, a.b, o.y), 'soon') as why) w where w.why not in ('future', 'soon', 'off')) m
   cross join lateral (
     select 'removed_there' as kind, jsonb_build_object('status', a.status) as facts where a.gone and not a.void
     union all
@@ -613,9 +614,9 @@ language sql stable security definer set search_path = '' as $$
     union all
     select 'differs', jsonb_build_object('fields', q.list) from (
       select jsonb_agg(jsonb_build_object('what', d.what, 'here', d.here, 'there', d.there) order by d.n) as list from (values
-        (0, 'currency', '"GBP"'::jsonb, a.th -> 'currency', private.fin_send_foreign(a.th)),
-        (1, 'total', to_jsonb(a.total), a.th -> 'total', not private.fin_send_foreign(a.th) and (a.th ->> 'total')::bigint is distinct from a.total),
-        (2, 'vat', to_jsonb((a.b).vat_pence), a.th -> 'vat', case when private.fin_send_foreign(a.th) then false when a.ours then (a.b).vat_pence <> (a.f ->> 'vat')::bigint or a.th ->> 'vat' is distinct from a.f ->> 'there_vat' else (a.b).vat_pence is distinct from (a.th ->> 'vat')::bigint end),
+        (0, 'currency', '"GBP"'::jsonb, a.th -> 'currency', a.fx),
+        (1, 'total', to_jsonb(a.total), a.th -> 'total', not a.fx and (a.th ->> 'total')::bigint is distinct from a.total),
+        (2, 'vat', to_jsonb((a.b).vat_pence), a.th -> 'vat', case when a.fx then false when a.ours then (a.b).vat_pence <> (a.f ->> 'vat')::bigint or a.th ->> 'vat' is distinct from a.f ->> 'there_vat' else (a.b).vat_pence is distinct from (a.th ->> 'vat')::bigint end),
         (3, 'number', to_jsonb(a.number), a.th -> 'number', lower(a.number) is distinct from lower(a.th ->> 'number') and (a.ours or a.number is distinct from a.f ->> 'number')),
         (4, 'bill_date', to_jsonb((a.b).bill_date), a.th -> 'bill_date', (a.b).bill_date::text is distinct from a.th ->> 'bill_date' and (a.ours or (a.b).bill_date::text is distinct from a.f ->> 'bill_date')),
         (5, 'supplier', to_jsonb((a.b).supplier_name), a.th -> 'supplier', btrim((a.b).supplier_name) is distinct from a.f ->> 'supplier' or a.th ->> 'supplier' is distinct from a.f ->> 'there_supplier'),
@@ -626,12 +627,12 @@ language sql stable security definer set search_path = '' as $$
         (9, 'photos', null, null, a.ours and exists (select 1 from unnest((a.b).pages) g where not (a.s).photos @> jsonb_build_array(jsonb_build_object('path', g))))
       ) d(n, what, here, there, yes) where d.yes) q where not a.gone and not a.void and q.list is not null
     union all
-    select 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when private.fin_send_foreign(a.th) then 'currency' when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
+    select 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when a.fx then 'currency' when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
       where a.status = 'paid' and a.owed_here > 0 and not (a.b).is_credit
         and not exists (select 1 from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is null and y.paid_on > a.today)
     union all
-    select 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) where m.list is not null and (a.paid_there > a.paid_here or private.fin_send_foreign(a.th)) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
-        and not (private.fin_send_foreign(a.th) and coalesce(a.owed_here, 0) = 0)
+    select 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) where m.list is not null and (a.paid_there > a.paid_here or a.fx) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
+        and not (a.fx and coalesce(a.owed_here, 0) = 0)
     union all
     select 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from (select y.payment_id from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is not null offset 0) y
       cross join lateral (select x.* from private.fin_bill_payments x where x.id = y.payment_id and x.reversed_at is null offset 0) p
@@ -909,11 +910,13 @@ begin
   if not exists (select 1 from private.fin_link_sends s where s.organisation_id = p_org) then return; end if;
   v_pay := coalesce(private.fin_sees_pay(p_org), false);
   return query
-  select b.id, b.location_id from private.fin_bills b where b.id in (
+  -- found first, and whether this person sees them asked only of those: every page with the number in the menu comes here
+  with q as materialized (
     select s.bill_id from private.fin_link_sends s join private.fin_links l on l.id = s.link_id join private.fin_bills x on x.id = s.bill_id
     where s.organisation_id = p_org and (x.voided_at is null or s.lost_figures is not null) and (private.fin_send_lost(s) or s.state = 'needs_you' and private.fin_send_can(l))
       and (v_pay or not exists (select 1 from jsonb_array_elements(case when s.detail ? 'candidates' then s.detail -> 'candidates' else '[]' end) c where private.fin_send_pay_like(l, c)))
-    union select y.bill_id from private.fin_send_problems(p_org) y where not y.looked and (v_pay or not y.pay)) and private.fin_sees_bill(b);
+    union select y.bill_id from private.fin_send_problems(p_org) y where not y.looked and (v_pay or not y.pay))
+  select (o.b).id, (o.b).location_id from q cross join lateral (select b from private.fin_bills b where b.id = q.bill_id offset 0) o where private.fin_sees_bill(o.b);
 end;
 $$;
 
