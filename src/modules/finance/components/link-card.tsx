@@ -78,16 +78,16 @@ export async function LinkCard({
         {company.archived ? <p className="text-sm">{t("archived")}</p> : null}
         {links.may_manage ? (
           <div className="flex flex-wrap items-start gap-2">
-            {on && (!link || again) ? (
+            {on && link && !again ? (
+              <CheckButton orgSlug={orgSlug} link={link.id} name={company.name} />
+            ) : null}
+            {on ? (
               <ConnectButton
                 orgSlug={orgSlug}
                 company={company.id}
                 name={company.name}
-                again={again}
+                how={again ? "again" : link ? "renew" : "first"}
               />
-            ) : null}
-            {on && link && !again ? (
-              <CheckButton orgSlug={orgSlug} link={link.id} name={company.name} />
             ) : null}
             {link ? (
               <DisconnectButton

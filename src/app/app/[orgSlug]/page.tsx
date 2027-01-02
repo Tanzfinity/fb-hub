@@ -10,6 +10,7 @@ import { NeedsFromPage } from "@/components/app-shell/needs-from-page";
 import { PageHelp } from "@/components/help/page-help";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { homeNoticeIn } from "@/modules/finance/links";
 import { StaffHome } from "@/components/staff-home/staff-home";
 import type { DashCtx } from "./_dashboard/registry";
 import { dayPeriod } from "./_home/band";
@@ -67,7 +68,24 @@ async function HomeLoadFailed({ ws }: { ws: Workspace }) {
   );
 }
 
-export default async function DashboardPage({ params, searchParams }: PageProps<"/app/[orgSlug]">) {
+type Props = PageProps<"/app/[orgSlug]">;
+
+export default async function DashboardPage(props: Props) {
+  const notice = homeNoticeIn((await props.searchParams).notice);
+  const home = await homePage(props);
+  if (!notice) return home;
+  const t = await getTranslations("finance.links.notice");
+  return (
+    <>
+      <Alert tone="warning" className="mb-6">
+        {t(notice)}
+      </Alert>
+      {home}
+    </>
+  );
+}
+
+async function homePage({ params, searchParams }: Props) {
   const { orgSlug } = await params;
   const workspace = await getWorkspace(orgSlug);
   const home = homeFor(workspace);
@@ -94,7 +112,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const [scope, sp] = await Promise.all([getPropertyScope(workspace), searchParams]);
   const today = londonToday();
   const query: Record<string, string> = {};
-  for (const [k, v] of Object.entries(sp)) if (k !== "month" && typeof v === "string") query[k] = v;
+  for (const [k, v] of Object.entries(sp))
+    if (k !== "month" && k !== "notice" && typeof v === "string") query[k] = v;
   const ctx: DashCtx = { ws: workspace, scope, today, month: parseMonth(sp.month, today), query };
   return <Home ctx={ctx} />;
 }

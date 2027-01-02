@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
@@ -14,12 +15,13 @@ export function ConnectButton({
   orgSlug,
   company,
   name,
-  again,
+  how,
 }: {
   orgSlug: string;
   company: string;
   name: string;
-  again: boolean;
+  /** again: it has stopped working. renew: it works, and somebody signs in anew, for example for a colleague who left. */
+  how: "first" | "again" | "renew";
 }) {
   const t = useTranslations("finance.links");
   return (
@@ -34,8 +36,12 @@ export function ConnectButton({
     >
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="company" value={company} />
-      <SubmitButton size="md" className="self-start">
-        {again ? t("signInAgain") : t("connect")}
+      <SubmitButton
+        size="md"
+        variant={how === "renew" ? "secondary" : undefined}
+        className="self-start"
+      >
+        {t(how === "first" ? "connect" : "signInAgain")}
         <span className="sr-only">, {name}</span>
       </SubmitButton>
     </ActionForm>
@@ -140,12 +146,13 @@ export function ChooseForm({
   cancelHref: string;
 }) {
   const t = useTranslations("finance.links");
+  const router = useRouter();
   return (
     <ActionForm
       action={async (prev, fd) => {
         const result = await chooseLink(prev, fd);
         // the address still names the sign-in, which is used up
-        if (result.status === "success") window.history.replaceState(null, "", cancelHref);
+        if (result.status === "success") router.replace(cancelHref);
         return result;
       }}
       className="px-5 pt-4 pb-5"
@@ -191,6 +198,9 @@ export function ChooseForm({
           <a href={cancelHref}>{t("chooseNo")}</a>
         </Button>
       </div>
+      {found.provider === "xero" ? (
+        <p className="text-muted-foreground text-sm">{t("chooseNoHint")}</p>
+      ) : null}
     </ActionForm>
   );
 }

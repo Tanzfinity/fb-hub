@@ -34,7 +34,7 @@ export default async function AccountsSetupPage({
   const start =
     typeof query.start === "string" && /^[0-9a-f-]{36}$/.test(query.start) ? query.start : null;
   const [links, found] = await Promise.all([loadLinks(ws), start ? loadFound(ws, start) : null]);
-  const problem = start && !found ? "over" : problemIn(query.problem);
+  const problem = found === "over" ? "over" : problemIn(query.problem);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -65,7 +65,7 @@ export default async function AccountsSetupPage({
               {t("askManager")}
             </Alert>
           ) : null}
-          {start && found ? (
+          {start && found && found !== "over" && found !== "chosen" ? (
             <TintBox
               heading="h2"
               tone="mauve"

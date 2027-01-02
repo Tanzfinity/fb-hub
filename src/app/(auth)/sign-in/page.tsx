@@ -12,5 +12,11 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const params = await searchParams;
   const next = safeNextPath(typeof params.next === "string" ? params.next : undefined);
   const linkError = params.error === "linkInvalid";
-  return <SignInForm next={next} linkError={linkError} />;
+  return (
+    <SignInForm
+      next={next}
+      linkError={linkError}
+      fromAccounts={params.notice === "accounts_session"}
+    />
+  );
 }

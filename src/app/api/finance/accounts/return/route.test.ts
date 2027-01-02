@@ -46,19 +46,19 @@ describe("coming back from the sign-in page", () => {
       { body: { action: "return", state: STATE, code: "CODE" }, timeout: 30_000 },
     ]);
   });
-  it("R1 a wrong or another person's state goes home; a used or old one says so", async () => {
+  it("R1 a wrong or another person's state goes home and says so; a used or old one too", async () => {
     answers({ error: "unknown" });
-    expect(await come({ state: STATE, code: "c" })).toBe("/app");
+    expect(await come({ state: STATE, code: "c" })).toBe("/app?notice=accounts_unknown");
     answers({ slug: "oak", error: "over" });
     expect(await come({ state: STATE, code: "c" })).toBe(`${PAGE}?problem=over`);
     state.invoke.mockClear();
     for (const bad of ["", "short", `${STATE}0`, STATE.toUpperCase()])
-      expect(await come({ state: bad, code: "c" })).toBe("/app");
+      expect(await come({ state: bad, code: "c" })).toBe("/app?notice=accounts_unknown");
     expect(state.invoke).not.toHaveBeenCalled();
   });
-  it("nobody signed in: to sign in, without the code in the address", async () => {
+  it("nobody signed in: to sign in, which says why, without the code in the address", async () => {
     state.claims = null;
-    expect(await come({ state: STATE, code: "CODE" })).toBe("/sign-in");
+    expect(await come({ state: STATE, code: "CODE" })).toBe("/sign-in?notice=accounts_session");
     expect(state.invoke).not.toHaveBeenCalled();
   });
   it("R2 only ever to a page of this app, whatever is asked or answered", async () => {
@@ -73,7 +73,7 @@ describe("coming back from the sign-in page", () => {
       answers(data);
       const extra = { next: "//evil.example", redirect_uri: "https://evil.example" };
       expect(await come({ state: STATE, code: "c", ...extra }, "https://evil.example")).toBe(
-        "/app",
+        `/app?notice=${typeof data === "object" && data ? "accounts_unknown" : "accounts_unreachable"}`,
       );
     }
     answers({ slug: "oak", start: "x&next=//evil.example" });
@@ -92,11 +92,15 @@ describe("coming back from the sign-in page", () => {
       cancelled: true,
     });
   });
-  it("the function can't be reached: home, and no code in the log", async () => {
+  it("the function can't be reached: home, which says so, and no code in the log", async () => {
     answers(null, Object.assign(new Error("CODE-SECRET"), { name: "FunctionsFetchError" }));
-    expect(await come({ state: STATE, code: "CODE-SECRET" })).toBe("/app");
+    expect(await come({ state: STATE, code: "CODE-SECRET" })).toBe(
+      "/app?notice=accounts_unreachable",
+    );
     state.invoke.mockRejectedValue(new Error("CODE-SECRET"));
-    expect(await come({ state: STATE, code: "CODE-SECRET" })).toBe("/app");
+    expect(await come({ state: STATE, code: "CODE-SECRET" })).toBe(
+      "/app?notice=accounts_unreachable",
+    );
     expect(JSON.stringify(state.log.mock.calls)).not.toMatch(/SECRET|aaaa/);
     expect(state.log).toHaveBeenCalledTimes(2);
   });

@@ -39,6 +39,8 @@ export type Found = {
   provider: AccountsProviderKey;
   organisations: { id: string; name: string; currency: string | null }[];
 };
+/** "chosen": this sign-in has led to a connection, so there is nothing to ask or to warn about. */
+export type FoundNow = Found | "chosen" | "over";
 
 /** Nothing to see yet: it can't be connected, and nobody has. The page is then left out of the menus. */
 export const nothingYet = (l: Links) =>
@@ -58,6 +60,14 @@ export type Problem = (typeof PROBLEMS)[number];
 export const problemIn = (v: unknown): Problem | null =>
   v === undefined ? null : (PROBLEMS as readonly unknown[]).includes(v) ? (v as Problem) : "failed";
 
+/** Shown on the home page, when coming back from the sign-in page leads to no business. */
+export const HOME_NOTICES = ["accounts_unknown", "accounts_unreachable"] as const;
+export type HomeNotice = (typeof HOME_NOTICES)[number];
+export const homeNoticeIn = (v: unknown): HomeNotice | null =>
+  HOME_NOTICES.find((n) => n === v) ?? null;
+const home = (notice: HomeNotice) => `/app?notice=${notice}`;
+export const UNKNOWN_SIGN_IN = home("accounts_unknown");
+
 const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const ID = /^[0-9a-f-]{36}$/;
 export const isState = (v: unknown): v is string =>
@@ -67,7 +77,8 @@ export const isState = (v: unknown): v is string =>
 export function afterSignIn(
   answer: { slug?: unknown; start?: unknown; error?: unknown } | null,
 ): string {
-  if (typeof answer?.slug !== "string" || !SLUG.test(answer.slug)) return "/app";
+  if (answer === null) return home("accounts_unreachable");
+  if (typeof answer.slug !== "string" || !SLUG.test(answer.slug)) return UNKNOWN_SIGN_IN;
   const page = `/app/${answer.slug}${LINKS_PATH}`;
   return typeof answer.start === "string" && ID.test(answer.start)
     ? `${page}?start=${answer.start}`
