@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
@@ -39,6 +40,7 @@ export function SplitForm({
   const [at, setAt] = useState<Record<string, string>>({});
   const [finding, start] = useTransition();
   const asked = useRef(false);
+  const keep = useKeep();
 
   const take = (found: Split[], id: string) => {
     const one = found.find((s) => s.id === id);
@@ -51,7 +53,7 @@ export function SplitForm({
       const fd = new FormData();
       fd.set("orgSlug", orgSlug);
       fd.set("link", link);
-      const result = await findSplits({}, fd);
+      const result = await keep(() => findSplits({}, fd), { repeatable: true });
       if (result.status !== "success") {
         setProblem(result.message ?? null);
         return;
