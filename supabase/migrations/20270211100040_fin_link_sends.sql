@@ -149,7 +149,7 @@ language sql stable security definer set search_path = '' as $$
     when private.fin_line_figure(b.line) = 'wages' then 'wages'
     when b.approval <> 'approved' then 'by_hand'
     when l.send_from is null or b.bill_date < l.send_from then 'before'
-    when exists (select 1 from private.fin_link_sends o where o.bill_id = b.id and o.link_id <> l.id and (o.external_id is not null and o.state = 'sent' or o.started_at is not null)) then 'elsewhere'
+    when exists (select 1 from private.fin_link_sends o where o.bill_id = b.id and o.link_id <> l.id and (o.external_id is not null or o.started_at is not null or o.lost_figures is not null or o.reason = 'by_hand')) then 'elsewhere'
   end;
 $$;
 
@@ -175,6 +175,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 create function private.fin_send_gone(p_there jsonb) returns boolean language sql immutable set search_path = '' as $$ select coalesce(p_there ->> 'status' in ('voided', 'deleted'), false); $$;
+-- In another currency: none of its amounts are pounds.
+create function private.fin_send_foreign(p_there jsonb) returns boolean language sql immutable set search_path = '' as $$ select coalesce(p_there ->> 'currency' <> 'GBP', false); $$;
 
 -- Queue and worker ------------------------------------------------------------------------------------------------------------------------------------------
 create function private.fin_send_due(l private.fin_links)
@@ -329,6 +331,13 @@ begin
 end;
 $$;
 
+-- One there is that of another bill here, which still counts.
+create function private.fin_send_taken(p_send uuid, p_link uuid, p_external text)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from private.fin_link_sends x join private.fin_bills y on y.id = x.bill_id where x.link_id = p_link and x.external_id = p_external and x.id <> p_send and y.voided_at is null);
+$$;
+
 -- The bill is there: as ours, or joined to one that was typed there.
 create function private.fin_send_is_there(p_send uuid, p_there jsonb, p_ours boolean, p_pay boolean)
 returns void
@@ -337,6 +346,8 @@ declare s private.fin_link_sends; f jsonb;
 begin
   select * into s from private.fin_link_sends x where x.id = p_send for update;
   f := case when p_ours then coalesce(s.lost_figures, s.figures) else s.figures end;
+  -- it belonged to a bill that was voided here: entered again, it is this one
+  update private.fin_link_sends x set state = 'removed', reason = 'void', external_id = null, next_at = null, updated_at = clock_timestamp() where x.link_id = s.link_id and x.id <> s.id and x.external_id = p_there ->> 'id';
   update private.fin_link_sends x set state = 'sent', reason = null, detail = '{}', external_id = p_there ->> 'id', ours = p_ours, joined_pay = p_pay, started_at = null, lost_figures = null, next_at = null, tries = 0, removals = 0, sent_at = now(), looked = '{}',
     sent_figures = (f - 'pages') || jsonb_build_object('there_vat', p_there -> 'vat', 'there_supplier', p_there -> 'supplier', 'print', p_there -> 'print'),
     there = p_there - 'payments' - 'text', there_at = now(), approved_on = case when p_there ->> 'status' in ('approved', 'paid') then private.org_today(s.organisation_id) end,
@@ -365,7 +376,7 @@ begin
   -- that a bill is there counts also when the connection ended or another worker came: it must never be sent again
   if s.external_id is not null or s.state in ('sent', 'removed') or (o not in ('sent', 'same') and (s.state <> 'sending' or l.send_worker is distinct from p_worker)) then return 'gone'; end if;
 
-  if o in ('sent', 'same') and exists (select 1 from private.fin_link_sends x where x.link_id = s.link_id and x.external_id = t ->> 'id') then
+  if o in ('sent', 'same') and private.fin_send_taken(s.id, s.link_id, t ->> 'id') then
     v_reason := 'twice'; v_detail := jsonb_build_object('candidates', jsonb_build_array(t));
   elsif o = 'sent' or (o = 'same' and (p_result -> 'mine')::boolean) then
     perform private.fin_send_is_there(s.id, t, true, false);
@@ -379,14 +390,16 @@ begin
   elsif o = 'ask' then
     -- one that belongs to another bill here is a question only if it says the same as this one
     select coalesce(jsonb_agg(c) filter (where not z.other), '[]'), coalesce(array_agg(c ->> 'id') filter (where z.other), '{}') into v_open, v_other
-    from jsonb_array_elements(p_result -> 'candidates') c cross join lateral (select exists (select 1 from private.fin_link_sends x where x.link_id = s.link_id and x.external_id = c ->> 'id')
+    from jsonb_array_elements(p_result -> 'candidates') c cross join lateral (select private.fin_send_taken(s.id, s.link_id, c ->> 'id')
       and not coalesce(c ->> 'bill_date' = s.figures ->> 'bill_date' and (c ->> 'total')::bigint = (s.figures ->> 'net')::bigint + (s.figures ->> 'vat')::bigint or lower(btrim(c ->> 'number')) = lower(s.figures ->> 'number'), false) as other) z;
     if v_open = '[]' and cardinality(v_other) > 0 and s.started_at is null then
       v_answers := case when s.answers ->> 'for' = private.fin_send_stamp(b) then s.answers else jsonb_build_object('for', private.fin_send_stamp(b)) end;
       update private.fin_link_sends x set state = 'waiting', tries = greatest(0, x.tries - 1), answers = v_answers || jsonb_build_object('not_same', coalesce(v_answers -> 'not_same', '[]') || to_jsonb(v_other)) where x.id = s.id;
       return 'waiting';
     end if;
-    v_reason := 'same'; v_detail := jsonb_build_object('candidates', case when v_open = '[]' then p_result -> 'candidates' else v_open end);
+    v_open := case when v_open = '[]' then p_result -> 'candidates' else v_open end;
+    -- all of them are other bills here: this one was entered twice, or it is another one
+    v_reason := case when (select bool_and(private.fin_send_taken(s.id, s.link_id, c ->> 'id')) from jsonb_array_elements(v_open) c) then 'twice' else 'same' end; v_detail := jsonb_build_object('candidates', v_open);
   elsif o = 'stop' then
     v_reason := p_result ->> 'reason'; v_detail := coalesce(p_result -> 'detail', '{}');
   elsif o = 'lost' then
@@ -403,6 +416,8 @@ begin
     v_reason := case when (p_result -> 'removed')::boolean then 'figures' else 'figures_left' end;
   elsif o = 'refused' then
     v_reason := 'refused';
+    -- the remembered supplier may have been merged or archived there: looked for anew
+    delete from private.fin_link_suppliers z where z.link_id = l.id and z.contact_id is not null and z.supplier_key = private.fin_supplier_key(s.figures ->> 'supplier');
   elsif s.tries >= (case when s.started_at is null or v_not_made then 8 else 20 end) then
     v_reason := case when s.started_at is null or v_not_made then 'failed' else 'lost' end;
   else
@@ -471,6 +486,7 @@ language sql stable security definer set search_path = '' as $$
     when (private.fin_settings_of(b.organisation_id)).payments_from is null then 'off'
     when x.paid_on > private.org_today(b.organisation_id) then 'future'
     when b.voided_at is not null then 'void'
+    when private.fin_send_foreign(s.there) then 'currency'
     when x.recorded then 'undone'
     when b.approval in ('waiting', 'sent_back') then 'not_approved'
     when not s.ours and not s.joined_pay and private.fin_send_pay_like(l, s.there) then 'account'
@@ -488,7 +504,7 @@ declare s private.fin_link_sends; b private.fin_bills; x private.fin_link_paymen
 begin
   select * into s from private.fin_link_sends y where y.id = p_send for update;
   select * into b from private.fin_bills y where y.id = s.bill_id for update;
-  if b.is_credit then return; end if;
+  if b.is_credit or private.fin_send_foreign(s.there) then return; end if;
   -- a payment here that was undone is no longer this one
   update private.fin_link_payments y set payment_id = null from private.fin_bill_payments p where y.send_id = s.id and y.payment_id = p.id and p.reversed_at is not null;
   loop
@@ -516,7 +532,7 @@ $$;
 create function private.fin_send_take_payments(p_send uuid, p_payments jsonb)
 returns void
 language plpgsql security definer set search_path = '' as $$
-declare s private.fin_link_sends; v_undone integer; v_list jsonb := case when jsonb_typeof(p_payments) = 'array' then p_payments else '[]' end;
+declare s private.fin_link_sends; v_undone uuid[]; v_list jsonb := case when jsonb_typeof(p_payments) = 'array' then p_payments else '[]' end;
 begin
   select * into s from private.fin_link_sends y where y.id = p_send;
   if coalesce((s.sent_figures -> 'credit')::boolean, false) then return; end if;
@@ -524,10 +540,13 @@ begin
   select distinct on (y.id) s.id, s.organisation_id, y.id, y."on", y.pence from jsonb_to_recordset(v_list) y(id text, "on" date, pence bigint) where y.pence > 0 order by y.id
   on conflict (send_id, external_id) do update set paid_on = excluded.paid_on, removed_at = null;
   update private.fin_link_payments y set removed_at = now() where y.send_id = s.id and y.removed_at is null and not exists (select 1 from jsonb_array_elements(v_list) z where z ->> 'id' = y.external_id);
-  update private.fin_bill_payments p set reversed_at = now(), reversed_reason = 'Removed in Xero' from private.fin_link_payments y
-  where y.send_id = s.id and y.removed_at is not null and y.payment_id = p.id and p.method = 'xero' and p.reversed_at is null;
-  get diagnostics v_undone = row_count;
-  if v_undone > 0 then
+  with u as (
+    update private.fin_bill_payments p set reversed_at = now(), reversed_reason = 'Removed in Xero' from private.fin_link_payments y
+    where y.send_id = s.id and y.removed_at is not null and y.payment_id = p.id and p.method = 'xero' and p.reversed_at is null returning p.id)
+  select array_agg(u.id) into v_undone from u;
+  if v_undone is not null then
+    -- not undone by a person: if it is there again, it counts again
+    update private.fin_link_payments y set payment_id = null, recorded = false where y.send_id = s.id and y.payment_id = any (v_undone);
     update private.fin_bills b set updated_at = clock_timestamp() where b.id = s.bill_id;
     perform private.fin_audit(s.organisation_id, 'update', 'fin_bill_payments', s.bill_id, array['reversed_at', 'reversed_reason']);
   end if;
@@ -588,8 +607,9 @@ language sql stable security definer set search_path = '' as $$
     union all
     select a.sid, 'differs', jsonb_build_object('fields', q.list) from a cross join lateral (
       select jsonb_agg(jsonb_build_object('what', d.what, 'here', d.here, 'there', d.there) order by d.n) as list from (values
-        (1, 'total', to_jsonb(a.total), a.th -> 'total', (a.th ->> 'total')::bigint is distinct from a.total),
-        (2, 'vat', to_jsonb((a.b).vat_pence), a.th -> 'vat', case when a.ours then (a.b).vat_pence <> (a.f ->> 'vat')::bigint or a.th ->> 'vat' is distinct from a.f ->> 'there_vat' else (a.b).vat_pence is distinct from (a.th ->> 'vat')::bigint end),
+        (0, 'currency', '"GBP"'::jsonb, a.th -> 'currency', private.fin_send_foreign(a.th)),
+        (1, 'total', to_jsonb(a.total), a.th -> 'total', not private.fin_send_foreign(a.th) and (a.th ->> 'total')::bigint is distinct from a.total),
+        (2, 'vat', to_jsonb((a.b).vat_pence), a.th -> 'vat', case when private.fin_send_foreign(a.th) then false when a.ours then (a.b).vat_pence <> (a.f ->> 'vat')::bigint or a.th ->> 'vat' is distinct from a.f ->> 'there_vat' else (a.b).vat_pence is distinct from (a.th ->> 'vat')::bigint end),
         (3, 'number', to_jsonb(a.number), a.th -> 'number', lower(a.number) is distinct from lower(a.th ->> 'number') and (a.ours or a.number is distinct from a.f ->> 'number')),
         (4, 'bill_date', to_jsonb((a.b).bill_date), a.th -> 'bill_date', (a.b).bill_date::text is distinct from a.th ->> 'bill_date' and (a.ours or (a.b).bill_date::text is distinct from a.f ->> 'bill_date')),
         (5, 'supplier', to_jsonb((a.b).supplier_name), a.th -> 'supplier', btrim((a.b).supplier_name) is distinct from a.f ->> 'supplier' or a.th ->> 'supplier' is distinct from a.f ->> 'there_supplier'),
@@ -600,11 +620,12 @@ language sql stable security definer set search_path = '' as $$
         (9, 'photos', null, null, a.ours and exists (select 1 from unnest((a.b).pages) g where not (a.s).photos @> jsonb_build_array(jsonb_build_object('path', g))))
       ) d(n, what, here, there, yes) where d.yes) q where not a.gone and not a.void and q.list is not null
     union all
-    select a.sid, 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
+    select a.sid, 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when private.fin_send_foreign(a.th) then 'currency' when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
       from a left join missing m on m.sid = a.sid where a.status = 'paid' and a.owed_here > 0 and not (a.b).is_credit
         and not exists (select 1 from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is null and y.paid_on > a.today)
     union all
-    select a.sid, 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) from a join missing m on m.sid = a.sid where a.paid_there > a.paid_here and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
+    select a.sid, 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) from a join missing m on m.sid = a.sid where (a.paid_there > a.paid_here or private.fin_send_foreign(a.th)) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
+        and not (private.fin_send_foreign(a.th) and coalesce(a.owed_here, 0) = 0)
     union all
     select a.sid, 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from a join private.fin_link_payments y on y.send_id = a.sid and y.removed_at is not null
       join private.fin_bill_payments p on p.id = y.payment_id and p.reversed_at is null and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id and z.removed_at is null)
@@ -701,7 +722,7 @@ begin
   if v_key = 'same' and s.reason in ('same', 'twice') then
     select c into v_there from jsonb_array_elements(s.detail -> 'candidates') c where c -> 'id' = v_value;
     if v_there is null then raise exception '%', v_bad using errcode = '22023'; end if;
-    if exists (select 1 from private.fin_link_sends x where x.link_id = l.id and x.external_id = v_there ->> 'id') then
+    if private.fin_send_taken(s.id, l.id, v_there ->> 'id') then
       raise exception 'That bill in Xero belongs to another bill here. If this one is here twice, void it.' using errcode = '22023';
     end if;
     update private.fin_link_sends x set figures = private.fin_send_figures(b) where x.id = s.id;
@@ -793,11 +814,12 @@ begin
     'block', case when s.id is null or s.state = 'waiting' then case when l.id is null or not l.can_send then 'off' else coalesce(private.fin_send_block(b, l, coalesce(s.asked, false)), case when not private.fin_send_can(l) then 'stopped' end) end end,
     'sending_on', coalesce(l.can_send, false), 'pay', coalesce(v_hidden, false),
     'detail', case when s.id is null or v_hidden then '{}'::jsonb when s.detail ? 'candidates' then jsonb_build_object('candidates', (
-      select jsonb_agg(jsonb_build_object('id', c -> 'id', 'supplier', c -> 'supplier', 'number', c -> 'number', 'bill_date', c -> 'bill_date', 'total', c -> 'total', 'status', c -> 'status')) from jsonb_array_elements(s.detail -> 'candidates') c)) else s.detail end,
+      select jsonb_agg(jsonb_build_object('id', c -> 'id', 'supplier', c -> 'supplier', 'number', c -> 'number', 'bill_date', c -> 'bill_date', 'total', c -> 'total', 'currency', coalesce(c -> 'currency', '"GBP"'), 'status', c -> 'status')) from jsonb_array_elements(s.detail -> 'candidates') c)) else s.detail end,
     'external_id', case when v_sent and not private.fin_send_gone(s.there) then s.external_id end, 'short_code', k.short_code, 'credit', b.is_credit, 'ours', coalesce(s.ours, true),
     'sent_at', s.sent_at, 'approved_on', s.approved_on, 'status', case when v_sent then s.there ->> 'status' end, 'read_at', s.there_at,
     'total', case when v_sent and not v_mask then s.there -> 'total' end, 'paid', case when v_sent and not v_mask then s.there -> 'paid' end,
-    'paid_on', case when v_sent then (select max(y.paid_on) from private.fin_link_payments y where y.send_id = s.id and y.removed_at is null) end,
+    'currency', case when v_sent then coalesce(s.there ->> 'currency', 'GBP') end,
+    'paid_on', case when v_sent and not v_mask then (select max(y.paid_on) from private.fin_link_payments y where y.send_id = s.id and y.removed_at is null) end,
     -- nobody reads it any more, and since when
     'unread_since', case when v_sent then case k.status when 'disconnected' then k.ended_at when 'sign_in_again' then k.lost_at end end, 'disconnected', coalesce(k.status = 'disconnected', false),
     'photos_waiting', (select count(*) from jsonb_array_elements(s.photos) p where p ->> 'state' = 'waiting'), 'photos_sent', (select count(*) from jsonb_array_elements(s.photos) p where p ->> 'state' = 'sent'));
@@ -950,9 +972,9 @@ begin
   update private.fin_links x set send_from = case when o ? 'can_send' then v_send else x.send_from end, can_send = $q$),
     (5, 'public.fin_links(uuid)', $q$'can_send', l.can_send,$q$, $q$'can_send', l.can_send, 'send_from', l.send_from, 'send_problem', l.send_problem, 'has_sent', exists (select 1 from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent'), 'sent_read_at', l.sent_read_at, 'sent_problem', l.sent_problem,$q$),
     (6, 'public.fin_link_exchange(text,uuid)', $q$'bills_in', l.bills_in) from private.fin_links l$q$, $q$'bills_in', l.bills_in) || case when exists (select 1 from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent') then '{"has_sent": true}'::jsonb else '{}' end from private.fin_links l$q$),
-    (7, 'public.fin_link_claim(text,uuid,uuid)', $q$'paid_from', (date_trunc$q$, $q$-- bills that went there: those that are not finished, and all that changed since the last time
-    'sent', (select jsonb_build_object('bills', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where not (q.sent_figures -> 'credit')::boolean and q.there ->> 'status' not in ('paid', 'voided', 'deleted')), '[]'),
-        'credits', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where (q.sent_figures -> 'credit')::boolean and q.there ->> 'status' not in ('paid', 'voided', 'deleted')), '[]'), 'since', l.sent_read_at - interval '10 minutes', 'asked_at', now())
+    (7, 'public.fin_link_claim(text,uuid,uuid)', $q$'paid_from', (date_trunc$q$, $q$-- bills that went there: those that are not finished or were not read since they went or were joined, and all that changed since the last time
+    'sent', (select jsonb_build_object('bills', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where not (q.sent_figures -> 'credit')::boolean and (q.there ->> 'status' not in ('paid', 'voided', 'deleted') or q.sent_at > coalesce(l.sent_read_at, '-infinity'))), '[]'),
+        'credits', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where (q.sent_figures -> 'credit')::boolean and (q.there ->> 'status' not in ('paid', 'voided', 'deleted') or q.sent_at > coalesce(l.sent_read_at, '-infinity'))), '[]'), 'since', l.sent_read_at - interval '10 minutes', 'asked_at', now())
       from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent' and (l.sent_read_at >= l.round_at) is not true and (l.provider = 'mock_xero' or l.scopes && array['accounting.invoices.read', 'accounting.invoices']) having count(*) > 0),
     'paid_from', (date_trunc$q$),
     (8, 'public.fin_pay_bills(uuid,date,text,text,jsonb)', $q$or jsonb_typeof(e -> 'seen') is distinct from 'string')$q$, $q$or jsonb_typeof(e -> 'seen') is distinct from 'string' or jsonb_typeof(e -> 'in_books') not in ('boolean', 'null'))$q$),
@@ -987,7 +1009,7 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')
     -- by name: fin_send_bill, fin_send_bill_choices and fin_send_back_day are of other parts
-    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_is_there',
+    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there',
       'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now',
       'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);

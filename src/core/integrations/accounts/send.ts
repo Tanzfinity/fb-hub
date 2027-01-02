@@ -10,7 +10,8 @@ export type There = {
   contact: string | null;
   supplier: string;
   number: string | null;
-  billDate: string;
+  /** null: somebody began it there and gave it no day yet. */
+  billDate: string | null;
   dueDate: string | null;
   total: bigint;
   vat: bigint;
@@ -18,6 +19,8 @@ export type There = {
   paid: bigint;
   /** What a credit note took off. */
   credited: bigint;
+  /** Amounts are in this one. Only GBP can be the same as a bill here. */
+  currency: string;
   /** null among them: a line without an account. */
   accounts: (string | null)[];
   text: string[];
@@ -232,13 +235,14 @@ export function sameBill(
         : closeNames(b.supplier, t.supplier);
     const number = numbers(b.number, t.number);
     const day = t.billDate === b.billDate;
-    const sum = t.total === total;
+    const pounds = t.currency === "GBP";
+    const sum = pounds && t.total === total;
     if (who === "same" && number === "same" && day && sum) same.push(t);
     else if (who !== "other" && (number === "same" || number === "near")) ask.push(t);
     else if (
       who !== "other" &&
       number === "unknown" &&
-      (day || (sum && days(t.billDate, b.billDate) <= 7))
+      (day || (sum && t.billDate !== null && days(t.billDate, b.billDate) <= 7))
     )
       ask.push(t);
     else if (who !== "other" && day && sum) ask.push(t);
@@ -251,10 +255,11 @@ export function sameBill(
 
 /** The draft, or why not. found: what was looked for in the accounting software just now. */
 export function prepare(b: SendBill, f: SendFacts, contacts: Named[], found: There[]): Prepared {
-  if (f.lockedTo !== null && b.billDate <= f.lockedTo)
-    return { stop: "locked", detail: { to: f.lockedTo } };
+  // first: one that is there already needs no adding, also when its month was locked since
   const there = sameBill(b, found);
   if (!("none" in there)) return there;
+  if (f.lockedTo !== null && b.billDate <= f.lockedTo)
+    return { stop: "locked", detail: { to: f.lockedTo } };
   if (b.capital) return { stop: "capital" };
   if (b.number !== null && !/^[\x20-\x7e]{1,255}$/.test(b.number)) return { stop: "number" };
 

@@ -35,6 +35,7 @@ const s = (more: Partial<BillSending> = {}): BillSending => ({
   status: "draft",
   read_at: null,
   total: "100",
+  currency: "GBP",
   paid: "0",
   paid_on: null,
   unread_since: null,
@@ -57,10 +58,13 @@ describe("the page in Xero", () => {
         `https://go.xero.com/AccountsPayable/Edit.aspx?InvoiceID=${ID}`,
       );
   });
-  it("none for the practice, a credit note or what is no bill of Xero", () => {
+  it("a credit note has a page of its own", () =>
+    expect(xeroUrl(s({ credit: true }))).toBe(
+      `https://go.xero.com/organisationlogin/default.aspx?shortcode=!23vMK&redirecturl=/AccountsPayable/ViewCreditNote.aspx?creditNoteID=${ID}`,
+    ));
+  it("none for the practice, or what is no bill of Xero", () => {
     for (const more of [
       { provider: "mock_xero" },
-      { credit: true },
       { external_id: null },
       { external_id: "javascript:1" },
     ])

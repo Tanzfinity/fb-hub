@@ -138,8 +138,13 @@ export async function readLink(
           for (const credit of [false, true])
             for (const id of credit ? sent.credits : sent.bills)
               if (!found.some((f) => f.id === id)) {
-                const there = await provider.one(k, org, { id, credit });
-                rows.push(there ? toThere(there) : { id, status: "deleted" });
+                try {
+                  const there = await provider.one(k, org, { id, credit });
+                  rows.push(there ? toThere(there) : { id, status: "deleted" });
+                } catch (e) {
+                  // this one can't be read: it stays as it was last read, and the others go on
+                  if (!(e instanceof IntegrationError) || e.code !== "validation") throw e;
+                }
               }
           return rows;
         },

@@ -1,6 +1,7 @@
 // Bills on their way to the accounting software and what happens to them there, as the pages see them (public.fin_bill_sending and
 // public.fin_sends). Pure. Amounts that came from there are pence as text. Only the words and links of the screens are decided here.
 import type { Stop } from "@/core/integrations/accounts/send";
+import { formatPence } from "@/core/money";
 
 export type SendReason =
   Stop | "same" | "twice" | "lost" | "figures" | "figures_left" | "refused" | "failed";
@@ -22,8 +23,9 @@ export type Candidate = {
   id: string;
   supplier: string;
   number: string | null;
-  bill_date: string;
+  bill_date: string | null;
   total: string;
+  currency: string;
   status: ThereStatus;
 };
 export type SendDetail = {
@@ -65,7 +67,16 @@ export type SendProblem = {
   };
 };
 export type Differs =
-  "total" | "vat" | "number" | "bill_date" | "supplier" | "cost" | "place" | "kind" | "photos";
+  | "currency"
+  | "total"
+  | "vat"
+  | "number"
+  | "bill_date"
+  | "supplier"
+  | "cost"
+  | "place"
+  | "kind"
+  | "photos";
 export const PAY_WHYS = [
   "credit",
   "lowered",
@@ -73,6 +84,7 @@ export const PAY_WHYS = [
   "not_approved",
   "account",
   "total",
+  "currency",
   "before",
   "more",
   "void",
@@ -105,6 +117,8 @@ export type Sending = {
   status: ThereStatus | null;
   read_at: string | null;
   total: string | null;
+  /** Of total and paid; null: it isn't there. */
+  currency: string | null;
   paid: string | null;
   paid_on: string | null;
   unread_since: string | null;
@@ -180,14 +194,16 @@ export const WORD_TONE = {
 const SHORT = /^[!\w-]{1,50}$/;
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 /**
- * The bill's own page in Xero. Only for a bill: Xero describes no such address for a credit note. The practice has no pages.
+ * The page of a bill or a credit note in Xero (its guides to deep links). The practice has no pages.
  * The short code makes Xero open the right organisation for somebody who has several.
  */
 export function xeroUrl(
   s: Pick<Sending, "provider" | "external_id" | "short_code" | "credit">,
 ): string | null {
-  if (s.provider !== "xero" || s.credit || !s.external_id || !ID.test(s.external_id)) return null;
-  const page = `/AccountsPayable/Edit.aspx?InvoiceID=${s.external_id}`;
+  if (s.provider !== "xero" || !s.external_id || !ID.test(s.external_id)) return null;
+  const page = s.credit
+    ? `/AccountsPayable/ViewCreditNote.aspx?creditNoteID=${s.external_id}`
+    : `/AccountsPayable/Edit.aspx?InvoiceID=${s.external_id}`;
   return s.short_code && SHORT.test(s.short_code)
     ? `https://go.xero.com/organisationlogin/default.aspx?shortcode=${encodeURIComponent(s.short_code)}&redirecturl=${page}`
     : `https://go.xero.com${page}`;
@@ -227,3 +243,8 @@ export const asksBooks = (s: BillSending | null) =>
 
 /** Pence that came as text, or as a number. */
 export const penceOf = (v: string | number | null | undefined) => Number(v ?? 0);
+/** An amount as it is there: pounds, unless somebody entered it in another currency. */
+export const amountThere = (pence: string | number | null | undefined, currency: string | null) =>
+  currency && currency !== "GBP" && /^[A-Z]{3}$/.test(currency)
+    ? new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(penceOf(pence) / 100)
+    : formatPence(penceOf(pence));

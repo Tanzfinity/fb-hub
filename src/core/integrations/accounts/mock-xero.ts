@@ -96,7 +96,7 @@ function practiceBills(status: string, from: string, before = "9999") {
     .replace(/(\d{4}-\d{2}-\d{2})T00:00:00/g, (_, d) =>
       new Date(Math.round((Date.parse(d) + move) / DAY) * DAY).toISOString().slice(0, 19),
     );
-  const bills = JSON.parse(moved) as { Status: string; DateString: string }[];
+  const bills = JSON.parse(moved) as { InvoiceID: string; Status: string; DateString: string }[];
   return bills.filter((b) => {
     const on = b.DateString.slice(0, 10);
     return b.Status === status && on >= from && on < before;
@@ -131,6 +131,13 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
     return ok({ Contacts: contacts.filter((c) => c.Name.toLowerCase().includes(word)) });
   }
   if (method === "GET" && pathname.endsWith("/CreditNotes")) return ok({ CreditNotes: [] });
+  const one = method === "GET" && /\/Invoices\/([\w-]+)$/.exec(pathname);
+  if (one) {
+    const bill = [...practiceBills("AUTHORISED", ""), ...practiceBills("PAID", "")].find(
+      (b) => b.InvoiceID === one[1],
+    );
+    return bill ? ok({ Invoices: [bill] }) : { status: 404, text: "" };
+  }
   if (method === "GET" && pathname.endsWith("/Reports/BankSummary")) return ok(bankSummary.answer);
   if (method === "GET" && pathname.endsWith("/Invoices")) {
     const where = searchParams.get("where") ?? "";
@@ -185,6 +192,7 @@ function practiceSent(s: PracticeSent): There {
     owed: paid ? BigInt(0) : total,
     paid: paid ? total : BigInt(0),
     credited: BigInt(0),
+    currency: "GBP",
     accounts: s.accounts,
     text: [],
     print: "practice",
@@ -235,7 +243,10 @@ export function createMockXero(
       text: d.lines.map((l) => l.text),
     }),
     attach: async () => {},
-    one: async (_keys, _org, { id }) => (await sent()).find((s) => s.id === id) ?? null,
+    one: async (keys, org, { id, credit }) =>
+      (await sent()).find((s) => s.id === id) ??
+      // one of its own bills, that a bill here was joined to
+      (await xero.one(keys, org, { id, credit })),
     removeDraft: async (_keys, _org, { id }) => {
       const s = (await sent()).find((x) => x.id === id);
       return s ? { ...s, status: s.status === "draft" ? "deleted" : s.status } : null;

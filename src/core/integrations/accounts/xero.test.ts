@@ -876,6 +876,7 @@ describe("sending a draft", () => {
       { InvoiceNumber: "4822" },
       { Contact: { ContactID: "c2", Name: "x" } },
       { LineItems: [] },
+      { CurrencyCode: "EUR" },
     ])
       expect((await go(doc(change)))[1]).toBe(1);
     expect(
@@ -931,6 +932,53 @@ describe("sending a draft", () => {
       "2026-12-22T01:02:03",
     ]);
   });
+  it("credit notes are asked for one way that Xero has: their list knows no IDs, and holds those of guests", async () => {
+    const note = (id: string, more: Record<string, unknown> = {}) =>
+      doc({ InvoiceID: undefined, CreditNoteID: id, Type: "ACCPAYCREDIT", ...more });
+    const { xero, transport } = setup([json({ CreditNotes: [note("n1")] })]);
+    const all = await xero.sent(KEYS, B, { bills: [], credits: ["n1", "n2"], since: null });
+    expect(all.map((f) => f.id)).toEqual(["n1"]);
+    const q = new URL(transport.mock.calls[0][0].url).searchParams;
+    expect(q.has("IDs")).toBe(false);
+    expect(q.get("where")).toBe(
+      'Type=="ACCPAYCREDIT" AND (CreditNoteID==guid("n1") OR CreditNoteID==guid("n2"))',
+    );
+  });
+  it("one bill of somebody else that can't be read never keeps the others away at night", async () => {
+    const { xero } = setup([
+      json({ Invoices: [doc()] }),
+      json({
+        Invoices: [
+          doc({ InvoiceID: "begun", DateString: undefined, Total: 0 }),
+          doc({ InvoiceID: "odd", Status: "NEW" }),
+          doc({ InvoiceID: "i9" }),
+        ],
+      }),
+      { status: 304 },
+    ]);
+    const all = await xero.sent(KEYS, B, {
+      bills: ["i1"],
+      credits: [],
+      since: "2026-12-22T01:02:03Z",
+    });
+    expect(all.map((f) => [f.id, f.billDate])).toEqual([
+      ["i1", "2026-12-10"],
+      ["begun", null],
+      ["i9", "2026-12-10"],
+    ]);
+  });
+  it("looks for a supplier without the letters that people type in two ways", async () => {
+    const { xero, transport } = setup([json({ Contacts: [] }), json({ Contacts: [] })]);
+    await xero.suppliers(KEYS, B, "Café Direct");
+    await xero.suppliers(KEYS, B, "Élan");
+    expect(
+      transport.mock.calls.map(([q]) => new URL(q.url).searchParams.get("searchTerm")),
+    ).toEqual(["Caf", "Élan"]);
+  });
+  it("says in which currency a bill is", async () => {
+    const { xero } = setup([json({ Invoices: [doc({ CurrencyCode: "EUR" })] })]);
+    expect(await xero.one(KEYS, B, { id: "i1", credit: false })).toMatchObject({ currency: "EUR" });
+  });
   it("the practice has accounts, rates, suppliers and bills to find, and remembers what it is told", async () => {
     const p = createMockXero("/p", async () => [
       {
@@ -962,6 +1010,10 @@ describe("sending a draft", () => {
     expect(await p.sent(KEYS, B, { bills: ["s1"], credits: [], since: null })).toMatchObject([
       { id: "s1", status: "paid", payments: [{ on: "2026-12-19", pence: BigInt(120) }] },
     ]);
+    // one that was there before and was joined is still there the next night
+    const [old] = await p.near(KEYS, B, { credit: false, number: null, billDate: today });
+    expect(await p.one(KEYS, B, old)).toMatchObject({ id: old.id, total: old.total });
+    expect(await p.one(KEYS, B, { id: "never", credit: false })).toBeNull();
     expect(
       prepare(
         {

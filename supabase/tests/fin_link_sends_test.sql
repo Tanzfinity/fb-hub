@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 7 and 8 (S1 to S8, B1 to B6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- A table stands for Xero, so "once" is counted there. LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail. A random sequence of everything here is in fin_link_sends_walk_test.sql, races in scripts/db-local/races.sh.
--- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/24)".
+-- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/30)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -302,7 +302,7 @@ begin
   -- an answer is about the bill as it was
   b4 := pg_temp.bill(a, co, uo, 'Same Ltd', '66', 1600); perform pg_temp.round(l); perform pg_temp.answer(un, a, b4, '{"not_same": true}'); r := pg_temp.edit(uo, a, b4, '{"net_pence": 1699}'); perform pg_temp.approve(b4); r := pg_temp.round(l); if r <> 'ask>needs_you' then v := v || ' after a change: ' || r; end if;
   -- the same bill typed twice here: asked, and not joined twice
-  b5 := pg_temp.bill(a, co, uo, 'Same Ltd', 'S/1', 1000, 200); r := pg_temp.round(l); if r <> 'ask>needs_you' or pg_temp.st(b5) <> 'needs_you same' then v := v || ' twice: ' || r; end if;
+  b5 := pg_temp.bill(a, co, uo, 'Same Ltd', 'S/1', 1000, 200); r := pg_temp.round(l); if r <> 'ask>needs_you' or pg_temp.st(b5) <> 'needs_you twice' then v := v || ' twice: ' || r; end if;
   if pg_temp.answer(uo, a, b5, '{"same": "t1"}') not like 'ERR 22023 That bill in Xero belongs to another%' then v := v || ' joined twice'; end if;
   -- "I have added it myself" ends it, and it never goes
   r := pg_temp.r(uo, format('select public.fin_send_close(%L, %L, %L)', a, b5, pg_temp.seen(b5))); if r <> '' or pg_temp.round(l) <> '' or pg_temp.st(b5) <> 'removed by_hand' then v := v || ' closed: ' || r; end if;
@@ -497,6 +497,56 @@ begin
   if pg_temp.r(uv, format('select public.fin_sends(%L)', a))::jsonb -> 'to_send' <> '[]' or pg_temp.r(ub, format('select public.fin_sends(%L)', a)) not like nope then v := v || ' others'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;
 
+  -- 23a (B) one that was paid there when it was joined is asked for once more: a payment may have gone between the question and the answer
+  v := '';
+  insert into xe (id, supplier, number, bill_date, total, vat, status, payments) values ('j1', 'Joined Paid', 'INV-0071', '2026-12-10', 7000, 0, 'paid', '[{"id": "jp1", "on": "2026-12-20", "pence": 7000}]');
+  b1 := pg_temp.bill(a, co, uo, 'Joined Paid', '71', 7000); perform pg_temp.round(l); perform pg_temp.unpay('j1', 'jp1'); update private.fin_links z set sent_read_at = now() - interval '1 hour', read_worker = null, reading_until = null where z.id = l;
+  r := pg_temp.answer(un, a, b1, '{"same": "j1"}'); j := pg_temp.svc(format('select public.fin_link_claim(''r3'', %L)', l))::jsonb -> 'sent' -> 'bills'; if r <> '' or not j ? 'j1' then v := v || ' ' || r || j; end if;
+  perform pg_temp.back(l); if pg_temp.paid(b1) <> '(xero 7000)' then v := v || ' ' || pg_temp.paid(b1); end if;
+  -- a payment that was gone and is there again counts again, and nobody here is named for it
+  perform pg_temp.pay('j1', 'jp1', 7000, '2026-12-20'); perform pg_temp.back(l); perform pg_temp.back(l); if pg_temp.paid(b1) <> 'xero 7000, (xero 7000)' or pg_temp.what(b1) <> 'none' then v := v || ' back: ' || pg_temp.paid(b1) || pg_temp.what(b1); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23a' || v); end if;
+
+  -- 23b another currency: never the same money. Its payments don't count as pounds, and it is said
+  v := '';
+  b1 := pg_temp.bill(a, co, uo, 'Euro Co', 'E-1', 9000); perform pg_temp.round(l); q := (select y.id from xe y where y.supplier = 'Euro Co'); perform pg_temp.pay(q, 'e1', 4000, '2026-12-20');
+  update private.fin_links z set read_worker = 'r', reading_until = now() + interval '5 minutes' where z.id = l; r := pg_temp.svc(format('select public.fin_link_save_sent(%L, ''r'', %L, now())', l, (select jsonb_agg(pg_temp.there(y) || '{"currency": "EUR"}') from xe y where y.id = q)));
+  if r <> 'saved' or pg_temp.paid(b1) <> 'none' or pg_temp.what(b1) <> 'differs, payment_missing currency' or (select f.facts -> 'fields' from private.fin_send_problems(a, b1) f where f.kind = 'differs') <> '[{"here": "GBP", "what": "currency", "there": "EUR"}]' then v := v || ' ' || pg_temp.paid(b1) || ' ' || pg_temp.what(b1); end if;
+  perform pg_temp.pays(un, a, b1, 4000, '2026-12-20'); perform private.fin_send_settle((select s.id from private.fin_link_sends s where s.bill_id = b1)); if exists (select 1 from private.fin_link_payments y where y.external_id = 'e1' and y.payment_id is not null) then v := v || ' 40 euros are 40 pounds'; end if;
+  r := pg_temp.r(un, format('select public.fin_bill_sending(%L, %L)', a, b1)); if r::jsonb ->> 'currency' is distinct from 'EUR' then v := v || ' not told'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23b' || v); end if;
+
+  -- 23c typed twice here: "twice", with no answer that can't be given. When the other is voided, this one is that bill
+  v := '';
+  insert into xe (id, supplier, number, bill_date, total, vat, status) values ('w1', 'Wrong Place', 'P-1', '2026-12-10', 5000, 0, 'approved');
+  b1 := pg_temp.bill(a, co, uo, 'Wrong Place', 'P-1', 5000); perform pg_temp.round(l); b3 := pg_temp.bill(a, co, uo, 'Wrong Place', 'P/1', 5000); perform pg_temp.round(l);
+  if pg_temp.st(b1) <> 'sent' or pg_temp.st(b3) <> 'needs_you twice' then v := v || ' ' || pg_temp.st(b1) || ', ' || pg_temp.st(b3); end if;
+  perform pg_temp.void(uo, a, b3); perform pg_temp.void(uo, a, b1); b2 := pg_temp.bill(a, co, uo, 'Wrong Place', 'P-1', 5000); r := pg_temp.round(l);
+  if r <> 'same>sent' or pg_temp.st(b2) <> 'sent' or pg_temp.what(b1) <> 'none' or (select count(*) from xe y where y.supplier = 'Wrong Place') <> 1 then v := v || ' then ' || r || ' ' || pg_temp.st(b2) || ' ' || pg_temp.what(b1); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23c' || v); end if;
+
+  -- 23d a supplier that Xero refused is asked for anew: it may have been merged or archived there
+  v := '';
+  insert into private.fin_link_suppliers (link_id, organisation_id, supplier_key, contact_id) values (l, a, private.fin_supplier_key('Merged Co'), 'old'), (l, a, private.fin_supplier_key('Kept Co'), 'kept') ; b1 := pg_temp.bill(a, co, uo, 'Merged Co', 'R-1', 100); r := pg_temp.round(l, 'refuse');
+  if pg_temp.st(b1) <> 'needs_you refused' or exists (select 1 from private.fin_link_suppliers z where z.contact_id = 'old') or not exists (select 1 from private.fin_link_suppliers z where z.contact_id = 'kept') then v := v || ' ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23d' || v); end if;
+
+  -- 23e who can't see pay isn't told the day either, when it could be pay there
+  v := '';
+  insert into xe (id, supplier, number, bill_date, total, vat) values ('k1', 'Masked', 'K-1', '2026-12-10', 6000, 0); b1 := pg_temp.bill(a, co, uo, 'Masked', 'K-1', 6000); perform pg_temp.round(l); perform pg_temp.pay('k1', 'kp', 6000, '2026-12-21'); update xe set accounts = '["pay"]' where id = 'k1'; perform pg_temp.back(l);
+  if pg_temp.r(un, format('select public.fin_bill_sending(%L, %L)', a, b1)) like '%2026-12-21%' or pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)) not like '%2026-12-21%' then v := v || ' the day'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23e' || v); end if;
+
+  -- 23f another organisation: one that was perhaps sent to the first, or that somebody added there, doesn't go to the second by itself
+  v := '';
+  b1 := pg_temp.bill(a, co, uo, 'Move Lost', 'V-1', 700); perform pg_temp.round(l, 'made'); update private.fin_link_sends s set started_at = null, state = 'needs_you', reason = 'lost' where s.bill_id = b1;
+  b2 := pg_temp.bill(a, co, uo, 'Move Hand', 'V-2', 700); perform pg_temp.round(l, 'refuse'); r := pg_temp.r(uo, format('select public.fin_send_close(%L, %L, %L)', a, b2, pg_temp.seen(b2))); b3 := pg_temp.bill(a, co, uo, 'Move Never', 'V-3', 700); perform pg_temp.svc(format('select public.fin_send_open(''w'', %L)', l)); perform pg_temp.svc(format('select public.fin_send_close_round(%L, ''w'')', l));
+  update private.fin_links z set status = 'disconnected', ended_at = now(), connection_id = null where z.id = l; l2 := pg_temp.link(a, co, uo, 'third-' || sfx); perform pg_temp.opt(uo, a, l2, '{"can_send": true, "send_from": "2026-12-01"}'); perform pg_temp.svc(format('select public.fin_send_open(''w'', %L)', l2));
+  r := (select string_agg(y.supplier_name, ',' order by y.supplier_name) from private.fin_link_sends s join private.fin_bills y on y.id = s.bill_id where s.link_id = l2 and y.supplier_name like 'Move%'); if r is distinct from 'Move Never' then v := v || ' ' || coalesce(r, 'none'); end if;
+  if pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b2))::jsonb ->> 'state' <> 'removed' then v := v || ' said'; end if;
+  delete from private.fin_link_sends s where s.link_id = l2; update private.fin_links z set status = 'disconnected', ended_at = now(), connection_id = null where z.id = l2; l := pg_temp.link(a, co, uo, 'alpha-' || sfx); perform pg_temp.opt(uo, a, l, '{"can_send": true, "send_from": "2026-12-01"}');
+  if v = '' then passed := passed + 1; else fails := fails || ('23f' || v); end if;
+
   -- 24 somebody who leaves takes their name along; what was sent stays. And 3,000 bills don't make the page slow
   v := '';
   if (select count(*) from private.fin_link_sends s where s.asked_by = un) = 0 then v := v || ' nobody asked'; end if;
@@ -509,6 +559,6 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/24): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/24)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/30): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/30)', passed;
 end $t$;

@@ -465,6 +465,26 @@ describe("what comes back at night", () => {
     ]);
     expect(a.of("fin_link_read_done")[0].p_problem).toBeNull();
   });
+  it("one of ours that can't be read stays as it was, and the others are kept", async () => {
+    const world = xero();
+    await setup([task()], world).send(job);
+    const a = setup(
+      [],
+      {
+        ...world,
+        transport: vi.fn<Transport>(async (q) =>
+          /Invoices\/gone/.test(q.url)
+            ? { status: 200, text: '{"Invoices": [{"Type": "ACCPAY", "Status": "NEW"}]}' }
+            : world.transport(q),
+        ),
+      },
+      reading,
+    );
+    await a.send({ action: "nightly", job: JOB });
+    expect(a.of("fin_link_save_sent")).toMatchObject([
+      { p_problem: null, p_rows: [{ id: "made-1", status: "draft" }] },
+    ]);
+  });
   it("can't be read: said, and nothing of it is changed", async () => {
     const world = xero();
     const a = setup([], world, reading, {

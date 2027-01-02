@@ -27734,7 +27734,7 @@
         "sent_back": "It was sent back with a question. It goes to Xero once it is approved.",
         "company": "Choose which company it belongs to. Then it can go to Xero.",
         "wages": "Wages and what comes with them never go by themselves. Somebody who sees pay can send this one.",
-        "by_hand": "It goes only when you send it.",
+        "by_hand": "It needed no approval here, so it goes only when you send it.",
         "before": "It is dated before the day from which bills are sent, so it doesn’t go by itself.",
         "elsewhere": "It was sent to another Xero organisation before, so it doesn’t go again by itself.",
         "off": "Bills aren’t sent to Xero any more.",
@@ -27755,7 +27755,7 @@
         "no_part": "In Xero, the property of this bill has no part of the business. Match it in Finance settings, under Xero. Then send it again.",
         "which_supplier": "Xero has a supplier with almost the same name as {supplier}. Is it the same one? It is remembered.",
         "same": "Xero already has a bill like this one. Is it the same?",
-        "twice": "More than one bill in Xero carries the mark of this one. Which one is it? Delete the other in Xero.",
+        "twice": "This bill is in Xero already, and there it belongs to another bill of yours here. If this one was entered twice, void it here. If it is another bill, say so, and it goes to Xero.",
         "lost": "Xero didn’t answer, and the bill can’t be found there. It may still be there. Look in Xero first. If it isn’t there, send it again.",
         "figures": "Xero worked out other amounts, so the draft was deleted again. Add the bill in Xero yourself.",
         "figures_left": "Xero worked out other amounts, and the draft couldn’t be deleted. Delete it in Xero, then add the bill there yourself.",
@@ -27767,11 +27767,13 @@
       "answer": {
         "same": "Yes, it is this one",
         "not_same": "No, it is another bill",
+        "not_same_twice": "It is another bill. Send it",
         "mixed_vat": "Yes, send these two lines",
         "newSupplier": "No, {supplier} is a new one",
         "isSupplier": "Yes, it is {name}",
         "candidate": "{supplier}, {number}, {day}",
-        "noNumber": "no number"
+        "noNumber": "no number",
+        "noDay": "no date"
       },
       "answers": "Your answer",
       "vatKind": {
@@ -27820,7 +27822,7 @@
       },
       "askShort": {
         "same": "Is it in Xero already?",
-        "twice": "Twice in Xero",
+        "twice": "Entered twice here?",
         "lost": "May be in Xero",
         "question": "A question to answer",
         "cant": "Can’t be sent as it is"
@@ -27832,12 +27834,14 @@
         "not_approved": "The bill isn’t approved here, so it can’t be marked as paid.",
         "account": "Its account in Xero isn’t matched to a cost. Match it in Finance settings, under Xero and Check the figures.",
         "total": "The bill has another total in Xero.",
+        "currency": "The bill is in another currency in Xero. Taventra Hub counts pounds only, so mark it as paid here yourself.",
         "before": "It is from before payments were recorded here.",
         "more": "It is more than what is still to be paid here.",
         "void": "The bill is voided here.",
         "unknown": "Look in Xero how it was settled."
       },
       "differs": {
+        "currency": "Currency",
         "total": "Total",
         "vat": "VAT",
         "number": "Number",
@@ -27874,7 +27878,7 @@
       "none": "No bills have gone to Xero yet.",
       "offNote": "Sending is off. Bills that were sent are still read every night.",
       "byHandTitle": "{n, plural, one {# bill goes only when you send it} other {# bills go only when you send them}}",
-      "byHandHint": "They aren’t approved here, or never go by themselves. Tick those that should go to Xero as drafts.",
+      "byHandHint": "A bill goes to Xero by itself once somebody has approved it here. These needed no approval, so Taventra Hub waits for you. Tick those that should go as drafts.",
       "tickAll": "Tick all",
       "tickSome": "Tick the bills that should go to Xero.",
       "moreLater": "These are the newest {n}. Send them first, then the next ones are shown.",

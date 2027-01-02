@@ -49,6 +49,7 @@ const SENT: BillSending = {
   status: "draft",
   read_at: "2027-01-03T02:00:00Z",
   total: "24000",
+  currency: "GBP",
   paid: "0",
   paid_on: null,
   unread_since: null,
@@ -75,6 +76,7 @@ const candidate = {
   number: "INV-7",
   bill_date: "2027-01-01",
   total: "24000",
+  currency: "GBP",
   status: "approved",
 } as const;
 const ask = { state: "needs_you", status: null, external_id: null } as const;
@@ -107,6 +109,23 @@ describe("one bill", () => {
       expect(page).toContain(t);
     expect(page).toContain('value="same:c1"');
     expect(page).not.toMatch(button(m.again));
+  });
+  it("one that belongs to another bill here: only answers that can be given", async () => {
+    const page = await card({ ...ask, reason: "twice", detail: { candidates: [candidate] } });
+    expect(page).toContain("Riverside Fishmongers, INV-7, 01/01/2027");
+    expect(page).toContain('value="not_same:true"');
+    expect(page).not.toContain('value="same:');
+  });
+  it("in euros: never shown as pounds, and one without a day has none", async () => {
+    const page = await card({
+      ...ask,
+      reason: "same",
+      detail: { candidates: [{ ...candidate, bill_date: null, currency: "EUR" }] },
+    });
+    expect(page).toContain("Riverside Fishmongers, INV-7, no date");
+    expect(page).toContain("€240.00, Approved");
+    expect(page).not.toContain("£");
+    expect(await card({ status: "paid", paid: "24000", currency: "EUR" })).toContain("€240.00");
   });
   it("somebody who can't see pay learns only that somebody has to answer", async () => {
     const page = await card({ ...ask, reason: "same", pay: true });

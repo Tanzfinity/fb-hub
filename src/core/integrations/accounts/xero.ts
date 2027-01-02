@@ -172,14 +172,14 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
     Accept: "application/json",
     "xero-tenant-id": org,
   });
-  /** Every page of one question. since: only what changed after it. */
+  /** Every page of one question. since: only what changed after it. skip: one that can't be read is left out, where nothing is concluded from that. */
   async function documents(
     part: string,
     credit: boolean,
     query: Record<string, string>,
     keys: Keys,
     org: string,
-    since?: string,
+    { since, skip = false }: { since?: string; skip?: boolean } = {},
   ): Promise<There[]> {
     const kind = kindOf(credit);
     const all: There[] = [];
@@ -198,7 +198,11 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
       for (const one of some) {
         // the question was not understood: these are sales, or something else
         if (one.Type !== kind.type) throw wrong(`${part}: a kind`);
-        all.push(readThere(one, credit));
+        try {
+          all.push(readThere(one, credit));
+        } catch (e) {
+          if (!skip) throw e;
+        }
       }
       if (some.length < PAGE) return all;
     }
@@ -287,7 +291,10 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
       const words = name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "");
       const word = words.find((w) => w.length >= 3 && !/^the$/i.test(w)) ?? words[0] ?? name;
       // a few letters less, so that "Bookers" finds "Booker"
-      const search = word.length > 6 ? word.slice(0, Math.max(5, word.length - 2)) : word;
+      const short = word.length > 6 ? word.slice(0, Math.max(5, word.length - 2)) : word;
+      // and only as far as an accent, so that "Café" finds "Cafe"
+      const even = /^[ -~]{3,}/.exec(short)?.[0];
+      const search = even ?? short;
       const all: Named[] = [];
       for (let page = 1; ; page++) {
         if (page > MOST_PAGES) throw wrong(`${part}: too many`);
@@ -371,20 +378,24 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
       const all: There[] = [];
       for (const credit of [false, true]) {
         const ids = credit ? credits : bills;
-        for (let i = 0; i < ids.length; i += 40)
-          all.push(
-            ...(await documents(part, credit, { IDs: ids.slice(i, i + 40).join(",") }, keys, org)),
-          );
+        const type = `Type=="${kindOf(credit).type}"`;
+        const some = credit ? 20 : 40;
+        for (let i = 0; i < ids.length; i += some) {
+          const these = ids.slice(i, i + some);
+          // the list of credit notes knows no IDs: it would give all of them, those of guests too
+          const query: Record<string, string> = credit
+            ? {
+                where: `${type} AND (${these.map((id) => `CreditNoteID==guid("${id}")`).join(" OR ")})`,
+              }
+            : { IDs: these.join(",") };
+          all.push(...(await documents(part, credit, query, keys, org, { skip: true })));
+        }
         if (since !== null)
           all.push(
-            ...(await documents(
-              part,
-              credit,
-              { where: `Type=="${kindOf(credit).type}"` },
-              keys,
-              org,
-              new Date(since).toISOString().slice(0, 19),
-            )),
+            ...(await documents(part, credit, { where: type }, keys, org, {
+              since: new Date(since).toISOString().slice(0, 19),
+              skip: true,
+            })),
           );
       }
       return [...new Map(all.map((f) => [f.id, f])).values()];
@@ -699,12 +710,12 @@ function printOf(content: string): string {
   return `${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}`;
 }
 
-/** Unlike a bill that is only counted, one that can't be read stops the work: "not there" would be a guess. */
+/** Unlike a bill that is only counted, one that can't be read is an error: where it is looked for, "not there" would be a guess. */
 function readThere(b: Json, credit: boolean): There {
   const part = credit ? "a credit note" : "a bill";
   const status = typeof b.Status === "string" ? STATUS[b.Status] : undefined;
   const billDate = dayOf(b.DateString, b.Date, part);
-  if (!status || !billDate) throw wrong(part);
+  if (!status) throw wrong(part);
   const contact = isObject(b.Contact) ? b.Contact : {};
   const lines = list(b.LineItems ?? [], part);
   const number = credit ? b.CreditNoteNumber : b.InvoiceNumber;
@@ -734,12 +745,14 @@ function readThere(b: Json, credit: boolean): There {
     owed,
     paid: credit ? paid : penceOf(b.AmountPaid ?? 0),
     credited: credit ? BigInt(0) : penceOf(b.AmountCredited ?? 0),
+    currency: words(b.CurrencyCode) ?? "GBP",
     accounts: [...new Set(lines.map((l) => words(l.AccountID ?? l.AccountId)))],
     text: lines.flatMap((l) => words(l.Description) ?? []),
     print: printOf(
       JSON.stringify([
         words(contact.ContactID),
         words(number),
+        words(b.CurrencyCode) ?? "GBP",
         billDate,
         dueDate,
         total.toString(),

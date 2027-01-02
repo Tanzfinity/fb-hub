@@ -5,6 +5,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { formatDate, formatDateTime } from "@/core/time";
 import {
+  amountThere,
   canRetry,
   canSend,
   penceOf,
@@ -63,8 +64,11 @@ export async function BillInXero({
           paid > 0 && {
             label: t(s.status === "paid" ? "fact.paid" : "fact.part"),
             value: s.paid_on
-              ? t("fact.amountOn", { amount: formatPence(paid), day: formatDate(s.paid_on) })
-              : formatPence(paid),
+              ? t("fact.amountOn", {
+                  amount: amountThere(paid, s.currency),
+                  day: formatDate(s.paid_on),
+                })
+              : amountThere(paid, s.currency),
           },
           s.photos_sent > 0 && { label: t("fact.photos"), value: s.photos_sent },
           s.photos_waiting > 0 && { label: t("fact.photosWaiting"), value: s.photos_waiting },
@@ -136,24 +140,23 @@ const candidate = (t: T, c: Candidate) => ({
   label: t("answer.candidate", {
     supplier: c.supplier,
     number: c.number ?? t("answer.noNumber"),
-    day: formatDate(c.bill_date),
+    day: c.bill_date ? formatDate(c.bill_date) : t("answer.noDay"),
   }),
-  hint: [formatPence(penceOf(c.total)), t(`status.${c.status}`)].join(", "),
+  hint: [amountThere(c.total, c.currency), t(`status.${c.status}`)].join(", "),
 });
 
 function options(t: T, s: BillSending, supplier: string): Option[] {
   const d = s.detail;
   switch (s.reason) {
-    case "same":
-    case "twice": {
+    // it belongs to another bill here, so it can't be this one as well
+    case "twice":
+      return [{ value: "not_same:true", label: t("answer.not_same_twice") }];
+    case "same": {
       const list = d.candidates ?? [];
       const no = { value: "not_same:true", label: t("answer.not_same") };
       if (list.length === 1)
         return [{ value: `same:${list[0].id}`, label: t("answer.same"), hint: undefined }, no];
-      return [
-        ...list.map((c) => ({ value: `same:${c.id}`, ...candidate(t, c) })),
-        ...(s.reason === "same" ? [no] : []),
-      ];
+      return [...list.map((c) => ({ value: `same:${c.id}`, ...candidate(t, c) })), no];
     }
     case "mixed_vat":
       return [{ value: "mixed_vat:true", label: t("answer.mixed_vat") }];
@@ -207,18 +210,18 @@ function Question({
     supplier,
     n: d.accounts?.length ?? 0,
   });
-  const only = s.reason === "same" && d.candidates?.length === 1 ? d.candidates[0] : null;
+  const named = s.reason === "twice" || d.candidates?.length === 1 ? (d.candidates ?? []) : [];
   const answers = voided ? [] : options(t, s, supplier);
   const seen = s.seen ?? "";
   return (
     <div className="flex flex-col gap-4">
       <Alert tone="warning" live={false}>
         <p>{text}</p>
-        {only ? (
-          <p className="mt-1 font-semibold">
-            {candidate(t, only).label}, {candidate(t, only).hint}
+        {named.map((c) => (
+          <p key={c.id} className="mt-1 font-semibold">
+            {candidate(t, c).label}, {candidate(t, c).hint}
           </p>
-        ) : null}
+        ))}
       </Alert>
       {s.may && s.sending_on && answers.length ? (
         <SendAnswerForm

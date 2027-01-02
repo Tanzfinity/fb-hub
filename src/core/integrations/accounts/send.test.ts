@@ -49,6 +49,7 @@ const there = (more: Partial<There> = {}): There => ({
   owed: n(12000),
   paid: n(0),
   credited: n(0),
+  currency: "GBP",
   accounts: ["a-food"],
   text: ["Fish"],
   print: "p",
@@ -194,6 +195,14 @@ describe("a bill that could be there already", () => {
       { contact: "c9" },
       { supplier: "R F Trading", contact: "c9" },
       "same",
+    ],
+    ["typed there without a day yet", {}, { billDate: null }, "ask"],
+    ["the same figures in euros", {}, { currency: "EUR" }, "ask"],
+    [
+      "euros, no number, same supplier and day",
+      { number: null },
+      { currency: "EUR", total: n(5) },
+      "ask",
     ],
     ["deleted there", {}, { status: "deleted" }, "none"],
     ["voided there", {}, { status: "voided" }, "none"],
@@ -361,6 +370,14 @@ describe("the draft", () => {
       same: { id: "x1" },
     });
     expect(ready({ number: "4821" }, {}, [there()])).toMatchObject({ ask: [{ id: "x1" }] });
+    // the month was locked in Xero after the bill got there: it is found, and nobody is asked to add it
+    expect(
+      ready({ billDate: "2026-09-10" }, {}, [there({ billDate: "2026-09-10" })]),
+    ).toMatchObject({ same: { id: "x1" } });
+    expect(ready({ billDate: "2026-09-10" })).toEqual({
+      stop: "locked",
+      detail: { to: "2026-09-30" },
+    });
   });
   it("a credit note is one, with our mark and without a day to pay", () => {
     expect(ready({ credit: true })).toMatchObject({

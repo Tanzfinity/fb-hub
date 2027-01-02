@@ -91,6 +91,7 @@ export const toThere = (t: There) => ({
   owed: t.owed.toString(),
   paid: t.paid.toString(),
   credited: t.credited.toString(),
+  currency: t.currency,
   accounts: t.accounts,
   print: t.print,
   text: t.text,
