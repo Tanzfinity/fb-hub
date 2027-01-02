@@ -101,6 +101,7 @@ export function SplitForm({
               name="how"
               value={value}
               checked={how === value}
+              data-controlled={how === value}
               onChange={() => choose(value)}
               className="accent-primary size-5 shrink-0"
             />
