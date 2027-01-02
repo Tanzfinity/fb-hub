@@ -111,6 +111,11 @@ export function BalanceForm({
       {accounts.some((a) => a.from === "xero") ? (
         <p className="text-muted-foreground max-w-2xl text-sm">{t("xeroHint")}</p>
       ) : null}
+      {accounts.map((a) =>
+        a.from === "xero" ? (
+          <input key={a.id} type="hidden" name={`read_${a.id}`} value="1" />
+        ) : null,
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="balance-day" label={t("on")}>
           <Input type="date" name="day" required max={today} defaultValue={today} />
@@ -130,7 +135,12 @@ export function BalanceForm({
             }
           >
             {/* No number pad: an iPhone's has no minus. */}
-            <Input name={`balance_${a.id}`} required autoComplete="off" maxLength={20} />
+            <Input
+              name={`balance_${a.id}`}
+              required={a.from !== "xero"}
+              autoComplete="off"
+              maxLength={20}
+            />
           </Field>
         ))}
       </div>

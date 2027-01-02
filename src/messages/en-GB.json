@@ -23236,9 +23236,21 @@
         "bankHere": "Typed in",
         "bankHereHint": "You enter them in the cash flow.",
         "bankThere": "Read from Xero",
-        "bankThereHint": "Every night, as they were at the end of the day.",
-        "bankFirst": "The first time, accounts you typed in with the same name as in Xero are joined. The others are closed, so that no money counts twice.",
-        "saved": "Saved."
+        "bankThereHint": "Every night, as they were at the end of the day. What you owe on credit cards is not counted.",
+        "bankFirst": "An account you typed in with the same name as in Xero is joined. For the others you then say once which account it is. None is closed by itself.",
+        "saved": "Saved.",
+        "sort": {
+          "title": "Which accounts are also in Xero?",
+          "why": "You typed these in before. If one is also in Xero, its money would count twice, so there is no cash flow until you say which.",
+          "pick": "Choose",
+          "same": "It is {name} in Xero",
+          "not": "It is not in Xero",
+          "closed": "It is not used any more",
+          "gone": "Xero doesn’t list this account any more.",
+          "save": "Save the accounts",
+          "choose": "Choose an answer for every account.",
+          "saved": "Saved. The cash flow counts each account once."
+        }
       }
     },
     "notes": {
@@ -25751,7 +25763,8 @@
         "whole_budget": "costs that are only in the budget of the whole business",
         "no_company": "the company of some costs or properties",
         "link_not_read": "the bills kept in Xero",
-        "link_back": "bills that were kept in Xero"
+        "link_back": "bills that were kept in Xero",
+        "link_accounts": "which bank accounts are in Xero"
       },
       "goes": {
         "wages": "wages are paid",
@@ -25950,13 +25963,18 @@
         "no_company": "{n, plural, one {1 cost, purchase or property has} other {# costs, purchases or properties have}} no company, so they are not counted.",
         "not_invoiced": "{n, plural, one {1 event took place and is} other {# events took place and are}} not fully invoiced yet. What they still owe is not counted.",
         "link_not_read": "The bills kept in Xero. They haven’t been read yet.",
-        "link_old": "The bills kept in Xero were last read on {detail}. Newer ones are not counted.",
+        "link_old": "The bills kept in Xero were last read on {detail}. Newer bills, and payments made since, are not counted.",
         "link_no_balance": "{detail}: Xero gives no balance for this account.",
         "link_unmatched": "{n, plural, one {1 bill in Xero has an account that is} other {# bills in Xero have accounts that are}} not matched to a cost yet. Until then {n, plural, one {it counts} other {they count}} as other costs.",
         "link_skipped": "{n, plural, one {1 bill in Xero} other {# bills in Xero}} that can’t be used: without a date, or not in pounds.",
         "link_credits": "Credit notes in Xero that are not used on a bill yet. They would lower what you pay.",
         "link_typed": "{n, plural, one {1 bill is} other {# bills are}} typed in here with a date from {detail} on. Those bills are kept in Xero, so what is typed here is not counted.",
-        "link_back": "{n, plural, one {1 unpaid bill is} other {# unpaid bills are}} only in Xero, because your bills are kept here again. Type {n, plural, one {it} other {them}} in to count {n, plural, one {it} other {them}}."
+        "link_back": "{n, plural, one {1 unpaid bill is} other {# unpaid bills are}} only in Xero, because your bills are kept here again. Type {n, plural, one {it} other {them}} in to count {n, plural, one {it} other {them}}.",
+        "link_accounts": "{detail}: say whether {n, plural, one {this account is} other {these accounts are}} in Xero too. Until then the same money could count twice.",
+        "link_beside": "{detail} is not in Xero, and its last balance is {n} days old.",
+        "link_orders": "{n, plural, one {1 order has} other {# orders have}} no matching bill in Xero. If a bill is there already, it counts twice until the order is finished here.",
+        "link_deliveries": "{n, plural, one {1 delivery in Stock has} other {# deliveries in Stock have}} no matching bill in Xero, and still {n, plural, one {counts} other {count}} as to be paid.",
+        "link_monthly": "{detail}: a monthly cost here and a bill in Xero look alike but have different amounts. If they are one cost, it counts twice. Correct the monthly cost."
       },
       "plans": {
         "title": "Planned payments",
@@ -26216,7 +26234,13 @@
       "foot": "With VAT, unlike the rest of Finance. Estimates for managing the business. VAT and tax: check with your accountant.",
       "unpriced": "{count, plural, one {# spa voucher has} other {# spa vouchers have}} no recorded price. The value left, {amount}, is held back for guests: an estimate.",
       "tipsCompany": "{amount} of the tips is the amount typed for the whole company. It counts for the properties that haven’t written down their own.",
-      "tipsMissing": "{count, plural, one {# property hasn’t written down its} other {# properties haven’t written down their}} tips, so the money held for others may be too low."
+      "tipsMissing": "{count, plural, one {# property hasn’t written down its} other {# properties haven’t written down their}} tips, so the money held for others may be too low.",
+      "sort": {
+        "title": "Is this money in Xero too?",
+        "body": "Bank balances are read from Xero now. Say which account in Xero these are: {names}. Until then there is no forecast, because the same money could count twice.",
+        "action": "Say which accounts",
+        "ask": "Ask someone who looks after the connection to Xero."
+      }
     },
     "close": {
       "payTypes": {

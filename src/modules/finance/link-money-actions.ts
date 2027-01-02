@@ -52,3 +52,31 @@ export async function saveLinkMoney(_: ActionResult, fd: FormData): Promise<Acti
     return { message: t(bills ? "links.money.savedBillsHere" : "links.money.saved") };
   });
 }
+
+/** Every typed account that could be one in the accounting software: which one it is, that it isn't there, or that it is not in use. */
+export async function sortAccounts(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return finance(fd, "finance.cash", async ({ ws, supabase, t }) => {
+    const { company } = await read(fd, z.looseObject({ company: z.uuid() }), t);
+    const answers = [...fd.entries()]
+      .filter(([key]) => key.startsWith("is_"))
+      .map(([key, value]) => {
+        const account = z.uuid().safeParse(key.slice(3));
+        const is = z.union([z.enum(["not", "closed"]), z.uuid()]).safeParse(value);
+        if (!account.success || !is.success) throw new ActionError(t("links.money.sort.choose"));
+        const here = is.data === "not" || is.data === "closed";
+        return {
+          account: account.data,
+          is: here ? is.data : "there",
+          there: here ? null : is.data,
+        };
+      });
+    if (!answers.length) throw new ActionError(t("links.money.sort.choose"));
+    const { error } = await supabase.rpc("fin_link_sort_accounts", {
+      p_org: ws.organisation.id,
+      p_company: company,
+      p_answers: answers,
+    });
+    if (error) return refuse(error, t);
+    return { message: t("links.money.sort.saved") };
+  });
+}

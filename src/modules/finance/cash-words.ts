@@ -284,19 +284,24 @@ export function gapWords(t: Say, g: { gap: string; detail: string | null; n: num
       : (g.detail ?? ""),
   });
 }
+/** Nothing to do about it on the page of the accounting software. */
+const NOWHERE = ["link_credits", "link_deliveries", "link_beside"];
 /** The page where something can be done about it, when that is not a question of the set-up. manages: may open the accounting software. */
 export const gapHref = (gap: string, finance: string, manages: boolean): string | null =>
   gap === "budget"
     ? `${finance}/budgets`
-    : gap === "link_typed" || gap === "link_back"
+    : ["link_typed", "link_back", "link_monthly"].includes(gap)
       ? `${finance}/costs`
-      : gap.startsWith("link_") && gap !== "link_credits" && manages
-        ? `${finance}/setup/accounts`
-        : null;
+      : gap === "link_orders"
+        ? `${finance}/capex`
+        : gap.startsWith("link_") && !NOWHERE.includes(gap) && manages
+          ? `${finance}/setup/accounts`
+          : null;
 /** Which question of the set-up answers it. */
 export const GAP_STEP: Record<string, string> = {
   balance: "balance",
   balance_old: "balance",
+  link_beside: "balance",
   lowest: "lowest",
   sales: "sales",
   no_last_year: "sales",

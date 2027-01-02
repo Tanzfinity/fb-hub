@@ -5,6 +5,7 @@ import { CASH_PARTS, missingForAnswer, type CashMove } from "./cash-flow";
 import type { CashFlow } from "./cash-setup";
 import {
   cashStory,
+  GAP_STEP,
   gapHref,
   gapWords,
   heldNotes,
@@ -60,6 +61,7 @@ const flow = (over: Partial<CashFlow> = {}): CashFlow => ({
   accounts: [],
   balance: { on_day: "2026-12-24", pence: 8_400_000, has_day: true, overdraft: 0 },
   plans: [],
+  to_sort: [],
   today: "2026-12-28",
   balance_from: null,
   tips_use: null,
@@ -238,6 +240,11 @@ describe("what is read from Xero", () => {
       "link_credits",
       "link_typed",
       "link_back",
+      "link_accounts",
+      "link_beside",
+      "link_orders",
+      "link_deliveries",
+      "link_monthly",
     ]) {
       const words = gapWords(t, {
         gap,
@@ -249,6 +256,14 @@ describe("what is read from Xero", () => {
     }
     expect(gapWords(t, { gap: "link_old", detail: "2026-12-10", n: 3 })).toContain("10/12/2026");
     expect(gapWords(t, { gap: "link_typed", detail: "2026-12-10", n: 3 })).toContain("10/12/2026");
+    expect(gapWords(t, { gap: "link_accounts", detail: "Petty cash", n: 1 })).toContain(
+      "Petty cash",
+    );
+    expect(gapHref("link_accounts", "/f", true)).toBe("/f/setup/accounts");
+    expect([gapHref("link_beside", "/f", true), GAP_STEP.link_beside]).toEqual([null, "balance"]);
+    expect(gapHref("link_orders", "/f", false)).toBe("/f/capex");
+    expect(gapHref("link_deliveries", "/f", true)).toBeNull();
+    expect(gapHref("link_monthly", "/f", false)).toBe("/f/costs");
     expect(gapHref("link_old", "/f", true)).toBe("/f/setup/accounts");
     expect(gapHref("link_old", "/f", false)).toBeNull();
     expect(gapHref("link_credits", "/f", true)).toBeNull();

@@ -9,7 +9,7 @@ import { getWorkspace } from "@/core/tenancy";
 import { LinkCard } from "@/modules/finance/components/link-card";
 import { ChooseForm, SwitchButton } from "@/modules/finance/components/link-forms";
 import { SetupSwitch } from "@/modules/finance/components/setup-switch";
-import { loadFound, loadLinks } from "@/modules/finance/link-load";
+import { loadAccountsToSort, loadFound, loadLinks } from "@/modules/finance/link-load";
 import { LINKS_PATH, problemIn } from "@/modules/finance/links";
 import { financeGate } from "@/modules/finance/open";
 
@@ -33,7 +33,11 @@ export default async function AccountsSetupPage({
   if (gate) return gate;
   const start =
     typeof query.start === "string" && /^[0-9a-f-]{36}$/.test(query.start) ? query.start : null;
-  const [links, found] = await Promise.all([loadLinks(ws), start ? loadFound(ws, start) : null]);
+  const [links, found, toSort] = await Promise.all([
+    loadLinks(ws),
+    start ? loadFound(ws, start) : null,
+    loadAccountsToSort(ws),
+  ]);
   const problem = found === "over" ? "over" : problemIn(query.problem);
   return (
     <div className="flex flex-col gap-6">
@@ -80,7 +84,13 @@ export default async function AccountsSetupPage({
           {links.companies.length ? (
             <div className="grid items-start gap-6 lg:grid-cols-2">
               {links.companies.map((c) => (
-                <LinkCard key={c.id} orgSlug={slug} company={c} links={links} />
+                <LinkCard
+                  key={c.id}
+                  orgSlug={slug}
+                  company={c}
+                  links={links}
+                  sort={toSort.find((s) => s.company === c.id)}
+                />
               ))}
             </div>
           ) : (

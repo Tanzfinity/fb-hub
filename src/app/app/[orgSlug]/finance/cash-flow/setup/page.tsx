@@ -3,11 +3,11 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/feedback";
+import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
-import { getWorkspace } from "@/core/tenancy";
+import { can, getWorkspace } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { loadCashSetup } from "@/modules/finance/cash-load";
 import { answered, openQuestion } from "@/modules/finance/cash-setup";
@@ -113,7 +113,18 @@ export default async function CashSetupPage({
                 )}
               >
                 <div className="flex flex-col gap-7">
-                  {cash.accounts.length ? (
+                  {cash.to_sort.length ? (
+                    <Alert tone="warning" live={false}>
+                      {tc("sort.body", { names: cash.to_sort.join(", ") })}{" "}
+                      {can(ws, "finance.manage") ? (
+                        <Link href={`${finance}/setup/accounts`} className={LINK}>
+                          {tc("sort.action")}
+                        </Link>
+                      ) : (
+                        tc("sort.ask")
+                      )}
+                    </Alert>
+                  ) : cash.accounts.length ? (
                     <BalanceForm
                       key={cash.accounts.map((a) => a.id).join()}
                       {...at}

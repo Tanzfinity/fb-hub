@@ -37,6 +37,21 @@ describe("balances", () => {
       problem(balancesSchema.safeParse({ company: CO, day: "2026-12-24", hasDay: "no" })),
     ).toBe("balance");
   });
+  it("an account that is read from Xero can be left empty, one that is typed can't", () => {
+    const READ = ACC.replace("7", "8");
+    const two = {
+      company: CO,
+      day: "2026-12-24",
+      hasDay: "yes",
+      [`balance_${ACC}`]: "5",
+      [`balance_${READ}`]: " ",
+      [`read_${READ}`]: "1",
+    };
+    expect(balancesSchema.parse(two).items).toEqual([{ account_id: ACC, amount_pence: 500 }]);
+    expect(balancesSchema.parse({ ...two, [`balance_${READ}`]: "7" }).items).toHaveLength(2);
+    expect(problem(balancesSchema.safeParse({ ...two, [`balance_${ACC}`]: "" }))).toBe("balance");
+    expect(problem(balancesSchema.safeParse({ ...two, [`balance_${READ}`]: "x" }))).toBe("balance");
+  });
   it("an account has a name, never its number", () => {
     expect(accountSchema.parse({ company: CO, name: " Main ", overdraft: "" })).toMatchObject({
       name: "Main",

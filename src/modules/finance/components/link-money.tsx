@@ -3,17 +3,19 @@ import { Alert } from "@/components/ui/feedback";
 import { BoxBody, FactRows } from "@/components/ui/open-row";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { isBuilt } from "@/core/integrations/accounts/provider";
-import { moneyNotices } from "../link-money";
+import { moneyNotices, type AccountsToSort } from "../link-money";
 import type { Links } from "../links";
-import { LinkMoneyForm } from "./link-money-forms";
+import { LinkMoneyForm, SortAccountsForm } from "./link-money-forms";
 
 /** What the cash flow takes from the accounting software: the bank balances, and the bills where they are kept there. */
 export async function LinkMoney({
   orgSlug,
   company,
+  sort,
 }: {
   orgSlug: string;
   company: Links["companies"][number];
+  sort?: AccountsToSort;
 }) {
   const t = await getTranslations("finance.links.money");
   const link = company.link;
@@ -29,6 +31,18 @@ export async function LinkMoney({
             {t(`notice.${n}`)}
           </Alert>
         ))}
+        {sort ? (
+          <div className="flex max-w-xl flex-col gap-3">
+            <h4 className="font-semibold">{t("sort.title")}</h4>
+            <p className="text-sm">{t("sort.why")}</p>
+            <SortAccountsForm
+              key={sort.accounts.map((a) => a.id).join()}
+              orgSlug={orgSlug}
+              sort={sort}
+              name={company.name}
+            />
+          </div>
+        ) : null}
       </BoxBody>
       <FactRows
         phoneFit
