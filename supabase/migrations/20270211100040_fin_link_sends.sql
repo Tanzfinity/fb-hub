@@ -593,11 +593,11 @@ returns table (send_id uuid, bill_id uuid, kind text, facts jsonb, stamp text, l
 language sql stable security definer set search_path = '' as $$
   with cfg as (select (private.fin_settings_of(p_org)).payments_from as pay_from, private.org_today(p_org) as today),
   a as materialized (
-    select s, b, l, s.id as sid, s.there as th, s.sent_figures as f, s.there ->> 'status' as status, private.fin_send_gone(s.there) as gone, b.voided_at is not null as void, b.net_pence + b.vat_pence as total, nullif(btrim(b.reference), '') as number,
+    select s, y.b, k.l, s.id as sid, s.there as th, s.sent_figures as f, s.there ->> 'status' as status, private.fin_send_gone(s.there) as gone, (y.b).voided_at is not null as void, (y.b).net_pence + (y.b).vat_pence as total, nullif(btrim((y.b).reference), '') as number,
       coalesce((s.there ->> 'paid')::bigint, 0) as paid_there, s.ours,
-      coalesce((select sum(p.amount_pence) from private.fin_bill_payments p where p.bill_id = b.id and p.reversed_at is null and p.method <> 'credit' and p.in_books is distinct from false), 0)::bigint as paid_here,
-      case when b.voided_at is null and cfg.pay_from is not null then (select z.owed from private.fin_bill_state(b, cfg.pay_from, cfg.today) z) end as owed_here, cfg.today
-    from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id join private.fin_links l on l.id = s.link_id cross join cfg
+      coalesce((select sum(p.amount_pence) from private.fin_bill_payments p where p.bill_id = (y.b).id and p.reversed_at is null and p.method <> 'credit' and p.in_books is distinct from false), 0)::bigint as paid_here,
+      case when (y.b).voided_at is null and cfg.pay_from is not null then (select z.owed from private.fin_bill_state(y.b, cfg.pay_from, cfg.today) z) end as owed_here, cfg.today
+    from private.fin_link_sends s cross join lateral (select x as b from private.fin_bills x where x.id = s.bill_id offset 0) y cross join lateral (select x as l from private.fin_links x where x.id = s.link_id offset 0) k cross join cfg
     where s.organisation_id = p_org and (p_bill is null or s.bill_id = p_bill) and s.state = 'sent')
   -- bill by bill: joined as whole lists, 3,000 bills took minutes when the statistics were a day old. "offset 0" keeps each look-up on its own, by its index
   select a.sid, (a.b).id, f.kind, f.facts, md5(f.facts::text), coalesce((a.s).looked -> f.kind ? md5(f.facts::text), false), private.fin_send_pay_like(a.l, a.th)
@@ -800,6 +800,10 @@ returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not coalesce(private.fin_can(p_org, 'finance.bills'), false) then raise exception 'You do not have permission to do that.' using errcode = '42501'; end if;
+  -- the worker that this opens writes as the service role, which the example's own lock lets through
+  if p_org = private.shared_demo() then
+    raise exception 'This example business is shared by many visitors, so this can''t be changed here. Ask Taventra Hub for a demo of your own to try it.' using errcode = 'P0001', hint = 'shared_demo';
+  end if;
   return (select coalesce(jsonb_agg(distinct jsonb_build_object('link', s.link_id, 'provider', l.provider)), '[]') from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id join private.fin_links l on l.id = s.link_id
     where s.organisation_id = p_org and s.bill_id = any (p_bills) and cardinality(p_bills) <= 100 and s.state = 'waiting' and private.fin_sees_bill(b));
 end;
@@ -871,14 +875,14 @@ begin
   return (
     with op as materialized (select y.send_id, count(*) as n, bool_and(y.pay and not v_pay) as pay, min(y.kind) as kind from private.fin_send_problems(p_org) y where not y.looked group by y.send_id),
     r as materialized (
-      select b, l, s, k.status as link_status, coalesce(k.ended_at, k.lost_at) as link_over, o.n, o.pay, o.kind, private.fin_send_lost(s) or s.state = 'needs_you' and coalesce(l.can_send, false) or coalesce(o.n, 0) > 0 as needs
-      from private.fin_link_sends s join private.fin_links k on k.id = s.link_id join private.fin_bills b on b.id = s.bill_id left join op o on o.send_id = s.id
-      left join private.fin_links l on l.company_id = coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) and l.status <> 'disconnected'
-      where s.organisation_id = p_org and (p_location is null or b.location_id = p_location) and (b.voided_at is null or o.n > 0 or s.lost_figures is not null and s.state <> 'removed') and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
+      select y.b, l, s, k.status as link_status, coalesce(k.ended_at, k.lost_at) as link_over, o.n, o.pay, o.kind, private.fin_send_lost(s) or s.state = 'needs_you' and coalesce(l.can_send, false) or coalesce(o.n, 0) > 0 as needs
+      from private.fin_link_sends s cross join lateral (select x.* from private.fin_links x where x.id = s.link_id offset 0) k cross join lateral (select x as b from private.fin_bills x where x.id = s.bill_id offset 0) y left join op o on o.send_id = s.id
+      left join private.fin_links l on l.company_id = coalesce((y.b).company_id, private.fin_company_of(p_org, (y.b).location_id)) and l.status <> 'disconnected'
+      where s.organisation_id = p_org and (p_location is null or (y.b).location_id = p_location) and ((y.b).voided_at is null or o.n > 0 or s.lost_figures is not null and s.state <> 'removed') and coalesce((y.b).location_id, p_org) = any (v_places) and (y.b).line = any (v_lines)),
     w as materialized (   -- not in the list yet
       select b, private.fin_send_block(b, l, false) as block, private.fin_send_block(b, l, true) as by_hand from private.fin_links l join private.fin_bills b on b.organisation_id = p_org and coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) = l.company_id
       where l.organisation_id = p_org and l.status <> 'disconnected' and l.can_send and b.voided_at is null and b.bill_date >= l.send_from and (p_location is null or b.location_id = p_location)
-        and not exists (select 1 from private.fin_link_sends s where s.bill_id = b.id) and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
+        and not exists (select 1 from private.fin_link_sends s where s.bill_id = b.id offset 0) and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
     top as (select r.*, coalesce((r.s).sent_at, (r.s).created_at) as at from r order by r.needs desc, coalesce((r.s).sent_at, (r.s).created_at) desc, (r.s).id limit 50),
     hand as (select w.b from w where v_may and w.by_hand is null and w.block is not null and w.block <> 'wages' order by (w.b).bill_date desc, (w.b).id limit 100)
     select jsonb_build_object('on', v_on, 'may', v_may,

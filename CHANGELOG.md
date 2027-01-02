@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: the last check of access, keys, privacy and speed (02/01/2027, **not live**)
+
+- A renewal of Xero's key whose answer is lost is asked for again at once, up to three times. One lost answer at night no longer makes a business sign in again.
+- Disconnecting takes open questions about bills along, with the other bills in Xero that they show. What people wrote on the lines of such bills is no longer kept.
+- A visitor of the shared example can't send its waiting bill by asking the function directly.
+- "Bills and Xero" stays quick with thousands of bills when the database's statistics are out of date.
+- The function has the package list that it needs, and passes Deno's type check.
+
 ## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)
 
 - **Example month:** `docs/FINANCE_EXAMPLE_MONTH.md` has the same month in a practice Xero, worked out by hand: what matches, what differs and why, the bank, and a bill that is sent and paid. `fin_example_xero_test.sql` must give the same pounds.

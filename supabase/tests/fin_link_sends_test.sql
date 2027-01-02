@@ -146,6 +146,10 @@ begin
   insert into private.fin_account_map (organisation_id, location_id, account_key, line, area, left_out) values
     (a, null, 'food', 'stock_food', 'food_drink', false), (a, null, 'power', 'energy', 'shared', false), (a, null, 'pay', 'wages', 'shared', false), (a, null, 'out', null, null, true), (b, null, 'food', 'stock_food', 'food_drink', false);
   l := pg_temp.link(a, co, uo, 'alpha-' || sfx); lb := pg_temp.link(b, cob, ub, 'beta-' || sfx);
+  -- the worst that statistics can say, for check 24: tables that were emptied but still have pages count as no rows, however many come
+  insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, approval, created_by) select a, co, 'Gone', '2026-12-10', '2026-12-01', '2026-12-01', 'stock_food', 'food_drink', 100, 'not_needed', uo from generate_series(1, 300);
+  insert into private.fin_link_sends (link_id, organisation_id, bill_id) select l, a, z.id from private.fin_bills z where z.organisation_id = a;
+  delete from private.fin_link_sends z where z.organisation_id = a; delete from private.fin_bills z where z.organisation_id = a; analyze private.fin_bills; analyze private.fin_link_sends;
 
   -- 1 who may: the worker's functions are the service role's, a person's are theirs, the tables are nobody's
   v := '';
@@ -201,6 +205,11 @@ begin
   if pg_temp.r(uo, format('select public.fin_send_bills(%L, %L)', a, array[i])) not like 'ERR 22023 Bills are not sent to Xero.%' then v := v || ' a company without'; end if;
   if pg_temp.r(un, format('select public.fin_send_bills(%L, %L)', a, array[b2])) <> '1' or pg_temp.r(uo, format('select public.fin_send_again(%L, %L)', a, b3)) <> '1' then v := v || ' not queued'; end if;
   if pg_temp.r(un, format('select public.fin_send_now(%L, %L)', a, array[b2, b3]))::jsonb <> jsonb_build_array(jsonb_build_object('link', l, 'provider', 'xero')) or pg_temp.r(ub, format('select public.fin_send_now(%L, %L)', b, array[b2])) <> '[]' then v := v || ' now'; end if;
+  -- a visitor of the example that everybody shares sends nothing either, nor by asking the function itself
+  begin
+    insert into private.showcase_demo (organisation_id, login_user_id) values (a, uo) on conflict (singleton) do update set organisation_id = excluded.organisation_id, login_user_id = excluded.login_user_id;
+    r := pg_temp.r(uo, format('select public.fin_send_now(%L, %L)', a, array[b2])); raise exception using errcode = 'T0001', message = r;
+  exception when sqlstate 'T0001' then if sqlerrm not like 'ERR P0001 This example business is shared%' then v := v || ' the shared example: ' || sqlerrm; end if; end;
   -- a person who waits gets their own bill only
   r := pg_temp.round(l, 'ok', array[b2]); if r <> 'sent>sent' or pg_temp.st(b3) <> 'waiting' then v := v || ' only mine: ' || r; end if;
   r := pg_temp.round(l); if r <> 'sent>sent' or (select y.accounts from xe y where y.supplier = 'Payroll') is distinct from '["pay"]' then v := v || ' the wage: ' || r; end if;
@@ -492,7 +501,7 @@ begin
   perform pg_temp.bill(a, co, uo, 'List Pay', 'LI-3', 100, 0, '{"line": "wages", "area": "shared"}', 'not_needed'); if pg_temp.r(uo, format('select public.fin_sends(%L)', a)) ~ 'List Pay' then v := v || ' wages in a list to tick'; end if;
   j := pg_temp.r(un, format('select public.fin_sends(%L)', a))::jsonb;
   if (j ->> 'on_the_way')::int < 1 or (j ->> 'not_approved')::int < 2 or not j -> 'to_send' @> '[{"supplier": "List Hand"}]' or j -> 'to_send' @> '[{"supplier": "List Way"}]' or jsonb_array_length(j -> 'rows') > 50 or (j -> 'rows' -> 0 -> 'needs') <> 'true' then v := v || ' ' || left(j::text, 400); end if;
-  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null where z.organisation_id = a and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
+  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null where z.link_id = l and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
   if j::text ~ 'print|accounts|joined_pay' then v := v || ' too much'; end if;
   if pg_temp.r(uv, format('select public.fin_sends(%L)', a))::jsonb -> 'to_send' <> '[]' or pg_temp.r(ub, format('select public.fin_sends(%L)', a)) not like nope then v := v || ' others'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;
