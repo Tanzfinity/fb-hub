@@ -152,10 +152,10 @@ export default async function FinanceImportPage({
   const open = imports.find((i) => i.id === sp.import);
   const today = londonToday();
 
-  /** A record of the accounting software has no file. */
+  /** The list doesn't say where accounts came from that no longer count, so with Xero in use none are called uploaded. */
   const usedWords = (i: Import) => {
     const when = formatDateTime(i.imported_at);
-    if (!i.file_name)
+    if (connected || readAt.size)
       return i.imported_by ? tl("addedBy", { name: i.imported_by, when }) : tl("addedOn", { when });
     return i.imported_by
       ? t("uploadedBy", { name: i.imported_by, when })
@@ -178,6 +178,7 @@ export default async function FinanceImportPage({
           location={location}
           record={open}
           readAt={readAt.get(open.id) ?? null}
+          mixed={connected || readAt.size > 0}
           mayMatch={mayMatch}
           back={here}
         />
@@ -242,6 +243,7 @@ async function ImportDetail({
   location,
   record,
   readAt,
+  mixed,
   mayMatch,
   back,
 }: {
@@ -251,6 +253,8 @@ async function ImportDetail({
   record: Import;
   /** From the accounting software, as it was read then. */
   readAt: string | null;
+  /** Some accounts came from there, and the record doesn't say which once they no longer count. */
+  mixed: boolean;
   mayMatch: boolean;
   back: string;
 }) {
@@ -281,7 +285,9 @@ async function ImportDetail({
         phoneFit
         facts={[
           readAt ? { label: tl("readFact"), value: formatDateTime(readAt) } : null,
-          record.file_name ? { label: t("facts.file"), value: record.file_name } : null,
+          record.file_name && !readAt
+            ? { label: mixed ? tl("fileOrName") : t("facts.file"), value: record.file_name }
+            : null,
           {
             label: readAt ? tl("usedFact") : t("facts.by"),
             value: record.imported_by ? t("byWhen", { name: record.imported_by, when }) : when,
