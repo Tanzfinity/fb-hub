@@ -1,8 +1,8 @@
 -- Taventra Hub · Finance Part 5, 3/5: bank balances, and bills that are kept in Xero (20270211100030).
--- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, task 6 (C1 to C6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
+-- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, task 6 (C1 to C6) and its review (23 to 29); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (22/22)".
+-- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (22/29)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -59,6 +59,11 @@ begin
       select pg_temp.r(p_user, format('select public.fin_link_options(%L, %L, %L, %L)', p_org, p_link, (select z.updated_at::text from private.fin_links z where z.id = p_link), p)) $b$;
     create function pg_temp.typed(p_user uuid, p_org uuid, p_company uuid, p_name text, p_day date, p_due date, p_net bigint, p_more jsonb default '{}') returns text language sql as $b$
       select pg_temp.r(p_user, format('select public.fin_save_bill(%L, %L)', p_org, jsonb_build_object('company_id', p_company, 'supplier_name', p_name, 'bill_date', p_day, 'due_date', p_due, 'line', 'admin', 'net_pence', p_net) || p_more)) $b$;
+    -- answers: {"name here": "name in Xero" | "not" | "closed"}
+    create function pg_temp.answer(p_user uuid, p_org uuid, p_company uuid, p jsonb, p_aal text default 'aal2') returns text language sql as $b$
+      select pg_temp.r(p_user, format('select public.fin_link_sort_accounts(%L, %L, %L)', p_org, p_company, (
+        select jsonb_agg(jsonb_build_object('account', a.id, 'is', case when e.value #>> '{}' in ('not', 'closed') then e.value #>> '{}' else 'there' end, 'there', t.id)) from jsonb_each(p) e join private.fin_bank_accounts a on a.company_id = p_company and a.name = e.key and a.archived_at is null
+        left join private.fin_bank_accounts t on t.company_id = p_company and t.name = e.value #>> '{}' and t.archived_at is null)), p_aal) $b$;
     create function pg_temp.link(p_org uuid, p_company uuid, p_user uuid, p_external text, p_provider text default 'xero') returns uuid language plpgsql as $b$
     declare k uuid; o uuid;
     begin
@@ -136,11 +141,12 @@ begin
   foreach u in array array[uh, ub] loop r := pg_temp.opt(u, a, l, '{"bills_in": "taventra"}'); if r not like nope then v := v || ' by another: ' || r; end if; end loop;
   if v = '' then passed := passed + 1; else fails := fails || ('3' || v); end if;
 
-  -- 4 C1: a balance from Xero counts like a typed one and says where it came from. The account of the business that is the only one is the same account
+  -- 4 C1: a balance from Xero counts like a typed one and says where it came from. One with another name is asked about first
   v := '';
   r := pg_temp.r(uo, format('select public.fin_save_bank_account(%L, %L, null, ''My bank'', 50000)', a, co)); a1 := r::uuid;
   r := pg_temp.r(uo, format('select public.fin_save_balances(%L, %L, ''2026-12-20'', %L, true)', a, co, jsonb_build_array(jsonb_build_object('account_id', a1, 'amount_pence', 100)))); if r <> '' then v := v || ' typed: ' || r; end if;
   r := pg_temp.bank(l, 'x-1 1234567 Business Current 12345678'); if r <> 'saved' then v := v || ' ' || r; end if;
+  r := pg_temp.answer(uo, a, co, '{"My bank": "Business Current"}'); if r <> '' then v := v || ' ' || r; end if;
   j := pg_temp.flow(uo, a, co);
   if j #> '{balance}' is null or j #>> '{balance,pence}' <> '1234567' or j #>> '{balance,on_day}' <> '2027-01-03' or j #>> '{balance,has_day}' <> 'true' or j #>> '{balance,overdraft}' <> '50000' or j ->> 'balance_from' is distinct from 'xero' then v := v || ' balance: ' || coalesce((j -> 'balance')::text, 'none') || coalesce(j ->> 'balance_from', ' null'); end if;
   if jsonb_array_length(j -> 'accounts') <> 1 or j #>> '{accounts,0,id}' <> a1::text or j #>> '{accounts,0,name}' <> 'My bank' or j #>> '{accounts,0,from}' is distinct from 'xero' then v := v || ' account: ' || (j -> 'accounts')::text; end if;
@@ -186,16 +192,16 @@ begin
   if (select z.bank_problem from private.fin_links z where z.id = l) is distinct from 'unreadable' then v := v || ' not written down'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('6' || v); end if;
 
-  -- 7 several accounts typed before: those of Xero take over, so that no money counts twice. One that a person adds later counts with its last balance
+  -- 7 several accounts typed before: each is joined or asked about, so that no money counts twice. One that a person adds later counts with its last balance
   v := '';
   foreach q in array array['Current', 'Deposit'] loop r := pg_temp.r(ub, format('select public.fin_save_bank_account(%L, %L, null, %L, 0)', b, cob, q)); end loop;
   select jsonb_agg(jsonb_build_object('account_id', z.id, 'amount_pence', 1000)) into j from private.fin_bank_accounts z where z.company_id = cob;
   r := pg_temp.r(ub, format('select public.fin_save_balances(%L, %L, ''2026-12-30'', %L, true)', b, cob, j)); r := pg_temp.opt(ub, b, lb, '{"reads_bank": true}');
-  r := pg_temp.bank(lb, 'y-1 5000 Business, y-2 700 DEPOSIT'); j := pg_temp.flow(ub, b, cob); if j #>> '{balance,pence}' <> '5700' or jsonb_array_length(j -> 'accounts') <> 2 then v := v || ' twice: ' || (j -> 'balance')::text || (j -> 'accounts')::text; end if;
+  r := pg_temp.bank(lb, 'y-1 5000 Business, y-2 700 DEPOSIT'); r := pg_temp.answer(ub, b, cob, '{"Current": "Business"}'); if r <> '' then v := v || r; end if; j := pg_temp.flow(ub, b, cob); if j #>> '{balance,pence}' <> '5700' or jsonb_array_length(j -> 'accounts') <> 2 then v := v || ' twice: ' || (j -> 'balance')::text || (j -> 'accounts')::text; end if;
   r := pg_temp.r(ub, format('select public.fin_save_bank_account(%L, %L, null, ''Card machine'', 0)', b, cob));
   select jsonb_agg(jsonb_build_object('account_id', z.id, 'amount_pence', case when z.link_id is null then 30 else 1 end)) into j from private.fin_bank_accounts z where z.company_id = cob and z.archived_at is null;
   r := pg_temp.r(ub, format('select public.fin_save_balances(%L, %L, ''2027-01-02'', %L, true)', b, cob, j)); if r <> '' then v := v || r; end if;
-  r := pg_temp.bank(lb, 'y-1 5000 Business, y-2 701 Deposit'); j := pg_temp.flow(ub, b, cob); if j #>> '{balance,pence}' <> '5731' then v := v || ' one of their own: ' || (j -> 'balance')::text; end if;
+  r := pg_temp.bank(lb, 'y-1 5000 Business, y-2 701 Deposit'); j := pg_temp.flow(ub, b, cob); if j #>> '{balance,pence}' is distinct from '5731' then v := v || ' one of their own: ' || (j -> 'balance')::text; end if;
   -- switched off: the accounts stay and are typed again
   r := pg_temp.opt(ub, b, lb, '{"reads_bank": false}'); if pg_temp.bank(lb, 'y-1 9 Business') <> 'gone' then v := v || ' read while off'; end if;
   if pg_temp.flow(ub, b, cob) #>> '{balance,pence}' is not distinct from '9' or jsonb_array_length(pg_temp.flow(ub, b, cob) -> 'accounts') <> 3 then v := v || ' off'; end if;
@@ -347,7 +353,7 @@ begin
   update private.fin_bills set voided_at = now(), voided_by = uo, void_reason = 'test' where organisation_id = a and voided_at is null;
   if v = '' then passed := passed + 1; else fails := fails || ('18' || v); end if;
 
-  -- 19 sign in again: what was read last still counts and its age is said. Disconnected: nothing of Xero's stays, and the notice goes by itself
+  -- 19 sign in again: what was read last still counts and its age is said. Disconnected: nothing of Xero's stays, and the notice goes when what was unpaid is typed in
   v := '';
   r := pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-01", "reads_bank": true}'); r := pg_temp.bank(l, 'x-1 6000'); r := pg_temp.bills(l, jsonb_build_array(pg_temp.b('e1', 'End Ltd', '2026-12-10', '2027-01-20', 1000, 0, 'office 1000')));
   update private.fin_links set status = 'sign_in_again', lost_at = now() where id = l; if pg_temp.moves(a, co) <> 'link_bill End Ltd 20/01 -1000' then v := v || ' sign in again: ' || pg_temp.moves(a, co); end if;
@@ -393,6 +399,173 @@ begin
   end;
   if v = '' then passed := passed + 1; else fails := fails || ('22' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/22): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK CASH TESTS PASSED (%/22)', passed;
+  -- From here on each check has a business of its own: z.u owns z.o; company z.c, property z.h, connection z.l; balances and bills (from 01/12/2026) are read from Xero
+  execute $f$
+    create function pg_temp.biz(p_sfx text, out u uuid, out o uuid, out c uuid, out h uuid, out l uuid) language plpgsql as $b$
+    begin
+      u := gen_random_uuid();
+      insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at) values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fx-' || substr(u::text, 1, 13) || '-' || p_sfx || '@example.test', now(), now(), now());
+      insert into public.access_grants (email) select email from auth.users where id = u on conflict do nothing;
+      o := pg_temp.r(u, format('select id from public.create_organisation(''FX'', %L, ''{hotel}'', ''Inn'')', 'fx-' || substr(u::text, 1, 13)))::uuid;
+      insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select o, 'module', m, 'manual' from unnest(array['finance', 'stock']) m;
+      insert into public.organisation_modules (organisation_id, module_key) select o, m from unnest(array['finance', 'stock']) m on conflict do nothing;
+      select z.id into h from public.locations z where z.organisation_id = o;
+      insert into private.fin_companies (organisation_id, name) values (o, 'Inn Ltd') returning id into c;
+      insert into public.bank_holidays (organisation_id, holiday_on, name) select o, d::date, 'Bank holiday' from unnest(array['2026-12-25', '2026-12-28', '2027-01-01']) d on conflict do nothing;
+      insert into private.fin_account_map (organisation_id, location_id, account_key, line, area, left_out) values (o, null, 'food', 'stock_food', 'food_drink', false), (o, null, 'power', 'energy', 'shared', false), (o, null, 'office', 'admin', 'shared', false);
+      l := pg_temp.link(o, c, u, 'inn-' || u);
+      update private.fin_links z set reads_bank = true, bills_in = 'provider', bills_from = '2026-12-01' where z.id = l;
+    end $b$;
+    create function pg_temp.acc(p_user uuid, p_org uuid, p_company uuid, p_name text) returns uuid language sql as $b$ select pg_temp.r(p_user, format('select public.fin_save_bank_account(%L, %L, null, %L, 0)', p_org, p_company, p_name))::uuid $b$;
+    -- "account pence" of one day, by the accounts' names
+    create function pg_temp.bal(p_user uuid, p_org uuid, p_company uuid, p_day date, p jsonb, p_has boolean default true) returns text language sql as $b$
+      select pg_temp.r(p_user, format('select public.fin_save_balances(%L, %L, %L, %L, %L)', p_org, p_company, p_day, (select jsonb_agg(jsonb_build_object('account_id', a.id, 'amount_pence', e.value::text::bigint)) from jsonb_each(p) e join private.fin_bank_accounts a on a.company_id = p_company and a.name = e.key and a.archived_at is null), p_has)) $b$;
+    create function pg_temp.regular(p_user uuid, p_org uuid, p_company uuid, p_name text, p_net bigint, p_vat bigint, p_from date, p_to date, p_day integer) returns text language sql as $b$
+      select pg_temp.r(p_user, format('select public.fin_save_regular_cost(%L, %L)', p_org, jsonb_build_object('name', p_name, 'line', 'energy', 'net_pence', p_net, 'vat_pence', p_vat, 'from_month', p_from, 'to_month', p_to, 'pay_day', p_day, 'company_id', p_company))) $b$;
+    create function pg_temp.open_accounts(p_company uuid) returns text language plpgsql as $b$
+    declare o text; begin
+      execute 'select string_agg(a.name, '', '' order by a.name) from private.fin_accounts_open($1) x join private.fin_bank_accounts a on a.id = x' into o using p_company; return coalesce(o, 'none');
+    exception when undefined_function then return 'nobody is asked'; end $b$;
+  $f$;
+
+  -- 23 nothing that was typed is closed by a reading. The same name joins; about the others a person is asked once, and until then there is no figure that may count money twice
+  v := '';
+  select * into x from pg_temp.biz(sfx);
+  perform pg_temp.acc(x.u, x.o, x.c, q1) from unnest(array['Petty cash', 'Current', 'Deposit']) q1;
+  r := pg_temp.bal(x.u, x.o, x.c, '2027-01-02', '{"Petty cash": 5000, "Current": 100, "Deposit": 200}'); if r <> '' then v := v || ' typed: ' || r; end if;
+  if pg_temp.open_accounts(x.c) <> 'none' or pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' <> '5300' then v := v || ' asked before the first reading'; end if;
+  r := pg_temp.bank(x.l, 'y-1 500000 CURRENT, y-2 250000 Savings pot');
+  if r <> 'saved' or (select count(*) from private.fin_bank_accounts y where y.company_id = x.c and y.archived_at is null) <> 4 or exists (select 1 from private.fin_bank_accounts y where y.company_id = x.c and y.archived_at is not null) then
+    v := v || ' closed: ' || coalesce((select string_agg(y.name, ', ' order by y.name) from private.fin_bank_accounts y where y.company_id = x.c and y.archived_at is not null), 'none'); end if;
+  if pg_temp.open_accounts(x.c) <> 'Deposit, Petty cash' then v := v || ' to ask: ' || pg_temp.open_accounts(x.c); end if;
+  j := pg_temp.flow(x.u, x.o, x.c); if j -> 'balance' is distinct from 'null' or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_accounts Deposit, Petty cash 2' or pg_temp.gaps(x.u, x.o, x.c) ~ '(^|, )balance ' then v := v || ' a figure before the answer: ' || (j -> 'balance')::text || pg_temp.gaps(x.u, x.o, x.c); end if;
+  if (select count(*) from private.fin_cash_copies y where y.company_id = x.c and y.days ->> '2027-01-04' <> '5300') > 0 then v := v || ' a copy with it'; end if;
+  foreach q in array array['{"Deposit": "Savings pot"}', '{"Deposit": "Savings pot", "Petty cash": "Savings pot"}', '{"Deposit": "Current", "Petty cash": "not"}', '{"Deposit": "Petty cash", "Petty cash": "not"}', '{"Deposit": "Nowhere", "Petty cash": "not"}'] loop
+    r := pg_temp.answer(x.u, x.o, x.c, q::jsonb); if r not like 'ERR 22023%' then v := v || ' ' || q || ': ' || r; end if; end loop;
+  if pg_temp.answer(x.u, x.o, x.c, '{"Deposit": "Savings pot", "Petty cash": "not"}', 'aal1') not like nope or pg_temp.answer(uo, x.o, x.c, '{"Deposit": "Savings pot", "Petty cash": "not"}') not like nope or pg_temp.r(x.u, format('select public.fin_link_sort_accounts(%L, %L, ''[]'')', x.o, x.c), 'aal2', 'anon') not like nope then v := v || ' answered by another'; end if;
+  if pg_temp.r(un, format('select public.fin_link_accounts(%L)', a)) not like nope or pg_temp.r(uh, format('select public.fin_link_accounts(%L)', a)) not like nope or pg_temp.r(x.u, format('select public.fin_link_accounts(%L)', x.o), 'aal1') not like nope or pg_temp.r(x.u, format('select public.fin_link_accounts(%L)', x.o), 'aal2', 'anon') not like nope then v := v || ' names for who has no cash flow'; end if;
+  r := pg_temp.r(x.u, format('select public.fin_link_accounts(%L)', x.o)); if r !~ 'Deposit' or r !~ 'Savings pot' or r ~ 'CURRENT|500000|250000' then v := v || ' asks: ' || r; end if;
+  r := pg_temp.answer(x.u, x.o, x.c, '{"Deposit": "Savings pot", "Petty cash": "not"}'); if r <> '' then v := v || ' answer: ' || r; end if;
+  j := pg_temp.flow(x.u, x.o, x.c);
+  if j #>> '{balance,pence}' is distinct from '755000' or jsonb_array_length(j -> 'accounts') <> 3 or pg_temp.gaps(x.u, x.o, x.c) ~ 'link_accounts' then v := v || ' answered: ' || (j -> 'balance')::text || (j -> 'accounts')::text; end if;
+  if (select count(*) from private.fin_bank_balances y join private.fin_bank_accounts y2 on y2.id = y.account_id where y2.name = 'Deposit' and y2.company_id = x.c) <> 2 then v := v || ' its history'; end if;
+  r := pg_temp.bank(x.l, 'y-1 500001 Current, y-2 250000 Savings pot'); if pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '755001' or pg_temp.open_accounts(x.c) <> 'none' then v := v || ' asked twice'; end if;
+  -- only the tin is typed: Xero's own are left out. Its age is said
+  r := pg_temp.bal(x.u, x.o, x.c, '2027-01-03', '{"Petty cash": 4000}'); if r <> '' or pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '754001' then v := v || ' the tin alone: ' || r; end if;
+  r := pg_temp.bal(x.u, x.o, x.c, '2027-01-04', '{"Petty cash": 3000}', false); j := pg_temp.flow(x.u, x.o, x.c); if r <> '' or j #>> '{balance,on_day}' is distinct from '2027-01-03' or j #>> '{balance,pence}' is distinct from '754001' or j #>> '{balance,has_day}' is distinct from 'true' then v := v || ' the tin of today: ' || r || (j -> 'balance')::text; end if;
+  r := pg_temp.bal(x.u, x.o, x.c, '2027-01-04', '{"Petty cash": 3000, "Current": 1}'); if r not like 'ERR 22023%' then v := v || ' half of Xero''s: ' || r; end if;
+  perform set_config('test.today', '2027-01-20', true); r := pg_temp.bank(x.l, 'y-1 500001 Current, y-2 250000 Savings pot'); if pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '753001' or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_beside Petty cash 16' then v := v || ' its age: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  -- a new account in Xero could be the tin: asked again. One that was typed and is closed there is asked about, not closed
+  r := pg_temp.bank(x.l, 'y-1 500001 Current, y-2 250000 Savings pot, y-3 3000 Tin at reception'); if pg_temp.open_accounts(x.c) <> 'Petty cash' or pg_temp.flow(x.u, x.o, x.c) -> 'balance' is distinct from 'null' then v := v || ' a new one: ' || pg_temp.open_accounts(x.c); end if;
+  r := pg_temp.answer(x.u, x.o, x.c, '{"Petty cash": "Tin at reception"}'); if r <> '' or pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '753001' then v := v || ' the tin is there: ' || r; end if;
+  r := pg_temp.bank(x.l, 'y-1 750001 Current, y-3 3000 Tin at reception'); if pg_temp.open_accounts(x.c) <> 'Deposit' or pg_temp.flow(x.u, x.o, x.c) -> 'balance' is distinct from 'null' then v := v || ' gone there: ' || pg_temp.open_accounts(x.c); end if;
+  r := pg_temp.answer(x.u, x.o, x.c, '{"Deposit": "closed"}'); if r <> '' or pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '753001' then v := v || ' closed by a person: ' || r; end if;
+  r := pg_temp.bank(x.l, 'y-1 750001 Current, y-2 0 Savings pot, y-3 3000 Tin at reception'); if (select count(*) from private.fin_bank_accounts y where y.company_id = x.c and y.archived_at is null) <> 2 then v := v || ' opened what a person closed'; end if;
+  if exists (select 1 from public.audit_logs y where y.organisation_id = x.o and y::text ~ 'Petty|Deposit|Savings|500001|250000') then v := v || ' audit'; end if;
+  perform set_config('test.today', today::text, true);
+  if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;
+
+  -- 24 an order here and its bill in Xero are one purchase: the same supplier and price, each once. For the others the forecast says what to do
+  v := '';
+  select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current');
+  for n in 1..2 loop
+    insert into private.fin_purchases (organisation_id, company_id, name, kind, planned_month, cost_pence, vat_pence, stage, approved_pence, authors) values (x.o, x.c, 'Oven ' || n, 'upkeep', '2027-01-01', 500000, 100000, 'ordered', 500000, array[x.u]) returning id into i;
+    insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on) values (i, 'Kitchen Supplies Ltd', 500000, 100000, '2026-12-10', '2027-01-22');
+  end loop;
+  if pg_temp.moves(x.o, x.c, '^(purchase|link_bill)$') <> 'purchase Oven 1 22/01 -600000, purchase Oven 2 22/01 -600000' then v := v || ' before: ' || pg_temp.moves(x.o, x.c, '^(purchase|link_bill)$'); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('o1', 'KITCHEN SUPPLIES LIMITED', '2026-12-20', '2027-01-25', 600000, 100000, 'who 500000')));
+  if (select sum(m.pence) from private.fin_cash_moves(x.o, x.c) m where m.source_kind in ('purchase', 'link_bill')) is distinct from -1200000 then v := v || ' twice: ' || pg_temp.moves(x.o, x.c, '^(purchase|link_bill)$'); end if;
+  if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_orders 1' then v := v || ' not said: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('o1', 'Kitchen Supplies', '2026-12-20', '2027-01-25', 600000, 100000, 'who 500000', '2027-01-02 600000'), pg_temp.b('o2', 'Kitchen Supplies', '2026-12-21', '2027-01-25', 600000, 100000, 'office 500000', '2027-01-04 200000')));
+  if pg_temp.moves(x.o, x.c, '^(purchase|link_.*)$') <> 'link_payment Kitchen Supplies 04/01 -200000, link_bill Kitchen Supplies 25/01 -400000' or pg_temp.gaps(x.u, x.o, x.c) ~ 'link_orders' then v := v || ' both billed: ' || pg_temp.moves(x.o, x.c, '^(purchase|link_.*)$'); end if;
+  -- another supplier, another price, a bill from long before the order: nothing is taken off
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('o1', 'Somebody Else', '2026-12-20', '2027-01-25', 600000, 100000, 'office 500000'), pg_temp.b('o2', 'Kitchen Supplies', '2026-12-21', '2027-01-25', 599999, 100000, 'office 499999')));
+  select count(*) into n from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'purchase'; if n <> 2 or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_orders 2' then v := v || ' others: ' || n; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
+
+  -- 25 a delivery in Stock and its bill in Xero are one cost, for what there is to pay, its VAT and the budget. What the bills don't cover yet is still to pay
+  v := '';
+  select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current');
+  insert into public.suppliers (organisation_id, name) values (x.o, 'Green Grocer Ltd') returning id into u;
+  insert into public.st_items (organisation_id, location_id, name, category, unit, supplier_id, unit_cost_exact, created_at) values (x.o, x.h, 'Veg', 'food', 'each', u, 100, '2026-11-01') returning id into i;
+  foreach q in array array['2026-12-08', '2026-12-15', '2026-12-22'] loop
+    insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, unit_cost_exact, supplier_id, batch_id, occurred_at, recorded_at) values (x.o, x.h, i, 'delivery', 2000, 0, 100, 100, u, gen_random_uuid(), (q || ' 09:00+00')::timestamptz, (q || ' 09:00+00')::timestamptz);
+  end loop;
+  if (select sum(m.pence) from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'delivery') is distinct from -600000 then v := v || ' before: ' || pg_temp.moves(x.o, x.c, '^delivery$'); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('d1', 'Green Grocer', '2026-12-09', '2027-01-11', 200000, 0, 'food 200000'), pg_temp.b('d2', 'Green Grocer', '2026-12-16', '2027-01-15', 200000, 0, 'food 200000', '2027-01-02 200000'), pg_temp.b('d3', 'A Butcher', '2026-12-16', '2027-01-15', 300000, 0, 'food 300000')));
+  if (select sum(m.pence) from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'delivery') is distinct from -200000 then v := v || ' billed and still expected: ' || pg_temp.moves(x.o, x.c, '^delivery$'); end if;
+  if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_deliveries 1' then v := v || ' not said: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  -- a budget of £10,000: £2,000 of deliveries and £7,000 of bills cover £9,000 of it
+  q := pg_get_functiondef('private.fin_cash_budget(uuid,uuid,date)'::regprocedure);
+  create or replace function private.fin_cash_budget(p_org uuid, p_company uuid, p_month date) returns table(location_id uuid, area text, line text, section text, pence bigint) language sql stable security definer set search_path = '' as $b$
+    select (select z.id from public.locations z where z.organisation_id = p_org), 'food_drink', 'stock_food', 'cost_of_sales', 1000000::bigint where p_month = '2026-12-01'
+    union all select null, 'shared', 'admin', 'overheads', 80000 where p_month = '2026-12-01' $b$;
+  if pg_temp.moves(x.o, x.c, '^budget$') <> 'budget admin 29/01 -80000, budget stock_food 29/01 -100000' then v := v || ' budget: ' || pg_temp.moves(x.o, x.c, '^budget$'); end if;
+  -- what was typed here for a day of Xero's covers nothing: it isn't counted either
+  update private.fin_links z set bills_in = 'taventra', bills_from = null where z.id = x.l;
+  r := pg_temp.typed(x.u, x.o, x.c, 'Typed Ltd', '2026-12-15', '2027-01-18', 50000); if r like 'ERR%' then v := v || r; end if;
+  update private.fin_links z set bills_in = 'provider', bills_from = '2026-12-01' where z.id = x.l;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('d1', 'Green Grocer', '2026-12-09', '2027-01-11', 200000, 0, 'food 200000'), pg_temp.b('d2', 'Green Grocer', '2026-12-16', '2027-01-15', 200000, 0, 'food 200000'), pg_temp.b('d3', 'A Butcher', '2026-12-16', '2027-01-15', 300000, 0, 'food 300000')));
+  if pg_temp.moves(x.o, x.c, '^budget$') <> 'budget admin 29/01 -80000, budget stock_food 29/01 -100000' then v := v || ' typed and not counted: ' || pg_temp.moves(x.o, x.c, '^budget$'); end if;
+  execute q;
+  if v = '' then passed := passed + 1; else fails := fails || ('25' || v); end if;
+
+  -- 26 a monthly cost: a bill from before it began takes nothing off it; its VAT counts once in every period that is asked about; the same kind of cost at another price is said
+  v := '';
+  select * into x from pg_temp.biz(sfx); update private.fin_links z set bills_from = '2026-08-01' where z.id = x.l;
+  r := pg_temp.bank(x.l, 'y-1 0 Current'); r := pg_temp.regular(x.u, x.o, x.c, 'Cleaner', 20000, 4000, '2027-01-01', '2027-01-01', 20); if r like 'ERR%' then v := v || r; end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('m1', 'Cleaner', '2026-12-10', '2026-12-22', 24000, 4000, 'power 20000', '2026-12-22 24000')));
+  if pg_temp.moves(x.o, x.c, '^regular$') <> 'regular Cleaner 20/01 -24000' then v := v || ' lost: ' || pg_temp.moves(x.o, x.c, '^regular$'); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('m1', 'Cleaner', '2026-12-20', '2027-01-04', 24000, 4000, 'power 20000'))); if pg_temp.moves(x.o, x.c, '^regular$') <> 'none' then v := v || ' January''s: ' || pg_temp.moves(x.o, x.c, '^regular$'); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('m1', 'Cleaner', '2026-12-28', '2027-01-20', 25200, 4200, 'power 21000'))); if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_monthly Cleaner 1' then v := v || ' another price: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('m1', 'Cleaner', '2026-12-28', '2027-01-20', 24000, 4000, 'power 20000'), pg_temp.b('m2', 'Oil', '2026-09-28', '2026-10-20', 25200, 4200, 'power 21000', '2026-10-20 25200'))); if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_monthly' then v := v || ' said for nothing: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  update private.fin_regular_costs z set to_month = z.from_month - interval '1 month' where z.organisation_id = x.o;
+  r := pg_temp.regular(x.u, x.o, x.c, 'Lift', 20000, 4000, '2026-08-01', '2026-08-01', 3); if r like 'ERR%' then v := v || r; end if;
+  insert into private.fin_bank_balances (account_id, on_day, amount_pence) select z.id, '2026-09-01', 0 from private.fin_bank_accounts z where z.company_id = x.c;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('m1', 'Lift', '2026-08-01', '2026-08-03', 24000, 4000, 'power 20000', '2026-08-03 24000')));
+  r := pg_temp.r(x.u, format('select public.fin_save_cash_settings(%L, %L, %L)', x.o, x.c, '{"vat_scheme": "standard", "vat_every": 3, "vat_quarter": 1}')); if r like 'ERR%' then v := v || r; end if;
+  q := pg_get_functiondef('private.fin_cash_records(uuid,uuid,date,date)'::regprocedure);
+  create or replace function private.fin_cash_records(p_org uuid, p_company uuid, p_from date, p_to date) returns setof private.fin_row language sql stable security definer set search_path = '' as $b$
+    select y from jsonb_populate_recordset(null::private.fin_row, '[{"line": "sales_other", "area": "other", "amount_pence": 1000000, "source": "typed"}]') y where p_from = '2026-09-01' $b$;
+  select string_agg(m.what || ' ' || m.pence, ', ' order by m.what) into r from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'vat';
+  perform pg_temp.bills(x.l, '[]');
+  select string_agg(m.what || ' ' || m.pence, ', ' order by m.what) into st from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'vat'; if st is null or r is distinct from st then v := v || ' VAT: ' || coalesce(r, 'none') || ', and with the monthly cost alone ' || coalesce(st, 'none'); end if;
+  execute q;
+  if v = '' then passed := passed + 1; else fails := fails || ('26' || v); end if;
+
+  -- 27 an earlier first day: what lies between is not read yet, and that is said. A reading that began before the change brings nothing in
+  v := '';
+  select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current'); r := pg_temp.bills(x.l, '[]'); if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_not_read' then v := v || ' read'; end if;
+  perform pg_temp.claim(x.l); r := pg_temp.opt(x.u, x.o, x.l, '{"bills_in": "provider", "bills_from": "2026-11-01"}'); if r like 'ERR%' then v := v || r; end if;
+  if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_not_read' then v := v || ' not said: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  r := pg_temp.svc(format('select public.fin_link_save_bills(%L, ''w1'', ''[]'', 0)', x.l)); if r <> 'gone' then v := v || ' the old reading: ' || r; end if;
+  r := pg_temp.bills(x.l, '[]'); r := pg_temp.opt(x.u, x.o, x.l, '{"bills_in": "provider", "bills_from": "2026-12-01"}'); if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_not_read' then v := v || ' a later day needs no reading'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('27' || v); end if;
+
+  -- 28 disconnected with unpaid bills: the forecast says how many it no longer counts, until they are typed in, or 30 days have passed, or it is connected again. One that was typed here as well is not asked for
+  v := '';
+  select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current');
+  update private.fin_links z set bills_in = 'taventra', bills_from = null where z.id = x.l; r := pg_temp.typed(x.u, x.o, x.c, 'Both Ltd', '2026-12-15', '2027-01-18', 7000); if r like 'ERR%' then v := v || r; end if;
+  update private.fin_bills z set created_at = now() - interval '9 days' where z.id = r::uuid;
+  update private.fin_links z set bills_in = 'provider', bills_from = '2026-12-01' where z.id = x.l;
+  j := jsonb_build_array(pg_temp.b('e1', 'Both', '2026-12-15', '2027-01-18', 7000, 0, 'office 7000'), pg_temp.b('e2', 'Two Ltd', '2026-12-15', '2027-01-18', 900000, 0, 'office 900000'), pg_temp.b('e3', 'Three Ltd', '2026-12-15', '2027-01-18', 1000, 0, 'office 1000'));
+  r := pg_temp.bills(x.l, j); r := pg_temp.opt(x.u, x.o, x.l, '{"bills_in": "taventra"}'); if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_back 2' then v := v || ' moved back: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  r := pg_temp.opt(x.u, x.o, x.l, '{"bills_in": "provider", "bills_from": "2026-12-01"}'); r := pg_temp.bills(x.l, j);
+  r := pg_temp.r(x.u, format('select public.fin_link_end(%L, %L)', x.o, x.l)); if pg_temp.moves(x.o, x.c) <> 'none' or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_back 2' then v := v || ' ended: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  r := pg_temp.typed(x.u, x.o, x.c, 'Two', '2026-12-15', '2027-01-18', 900000); if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_back 1' then v := v || ' one typed: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
+  update private.fin_links z set bills_back_at = now() - interval '31 days' where z.id = x.l; if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_' then v := v || ' for ever'; end if; update private.fin_links z set bills_back_at = now() where z.id = x.l;
+  i := pg_temp.link(x.o, x.c, x.u, 'inn-' || x.u); update private.fin_links z set bills_in = 'provider', bills_from = '2026-12-01' where z.id = i; if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_back' then v := v || ' connected again'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('28' || v); end if;
+
+  -- 29 who works for one property reads only about its company; the whole business reads about all
+  v := '';
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) values (house, a, co2) on conflict (location_id) do update set company_id = co2;
+  if pg_temp.r(uh, format('select public.fin_bills_kept(%L)', a)) <> '[]' then v := v || ' Hal reads: ' || pg_temp.r(uh, format('select public.fin_bills_kept(%L)', a)); end if;
+  r := pg_temp.typed(ub, b, co, 'Mine', '2026-12-10', null, 500); if r not like 'ERR%' or r ~ 'Alpha|Xero' then v := v || ' another business reads: ' || r; end if;
+  if pg_temp.r(uo, format('select public.fin_bills_kept(%L)', a)) not like '%Alpha Ltd%' then v := v || ' Olive doesn''t'; end if;
+  update private.fin_location_companies set company_id = co where location_id = house; if pg_temp.r(uh, format('select public.fin_bills_kept(%L)', a)) not like '%Alpha Ltd%' then v := v || ' Hal doesn''t know why'; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('29' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/29): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK CASH TESTS PASSED (%/29)', passed;
 end $t$;
