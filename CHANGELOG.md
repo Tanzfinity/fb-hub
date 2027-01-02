@@ -2,19 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
-## Help pictures for the eight ideas (02/01/2027, not live)
+## Help pictures for the eight ideas (02/01/2027; live since 02/01/2027)
 
 - 290 of the 335 help pictures were taken again, so they show the new words, arrows, tabs and buttons. Some others could not be taken from the demo on the day (it had nothing to show there) and keep their earlier picture.
 - The picture script now knows that a demo is never asked for two-step sign-in, and steps back a month when the daily close of this month has nothing to sign yet.
 
-## Unsigned days, check-ins and papers nobody checked (01/01/2027, not live)
+## Unsigned days, check-ins and papers nobody checked (01/01/2027; live since 02/01/2027)
 
 - **Daily close:** days of earlier months that nobody signed are listed on the Daily close page, on the Finance overview and in My work, each with a link to the day. Before, on the 1st the page said that nothing was waiting while 31 December was not signed. Only people who may sign see them, for their properties. It goes back six months and leaves out months that are closed, days before daily close was switched on and days the property was shut.
 - **New starters:** each business chooses how long a new starter's buddy and check-ins are kept, 3 to 72 months, in HR settings or, without HR & Payroll, at the bottom of New starters. Nothing changes until a business chooses. A person under "Kept for longer" keeps their check-ins too.
 - **Right-to-work papers** that a new starter sent and nobody checked are in My work and the Action Centre from 14 days before they are deleted, for people who may see them. The line is gone as soon as they are checked.
 - Migrations `20270210100010` to `20270210100030`. Rollbacks: `docs/rollback/2027-02-10-papers-reminder.sql`, `…-new-starter-keeping-time.sql`, `…-unsigned-days.sql`, in this order. The app needs the migrations first.
 
-## Found by the independent review of the eight ideas (01/01/2027, not live)
+## Found by the independent review of the eight ideas (01/01/2027; live since 02/01/2027)
 
 - **Rota:** a link that leaves unsaved shifts asks first. Before, an arrow to another week dropped them without a word; only closing the page asked. The HACCP plan editor asks in the same way.
 - **Rota, day view:** the date box opens the day that was chosen, not the Monday of its week. "This week" is under More no longer: it is beside the date.
@@ -22,20 +22,20 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **Daily close:** a day that was handed in before the first day of the daily close is listed too, because it holds its month open. "To do" no longer lists the same day twice.
 - **New starters:** the keeping time is not saved when somebody else changed it since the page opened, so a shorter time is never saved without its warning.
 
-## Eight small ideas, stream C: tabs, bottom bar and buttons (01/01/2027, not live)
+## Eight small ideas, stream C: tabs, bottom bar and buttons (01/01/2027; live since 02/01/2027)
 
 - **Staff phones:** Food safety and Stock pages have one row of tabs instead of two. It starts with the section's own pages and holds every page the two rows had, each once, and the open page is marked. Managers and computers stay as they were.
 - **Bottom bar on a phone:** the lit button is the one the page belongs to. Every rota page lights Rota (also Timesheets, Rota set-up, My requests, Team requests and Clock in and out, unless Clock has a button of its own); Me is lit only on a person's own pages and Menu only on All pages and while the menu is open. A page that belongs to none of the buttons lights nothing.
 - **Buttons:** Publish rota has the business's main colour, like every other main button. So have Show in the rota's view list and Save in the choice of header background. Download is the plain second button everywhere: Finance, a report's page, the payroll file and the invitation links had it in the main colour.
 
-## One way to move between dates and one way back (01/01/2027, not live)
+## One way to move between dates and one way back (01/01/2027; live since 02/01/2027)
 
 - **Dates:** every page that goes by day, week, month or year has the same control: an arrow, the date or period, an arrow, and "Today", "This week", "This month" or "Latest" only when you are somewhere else. Before, it was arrows on one page and "Previous / Next", "Earlier" or "Previous week" on others. On the pages that go by day or week, the date opens a date field. Addresses, limits and filters are as they were.
 - **Where:** rota (week, day, two weeks, month, dates), week plan, rota changes, takings, timesheets, short-notice changes, spa diary and bookings, events calendar, the Home calendar, performance summary, waste, headcount, Finance, and every list with months (checklist history, handovers, briefings, audits, refusals, stocktakes, deliveries).
 - **Back:** on a computer the path at the top is the way back, on a phone the back link. Never both, never none. The path now names the record a page belongs to ("Events › Summer party › Function sheet"), and goes back to the month or tab you came from. Pages that had no back link on a phone have one: a day of the daily close, gross profit, cash flow set-up, the management report, rota changes, the two-week and month rota, and the clock-in poster.
 - Back links have the name of the page ("Tasks"), not "Back to tasks".
 
-## One word per action, and clear messages (01/01/2027, not live)
+## One word per action, and clear messages (01/01/2027; live since 02/01/2027)
 
 - **One name for one thing:** "Report an issue", "Record a temperature" and "Shift handover" ("Write a shift handover") on every button, page, menu and message. "Set-up" is only the first-time guide of Finance; whatever can be changed later is "Settings" (rota, clocking, HR, Finance, bills, daily close, rooms, spa, cash flow). Addresses stay the same, and the earlier words still find the page and the help guide.
 - **Two report pages, two names:** the list of reports is "Reports" in the menu and on the page; the page that compares periods and properties is "Trends and comparisons".
