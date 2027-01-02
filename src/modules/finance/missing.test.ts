@@ -97,6 +97,8 @@ describe("missingByProperty", () => {
     expect(canBeNothing(list[0])).toBe(false);
     for (const key of ["noCompany", "noCompanyAsk"] as const)
       expect(messages.finance.start.why[key]).toContain("company");
+    expect(messages.finance.start.status).toHaveProperty("no_company");
+    expect(messages.finance.pl.words).toHaveProperty("no_company");
   });
 
   it("what a split in Xero leaves with the business is added to the properties, and is not their accounts", () => {

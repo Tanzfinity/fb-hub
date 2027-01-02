@@ -208,6 +208,8 @@ describe("the months of a company", () => {
   it("a month that is blocked by itself says so, and one in use stays in use", async () => {
     const blocked = "The Lodge has costs of its own in this month.";
     expect(await list(link({ months: [month({ blocked })] }))).toContain("Can’t be used yet");
+    // also where the whole connection is blocked
+    expect(await list(link({ blocked, months: [month({ blocked })] }))).not.toContain("To check");
     expect(await list(link({ months: [month({ blocked, state: "same" })] }))).toContain(
       "These figures count",
     );

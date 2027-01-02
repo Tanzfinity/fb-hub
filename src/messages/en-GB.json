@@ -23609,6 +23609,7 @@
         "missing": "Not entered",
         "not_connected": "Not connected",
         "choose_source": "Choose one",
+        "no_company": "No company chosen",
         "not_matched": "Not matched"
       },
       "why": {
@@ -24536,6 +24537,7 @@
         "missing": "Missing",
         "not_connected": "Not connected",
         "choose_source": "Choose a source",
+        "no_company": "No company chosen",
         "held_by_business": "Paid by the business",
         "not_matched": "Not matched",
         "incomplete": "Not complete",

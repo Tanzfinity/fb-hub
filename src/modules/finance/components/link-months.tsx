@@ -44,8 +44,7 @@ export async function LinkMonths({
       ? "problem"
       : m.state === "locked" && !differsSince(m)
         ? "closed"
-        : // what blocks the company stands above the list
-          m.state === "waiting" && m.blocked && !link.blocked
+        : m.state === "waiting" && m.blocked
           ? "blocked"
           : m.state;
     const used = state === "same" || state === "left_out";
