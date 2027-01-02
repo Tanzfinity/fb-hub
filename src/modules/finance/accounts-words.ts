@@ -35,7 +35,10 @@ export function leftOutWords(
   /** The budget page shows only the year before, by its name. */
   year?: string,
 ): string | null {
-  if (list === null) return t("links.figures.leftOutUnknown");
+  if (list === null)
+    return year
+      ? t("links.figures.leftOutYearUnknown", { year })
+      : t("links.figures.leftOutUnknown");
   const mine = list.filter((l) => place === null || l.location_id === place);
   const known = mine.filter((l) => l.bills !== null);
   const months = [...new Set((known.length ? known : mine).map((l) => l.month))];
