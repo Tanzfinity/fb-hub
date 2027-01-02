@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/feedback";
 import { ListRows } from "@/components/ui/list-row";
 import { AccountsConnections } from "@/modules/finance/components/accounts-connections";
 import { HrConnectionsLink } from "@/modules/hr/partners/components/hr-connections-link";
+import { ACCOUNTS_PROVIDERS } from "@/core/integrations/accounts/provider";
 import { getIntegrationOverview } from "@/core/integrations/queries";
 import { can, getWorkspace } from "@/core/tenancy";
 import { twoStepOk } from "@/core/two-step";
@@ -92,7 +93,13 @@ export default async function IntegrationsPage({
         </ListRows>
       ) : null}
       <HrConnectionsLink ws={ws} />
-      <AccountsConnections ws={ws} mfa={connectionsMfa} />
+      <AccountsConnections
+        ws={ws}
+        mfa={connectionsMfa}
+        connected={(overview?.connections ?? []).some((c) =>
+          (ACCOUNTS_PROVIDERS as readonly string[]).includes(c.provider),
+        )}
+      />
       {overview ? (
         <ConnectionsSection
           orgSlug={slug}

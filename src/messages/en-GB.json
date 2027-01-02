@@ -89,7 +89,8 @@
       "requestAccess": "Request access",
       "invited": "Invited by your manager?",
       "remember": "Keep me signed in",
-      "rememberHint": "Stay signed in on this device for 30 days, renewed each time you use Taventra Hub. Leave it unticked on a shared device: you will be signed out when the browser closes. <link>About cookies</link>"
+      "rememberHint": "Stay signed in on this device for 30 days, renewed each time you use Taventra Hub. Leave it unticked on a shared device: you will be signed out when the browser closes. <link>About cookies</link>",
+      "fromAccounts": "You were signed out of Taventra Hub while you were at Xero. Nothing was connected. Sign in, then connect again in Finance, under Settings."
     },
     "signUp": {
       "title": "Create your account",
@@ -23127,7 +23128,7 @@
       "connectHint": "You sign in on Xero’s own page. Taventra Hub never sees your password.",
       "practiceHint": "This demo uses a practice Xero with made-up companies. Nothing goes to the real Xero.",
       "connectedHint": "Taventra Hub can’t read figures from Xero yet. You can check the connection, or disconnect it.",
-      "againHint": "Xero no longer accepts this connection. Sign in again to go on with the same organisation.",
+      "againHint": "This connection has stopped working. Sign in again to go on with the same organisation.",
       "connect": "Connect to Xero",
       "signInAgain": "Sign in again",
       "checkNow": "Check now",
@@ -23146,6 +23147,7 @@
       "chooseWhich": "Which organisation is {company}?",
       "chooseYes": "Connect this one",
       "chooseNo": "Cancel",
+      "chooseNoHint": "If you cancel, Xero still lists Taventra Hub for the organisation you allowed. Remove it there, under connected apps.",
       "notPounds": "Its accounts are in {currency}. Taventra Hub works in pounds only.",
       "connectedNow": "Connected.",
       "switchTitle": "All connections of your business",
@@ -23180,6 +23182,10 @@
         "closed": "This business can’t be connected at the moment.",
         "module": "Finance was switched off for your business meanwhile. Nothing is connected.",
         "business": "Connections were switched off for your business meanwhile. Nothing is connected."
+      },
+      "notice": {
+        "accounts_unknown": "Nothing was connected. That sign-in to Xero isn’t known here, or somebody else started it. Connect again in Finance, under Settings.",
+        "accounts_unreachable": "Nothing was connected. You came back from Xero, but the last step couldn’t be finished. Try again in a few minutes in Finance, under Settings."
       },
       "practicePage": {
         "title": "Practice sign-in",

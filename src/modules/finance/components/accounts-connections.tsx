@@ -10,7 +10,16 @@ import { LINKS_PATH, nothingYet } from "../links";
 import { DisconnectButton } from "./link-forms";
 
 /** Settings → Integrations: the accounting software, for whoever may manage it. Disconnecting works here with Finance switched off. */
-export async function AccountsConnections({ ws, mfa }: { ws: Workspace; mfa: React.ReactNode }) {
+export async function AccountsConnections({
+  ws,
+  mfa,
+  connected,
+}: {
+  ws: Workspace;
+  mfa: React.ReactNode;
+  /** The business has, or had, a connection to accounting software. */
+  connected: boolean;
+}) {
   if (!can(ws, "integrations.manage") || !can(ws, "finance.manage")) return null;
   const t = await getTranslations("finance.links");
   const slug = ws.organisation.slug;
@@ -19,8 +28,8 @@ export async function AccountsConnections({ ws, mfa }: { ws: Workspace; mfa: Rea
   const links = signedIn ? await loadLinks(ws) : null;
   if (signedIn && (!links || (finance ? nothingYet(links) : !links.companies.some((c) => c.link))))
     return null;
-  // Without the second step nobody is told what is connected.
-  if (!signedIn && finance) return null;
+  // Without the second step nobody is told what is connected, and nobody is asked for it when nothing ever was.
+  if (!signedIn && (finance || !connected)) return null;
   return (
     <TintBox heading="h2" tone="cream" title={t("title")}>
       {links ? (

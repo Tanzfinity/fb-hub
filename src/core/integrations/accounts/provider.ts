@@ -116,7 +116,7 @@ export interface AccountsProvider {
   renew(keys: Keys): Promise<Keys>;
   /** Everything this sign-in may open. */
   organisations(keys: Keys): Promise<Organisation[]>;
-  /** One of them; null: it is no longer joined to Taventra Hub over there. */
+  /** One of them; null: over there it is no longer joined to Taventra Hub, or no longer open to who signed in. */
   organisation(keys: Keys, org: string): Promise<Organisation | null>;
   /** archived: also what is no longer used. A month of last year can hold amounts on it, so a reading asks for all. */
   splits(keys: Keys, org: string, archived?: boolean): Promise<Split[]>;

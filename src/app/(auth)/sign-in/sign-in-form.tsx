@@ -11,7 +11,16 @@ import { Button } from "@/components/ui/button";
 import { signIn } from "../browser-auth";
 import type { AuthFormState } from "../form-state";
 
-export function SignInForm({ next, linkError }: { next: string; linkError: boolean }) {
+export function SignInForm({
+  next,
+  linkError,
+  fromAccounts,
+}: {
+  next: string;
+  linkError: boolean;
+  /** Back from the sign-in page of the accounting software, without a session here any more. */
+  fromAccounts: boolean;
+}) {
   const t = useTranslations("auth");
   const tv = useTranslations("validation");
   const [state, action] = useActionState<AuthFormState, FormData>(signIn, {});
@@ -30,7 +39,11 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
       </CardHeader>
       <CardContent>
         <form action={action} className="flex flex-col gap-5" noValidate>
-          {error ? <Alert tone="danger">{t(`errors.${error}`)}</Alert> : null}
+          {error ? (
+            <Alert tone="danger">{t(`errors.${error}`)}</Alert>
+          ) : fromAccounts ? (
+            <Alert tone="info">{t("signIn.fromAccounts")}</Alert>
+          ) : null}
           <input type="hidden" name="next" value={next} />
           <Field
             id="email"

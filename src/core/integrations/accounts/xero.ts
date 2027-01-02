@@ -50,6 +50,9 @@ function day(v: unknown, part: string): string | null {
   return new Date(Number(m[1])).toISOString().slice(0, 10);
 }
 
+/** Xero lists the organisation but doesn't open it for this person: they lost access there, or it is closed. */
+class NotOpen extends IntegrationError {}
+
 export function createXero(deps: ProviderDeps): AccountsProvider {
   const now = deps.now ?? Date.now;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
@@ -86,6 +89,7 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
         ...(org ? { "xero-tenant-id": org } : {}),
       },
     });
+    if (org && answer.status === 403) throw new NotOpen("config", `${part}: 403`);
     good(answer.status, part);
     return parse(answer.text, part);
   }
@@ -169,22 +173,22 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
 
     async organisations(keys) {
       const all: Organisation[] = [];
-      let refused: unknown = null;
       for (const c of await connections(keys)) {
         try {
           all.push(await details(keys, c.org));
         } catch (e) {
           // one that this person may not open doesn't keep the others away
-          if (!(e instanceof IntegrationError && e.code === "config")) throw e;
-          refused = e;
+          if (!(e instanceof NotOpen)) throw e;
         }
       }
-      if (all.length === 0 && refused) throw refused;
       return all;
     },
     async organisation(keys, org) {
       if (!(await connections(keys)).some((c) => c.org === org)) return null;
-      return details(keys, org);
+      return details(keys, org).catch((e) => {
+        if (e instanceof NotOpen) return null;
+        throw e;
+      });
     },
 
     async splits(keys, org, archived = false) {

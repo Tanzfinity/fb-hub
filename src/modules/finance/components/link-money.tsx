@@ -5,7 +5,6 @@ import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { isBuilt } from "@/core/integrations/accounts/provider";
 import { moneyNotices } from "../link-money";
 import type { Links } from "../links";
-import { ConnectButton } from "./link-forms";
 import { LinkMoneyForm } from "./link-money-forms";
 
 /** What the cash flow takes from the accounting software: the bank balances, and the bills where they are kept there. */
@@ -30,9 +29,6 @@ export async function LinkMoney({
             {t(`notice.${n}`)}
           </Alert>
         ))}
-        {link.sign_in_for.length ? (
-          <ConnectButton orgSlug={orgSlug} company={company.id} name={company.name} again />
-        ) : null}
       </BoxBody>
       <FactRows
         phoneFit

@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -69,14 +69,20 @@ const Page = (await import("./page")).default;
 const Layout = (await import("./layout")).default;
 
 /** Runs the page and its own small async parts, then draws them. */
-async function draw(dept?: string) {
-  let el = (await Page({
+async function draw(dept?: string, notice?: string) {
+  const page = (await Page({
     params: Promise.resolve({ orgSlug: "x" }),
-    searchParams: Promise.resolve(dept ? { dept } : {}),
+    searchParams: Promise.resolve({ ...(dept && { dept }), ...(notice && { notice }) }),
   } as never)) as ReactElement;
-  while (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction")
-    el = await (el.type as (p: unknown) => Promise<ReactElement>)(el.props);
-  return renderToStaticMarkup(el);
+  const settle = async (el: ReactElement): Promise<ReactElement> => {
+    while (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction")
+      el = await (el.type as (p: unknown) => Promise<ReactElement>)(el.props);
+    return el;
+  };
+  // a notice stands beside the home, in a fragment
+  const parts =
+    page.type === Fragment ? (page.props as { children: ReactElement[] }).children : [page];
+  return (await Promise.all(parts.map(settle))).map((el) => renderToStaticMarkup(el)).join("");
 }
 
 const depts = [
@@ -131,6 +137,21 @@ describe("the workspace home", () => {
     expect(await draw("k")).toContain("overview");
     h.ws.workspaceLevel = "staff";
     expect(await draw()).toContain("staff home");
+  });
+});
+
+describe("back from a sign-in that led nowhere", () => {
+  it("says what happened above every kind of home, for the codes it knows", async () => {
+    for (const level of ["management", "department", "staff"]) {
+      h.ws.workspaceLevel = level;
+      const plain = await draw();
+      for (const code of ["accounts_unknown", "accounts_unreachable"]) {
+        const html = await draw(undefined, code);
+        expect(html).toContain(code);
+        expect(html.endsWith(plain)).toBe(true);
+      }
+      expect(await draw(undefined, "<b>anything</b>")).toBe(plain);
+    }
   });
 });
 

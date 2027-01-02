@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 1 and 3; faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- LOCAL HARNESS AND CI ONLY: it moves the mark of the shared demo and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINKS TESTS PASSED (24/24)".
+-- Self-rolling-back. success → "FINANCE LINKS TESTS PASSED (28/28)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -40,6 +40,14 @@ begin
       sid := j::jsonb ->> 'start';
       j := pg_temp.svc(format('select public.fin_link_keep_start(%L, %L, %L, %L, %L)', sid, p_key, case when p_key is not null then now() + interval '30 minutes' end, '{accounting.settings.read}', p_orgs));
       return case when j = 'true' then sid else 'keep: ' || j end;
+    end $b$;
+    create function pg_temp.hint(p_user uuid, p_sql text) returns text language plpgsql as $b$
+    declare o text := 'none';
+    begin
+      perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true), set_config('role', 'authenticated', true);
+      begin execute p_sql; exception when others then get stacked diagnostics o = pg_exception_hint; end;
+      perform set_config('role', 'none', true), set_config('request.jwt.claims', '', true);
+      return o;
     end $b$;
     create function pg_temp.keys(p_part text) returns int language sql as $b$ select count(*)::int from vault.secrets where secret like '%' || p_part || '%' $b$;
     -- every place of ours that a key could have ended up in, the Vault left out
@@ -341,10 +349,10 @@ begin
   r := pg_temp.signed_in(uo, a, a1, 'xero', 'K15secret', orgs); r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, r)); if r like 'ERR%' or r = la::text then v := v || ' ' || r; else la2 := r::uuid; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('19' || v); end if;
 
-  -- 20 the connection is removed in Settings: its links end and their keys go
+  -- 20 the line of the connection goes, whatever removes it: its links end and their keys go
   v := '';
   select connection_id into c from private.fin_links where id = la2;
-  r := pg_temp.r(uo, format('select public.integration_delete_connection(%L)', c)); if r <> '' then v := v || ' ' || r; end if;
+  delete from public.integration_connections where id = c;
   select concat_ws('|', status, connection_id is null, key_secret_id is null, ended_at is not null) into r from private.fin_links where id = la2; if r is distinct from 'disconnected|t|t|t' then v := v || ' ' || coalesce(r, 'no line'); end if;
   if pg_temp.keys('K15secret') <> 0 then v := v || ' key stays'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('20' || v); end if;
@@ -400,6 +408,59 @@ begin
   if not has_function_privilege('service_role', 'public.fin_link_bill(uuid, uuid, uuid, uuid)', 'execute') then v := v || ' fin_link_bill'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
+  -- 25 the general functions for connections leave this one to Finance, also for somebody who may use them: they ask neither Finance, nor the whole business, nor two-step
+  v := '';
+  r := pg_temp.signed_in(uo, a, a1, 'xero', 'K21secret', orgs); r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, r)); if r like 'ERR%' then v := v || ' ' || r; else la2 := r::uuid; end if;
+  select connection_id into c from private.fin_links where id = la2;
+  r := pg_temp.r(uo, format('select public.fin_links_switch(%L, false)', a)); if r <> '' then v := v || ' off: ' || r; end if;
+  foreach q in array array[format('integration_set_status(%L, ''active'')', c), format('integration_set_status(%L, ''disabled'')', c), format('integration_set_credential(%L, ''x'')', c), format('integration_delete_connection(%L)', c),
+      format('integration_request_sync(%L)', c), format('integration_rotate_webhook_secret(%L)', c), format('integration_save_connection(%L, null, ''xero'', ''{"reference": "x"}'')', a), format('integration_save_connection(%L, %L, ''xero'', ''{}'')', a, loc),
+      format('integration_save_connection(%L, null, ''mock_xero'', ''{}'')', a)] loop
+    foreach u in array array[uo, up, ui] loop r := pg_temp.r(u, 'select public.' || q); if r not like 'ERR P0001 %Finance%' then v := v || ' ' || left(q, 30) || ' ' || array_position(array[uo, up, ui], u) || ': ' || r; end if; end loop;
+    r := pg_temp.r(ub, 'select public.' || q); if r not like nope then v := v || ' another business, ' || left(q, 30) || ': ' || r; end if;
+  end loop;
+  select concat_ws('|', l.status, cn.status, cn.config, pg_temp.taken(l.id, 'w1'), (select count(*) from public.integration_connections z where z.organisation_id = a and z.provider like '%xero')) into r
+  from private.fin_links l join public.integration_connections cn on cn.id = l.connection_id where l.id = la2; if r is distinct from 'connected|disabled|{}|off|f|1' then v := v || ' after: ' || coalesce(r, 'none'); end if;
+  -- the other connections work as before
+  r := pg_temp.r(ui, format('select public.integration_save_connection(%L, null, ''rezlynx'', ''{}'')', a)); if r like 'ERR%' then v := v || ' another system: ' || r;
+  else r := pg_temp.r(ui, format('select public.integration_set_status(%L, ''disabled'')', r)) || pg_temp.r(ui, format('select public.integration_delete_connection(%L)', r)); if r <> '' then v := v || ' another system: ' || r; end if; end if;
+  r := pg_temp.r(uo, format('select public.fin_links_switch(%L, true)', a)) || pg_temp.taken(la2, 'w1'); if r <> 'ready|K21secret|f' then v := v || ' on: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('25' || v); end if;
+
+  -- 26 a start that led to a connection says so, and one that is over says that; a colleague may sign in again while it is still connected
+  v := '';
+  r := pg_temp.signed_in(uo, a, a1, 'xero', 'K22secret', orgs); sid := r::uuid; r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, sid)); if r <> la2::text then v := v || ' again: ' || r; end if;
+  if pg_temp.keys('K21secret') <> 0 or pg_temp.keys('K22secret') <> 1 or (select status from private.fin_links where id = la2) <> 'connected' then v := v || ' keys'; end if;
+  r := pg_temp.hint(uo, format('select public.fin_link_found(%L, %L)', a, sid)); if r <> 'fin_link_chosen' then v := v || ' chosen: ' || r; end if;
+  r := pg_temp.hint(ub, format('select public.fin_link_found(%L, %L)', a, sid)); if r <> '' then v := v || ' chosen, to another: ' || r; end if;
+  r := pg_temp.hint(uo, format('select public.fin_link_found(%L, %L)', a, gen_random_uuid())); if r <> 'fin_link_over' then v := v || ' over: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('26' || v); end if;
+
+  -- 27 a demo is bought: the practice goes, with a sign-in that was under way, and the real one can be joined
+  v := '';
+  insert into private.platform_admins (user_id) values (us);
+  insert into private.demos (id, organisation_id, kind, business_name, contact_name, contact_email, modules, ends_at, token_hash, created_by)
+  values (gen_random_uuid(), d, 'own', 'FL D', 'Dee', 'dee-' || sfx || '@example.test', '{finance}', now() + interval '5 days', null, us) returning id into u;
+  st := pg_temp.r(ud, format('select public.fin_link_start(%L, %L, ''mock_xero'')', d, d1)); if st like 'ERR%' or (select status from private.fin_links where id = ld) is distinct from 'connected' then v := v || ' before: ' || st; end if;
+  r := pg_temp.r(us, format('select public.admin_demo_bought(%L)', u)); if r <> d::text then v := v || ' bought: ' || r; end if;
+  select concat_ws('|', status, connection_id is null, ended_at is not null) into r from private.fin_links where id = ld; if r is distinct from 'disconnected|t|t' then v := v || ' link: ' || coalesce(r, 'none'); end if;
+  if exists (select 1 from private.fin_link_starts where organisation_id = d) or exists (select 1 from public.integration_connections where organisation_id = d) then v := v || ' something stays'; end if;
+  if (select status from private.fin_links where id = le) <> 'connected' then v := v || ' another demo''s went'; end if;
+  r := pg_temp.signed_in(ud, d, d1, 'xero', 'K23secret', orgs); r := pg_temp.r(ud, format('select public.fin_link_choose(%L, %L, ''x-1'')', d, r)); if r like 'ERR%' then v := v || ' real: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('27' || v); end if;
+
+  -- 28 a business is archived: its keys go, those of open sign-ins too, and if it comes back it signs in again. One that is suspended keeps them, and nobody can use them
+  v := '';
+  update public.organisations set suspended_at = now() where id = a; r := pg_temp.taken(la2, 'w1') || '|' || pg_temp.keys('K22secret'); if r <> 'off|f|1' then v := v || ' suspended: ' || r; end if;
+  update public.organisations set suspended_at = null where id = a; r := pg_temp.taken(la2, 'w1'); if r <> 'ready|K22secret|f' then v := v || ' back: ' || r; end if;
+  r := pg_temp.signed_in(uo, a, a2, 'xero', 'K24secret', orgs); if r !~ '^[0-9a-f-]{36}$' then v := v || ' ' || r; end if;
+  update public.organisations set archived_at = now() where id = a;
+  select concat_ws('|', status, key_secret_id is null, lost_at is not null, pg_temp.keys('K22secret'), pg_temp.keys('K24secret')) into r from private.fin_links where id = la2; if r is distinct from 'sign_in_again|t|t|0|0' then v := v || ' archived: ' || coalesce(r, 'none'); end if;
+  if pg_temp.keys('K23secret') <> 1 then v := v || ' another business''s key went'; end if;
+  update public.organisations set archived_at = null where id = a;
+  r := pg_temp.signed_in(uo, a, a1, 'xero', 'K25secret', orgs); r := pg_temp.r(uo, format('select public.fin_link_choose(%L, %L, ''x-2'')', a, r)); if r <> la2::text then v := v || ' again: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('28' || v); end if;
+
   if array_length(fails, 1) > 0 then raise exception E'FINANCE LINKS TESTS: % passed, % failed\n%', passed, array_length(fails, 1), array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE LINKS TESTS PASSED (%/24)', passed;
+  raise exception 'FINANCE LINKS TESTS PASSED (%/28)', passed;
 end $t$;
