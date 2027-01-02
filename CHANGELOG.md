@@ -8,6 +8,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A demo signs in to a practice Xero that says it is one. No figures are read yet: that is stage 5B.
 - When Xero no longer accepts a connection, My work asks those who can to sign in again. Disconnecting works with Finance switched off, in Settings → Integrations.
 - Nothing is switched on: both systems are off in the database, and the function `fin-accounts` is not put live. Xero itself has not been tried; its calls are written from its documentation.
+- **Fixed after an independent review (02/01/2027):**
+  - The general connection functions in Settings refuse Xero and point to Finance. Before, somebody who looks after one property could switch it on again, or remove it, without two-step sign-in.
+  - After choosing the organisation the page no longer warns that the sign-in is over.
+  - When Xero refuses an organisation (the person lost access, or it is closed), "Check now" says "Sign in again". A colleague can also sign in again while it still works.
+  - A demo that is bought leaves its practice Xero behind. An archived business keeps no key.
+  - A new key is saved up to three times, and a slow renewal goes on with the key of whoever was faster.
+  - Coming back from Xero always says what happened, also when you were signed out meanwhile. Cancelling the choice says what stays in Xero. Settings no longer shows the box to a business that never connected anything.
 - Migration `20270211100010`. Rollback: `docs/rollback/2027-02-11-fin-links.sql`.
 - Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
 
