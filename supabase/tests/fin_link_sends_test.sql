@@ -155,7 +155,10 @@ begin
   -- the worst that statistics can say, for check 24: tables that were emptied but still have pages count as no rows, however many come
   insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, approval, created_by) select a, co, 'Gone', '2026-12-10', '2026-12-01', '2026-12-01', 'stock_food', 'food_drink', 100, 'not_needed', uo from generate_series(1, 300);
   insert into private.fin_link_sends (link_id, organisation_id, bill_id) select l, a, z.id from private.fin_bills z where z.organisation_id = a;
-  delete from private.fin_link_sends z where z.organisation_id = a; delete from private.fin_bills z where z.organisation_id = a; analyze private.fin_bills; analyze private.fin_link_sends;
+  insert into private.fin_bill_payments (organisation_id, bill_id, paid_on, amount_pence, method, in_books) select a, z.id, '2026-12-20', 100, 'xero', true from private.fin_bills z where z.organisation_id = a;
+  insert into private.fin_link_payments (send_id, organisation_id, external_id, paid_on, amount_pence, payment_id, recorded) select y.id, a, 'gone-' || p.id, '2026-12-20', 100, p.id, true from private.fin_link_sends y join private.fin_bill_payments p on p.bill_id = y.bill_id;
+  delete from private.fin_link_payments z where z.organisation_id = a; delete from private.fin_bill_payments z where z.organisation_id = a; delete from private.fin_link_sends z where z.organisation_id = a; delete from private.fin_bills z where z.organisation_id = a;
+  analyze private.fin_bills; analyze private.fin_link_sends; analyze private.fin_bill_payments; analyze private.fin_link_payments;
 
   -- 1 who may: the worker's functions are the service role's, a person's are theirs, the tables are nobody's
   v := '';
@@ -672,6 +675,16 @@ begin
   insert into private.fin_link_payments (send_id, organisation_id, external_id, paid_on, amount_pence, payment_id, recorded) select s.id, a, 'mm' || p.id, '2026-12-20', 100, p.id, true from private.fin_link_sends s join private.fin_bill_payments p on p.bill_id = s.bill_id where s.external_id like 'mMM-%';
   -- also on the day of a large import, when the statistics know nothing of these bills yet: once this took minutes
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_sends(%L)', a)); raise notice 'before analyze in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '8 seconds' then v := v || ' slow with old statistics: ' || (clock_timestamp() - t0) || left(r, 100); end if;
+  -- the same for My work, and for a company that kept its bills there: 3,000 that were read and 3,000 that were left. Once minutes as well
+  t0 := clock_timestamp(); r := pg_temp.r(uo, format('select count(*) from public.action_items(%L)', a)); if r like 'ERR%' or clock_timestamp() - t0 > interval '8 seconds' then v := v || ' My work slow with old statistics: ' || (clock_timestamp() - t0) || left(r, 100); end if;
+  begin
+    update private.fin_links z set can_send = false, send_from = null, reads_bank = true, bills_in = 'provider', bills_from = '2026-12-01', bills_read_at = now() where z.id = l;
+    insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, bill_date, total_pence, vat_pence, owed_pence, read_at) select l, a, case when y % 2 = 0 then 'mMM-' || y else 'kept-' || y end, 'Many ' || y, '2026-12-11', 100, 0, 100, now() from generate_series(1, 3000) y;
+    insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at) select co, a, 'xero:older', 'left-' || y, '2026-12-12', 100000 + y, now() from generate_series(1, 3000) y;
+    t0 := clock_timestamp(); r := pg_temp.r(uo, format('select sum(x.bills) from public.fin_link_left_out(%L, %L, %L) x', a, '2026-12-01', '2026-12-31')); if r is distinct from '4500' or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' left out: ' || (clock_timestamp() - t0) || ' ' || left(r, 100); end if;
+    t0 := clock_timestamp(); perform count(*) from private.fin_cash_moves(a, co); if clock_timestamp() - t0 > interval '6 seconds' then v := v || ' cash flow slow with old statistics: ' || (clock_timestamp() - t0); end if;
+    raise exception 'back' using errcode = 'ZZ001';
+  exception when sqlstate 'ZZ001' then null; end;
   analyze private.fin_bills; analyze private.fin_link_sends;
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_sends(%L)', a)); raise notice 'the list of 3,000 in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' slow: ' || (clock_timestamp() - t0) || left(r, 100); end if;
   -- My work asks on every page. Whether a person sees a bill is asked only of those that need somebody, not of all 3,000

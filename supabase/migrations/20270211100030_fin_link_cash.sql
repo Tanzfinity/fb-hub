@@ -80,7 +80,7 @@ language sql stable security definer set search_path = '' as $$
   m as materialized (
     select a.account_key, case when bool_or(private.fin_line_figure(a.line) = 'wages') then 'wages' when not bool_or(a.left_out) and count(distinct a.line) = 1 then min(a.line) end as line
     from k join private.fin_account_map a on a.organisation_id = k.organisation_id
-    where a.location_id is null or a.location_id in (select p.location_id from private.fin_cash_places(k.organisation_id, p_company) p) group by a.account_key),
+    where a.location_id is null or a.location_id in (select p.location_id from k j cross join lateral private.fin_cash_places(j.organisation_id, p_company) p) group by a.account_key),
   b as materialized (select z.* from k join private.fin_link_bills z on z.link_id = k.id and z.bill_date >= k.bills_from),
   g as materialized (
     select b.external_id, m.line, sum(coalesce(x.pence, 0)) as net, b.supplier_name, b.bill_date, b.due_date, b.total_pence, b.vat_pence, b.owed_pence, (array_agg(b.payments))[1] as payments
