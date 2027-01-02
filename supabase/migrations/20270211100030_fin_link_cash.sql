@@ -154,6 +154,17 @@ language sql stable security definer set search_path = '' as $$
     and (a.gone_at is not null or exists (select 1 from private.fin_bank_accounts t where t.link_id = k.id and t.from_link and t.archived_at is null));
 $$;
 
+-- The day of the balance: the newest. Of accounts that are read, the newest on which they were read or all have one: a balance that somebody typed for one of them today waits for the others.
+create function private.fin_cash_day(p_company uuid)
+returns date
+language sql stable security definer set search_path = '' as $$
+  with k as (select l.id from private.fin_links l where l.company_id = p_company and l.status <> 'disconnected' and l.reads_bank),
+  a as (select x.id from private.fin_bank_accounts x join k on k.id = x.link_id where x.company_id = p_company and x.archived_at is null),
+  d as (select b.on_day, bool_or(b.from_link) or count(distinct b.account_id) = (select count(*) from a) as good from private.fin_bank_balances b join a on a.id = b.account_id group by 1)
+  select case when exists (select 1 from a) then (select coalesce(max(d.on_day) filter (where d.good), max(d.on_day)) from d)
+    else (select max(b.on_day) from private.fin_bank_balances b join private.fin_bank_accounts x on x.id = b.account_id where x.company_id = p_company and x.archived_at is null) end;
+$$;
+
 -- The balance of a company: every account has one on the last day. Beside accounts that are read, one that is typed counts with its last one of that day or before.
 -- None while it isn't known whether two accounts are one.
 create or replace function private.fin_cash_balance(p_company uuid)
@@ -162,7 +173,7 @@ language sql stable security definer set search_path = '' as $$
   with k as (select l.id from private.fin_links l where l.company_id = p_company and l.status <> 'disconnected' and l.reads_bank),
   a as materialized (select x.id, x.overdraft_pence, x.link_id is null and exists (select 1 from k join private.fin_bank_accounts y on y.link_id = k.id where y.archived_at is null) as beside
              from private.fin_bank_accounts x where x.company_id = p_company and x.archived_at is null),
-  d as (select coalesce(max(b.on_day) filter (where not a.beside), max(b.on_day)) as day from private.fin_bank_balances b join a on a.id = b.account_id),
+  d as (select private.fin_cash_day(p_company) as day),
   l as (select a.id, a.overdraft_pence, q.amount_pence, a.beside or q.has_day as has_day, q.entered_at from a cross join d
         left join lateral (select b.* from private.fin_bank_balances b where b.account_id = a.id and (b.on_day = d.day or a.beside)
                            order by b.on_day > d.day, case when b.on_day > d.day then b.on_day - d.day else d.day - b.on_day end, b.number desc limit 1) q on true)
@@ -286,7 +297,7 @@ $q$, $q$    -- the accounting software: what it has not said, or says in a way t
     union all select 20, 'link_not_read', null, 1 from k where k.bills_in = 'provider' and k.bills_read_at is null
     union all select 20, 'link_old', ((k.bills_read_at at time zone 'Europe/London')::date)::text, floor(extract(epoch from now() - k.bills_read_at) / 86400)::bigint from k where k.bills_in = 'provider' and k.bills_read_at < now() - interval '2 days'
     union all select 21, 'link_no_balance', a.name, 1 from k join private.fin_bank_accounts a on a.link_id = k.id and a.archived_at is null where k.reads_bank
-      and not exists (select 1 from private.fin_bank_balances q where q.account_id = a.id and q.on_day = (select max(y.on_day) from private.fin_bank_balances y join private.fin_bank_accounts z on z.id = y.account_id where z.link_id = k.id and z.archived_at is null))
+      and not exists (select 1 from private.fin_bank_balances q where q.account_id = a.id and q.on_day = private.fin_cash_day(p_company))
     union all select 1, 'link_accounts', string_agg(n.name, ', ' order by n.name), count(*) from n where n.open having count(*) > 0
     union all select 21, 'link_beside', n.name, t.today - q.day from n cross join t cross join lateral (select max(y.on_day) as day from private.fin_bank_balances y where y.account_id = n.id) q where not n.open and t.today - q.day > 7
     union all select 22, 'link_unmatched', null, count(distinct z.bill) from k cross join t cross join lateral private.fin_link_bill_parts(p_company, 30) z where z.line is null and z.owed > 0 and z.due <= t.today + 90 having count(*) > 0
@@ -305,7 +316,8 @@ $q$, $q$    -- the accounting software: what it has not said, or says in a way t
       where q.n > 0
     -- events that took place, and are not invoiced for all of their price
 $q$),
-    (17, 'public.fin_cash_setup(uuid,uuid)', $q$'on_day', q.on_day, 'pence', q.amount_pence)$q$, $q$'on_day', q.on_day, 'pence', q.amount_pence, 'from', case when q.from_link then 'xero' end)$q$),
+    (17, 'public.fin_cash_setup(uuid,uuid)', $q$'on_day', q.on_day, 'pence', q.amount_pence)$q$, $q$'on_day', q.on_day, 'pence', q.amount_pence, 'from', case when q.from_link then 'xero' end,
+            'read', exists (select 1 from private.fin_links l where l.id = a.link_id and l.status <> 'disconnected' and l.reads_bank))$q$),
     (18, 'public.fin_cash_setup(uuid,uuid)', $q$left join lateral (select b.on_day, b.amount_pence from$q$, $q$left join lateral (select b.on_day, b.amount_pence, b.from_link from$q$),
     (19, 'public.fin_cash_setup(uuid,uuid)', $q$    'plans', coalesce($q$, $q$    -- every account of the balance was read from the accounting software
     'balance_from', (select case when bool_and(coalesce(q.from_link, false)) then 'xero' end from private.fin_cash_balance(v_company) d join private.fin_bank_accounts a on a.company_id = v_company and a.archived_at is null
@@ -553,7 +565,7 @@ begin
 end;
 $$;
 
-revoke all on function private.fin_kept_from(uuid), private.fin_link_lacks(private.fin_links), private.fin_link_bill_parts(uuid, integer), private.fin_link_unbilled(uuid, uuid[], private.fin_link_part[], text[]), private.fin_accounts_open(uuid),
+revoke all on function private.fin_kept_from(uuid), private.fin_link_lacks(private.fin_links), private.fin_link_bill_parts(uuid, integer), private.fin_link_unbilled(uuid, uuid[], private.fin_link_part[], text[]), private.fin_accounts_open(uuid), private.fin_cash_day(uuid),
   private.tg_fin_link_money(), private.tg_fin_link_money_gone() from public, anon, authenticated, service_role;
 revoke all on function public.fin_bills_kept(uuid), public.fin_link_accounts(uuid), public.fin_link_sort_accounts(uuid, uuid, jsonb), public.fin_link_save_bank(uuid, text, date, jsonb, text), public.fin_link_save_bills(uuid, text, jsonb, integer, text) from public, anon, authenticated, service_role;
 grant execute on function public.fin_bills_kept(uuid), public.fin_link_accounts(uuid), public.fin_link_sort_accounts(uuid, uuid, jsonb) to authenticated;

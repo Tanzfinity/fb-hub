@@ -108,13 +108,11 @@ export function BalanceForm({
     <ActionForm action={saveBalances} className="gap-5">
       {cancel ? <input type="hidden" name="back" value="1" /> : null}
       <Hidden orgSlug={orgSlug} company={company} />
-      {accounts.some((a) => a.from === "xero") ? (
+      {accounts.some((a) => a.read) ? (
         <p className="text-muted-foreground max-w-2xl text-sm">{t("xeroHint")}</p>
       ) : null}
       {accounts.map((a) =>
-        a.from === "xero" ? (
-          <input key={a.id} type="hidden" name={`read_${a.id}`} value="1" />
-        ) : null,
+        a.read ? <input key={a.id} type="hidden" name={`read_${a.id}`} value="1" /> : null,
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="balance-day" label={t("on")}>
@@ -135,12 +133,7 @@ export function BalanceForm({
             }
           >
             {/* No number pad: an iPhone's has no minus. */}
-            <Input
-              name={`balance_${a.id}`}
-              required={a.from !== "xero"}
-              autoComplete="off"
-              maxLength={20}
-            />
+            <Input name={`balance_${a.id}`} required={!a.read} autoComplete="off" maxLength={20} />
           </Field>
         ))}
       </div>

@@ -159,6 +159,7 @@ begin
   -- 5 C2: what a person types for a day stays for that day, whatever is read after it; the next day is read again
   v := '';
   r := pg_temp.r(uo, format('select public.fin_save_balances(%L, %L, ''2027-01-03'', %L, true)', a, co, jsonb_build_array(jsonb_build_object('account_id', a1, 'amount_pence', 777)))); if r <> '' then v := v || r; end if;
+  if pg_temp.flow(uo, a, co) #>> '{accounts,0,read}' is distinct from 'true' then v := v || ' typed once, and no longer known as read'; end if;
   if pg_temp.flow(uo, a, co) #>> '{balance,pence}' <> '777' then v := v || ' typed after'; end if;
   r := pg_temp.bank(l, 'x-1 5000'); j := pg_temp.flow(uo, a, co); if j #>> '{balance,pence}' <> '777' or j ->> 'balance_from' is not null then v := v || ' read after: ' || (j -> 'balance')::text; end if;
   r := pg_temp.r(uo, format('select public.fin_save_balances(%L, %L, ''2027-01-04'', %L, false)', a, co, jsonb_build_array(jsonb_build_object('account_id', a1, 'amount_pence', 888))));
@@ -462,6 +463,14 @@ begin
   r := pg_temp.answer(x.u, x.o, x.c, '{"Deposit": "closed"}'); if r <> '' or pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '753001' then v := v || ' closed by a person: ' || r; end if;
   r := pg_temp.bank(x.l, 'y-1 750001 Current, y-2 0 Savings pot, y-3 3000 Tin at reception'); if (select count(*) from private.fin_bank_accounts y where y.company_id = x.c and y.archived_at is null) <> 2 then v := v || ' opened what a person closed'; end if;
   if exists (select 1 from public.audit_logs y where y.organisation_id = x.o and y::text ~ 'Petty|Deposit|Savings|500001|250000') then v := v || ' audit'; end if;
+  perform set_config('test.today', today::text, true);
+  -- a balance that was typed today, and Xero's of last night: the newest day that all of Xero's have, not "no balance" until tomorrow
+  select * into x from pg_temp.biz(sfx); perform pg_temp.acc(x.u, x.o, x.c, 'Old main'); r := pg_temp.bal(x.u, x.o, x.c, '2027-01-04', '{"Old main": 900}');
+  r := pg_temp.bank(x.l, 'z-1 1000 Current, z-2 50 Savings pot'); r := pg_temp.answer(x.u, x.o, x.c, '{"Old main": "Current"}'); j := pg_temp.flow(x.u, x.o, x.c);
+  if r <> '' or j #>> '{balance,pence}' is distinct from '1050' or j #>> '{balance,on_day}' is distinct from '2027-01-03' or pg_temp.gaps(x.u, x.o, x.c) ~ 'link_no_balance' then v := v || ' typed today: ' || r || (j -> 'balance')::text || pg_temp.gaps(x.u, x.o, x.c); end if;
+  perform set_config('test.today', '2027-01-05', true); r := pg_temp.bank(x.l, 'z-1 1000 Current, z-2 60 Savings pot'); if pg_temp.flow(x.u, x.o, x.c) #>> '{balance,pence}' is distinct from '960' then v := v || ' the next night: ' || (pg_temp.flow(x.u, x.o, x.c) -> 'balance')::text; end if;
+  -- but one that Xero no longer gives a balance for is never counted with an old one
+  perform set_config('test.today', '2027-01-06', true); r := pg_temp.bank(x.l, 'z-1 1000 Current, z-2 - Savings pot'); if pg_temp.flow(x.u, x.o, x.c) -> 'balance' is distinct from 'null' or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_no_balance Savings pot' then v := v || ' an old one: ' || (pg_temp.flow(x.u, x.o, x.c) -> 'balance')::text || pg_temp.gaps(x.u, x.o, x.c); end if;
   perform set_config('test.today', today::text, true);
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;
 

@@ -53,13 +53,14 @@ $q$),
     'to_sort', coalesce((select jsonb_agg(a.name order by a.name) from private.fin_accounts_open(v_company) o join private.fin_bank_accounts a on a.id = o), '[]'),
     'plans', coalesce($q$),
     (10, 'public.fin_cash_setup(uuid,uuid)', $q$left join lateral (select b.on_day, b.amount_pence from$q$, $q$left join lateral (select b.on_day, b.amount_pence, b.from_link from$q$),
-    (11, 'public.fin_cash_setup(uuid,uuid)', $q$'on_day', q.on_day, 'pence', q.amount_pence)$q$, $q$'on_day', q.on_day, 'pence', q.amount_pence, 'from', case when q.from_link then 'xero' end)$q$),
+    (11, 'public.fin_cash_setup(uuid,uuid)', $q$'on_day', q.on_day, 'pence', q.amount_pence)$q$, $q$'on_day', q.on_day, 'pence', q.amount_pence, 'from', case when q.from_link then 'xero' end,
+            'read', exists (select 1 from private.fin_links l where l.id = a.link_id and l.status <> 'disconnected' and l.reads_bank))$q$),
     (12, 'private.fin_cash_gaps(uuid,uuid,private.fin_cash_move[],text[],bigint)', $q$    -- events that took place, and are not invoiced for all of their price
 $q$, $q$    -- the accounting software: what it has not said, or says in a way that is not counted
     union all select 20, 'link_not_read', null, 1 from k where k.bills_in = 'provider' and k.bills_read_at is null
     union all select 20, 'link_old', ((k.bills_read_at at time zone 'Europe/London')::date)::text, floor(extract(epoch from now() - k.bills_read_at) / 86400)::bigint from k where k.bills_in = 'provider' and k.bills_read_at < now() - interval '2 days'
     union all select 21, 'link_no_balance', a.name, 1 from k join private.fin_bank_accounts a on a.link_id = k.id and a.archived_at is null where k.reads_bank
-      and not exists (select 1 from private.fin_bank_balances q where q.account_id = a.id and q.on_day = (select max(y.on_day) from private.fin_bank_balances y join private.fin_bank_accounts z on z.id = y.account_id where z.link_id = k.id and z.archived_at is null))
+      and not exists (select 1 from private.fin_bank_balances q where q.account_id = a.id and q.on_day = private.fin_cash_day(p_company))
     union all select 1, 'link_accounts', string_agg(n.name, ', ' order by n.name), count(*) from n where n.open having count(*) > 0
     union all select 21, 'link_beside', n.name, t.today - q.day from n cross join t cross join lateral (select max(y.on_day) as day from private.fin_bank_balances y where y.account_id = n.id) q where not n.open and t.today - q.day > 7
     union all select 22, 'link_unmatched', null, count(distinct z.bill) from k cross join t cross join lateral private.fin_link_bill_parts(p_company, 30) z where z.line is null and z.owed > 0 and z.due <= t.today + 90 having count(*) > 0
@@ -215,7 +216,7 @@ end;
 $function$;
 
 drop function public.fin_bills_kept(uuid), public.fin_link_accounts(uuid), public.fin_link_sort_accounts(uuid, uuid, jsonb), public.fin_link_save_bank(uuid, text, date, jsonb, text), public.fin_link_save_bills(uuid, text, jsonb, integer, text),
-  private.tg_fin_link_money(), private.tg_fin_link_money_gone(), private.fin_link_bill_parts(uuid, integer), private.fin_link_unbilled(uuid, uuid[], private.fin_link_part[], text[]), private.fin_accounts_open(uuid), private.fin_link_lacks(private.fin_links), private.fin_kept_from(uuid);
+  private.tg_fin_link_money(), private.tg_fin_link_money_gone(), private.fin_link_bill_parts(uuid, integer), private.fin_link_unbilled(uuid, uuid[], private.fin_link_part[], text[]), private.fin_accounts_open(uuid), private.fin_cash_day(uuid), private.fin_link_lacks(private.fin_links), private.fin_kept_from(uuid);
 drop type private.fin_link_part;
 drop type private.fin_link_delivery;
 drop table private.fin_link_bills;

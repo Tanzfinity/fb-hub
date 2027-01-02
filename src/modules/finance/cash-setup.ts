@@ -40,6 +40,8 @@ export type BankAccount = {
   pence: number | null;
   /** Where the balance was read; null: it was typed. */
   from: "xero" | null;
+  /** Read from the accounting software from now on, also when its last balance was typed. */
+  read: boolean;
 };
 export type CashPlan = {
   id: string;
