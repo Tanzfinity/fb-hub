@@ -2,13 +2,13 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
 import { FactRows } from "@/components/ui/open-row";
 import type { Split } from "@/core/integrations/accounts/provider";
+import { FreshForm } from "./fresh-form";
 import { findSplits, saveSplit } from "../link-figure-actions";
 import { startingPlaces } from "../link-compare";
 import type { LinkReading } from "../link-read";
@@ -68,7 +68,7 @@ export function SplitForm({
   };
   const split = splits?.find((s) => s.id === category);
   return (
-    <ActionForm action={saveSplit}>
+    <FreshForm action={saveSplit}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="link" value={link} />
       <input type="hidden" name="seen" value={seen} />
@@ -192,6 +192,6 @@ export function SplitForm({
           </SubmitButton>
         </>
       ) : null}
-    </ActionForm>
+    </FreshForm>
   );
 }

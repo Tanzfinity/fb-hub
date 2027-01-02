@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/feedback";
 import { Field, Input, Label, Select } from "@/components/ui/form-controls";
@@ -10,6 +9,7 @@ import Link from "@/components/ui/link";
 import { ActionRow, BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
+import { FreshForm } from "./fresh-form";
 import type { MatchLine } from "../import/match";
 import {
   addsUp,
@@ -194,7 +194,7 @@ export function LinkFigures({
     </ActionRow>
   ));
   return (
-    <ActionForm id={USE_FORM} action={applyFigures} className="gap-5">
+    <FreshForm id={USE_FORM} action={applyFigures} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="read" value={read} />
       <input type="hidden" name="month" value={month} />
@@ -407,7 +407,7 @@ export function LinkFigures({
           </BoxBody>
         </TintBox>
       ) : null}
-    </ActionForm>
+    </FreshForm>
   );
 }
 

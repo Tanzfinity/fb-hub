@@ -7,11 +7,11 @@ import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
-import { formatDateTime } from "@/core/time";
+import { formatDateTime, londonToday } from "@/core/time";
 import { differsSince } from "../link-compare";
 import { isOld, type LinkReading, type ReadMonth } from "../link-read";
 import { LINKS_PATH } from "../links";
-import { formatMonth } from "../months";
+import { formatMonth, monthOf } from "../months";
 import { ReadNow } from "./link-read-now";
 
 /** The address of one month of a company beside its accounting software. */
@@ -31,6 +31,7 @@ export async function LinkMonths({
 }) {
   const t = await getTranslations("finance.links.figures");
   const months = link.months ?? [];
+  const now = monthOf(londonToday());
   const settled = (m: ReadMonth) =>
     m.problem === null &&
     (m.state === "empty" ||
@@ -46,7 +47,9 @@ export async function LinkMonths({
         ? "closed"
         : m.state === "waiting" && m.blocked
           ? "blocked"
-          : m.state;
+          : m.state === "waiting" && m.month >= now
+            ? "running"
+            : m.state;
     const used = state === "same" || state === "left_out";
     const left = Math.abs(m.parts.reduce((n, p) => n + p.left_out_pence, 0));
     const meta =
@@ -74,7 +77,7 @@ export async function LinkMonths({
                 ? "warning"
                 : used
                   ? "success"
-                  : state === "empty" || state === "closed"
+                  : state === "empty" || state === "closed" || state === "running"
                     ? "neutral"
                     : "danger",
           }}

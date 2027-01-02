@@ -9,7 +9,8 @@ import type { KeptBills } from "../link-money";
 export async function BillsKept({ ws }: { ws: Workspace }) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_bills_kept", { p_org: ws.organisation.id });
-  if (error) throw new Error(`Where bills are kept did not load (${error.code})`);
+  // not to know is no reason to take the form away: the database refuses such a bill and says why
+  if (error) return null;
   const kept = data as unknown as KeptBills[];
   if (!kept.length) return null;
   const t = await getTranslations("finance.links.money");

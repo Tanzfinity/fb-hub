@@ -23139,6 +23139,7 @@
       "checkFailed": "Xero didn’t answer as it should. The connection stays as it is. {n, plural, =0 {You can check again tomorrow.} one {You can check # more time today.} other {You can check # more times today.}}",
       "disconnect": "Disconnect",
       "disconnectAsk": "Disconnect {company} from {organisation}? Months that use its figures keep them until you take them away under Accounts. To connect again, somebody has to sign in to Xero.",
+      "showNow": "Show it as it is now",
       "disconnectYes": "Yes, disconnect",
       "disconnectNo": "Keep it",
       "ended": "Disconnected. Taventra Hub no longer has a key to this organisation.",
@@ -23297,6 +23298,7 @@
           "stopped": "The connection was switched off or ended while Xero was being read. What was read before is still here."
         },
         "state": {
+          "running": "Not over yet",
           "waiting": "To check",
           "same": "In use",
           "left_out": "In use, part left out",
@@ -23308,6 +23310,7 @@
           "problem": "Not read whole"
         },
         "stateMeta": {
+          "running": "This month isn’t over, so the accounts may still change.",
           "waiting": "New figures. Nothing counts until you use them.",
           "replaces": "Changed in Xero since you used them.",
           "spreadsheet": "A spreadsheet counts for this month.",

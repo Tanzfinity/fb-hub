@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 import type { Workspace } from "@/core/tenancy";
+import { londonToday } from "@/core/time";
+import { addMonths, monthOf } from "../months";
 import { hereOf } from "../link-compare";
 import type { LinkReading, ReadAccount, ReadMonth, ReadPart } from "../link-read";
 
@@ -191,6 +193,15 @@ describe("the months of a company", () => {
       );
     expect(await at(null)).toContain("Closed with Taventra Hub’s own figures");
     expect(await at("link")).toContain("Closed, different");
+  });
+  it("does not ask to check a month that isn't over, and says why it can wait", async () => {
+    const now = monthOf(londonToday());
+    const text = await list(link({ months: [month({ month: now })] }));
+    expect(text).toContain("This month isn’t over, so the accounts may still change");
+    expect(text).not.toContain("To check");
+    expect(await list(link({ months: [month({ month: addMonths(now, -1) })] }))).toContain(
+      "To check",
+    );
   });
   it("a spreadsheet that counts is named before it is replaced", async () => {
     const months = [month({ parts: [part({ state: "replaces", now_source: "file" })] })];

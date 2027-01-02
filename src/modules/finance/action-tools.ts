@@ -11,6 +11,7 @@ import {
   type ActionContext,
   type Translate,
 } from "@/core/server-action";
+import { PAGE_IS_OLD } from "./links";
 import { HIDDEN_REASONS } from "./statement";
 import { twoStepOk } from "@/core/two-step";
 
@@ -43,7 +44,10 @@ export async function read<T extends z.ZodType>(fd: FormData, schema: T, t: Tran
 
 /** 22023: the fin_* functions' own words, written for the person. 55P03: another save is running. */
 export async function refuse(error: PostgrestError, t: Translate): Promise<never> {
-  if (error.code === "22023") throw new ActionError(error.message);
+  if (error.code === "22023")
+    throw new ActionError(error.message, {
+      data: /you opened the page/.test(error.message) ? PAGE_IS_OLD : undefined,
+    });
   if (error.code === "55P03") throw new ActionError(t("errors.busy"), { retry: true });
   return throwDbError(error);
 }
