@@ -10,6 +10,7 @@ import { formatDate } from "@/core/time";
 import type { CompanyLink } from "../links";
 import { answerSend, closeSend, lookedAtSend, saveLinkSend, sendBills } from "../send-actions";
 import type { ToSend } from "../sends";
+import { FreshForm } from "./fresh-form";
 import { Choices } from "./setup-forms";
 
 const Hidden = ({ values }: { values: Record<string, string> }) =>
@@ -52,13 +53,13 @@ export function SendAnswerForm({
 }) {
   const t = useTranslations("finance.sends");
   return (
-    <ActionForm action={answerSend} className="gap-4">
+    <FreshForm action={answerSend} className="gap-4">
       <Hidden values={{ orgSlug, bill, seen }} />
       <Choices name="answer" legend={legend} options={options} className="max-w-xl" />
       <SubmitButton size="md" className="self-start">
         {t("saveAnswer")}
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }
 
@@ -74,12 +75,12 @@ export function CloseSendButton({
   label: string;
 }) {
   return (
-    <ActionForm action={closeSend}>
+    <FreshForm action={closeSend}>
       <Hidden values={{ orgSlug, bill, seen }} />
       <SubmitButton size="md" variant="secondary" className="self-start">
         {label}
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }
 
@@ -99,13 +100,13 @@ export function LookedButton({
 }) {
   const t = useTranslations("finance.sends");
   return (
-    <ActionForm action={lookedAtSend}>
+    <FreshForm action={lookedAtSend}>
       <Hidden values={{ orgSlug, bill, kind, stamp }} />
       <SubmitButton size="md" variant="secondary" className="self-start">
         {t("lookedAction")}
         <span className="sr-only">, {about}</span>
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }
 
@@ -194,7 +195,7 @@ export function LinkSendForm({
   const is = link.can_send ? "yes" : "no";
   const [chosen, setChosen] = useState<string>(is);
   return (
-    <ActionForm action={saveLinkSend} className="gap-4">
+    <FreshForm action={saveLinkSend} className="gap-4">
       <Hidden values={{ orgSlug, link: link.id, seen: link.seen }} />
       <div
         onChange={(e) => {
@@ -229,6 +230,6 @@ export function LinkSendForm({
           , {t("title")}, {name}
         </span>
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }

@@ -37,6 +37,7 @@ vi.mock("@/lib/supabase/server", () => ({
 const { answerSend, closeSend, lookedAtSend, saveLinkSend, sendBills } =
   await import("./send-actions");
 const { payBills } = await import("./actions");
+const { PAGE_IS_OLD } = await import("./links");
 
 const [A, B] = ["7d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f", "8d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f"];
 const SEEN = "2027-01-04 10:00:00+00";
@@ -143,6 +144,21 @@ describe("answers", () => {
     for (const bad of [undefined, "", "same:", "other:1", "same"])
       expect((await answer(bad)).message).toBe(say.choose);
     expect(state.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("changed in another tab", () => {
+  it("each form is told, so that it can offer the page as it is now", async () => {
+    const message = "This has changed since you opened the page. Look at it again.";
+    state.permissions = new Set(["finance.bills", "finance.manage", "integrations.manage"]);
+    state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message } });
+    for (const r of [
+      await answerSend({}, form({ bill: A, seen: SEEN, answer: "not_same:true" })),
+      await closeSend({}, form({ bill: A, seen: SEEN })),
+      await lookedAtSend({}, form({ bill: A, kind: "differs", stamp: "x" })),
+      await saveLinkSend({}, form({ link: A, seen: SEEN, send: "no" })),
+    ])
+      expect(r).toMatchObject({ status: "error", message, data: PAGE_IS_OLD });
   });
 });
 
