@@ -4,6 +4,7 @@ import {
   closedDifference,
   compare,
   differsSince,
+  firstPlace,
   hasWages,
   hereOf,
   isUnlike,
@@ -343,6 +344,19 @@ describe("what may be done", () => {
       ]?.line;
     expect(line("income")).toBe("sales_food_drink");
     expect(line("cost_of_sales")).toBe("stock_food");
+  });
+});
+
+describe("the place that a month starts with", () => {
+  const house = part({ state: "same" });
+  const coach = part({ location: "coach", state: "left_out" });
+  const rest = part({ location: null, part: true, state: "replaces" });
+  it("is the one chosen at the top, unless only another one is different", () => {
+    expect(firstPlace([house, coach, rest], HOUSE)).toBe(rest);
+    expect(firstPlace([house, coach], "coach")).toBe(coach);
+    expect(firstPlace([part(), coach, rest], HOUSE)).toMatchObject({ location: HOUSE });
+    expect(firstPlace([part({ state: "locked" }), rest], null)).toMatchObject({ location: HOUSE });
+    expect(firstPlace([house, coach], null)).toBe(house);
   });
 });
 

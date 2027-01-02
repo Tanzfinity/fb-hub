@@ -254,6 +254,16 @@ export const closedDifference = (m: Pick<ReadMonth, "parts">) => {
   return sum === 0 ? null : sum;
 };
 
+/** The place to show first: the one chosen at the top of Taventra Hub, unless nothing is different there and something is elsewhere. */
+export function firstPlace<P extends Pick<ReadPart, "location" | "state">>(
+  places: P[],
+  chosen: string | null,
+): P {
+  const differs = places.filter((p) => p.state !== "same" && p.state !== "left_out");
+  const mine = (p: P) => p.location !== null && p.location === chosen;
+  return differs.find(mine) ?? differs[0] ?? places.find(mine) ?? places[0];
+}
+
 /** The business itself pays for every company, one Xero organisation is one company. */
 export const isUnlike = (part: Pick<ReadPart, "location">, companies: number) =>
   part.location === null && companies > 1;
