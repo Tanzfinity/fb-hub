@@ -17,10 +17,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 ## Finance Part 5: bank balances and bills kept in Xero (02/01/2027, **not live**)
 
 - **Set-up → Xero → Bank balances and bills**, for each company: whether the cash flow reads its bank balances from Xero, and whether its bills are entered in Taventra Hub or in Xero, and from which day.
-- **Bank:** the balance at the end of the day before, labelled "Balance in Xero", because the books can differ from the bank. A balance that somebody types wins for its day. Credit cards are left out. An account without a balance in Xero has none: never £0.
+- **Bank:** the balance at the end of the day before, labelled "Balance in Xero", because the books can differ from the bank. A balance that somebody types wins for its day. Credit cards are left out. An account without a balance in Xero, or in another currency, has none: never £0.
+- **No account that was typed in is closed by a reading.** One with exactly the same name as in Xero is joined. About the others a person says once "It is this account in Xero", "It is not in Xero" or "It is not used any more", in one small form on the same card. Until then there is no forecast, because the same money could count twice. An account that isn't in Xero goes on counting with its last typed balance, and its age is said.
 - **Bills:** unpaid bills in Xero are in the cash flow on their due day, and a part payment since the balance counts once. From the chosen day a bill of that company can't be typed in, and the form says why. No bill counts on both sides of that day.
+- **One cost, counted once:** an order here with the same supplier and price as a bill in Xero, a delivery in Stock with a bill of that supplier and kind of goods, and a monthly cost with the same price give way to the bill. What doesn't match is named in the forecast, because it may count twice.
 - A bill on a wages account is never in the forecast, and one whose account isn't matched yet counts as another cost with a notice. The cash flow stays for people with access to pay.
-- The forecast says what it can't know: bills not read yet, bills that can't be used, credit notes in Xero, and unpaid bills that stay in Xero when a business goes back to typing them.
+- The forecast says what it can't know: bills not read yet, bills that can't be used, credit notes in Xero, and unpaid bills that stay in Xero when a business goes back to typing them or disconnects.
 - Xero's balance sheet is for the end of a month, so the bank summary is read instead; the permission asked for when signing in changed with it. Xero itself has not been tried, and its documentation has no example of that report.
 - Migration `20270211100030`. Rollback: `docs/rollback/2027-02-11-fin-link-cash.sql`.
 

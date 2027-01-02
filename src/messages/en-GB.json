@@ -26153,7 +26153,8 @@
         "budget": "Open the budgets",
         "none": "Every question is answered.",
         "accounts": "Open the accounting software",
-        "costs": "Open the bills"
+        "costs": "Open the bills",
+        "purchases": "Open CAPEX"
       },
       "gaps": {
         "balance": "The bank balance of every account.",
@@ -26307,7 +26308,7 @@
           "save": "Save the balance",
           "last": "Last balance {amount} on {day}",
           "lastXero": "Balance in Xero {amount} at the end of {day}",
-          "xeroHint": "Taventra Hub reads these balances from Xero. Type one only to put it right: for that day, what you type counts."
+          "xeroHint": "Leave an account empty if its balance is read from Xero. Type it only to put it right: for that day, what you type counts."
         },
         "sales": {
           "title": "Where do expected sales come from?",

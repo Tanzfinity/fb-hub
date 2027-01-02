@@ -297,6 +297,11 @@ export const gapHref = (gap: string, finance: string, manages: boolean): string 
         : gap.startsWith("link_") && !NOWHERE.includes(gap) && manages
           ? `${finance}/setup/accounts`
           : null;
+/** What the link to it says: a key of cash.missing. */
+export const gapLink = (page: string | null) =>
+  ({ "/costs": "costs", "/accounts": "accounts", "/capex": "purchases", "/budgets": "budget" })[
+    /\/[a-z-]+$/.exec(page ?? "")?.[0] ?? ""
+  ] ?? "answer";
 /** Which question of the set-up answers it. */
 export const GAP_STEP: Record<string, string> = {
   balance: "balance",

@@ -7,6 +7,7 @@ import {
   cashStory,
   GAP_STEP,
   gapHref,
+  gapLink,
   gapWords,
   heldNotes,
   moveHref,
@@ -262,6 +263,16 @@ describe("what is read from Xero", () => {
     expect(gapHref("link_accounts", "/f", true)).toBe("/f/setup/accounts");
     expect([gapHref("link_beside", "/f", true), GAP_STEP.link_beside]).toEqual([null, "balance"]);
     expect(gapHref("link_orders", "/f", false)).toBe("/f/capex");
+    const open = (gap: string) => gapLink(gapHref(gap, "/f", true));
+    expect(["link_orders", "link_old", "link_back", "budget", "pay_day"].map(open)).toEqual([
+      "purchases",
+      "accounts",
+      "costs",
+      "budget",
+      "answer",
+    ]);
+    for (const gap of ["link_orders", "pay_day"])
+      expect(messages.finance.cash.missing).toHaveProperty(open(gap));
     expect(gapHref("link_deliveries", "/f", true)).toBeNull();
     expect(gapHref("link_monthly", "/f", false)).toBe("/f/costs");
     expect(gapHref("link_old", "/f", true)).toBe("/f/setup/accounts");

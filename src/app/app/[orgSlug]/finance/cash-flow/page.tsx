@@ -21,6 +21,7 @@ import {
   cashStory,
   GAP_STEP,
   gapHref,
+  gapLink,
   gapWords,
   moveName,
   scenarios,
@@ -414,9 +415,7 @@ function Forecast({
                         href={href}
                         className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
                       >
-                        {t(
-                          `cash.missing.${!page ? "answer" : page.endsWith("/costs") ? "costs" : page.endsWith("/accounts") ? "accounts" : "budget"}`,
-                        )}
+                        {t(`cash.missing.${gapLink(page)}`)}
                         <span className="sr-only">: {gapWords(t, g)}</span>
                       </Link>
                     ) : null}
