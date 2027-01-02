@@ -97,7 +97,7 @@ export async function LinkMonth({
     unlike: isUnlike(p, companies),
     lines: accountLines(setup, p.location),
   }));
-  const by = closedDifference({ parts: locked });
+  const by = closedDifference(month);
   return (
     <>
       {notes}
@@ -138,9 +138,7 @@ export async function LinkMonth({
           .map((m) => ({
             month: m.month,
             href: checkHref(ws.organisation.slug, link.link, m.month),
-            difference: closedDifference({
-              parts: m.parts.filter((p) => p.state === "locked"),
-            }),
+            difference: closedDifference(m),
           }))}
         running={month.month >= monthOf(londonToday())}
         minPeople={setup.settings.min_pay_group}

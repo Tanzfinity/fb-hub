@@ -8,8 +8,9 @@ import { firstBelow } from "../../cash-flow";
 import { canApproveIt, loadToApprove } from "../../bill-load";
 import { againstWords, cellPounds, largestLine, pounds } from "../../dash-words";
 import { loadWaiting } from "../../link-figure-load";
+import { LINKS_PATH } from "../../links";
 import { formatMonth, monthOf } from "../../months";
-import { accountsNeeds, needsYou, type Need } from "../../needs-you";
+import { accountsNeeds, changedSinceUsed, needsYou, type Need } from "../../needs-you";
 import { groupOf } from "../../overview";
 import type { MonthPicture } from "../../picture-load";
 import { type Say } from "../../pl-words";
@@ -87,7 +88,10 @@ export async function NeedsYou({
     ? (await loadToApprove(ws, place)).filter(canApproveIt)
     : [];
   // Not being able to ask is no reason to leave the rest of the list out.
-  const accounts = accountsNeeds(await loadWaiting(ws).catch(() => null), monthOf(londonToday()));
+  const waiting = await loadWaiting(ws).catch(() => null);
+  const accounts = accountsNeeds(waiting, monthOf(londonToday()));
+  // first the new figures, then the closing
+  const since = changedSinceUsed(waiting, month);
   const rows = [
     ...(low
       ? [
@@ -121,7 +125,11 @@ export async function NeedsYou({
       })),
     ...accounts.map((n) => ({
       key: `accounts-${n.kind}-${n.link}`,
-      href: n.month ? checkHref(ws.organisation.slug, n.link, n.month) : `${base}/import`,
+      href: n.month
+        ? checkHref(ws.organisation.slug, n.link, n.month)
+        : n.kind === "signIn" && can(ws, "integrations.manage")
+          ? `/app/${ws.organisation.slug}${LINKS_PATH}`
+          : `${base}/import`,
       title: t(`links.figures.needs.${n.kind}`),
       meta: n.month
         ? t(n.more ? "links.figures.needs.more" : "links.figures.needs.meta", {
@@ -161,16 +169,16 @@ export async function NeedsYou({
     can(ws, "finance.bills") &&
     loaded.closable
       ? // Without the whole business each property is closed on its own page.
-        (place === null && !setup.whole_business ? loaded.places.map((p) => p.id) : [place]).map(
-          (id) => ({
+        (place === null && !setup.whole_business ? loaded.places.map((p) => p.id) : [place])
+          .filter((id) => !since.includes(id))
+          .map((id) => ({
             key: `close-${id}`,
             href: `${base}/profit-and-loss?month=${ym}&property=${id ?? "all"}#close-month`,
             title: at(id, t("overview.close")),
             meta: t("overview.closeMeta", { month: formatMonth(month) }),
             word: t("overview.closeWord"),
             tone: "warning" as const,
-          }),
-        )
+          }))
       : []),
   ];
   if (!rows.length)

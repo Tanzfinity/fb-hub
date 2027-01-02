@@ -93,6 +93,7 @@ describe("one company", () => {
     const off = await card({}, { off: "business" });
     expect(off).not.toMatch(button(say.signInAgain));
     expect(off).toMatch(button(say.disconnect));
+    expect(off).not.toContain("each night");
     expect(await card(null)).toMatch(button(say.connect));
     expect(await card({}, { may_manage: false })).not.toContain("<button");
   });
@@ -110,4 +111,8 @@ describe("choosing the organisation", () => {
     expect(form("xero")).toContain("Xero still lists Taventra Hub");
     expect(form("mock_xero")).not.toContain("still lists");
   });
+});
+
+it("before disconnecting it says that months in use keep their figures", () => {
+  expect(say.disconnectAsk).toContain("keep them until you take them away under Accounts");
 });

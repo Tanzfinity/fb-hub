@@ -86,7 +86,7 @@ begin
           p := 500000 * pg_temp.dice(2); insert into private.fin_purchases (organisation_id, company_id, name, kind, planned_month, cost_pence, vat_pence, stage, approved_pence, authors) values (o, c, 'Oven', 'upkeep', '2027-02-01', p, p / 5, 'ordered', p, array[u]) returning id into i;
           insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on) values (i, 'Kitchen Supplies Ltd', p, p / 5, '2026-11-20', '2027-02-10'); insert into others values ('order', p * 6 / 5); w := 'order ' || p;
         elsif op = 13 then   -- a delivery
-          p := 1000 + pg_temp.dice(90000); d := today - pg_temp.dice(20);
+          p := 1000 + pg_temp.dice(90000); d := today - pg_temp.dice(45);
           insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, unit_cost_exact, supplier_id, batch_id, occurred_at, recorded_at) values (o, h, it, 'delivery', p, 0, 1, 1, su, gen_random_uuid(), d + interval '9 hours', d + interval '9 hours');
           insert into others values ('delivery', p, d); w := 'delivery ' || p;
         elsif op = 14 then   -- a monthly cost of February
@@ -180,9 +180,9 @@ begin
             -- of each price: what there is here, less the bills there
             ('purchase', (select coalesce(sum(z.price * greatest(0, z.n - (select count(*) from seen_bills q where q.kind = 'order' and q.total = z.price and q.day >= v_from))), 0) from (select q.price, count(*) as n from others q where q.kind = 'order' group by q.price) z)),
             ('regular', (select coalesce(sum(z.price * greatest(0, z.n - (select count(*) from seen_bills q where q.kind = 'power' and q.total = z.price and q.day >= v_from))), 0) from (select q.price, count(*) as n from others q where q.kind = 'regular' group by q.price) z)),
-            -- the oldest first; one that is past its supplier's days is not in the cash flow (so since Part 4, with and without Xero)
+            -- the oldest first
             ('delivery', (select coalesce(sum(greatest(0, least(z.price, z.upto - (select coalesce(sum(q.total), 0) from seen_bills q where q.kind = 'food' and q.day >= v_from)))), 0)
-              from (select q.price, q.day, sum(q.price) over (order by q.day, q.ctid) as upto from others q where q.kind = 'delivery') z where private.fin_workday(o, z.day + 30, -1) >= v_open))) q(what, want)
+              from (select q.price, q.day, sum(q.price) over (order by q.day, q.ctid) as upto from others q where q.kind = 'delivery') z))) q(what, want)
         loop
           if y.got <> y.want then return format('seed %s step %s: %s comes to %s, and really %s%s', p_seed, step, y.what, y.got, y.want, did); end if;
         end loop;

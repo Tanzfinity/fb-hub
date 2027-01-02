@@ -41,8 +41,8 @@ export function needsYou(places: NeedsPlace[], from: number): { list: Need[]; mo
 }
 
 export type AccountsNeed = {
-  /** stuck: nothing can be used as it is split. */
-  kind: "figures" | "unmatched" | "stuck";
+  /** signIn: nothing new is read until somebody signs in again. stuck: nothing can be used as it is split. */
+  kind: "signIn" | "figures" | "unmatched" | "stuck";
   link: string;
   company: string;
   /** The newest; null when it is about all of them. */
@@ -51,13 +51,17 @@ export type AccountsNeed = {
   more: number;
 };
 /**
- * New figures that a person has to look at, and accounts in use without a line. Only months that have ended: the one that runs
- * is different every day. Without pay access there are no months, so nothing is said.
+ * A connection that stopped working, new figures that a person has to look at, and accounts in use without a line. Only months that have ended: the one that runs
+ * is different every day. Without pay access there are no months, so nothing is said of figures.
  */
 export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
   return (w?.links ?? []).flatMap((l): AccountsNeed[] => {
+    const whole = (kind: AccountsNeed["kind"]): AccountsNeed[] => [
+      { kind, link: l.link, company: l.company_name, month: null, more: 0 },
+    ];
+    const lost = l.status === "sign_in_again" && l.off === null ? whole("signIn") : [];
     if (l.months && (l.blocked !== null || l.problem === "split_gone"))
-      return [{ kind: "stuck", link: l.link, company: l.company_name, month: null, more: 0 }];
+      return [...lost, ...whole("stuck")];
     const ended = (l.months ?? []).filter((m) => m.month < now);
     const need = (kind: AccountsNeed["kind"], list: ReadMonth[]): AccountsNeed[] => {
       const months = list.map((m) => m.month).sort();
@@ -74,6 +78,7 @@ export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
         : [];
     };
     return [
+      ...lost,
       ...need(
         "figures",
         ended.filter((m) => mayDo(l, m) === "use"),
@@ -85,3 +90,13 @@ export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
     ];
   });
 }
+
+/** The places whose accounts from Xero count in this month and are different there now: look at them before the month is closed. */
+export const changedSinceUsed = (w: Waiting | null, month: string): (string | null)[] =>
+  (w?.links ?? []).flatMap((l) =>
+    (l.months ?? [])
+      .filter((m) => m.month === month)
+      .flatMap((m) => m.parts)
+      .filter((p) => p.now_source === "link" && (p.state === "replaces" || p.state === "ends"))
+      .map((p) => p.location),
+  );

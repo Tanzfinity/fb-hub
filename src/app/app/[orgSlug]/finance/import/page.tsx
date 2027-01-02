@@ -76,7 +76,9 @@ export default async function FinanceImportPage({
     places[0];
   const manage = can(ws, "finance.manage");
   // Each connected company, for who manages Finance for the whole business (loadWaiting).
-  const waiting = await loadWaiting(ws);
+  // Spreadsheets need nothing of it: when it does not load, the rest of the page is still there.
+  const loaded = await loadWaiting(ws).catch(() => "failed" as const);
+  const waiting = loaded === "failed" ? null : loaded;
   const link = waiting?.links.find((l) => l.link === sp.accounts);
   const read = link?.months?.find((m) => m.month === `${sp.month}-01`);
   if (link && read) {
@@ -167,6 +169,11 @@ export default async function FinanceImportPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {loaded === "failed" ? (
+        <Alert tone="warning" live={false}>
+          {tl("linkNotLoaded")}
+        </Alert>
+      ) : null}
       {open
         ? null
         : waiting?.links.map((l) => (

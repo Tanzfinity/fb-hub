@@ -31,6 +31,16 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Fixed: what a split leaves with the whole company no longer makes the Overview hide the properties.
 - Put right: with a split in use, the Finance overview asked for budgeted costs of the business and then refused "Nothing was spent" (migration `20270211100025_fin_link_asked.sql`, suite 6/6).
 
+- After an independent review of the whole stage:
+  - Switched-off connections say so and no longer offer "Read now". A lost connection is in "Needs you" as "Xero needs a new sign-in".
+  - The next step is named after connecting. The question before disconnecting says that months in use keep their figures.
+  - A month that changed in Xero since it was used isn't called ready to close, and is not asked for in "Needs you".
+  - Somebody whose page is old, because another person changed the same thing, gets "Show it as it is now" instead of the same refusal at every try.
+  - A month that isn't over says "Not over yet" and no longer asks to be checked.
+  - A closed month whose accounts were split later, or that was closed on another company's accounts, no longer shows its whole profit as a difference.
+  - The downloaded profit and loss and the key figures say that the figures came from Xero, and when they were read.
+  - The pages of Finance stay when the figures from Xero don't load.
+
 ## Finance Part 5: bank balances and bills kept in Xero (02/01/2027, **not live**)
 
 - **Set-up → Xero → Bank balances and bills**, for each company: whether the cash flow reads its bank balances from Xero, and whether its bills are entered in Taventra Hub or in Xero, and from which day.
@@ -71,6 +81,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
   - Coming back from Xero always says what happened, also when you were signed out meanwhile. Cancelling the choice says what stays in Xero. Settings no longer shows the box to a business that never connected anything.
 - Migration `20270211100010`. Rollback: `docs/rollback/2027-02-11-fin-links.sql`.
 - Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
+
+## Cash flow: a delivery without a bill is still to pay (02/01/2027; not live)
+
+- **Cash flow:** a Stock delivery with no bill left the forecast on the day after its supplier days were over, so the bank looked fuller than it is. It now stays, "Delivered, no bill yet. Was due 19/01/2027", and counts today, until its bill is typed in or for the 90 days that Bills lists it.
+- Only where Stock counts the purchases and payments are recorded. A delivery that was due before the first month of recorded payments is taken as paid, as a bill of then is. A business that doesn't record payments sees no change.
+- What was paid on the day, for example by card, stays too until its receipt is typed in as a bill and marked as paid.
+- Migration `20270210100040`. Rollback: `docs/rollback/2027-02-10-fin-delivery-still-to-pay.sql`. The app doesn't change.
 
 ## Help pictures for the eight ideas (02/01/2027; live since 02/01/2027)
 

@@ -36,13 +36,18 @@ const IN_EBITDA = ["sales", "stock", "wages", "other", "property"] as const;
 
 export type HereCell = {
   pence: number | null;
-  /** What stands there without an amount. "none": nobody entered anything. */
-  word: Word | "none";
+  /** What stands there without an amount. "none": nobody entered anything. "whole": inside the accounts of the whole business. */
+  word: Word | "none" | "whole";
   estimate: boolean;
   /** A budgeted cost in it is not entered, or some of it is not known. */
   partial: boolean;
 };
-const NONE: HereCell = { pence: null, word: "none", estimate: false, partial: false };
+const without = (word: "none" | "whole"): HereCell => ({
+  pence: null,
+  word,
+  estimate: false,
+  partial: false,
+});
 export type Here = Record<Group | "ebitda" | "net", HereCell>;
 
 /** Why the two differ; messages: finance.links.figures.why. */
@@ -86,6 +91,14 @@ export function hereOf(
 ): Here {
   const rows = location === null && !part ? all : all.filter((r) => r.locationId === location);
   const places = location !== null ? [location] : part ? [] : inUse;
+  // accounts of the whole business replace what its properties have, and don't say which amount is whose
+  const NONE = without(
+    location !== null &&
+      !rows.length &&
+      all.some((r) => r.locationId === null && /^accounts(_and_|$)/.test(r.source))
+      ? "whole"
+      : "none",
+  );
   const view = buildView(rows, { place: location, seesPay: true, inUse: () => places });
   const some = (g: Group) => rows.some((r) => GROUPS[g].includes(lineSection(r.line)));
   const cell = (c: Cell, sign: 1 | -1): HereCell => ({
@@ -197,7 +210,7 @@ export function compare(
     else {
       const r = row(key, sum(inGroup(key)), here[key]);
       // nothing on either side says nothing
-      if (r.xero === null && r.here!.word === "none" && key !== "sales") continue;
+      if (r.xero === null && /^(none|whole)$/.test(r.here!.word) && key !== "sales") continue;
       rows.push(unlike ? r : { ...r, why: whyOf(key, r, part.now_source, open ? loose : null) });
     }
   }
@@ -244,12 +257,18 @@ export function addsUp(m: Pick<ReadMonth, "parts" | "own_pence">) {
 export const differsSince = (m: Pick<ReadMonth, "parts">) =>
   m.parts.some((p) => p.state === "locked" && p.now_source !== null);
 
-/** By how much a closed month is different since; null: nobody can say in one amount. */
+/** By how much the closed places of a month are different since; null: nobody can say in one amount. */
 export const closedDifference = (m: Pick<ReadMonth, "parts">) => {
-  const all = m.parts
-    .filter((p) => p.state !== "same" && p.state !== "left_out")
-    .map((p) => p.difference_pence);
-  const sum = all.reduce<number | null>((n, d) => (n === null || d === null ? null : n + d), 0);
+  const closed = m.parts.filter((p) => p.state === "locked");
+  // split in another way since: what stands at another place now is no difference
+  const moved =
+    closed.some((p) => p.accounts === 0) &&
+    m.parts.some((p) => p.state !== "locked" && p.accounts > 0);
+  const sum = moved
+    ? null
+    : closed
+        .map((p) => p.difference_pence)
+        .reduce<number | null>((n, d) => (n === null || d === null ? null : n + d), 0);
   // two differences that cancel each other are still differences
   return sum === 0 ? null : sum;
 };

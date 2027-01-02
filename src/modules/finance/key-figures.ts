@@ -354,7 +354,9 @@ function figures(v: PlView, n: Counts, actual: PlView = v): Figures {
       ? out("no_rooms_to_sell")
       : { value: marginBp(n.sold.value * n.available.per, n.available.value * n.sold.per)! };
   };
-  const wages = share(gopTerm("wages"));
+  const pay = share(gopTerm("wages"));
+  // a share of sales that are not whole is without them, and every account can have its line
+  const wages = pay.why?.key === "not_matched" && total.value === null ? total : pay;
   /** What each figure is without, of the costs that nobody entered or of the stock that is not known. */
   const without = (what: "unentered" | "unknown"): Figures["unentered"] => {
     const of = (...cells: (Cell | undefined)[]) => {
