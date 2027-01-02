@@ -239,7 +239,7 @@ describe("the night", () => {
     expect(of("fin_link_lost")).toEqual([{ p_link: LINK, p_key: KEY }]);
     expect(of("fin_link_read_done")[0].p_problem).toBe("sign_in_again");
   });
-  it("ended, switched off or split anew while it was read: no more calls, and never \"read\"", async () => {
+  it('ended, switched off or split anew while it was read: no more calls, and never "read"', async () => {
     const { send, of, asked } = setup({
       fin_link_claim: once(claim()),
       fin_link_save_read: "gone",

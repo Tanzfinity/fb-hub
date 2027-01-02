@@ -232,8 +232,8 @@ $q$),
                'use_figures'$q$),
     (21, 'public.fin_link_claim(text,uuid,uuid)', $q$'split', l.split_id, 'months', ($q$, $q$'split', l.split_id,
     -- the end of yesterday: a whole day, so that what is paid today is still ahead
-    'bank_day', case when l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
-    'bills_from', case when l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
+    'bank_day', case when (l.bank_read_at >= l.round_at) is not true and l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
+    'bills_from', case when (l.bills_read_at >= l.round_at) is not true and l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
     'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date, 'months', ($q$),
     (22, 'public.fin_save_bill(uuid,jsonb)', $q$  if n.company_id is null then raise exception 'Choose which company this bill belongs to.' using errcode = '22023'; end if;
 $q$, $q$  if n.company_id is null then raise exception 'Choose which company this bill belongs to.' using errcode = '22023'; end if;
@@ -276,7 +276,7 @@ begin
   update private.fin_links x set can_send = coalesce((o ->> 'can_send')::boolean, x.can_send), reads_bank = coalesce((o ->> 'reads_bank')::boolean, x.reads_bank), bills_in = coalesce(o ->> 'bills_in', x.bills_in),
     bills_from = case when o ? 'bills_in' then v_from else x.bills_from end, use_figures = coalesce(o ->> 'use_figures', x.use_figures),
     -- what was just switched on is read tonight, also when the company was read today
-    read_on = case when o ?| array['bills_in', 'reads_bank'] then null else x.read_on end, tries = case when o ?| array['bills_in', 'reads_bank'] then 0 else x.tries end, updated_at = clock_timestamp()
+    read_on = case when o ?| array['bills_in', 'reads_bank'] then null else x.read_on end, round_at = case when o ?| array['bills_in', 'reads_bank'] then null else x.round_at end, tries = case when o ?| array['bills_in', 'reads_bank'] then 0 else x.tries end, updated_at = clock_timestamp()
   where x.id = l.id returning * into l;
   perform private.fin_audit(p_org, 'update', 'fin_links', l.id, array(select k from jsonb_object_keys(o) k order by k));
   return l.updated_at::text;

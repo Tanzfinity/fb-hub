@@ -19,8 +19,8 @@ $q$, $q$  if n.company_id is null then raise exception 'Choose which company thi
 $q$),
     (2, 'public.fin_link_claim(text,uuid,uuid)', $q$'split', l.split_id, 'months', ($q$, $q$'split', l.split_id,
     -- the end of yesterday: a whole day, so that what is paid today is still ahead
-    'bank_day', case when l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
-    'bills_from', case when l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
+    'bank_day', case when (l.bank_read_at >= l.round_at) is not true and l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
+    'bills_from', case when (l.bills_read_at >= l.round_at) is not true and l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
     'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date, 'months', ($q$),
     (3, 'public.fin_links(uuid)', $q$'bills_in', l.bills_in, 'use_figures'$q$, $q$'bills_in', l.bills_in, 'bills_from', l.bills_from, 'sign_in_for', to_jsonb(private.fin_link_lacks(l)), 'bank_read_at', l.bank_read_at, 'bank_problem', l.bank_problem, 'bills_read_at', l.bills_read_at, 'bills_problem', l.bills_problem,
                'use_figures'$q$),

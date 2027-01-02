@@ -75,7 +75,7 @@ begin
     create function pg_temp.profit(p_user uuid, p_org uuid, p_loc uuid, p_month date) returns text language sql as $b$
       select pg_temp.r(p_user, format('select coalesce(sum(case when x.line like ''memo%%'' then 0 when x.line like ''sales%%'' or x.line in (''interest_received'', ''asset_sales'') then x.amount_pence else -x.amount_pence end), 0) from public.fin_profit_and_loss(%L, %L, %L, %L) x', p_org, p_loc, p_month, p_month)) $b$;
     create function pg_temp.counting(p_org uuid, p_month date) returns text language sql as $b$
-      select coalesce(string_agg(coalesce(y.name, 'business') || ' ' || i.source || case when i.part then ' part' else '' end || ' ' || coalesce((select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id)::text, 'empty'), ', ' order by y.name nulls last, i.link_id), 'none')
+      select coalesce(string_agg(coalesce(y.name, 'business') || ' ' || i.source || case when i.part then ' part' else '' end || ' ' || coalesce((select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id)::text, 'empty'), ', ' order by y.name nulls last, (select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id) nulls last, i.link_id), 'none')
       from private.fin_imports i left join public.locations y on y.id = i.location_id where i.organisation_id = p_org and i.month = p_month and i.ended_at is null $b$;
     create function pg_temp.file(p_user uuid, p_org uuid, p_loc uuid, p_month date, p_pence bigint) returns text language plpgsql as $b$
     declare k text := pg_temp.r(p_user, format('select public.fin_import(%L, %L, ''f.xlsx'', ''[]'', p_check => true) ->> ''seen''', p_org, p_loc));
@@ -382,8 +382,11 @@ begin
   r := pg_temp.read(l, m3, 'rooms income - 1200000, refund income - 0, power expenses - 50000'); if r <> 'changed' then v := v || ' read: ' || r; end if;
   if pg_temp.r(uo, format('select count(*) from public.fin_link_read_accounts(%L, %L)', a, pg_temp.month(uo, a, l, m3) ->> 'read')) <> '3' then v := v || ' an account at 0.00 is in the report'; end if;
   r := pg_temp.use(uo, a, l, m3, pg_temp.matches('- rooms sales_rooms, - refund sales_rooms', house, bras)); if pg_temp.counting(a, m3) <> 'business link 1150000' or pg_temp.profit(uo, a, null, m3) <> '1150000' then v := v || ' whole: ' || r || pg_temp.counting(a, m3); end if;
-  r := pg_temp.split(uo, a, l, jsonb_build_object('location', house)); perform pg_temp.read(l, m3, 'rooms income - 1200000, power expenses - 50000'); r := pg_temp.use(uo, a, l, m3);
-  if pg_temp.counting(a, m3) <> 'House link 1150000' then v := v || ' one property: ' || r || pg_temp.counting(a, m3); end if;
+  -- all at one property: when the company has no other in that month. The business then has accounts too, and nothing in them
+  update public.locations set archived_at = m3 - interval '5 days' where id = bras;
+  r := pg_temp.split(uo, a, l, jsonb_build_object('location', house)); perform pg_temp.read(l, m3, 'rooms income - 1200000, power expenses - 50000'); r := r || pg_temp.use(uo, a, l, m3);
+  update public.locations set archived_at = null where id = bras;
+  if pg_temp.counting(a, m3) <> 'House link 1150000, business link part empty' then v := v || ' one property: ' || r || pg_temp.counting(a, m3); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('15' || v); end if;
 
   -- 16 two companies in one business: each its own, side by side, and neither is the whole business
@@ -392,7 +395,7 @@ begin
   r := pg_temp.split(uc, c, lc1, jsonb_build_object('location', c1)); perform pg_temp.read(lc1, m1, 'rooms income - 500000'); r := pg_temp.use(uc, c, lc1, m1); if r not like '{%' then v := v || ' one: ' || r; end if;
   r := pg_temp.split(uc, c, lc2, jsonb_build_object('id', 'cat', 'name', 'Hotel', 'options', jsonb_build_array(jsonb_build_object('id', 'o2', 'name', 'Two', 'location', c2), jsonb_build_object('id', 'o3', 'name', 'Three', 'location', c3))));
   perform pg_temp.read(lc2, m1, 'rooms income o2 300000, rooms income o3 200000, pay expenses - 40000'); r := pg_temp.use(uc, c, lc2, m1, pg_temp.matches('- pay wages shared', null, null), '{"business": 9}');
-  if pg_temp.counting(c, m1) <> 'C one link 500000, C three link 200000, C two link 300000, business link part -40000' or pg_temp.profit(uc, c, null, m1) <> '960000' then v := v || ' both: ' || r || pg_temp.counting(c, m1); end if;
+  if pg_temp.counting(c, m1) <> 'C one link 500000, C three link 200000, C two link 300000, business link part -40000, business link part empty' or pg_temp.profit(uc, c, null, m1) <> '960000' then v := v || ' both: ' || r || pg_temp.counting(c, m1); end if;
   -- the first company gets a part of its own: two parts beside each other, and replacing one leaves the other
   r := pg_temp.split(uc, c, lc1, jsonb_build_object('id', 'cat', 'name', 'Hotel', 'options', jsonb_build_array(jsonb_build_object('id', 'o1', 'name', 'One', 'location', c1))));
   perform pg_temp.read(lc1, m1, 'rooms income o1 500000, power expenses - 7000, pay expenses - 1000'); r := pg_temp.use(uc, c, lc1, m1); if r not like '{%' then v := v || ' second part: ' || r; end if;

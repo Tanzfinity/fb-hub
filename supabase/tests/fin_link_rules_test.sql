@@ -74,7 +74,7 @@ begin
     create function pg_temp.profit(p_user uuid, p_org uuid, p_loc uuid, p_month date) returns text language sql as $b$
       select pg_temp.r(p_user, format('select coalesce(sum(case when x.line like ''memo%%'' then 0 when x.line like ''sales%%'' or x.line in (''interest_received'', ''asset_sales'') then x.amount_pence else -x.amount_pence end), 0) from public.fin_profit_and_loss(%L, %L, %L, %L) x', p_org, p_loc, p_month, p_month)) $b$;
     create function pg_temp.counting(p_org uuid, p_month date) returns text language sql as $b$
-      select coalesce(string_agg(coalesce(y.name, 'business') || ' ' || i.source || case when i.part then ' part' else '' end || ' ' || coalesce((select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id)::text, 'empty'), ', ' order by y.name nulls last, i.link_id), 'none')
+      select coalesce(string_agg(coalesce(y.name, 'business') || ' ' || i.source || case when i.part then ' part' else '' end || ' ' || coalesce((select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id)::text, 'empty'), ', ' order by y.name nulls last, (select sum(z.amount_pence) from private.fin_import_rows z where z.import_id = i.id) nulls last, i.link_id), 'none')
       from private.fin_imports i left join public.locations y on y.id = i.location_id where i.organisation_id = p_org and i.month = p_month and i.ended_at is null $b$;
     create function pg_temp.file(p_user uuid, p_org uuid, p_loc uuid, p_month date, p_pence bigint) returns text language plpgsql as $b$
     declare k text := pg_temp.r(p_user, format('select public.fin_import(%L, %L, ''f.xlsx'', ''[]'', p_check => true) ->> ''seen''', p_org, p_loc));
@@ -264,12 +264,13 @@ begin
 
   -- 7 a slow Xero: each try goes on where the last one stopped, and the company is read when no month is left
   begin
-    v := ''; update private.fin_links set read_on = (now() at time zone 'Europe/London')::date where id <> l; update private.fin_links set read_at = null, read_on = null, tried_on = null, tries = 0 where id = l;
-    select array_agg(y) into q2 from jsonb_array_elements_text(pg_temp.claim(l)::jsonb -> 'months') y; if cardinality(q2) <> 14 then v := v || ' first: ' || cardinality(q2); end if;
+    v := ''; update private.fin_links set read_on = (now() at time zone 'Europe/London')::date where id <> l; update private.fin_links set read_at = null, read_on = null, tried_on = null, tries = 0, reads_bank = true, bills_in = 'provider', bills_from = m3, scopes = scopes || array['accounting.reports.banksummary.read', 'accounting.invoices.read'] where id = l;
+    j := pg_temp.claim(l)::jsonb; if j ->> 'bank_day' is null or j ->> 'bills_from' is null then v := v || ' no bank: ' || j; end if; update private.fin_links set bank_read_at = clock_timestamp(), bills_read_at = clock_timestamp() where id = l;
+    select array_agg(y) into q2 from jsonb_array_elements_text(j -> 'months') y; if cardinality(q2) <> 14 then v := v || ' first: ' || cardinality(q2); end if;
     for n in 1..9 loop perform pg_temp.save(l, (q2[n] || '-01')::date, 'rooms income - 100'); end loop;
     perform pg_temp.svc(format('select public.fin_link_save_read(%L, ''w1'', %L, null, null, ''unreadable'')', l, (q2[10] || '-01')::date)); perform pg_temp.done(l, 'busy');
     if (select z.read_at from private.fin_links z where z.id = l) is not null then v := v || ' read too early'; end if;
-    update private.fin_links set reading_until = null where id = l; j := pg_temp.claim(null)::jsonb -> 'months'; if j is distinct from to_jsonb(q2[11:14]) then v := v || ' the night goes on: ' || coalesce(j::text, 'none'); end if;
+    update private.fin_links set reading_until = null where id = l; j := pg_temp.claim(null)::jsonb; if j ->> 'bank_day' is not null or j ->> 'bills_from' is not null then v := v || ' the bank again'; end if; j := j -> 'months'; if j is distinct from to_jsonb(q2[11:14]) then v := v || ' the night goes on: ' || coalesce(j::text, 'none'); end if;
     for n in 11..14 loop perform pg_temp.save(l, (q2[n] || '-01')::date, 'rooms income - 100'); end loop; perform pg_temp.done(l, 'busy');
     update private.fin_links set reading_until = null where id = l; j := pg_temp.claim(l)::jsonb -> 'months'; if j is distinct from '[]' then v := v || ' nothing left: ' || coalesce(j::text, 'none'); end if; perform pg_temp.done(l);
     if (select z.read_at from private.fin_links z where z.id = l) is null then v := v || ' never read'; end if;

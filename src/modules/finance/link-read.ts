@@ -4,8 +4,11 @@ import type { AccountsProviderKey, Section } from "@/core/integrations/accounts/
 import type { Area } from "./statement";
 import { matchOf, suggest, type Match, type MatchLine } from "./import/match";
 
-/** same: what counts is what was read. closed: the property was closed before. ends: the accounts in use have no successor. */
-export type PartState = "new" | "replaces" | "same" | "ends" | "locked" | "closed";
+/**
+ * same: what counts is what was read. left_out: that too, but accounts are matched "left out", so less counts than was read.
+ * closed: the property was closed before, or is no longer there. ends: the accounts in use have no successor.
+ */
+export type PartState = "new" | "replaces" | "same" | "left_out" | "ends" | "locked" | "closed";
 export type ReadPart = {
   /** null: the business. */
   location: string | null;
@@ -16,10 +19,14 @@ export type ReadPart = {
   not_matched: number;
   /** null: no accounts here. Missing, never £0. */
   pence: number | null;
+  /** How many of them are matched "left out", and what these would do to the profit. 0 and 0: none. */
+  left_out: number;
+  left_out_pence: number;
   /** Accounts that count there now; null with now_pence: a month that was closed on Taventra Hub's own figures. */
   now_source: "file" | "link" | null;
   now_pence: number | null;
   now_people: number | null;
+  /** What using them would change: pence without what is left out, less now_pence. */
   difference_pence: number | null;
 };
 export type ReadMonth = {
@@ -32,7 +39,10 @@ export type ReadMonth = {
   /** Of the last try. What was read before it stays, and can't be used until a reading is whole again. */
   problem: "does_not_add_up" | "unreadable" | null;
   difference_pence: number | null;
-  state: "waiting" | "same" | "locked" | "empty" | "not_read";
+  /** Why this month can't be used, in words; what blocks the link blocks each month too. */
+  blocked: string | null;
+  /** left_out: all of it is used, and accounts are left out of it. */
+  state: "waiting" | "same" | "left_out" | "locked" | "empty" | "not_read";
   parts: ReadPart[];
 };
 export type LinkReading = {
@@ -48,15 +58,27 @@ export type LinkReading = {
   read_at: string | null;
   reading: boolean;
   read_again_at: string | null;
-  problem: "busy" | "failed" | "not_set_up" | "split_gone" | "currency" | "sign_in_again" | null;
+  /** stopped: switched off or ended while it was read. busy: it goes on with the months that are left. */
+  problem:
+    | "busy"
+    | "failed"
+    | "not_set_up"
+    | "split_gone"
+    | "currency"
+    | "sign_in_again"
+    | "stopped"
+    | null;
   /** Why nothing of it can be used as it is split, in words. */
   blocked: string | null;
   split: {
     id: string;
     name: string;
-    options: { id: string; name: string; location: string }[];
+    /** location null: that property is no longer there, and the link is blocked. */
+    options: { id: string; name: string; location: string | null }[];
   } | null;
+  /** The one property that has all accounts. A name without it: that property is no longer there. */
   all_at: string | null;
+  all_at_name: string | null;
   /** Missing for a person who can't see pay: accounts can hold wages. */
   months?: ReadMonth[];
 };
@@ -120,6 +142,7 @@ export const peopleToSave = (people: { location: string | null; people: number |
 /** Whether a person can use this month now. The database asks again. */
 export const canUse = (l: LinkReading, m: ReadMonth) =>
   l.blocked === null &&
+  m.blocked === null &&
   m.problem === null &&
   m.state === "waiting" &&
   !m.parts.some((p) => p.state === "closed");

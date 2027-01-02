@@ -962,7 +962,7 @@ revoke all on function private.fin_cost_rows(uuid, uuid, date), private.fin_asse
 
 drop function public.fin_use_read(uuid, uuid, text, jsonb, jsonb), public.fin_link_waiting(uuid), public.fin_link_read_accounts(uuid, uuid), public.fin_link_places(uuid, date), public.fin_link_split(uuid, uuid, text, jsonb),
   public.fin_link_read_now(uuid, uuid), public.fin_link_claim(text, uuid, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text);
-drop function private.fin_link_night(), private.fin_link_due(private.fin_links), private.fin_link_use_alone(uuid), private.fin_link_apply(uuid, jsonb, jsonb), private.fin_link_seen(uuid), private.fin_link_blocked(uuid), private.fin_link_parts(uuid, date), private.fin_link_read_every(),
+drop function private.fin_link_night(), private.fin_link_asks_a_day(), private.fin_link_due(private.fin_links), private.fin_link_use_alone(uuid), private.fin_link_apply(uuid, jsonb, jsonb), private.fin_link_seen(uuid), private.fin_link_blocked(uuid, date), private.fin_link_parts(uuid, date), private.fin_link_read_every(),
   private.fin_import_run(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb, integer, uuid, boolean, date), private.fin_accounts_are_part(uuid, uuid, date), private.fin_import_current(uuid, uuid, uuid, boolean);
 drop trigger fin_links_reads_gone on private.fin_links;
 drop function private.tg_fin_link_reads_gone();
@@ -970,5 +970,5 @@ drop table private.fin_link_reads, private.fin_link_splits;
 drop index private.fin_imports_one_counts_idx;
 alter table private.fin_imports drop column part, drop column link_id, drop column source;      -- their checks and indexes go with them
 create unique index fin_imports_one_counts_idx on private.fin_imports using btree (organisation_id, location_id, month) nulls not distinct where ended_at is null;
-alter table private.fin_links drop column split_id, drop column split_name, drop column all_at, drop column used_at, drop column asked_at, drop column read_at, drop column read_on, drop column tried_on, drop column tries,
+alter table private.fin_links drop column split_id, drop column split_name, drop column all_at, drop column all_at_name, drop column round_at, drop column asks_on, drop column asks, drop column used_at, drop column asked_at, drop column read_at, drop column read_on, drop column tried_on, drop column tries,
   drop column job_id, drop column job_at, drop column read_worker, drop column reading_until, drop column read_problem;
