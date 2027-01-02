@@ -251,6 +251,7 @@ describe("what is read from Xero", () => {
     expect(gapWords(t, { gap: "link_typed", detail: "2026-12-10", n: 3 })).toContain("10/12/2026");
     expect(gapHref("link_old", "/f", true)).toBe("/f/setup/accounts");
     expect(gapHref("link_old", "/f", false)).toBeNull();
+    expect(gapHref("link_credits", "/f", true)).toBeNull();
     expect(gapHref("link_typed", "/f", false)).toBe("/f/costs");
     expect(gapHref("budget", "/f", false)).toBe("/f/budgets");
     expect(gapHref("pay_day", "/f", true)).toBeNull();

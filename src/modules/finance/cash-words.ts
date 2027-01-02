@@ -290,7 +290,7 @@ export const gapHref = (gap: string, finance: string, manages: boolean): string 
     ? `${finance}/budgets`
     : gap === "link_typed" || gap === "link_back"
       ? `${finance}/costs`
-      : gap.startsWith("link_") && manages
+      : gap.startsWith("link_") && gap !== "link_credits" && manages
         ? `${finance}/setup/accounts`
         : null;
 /** Which question of the set-up answers it. */

@@ -180,8 +180,8 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 
 **Produces:** `fin_bank_accounts.link_id, external_id`; `private.fin_link_bills` (`link_id`, `external_id`, `supplier_name`, `number`, `bill_date`, `due_date`, `owed_pence`, `status`), open bills only.
 
-- [ ] Failing suite: C1 a balance read from Xero counts like a typed one and says where it came from; C2 a later typed balance wins for its day; C3 with bills in Xero, their open bills are in the cash flow once and no new bill can be typed for that company, with the reason; C4 changing the choice asks for a date and counts no bill on both sides; C5 the `finance.cash`, whole-business and pay rules of the cash flow stay as they are; C6 bills paid in Xero leave the list.
-- [ ] The label says "Balance in Xero", because the ledger can differ from the bank. Commit. **Review; pictures to the owner.**
+- [x] Failing suite: C1 a balance read from Xero counts like a typed one and says where it came from; C2 a later typed balance wins for its day; C3 with bills in Xero, their open bills are in the cash flow once and no new bill can be typed for that company, with the reason; C4 changing the choice asks for a date and counts no bill on both sides; C5 the `finance.cash`, whole-business and pay rules of the cash flow stay as they are; C6 bills paid in Xero leave the list.
+- [x] The label says "Balance in Xero", because the ledger can differ from the bank. Commit. **Review; pictures to the owner.**
 
 ### Task 7: Send approved bills as drafts
 

@@ -6,7 +6,7 @@ import { isBuilt } from "@/core/integrations/accounts/provider";
 import { moneyNotices } from "../link-money";
 import type { Links } from "../links";
 import { ConnectButton } from "./link-forms";
-import { BankSwitch, BillsPlace } from "./link-money-forms";
+import { LinkMoneyForm } from "./link-money-forms";
 
 /** What the cash flow takes from the accounting software: the bank balances, and the bills where they are kept there. */
 export async function LinkMoney({
@@ -20,7 +20,6 @@ export async function LinkMoney({
   const link = company.link;
   if (!link || link.status !== "connected" || !isBuilt("bank") || !isBuilt("bills")) return null;
   const notices = moneyNotices(link);
-  const at = { orgSlug, link: link.id, seen: link.seen, name: company.name };
   return (
     <section aria-label={`${t("title")}, ${company.name}`} className="border-border border-t">
       <BoxBody>
@@ -58,12 +57,11 @@ export async function LinkMoney({
         ]}
       />
       <BoxBody>
-        <BankSwitch {...at} on={link.reads_bank} />
-        <BillsPlace
+        <LinkMoneyForm
           key={link.seen}
-          {...at}
-          place={link.bills_in}
-          from={link.bills_from}
+          orgSlug={orgSlug}
+          link={link}
+          name={company.name}
           today={londonToday()}
         />
       </BoxBody>

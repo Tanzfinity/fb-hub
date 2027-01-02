@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: bank balances and bills kept in Xero (02/01/2027, **not live**)
+
+- **Set-up → Xero → Bank balances and bills**, for each company: whether the cash flow reads its bank balances from Xero, and whether its bills are entered in Taventra Hub or in Xero, and from which day.
+- **Bank:** the balance at the end of the day before, labelled "Balance in Xero", because the books can differ from the bank. A balance that somebody types wins for its day. Credit cards are left out. An account without a balance in Xero has none: never £0.
+- **Bills:** unpaid bills in Xero are in the cash flow on their due day, and a part payment since the balance counts once. From the chosen day a bill of that company can't be typed in, and the form says why. No bill counts on both sides of that day.
+- A bill on a wages account is never in the forecast, and one whose account isn't matched yet counts as another cost with a notice. The cash flow stays for people with access to pay.
+- The forecast says what it can't know: bills not read yet, bills that can't be used, credit notes in Xero, and unpaid bills that stay in Xero when a business goes back to typing them.
+- Xero's balance sheet is for the end of a month, so the bank summary is read instead; the permission asked for when signing in changed with it. Xero itself has not been tried, and its documentation has no example of that report.
+- Migration `20270211100030`. Rollback: `docs/rollback/2027-02-11-fin-link-cash.sql`.
+
 ## Finance Part 5: reading the accounts from Xero, the part behind the screens (02/01/2027, **not live**)
 
 - Each night the last 14 months of every connected company are read from Xero. Nothing counts until a person uses the figures; the screens for that come next, so nothing is offered yet.

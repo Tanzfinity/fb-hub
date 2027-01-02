@@ -23203,10 +23203,6 @@
         "billsHere": "Taventra Hub",
         "billsRead": "Xero, from {day}. Last read {when}",
         "billsNotRead": "Xero, from {day}. Not read yet",
-        "bankOn": "Read bank balances from Xero",
-        "bankOnHint": "Every night, the balance at the end of the day before. Accounts you typed in with the same name are joined; the others are closed, so that no money counts twice.",
-        "bankOff": "Stop reading bank balances",
-        "billsChange": "Change where bills are kept",
         "billsWhich": "Where do you enter this company’s bills?",
         "inHub": "In Taventra Hub",
         "inHubHint": "Type them or send a photo.",
@@ -23218,7 +23214,6 @@
         "chooseDay": "Choose the day from which the bills are kept in Xero.",
         "savedRead": "Saved, and read from Xero.",
         "savedLater": "Saved. Xero couldn’t be read just now, so it is read later.",
-        "savedBankOff": "Saved. Bank balances are typed in here again.",
         "savedBillsHere": "Saved. Bills are kept in Taventra Hub again. Type in those that are not paid yet: the cash flow no longer counts the ones in Xero.",
         "notice": {
           "signInBank": "Xero hasn’t allowed Taventra Hub to read bank balances yet. Sign in again to allow it.",
@@ -23230,7 +23225,14 @@
           "billsUnreadable": "The bills from Xero couldn’t be understood. The last ones stay."
         },
         "keptTitle": "Bills kept in Xero",
-        "kept": "{company}: bills dated from {day} on are entered in Xero and can’t be typed here. The cash flow reads them from there."
+        "kept": "{company}: bills dated from {day} on are entered in Xero and can’t be typed here. The cash flow reads them from there.",
+        "bankWhich": "Where does the cash flow get this company’s bank balances?",
+        "bankHere": "Typed in",
+        "bankHereHint": "You enter them in the cash flow.",
+        "bankThere": "Read from Xero",
+        "bankThereHint": "Every night, as they were at the end of the day.",
+        "bankFirst": "The first time, accounts you typed in with the same name as in Xero are joined. The others are closed, so that no money counts twice.",
+        "saved": "Saved."
       }
     },
     "notes": {
