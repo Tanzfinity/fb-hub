@@ -139,7 +139,7 @@ describe("organisations", () => {
     ]);
     expect(transport.mock.calls.map(([c]) => c.headers["xero-tenant-id"])[1]).toBe(B);
   });
-  it("one that may not be opened is left out, unless it is the only one", async () => {
+  it("one that this person may not open any more is left out, and so is the last one", async () => {
     const closed =
       (ids: string[]): Transport =>
       async (r) =>
@@ -149,12 +149,25 @@ describe("organisations", () => {
     const all = (await setup(practiceTransport).xero.organisations(KEYS)).map((o) => o.id);
     const some = await setup(closed([B])).xero.organisations(KEYS);
     expect(some.map((o) => o.id)).toEqual(all.slice(1));
-    expect((await failure(setup(closed(all)).xero.organisations(KEYS))).code).toBe("config");
+    expect(await setup(closed(all)).xero.organisations(KEYS)).toEqual([]);
   });
   it("one that is no longer joined is null, and is not asked for", async () => {
     const { xero, transport } = setup(practiceTransport);
     expect(await xero.organisation(KEYS, "somebody-else")).toBeNull();
     expect(transport).toHaveBeenCalledTimes(1);
+  });
+  it("one that Xero lists and refuses is null too; any other fault is a fault", async () => {
+    const answer = (status: number) =>
+      setup(async (r) =>
+        r.headers["xero-tenant-id"] ? { status, text: "" } : practiceTransport(r),
+      ).xero.organisation(KEYS, B);
+    expect(await answer(403)).toBeNull();
+    for (const [status, code] of [
+      [401, "auth"],
+      [404, "validation"],
+      [500, "fault"],
+    ] as const)
+      expect((await failure(answer(status))).code).toBe(code);
   });
   it("the splits leave out what is archived", async () => {
     const [d] = await setup(practiceTransport).xero.splits(KEYS, B);
@@ -326,6 +339,40 @@ describe("X4 the key of a link", () => {
       "fault",
     );
     expect(down.lost).not.toHaveBeenCalled();
+  });
+  it("tries three times to keep a new key, because the old one is soon dead", async () => {
+    const sleep = vi.fn(async () => {});
+    const s = store([{ state: "renew", key: raw }]);
+    s.keep.mockRejectedValueOnce(new Error("blip")).mockRejectedValueOnce(new Error("blip"));
+    expect(await withKeys(setup([json(fresh)]).xero, s, async (k) => k.access, sleep)).toBe("a2");
+    expect(s.keep).toHaveBeenCalledTimes(3);
+    expect(new Set(s.keep.mock.calls.map(([k]) => k)).size).toBe(1);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    const down = store([{ state: "renew", key: raw }]);
+    down.keep.mockRejectedValue(new Error("down"));
+    const work = vi.fn(async () => 1);
+    await expect(withKeys(setup([json(fresh)]).xero, down, work, sleep)).rejects.toThrow("down");
+    expect(down.keep).toHaveBeenCalledTimes(3);
+    expect(work).not.toHaveBeenCalled();
+  });
+  it("overtaken by another worker, it goes on with that one's key", async () => {
+    const other = packKeys({ ...KEYS, access: "OTHER" });
+    const s = store(
+      [
+        { state: "renew", key: raw },
+        { state: "ready", key: other },
+      ],
+      false,
+    );
+    expect(await withKeys(setup([json(fresh)]).xero, s, async (k) => k.access)).toBe("OTHER");
+    // never for ever: each try takes a new key from Xero
+    const always = store(
+      Array.from({ length: 9 }, () => ({ state: "renew" as const, key: raw })),
+      false,
+    );
+    const { xero, transport } = setup(Array.from({ length: 9 }, () => json(fresh)));
+    expect((await failure(withKeys(xero, always, async () => 1))).code).toBe("timeout");
+    expect(transport).toHaveBeenCalledTimes(2);
   });
   it("waits for the worker that renews, and gives up in the end", async () => {
     const sleep = vi.fn(async () => {});

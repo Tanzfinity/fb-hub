@@ -199,6 +199,15 @@ describe("R1 coming back", () => {
         }),
         "none",
       ],
+      [
+        async (r: Parameters<Transport>[0]) =>
+          r.url.includes("token")
+            ? { status: 200, text: token }
+            : r.headers["xero-tenant-id"]
+              ? { status: 403, text: "" }
+              : practiceTransport(r),
+        "none",
+      ],
       [async () => ({ status: 400, text: '{"error":"invalid_grant"}' }), "over"],
       [async () => ({ status: 503, text: "SECRET" }), "failed"],
       [
@@ -243,6 +252,14 @@ describe("checking now", () => {
     const { send, calls } = setup({
       ...answers,
       fin_link_take_key: [{ state: "ready", key: KEY, external_id: "gone" }],
+    });
+    expect((await send(check)).body).toEqual({ left: 19, error: "sign_in_again" });
+    expect(calls.at(-1)).toEqual(["service", "fin_link_lost", { p_link: LINK, p_key: KEY }]);
+  });
+  it("Xero lists it and refuses it (the person lost access, or it is closed): sign in again", async () => {
+    const { send, calls } = setup(answers, {
+      transport: async (r) =>
+        r.headers["xero-tenant-id"] ? { status: 403, text: "" } : practiceTransport(r),
     });
     expect((await send(check)).body).toEqual({ left: 19, error: "sign_in_again" });
     expect(calls.at(-1)).toEqual(["service", "fin_link_lost", { p_link: LINK, p_key: KEY }]);

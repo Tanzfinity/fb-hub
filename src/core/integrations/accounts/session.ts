@@ -35,7 +35,19 @@ export async function withKeys<T>(
   work: (keys: Keys, org: string) => Promise<T>,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
 ): Promise<T> {
+  /** The old key is dead half an hour after Xero gave the new one, so one failed save is not the end. */
+  async function keep(raw: string, expiresAt: string) {
+    for (let tries = 1; ; tries++) {
+      try {
+        return await store.keep(raw, expiresAt);
+      } catch (e) {
+        if (tries === 3) throw e;
+        await sleep(500 * tries);
+      }
+    }
+  }
   async function open(refused: string | null) {
+    let overtaken = false;
     for (let tries = 0; ; tries++) {
       let t = await store.take(false);
       // another worker may have renewed it since: then that one is tried, not renewed again
@@ -60,9 +72,10 @@ export async function withKeys<T>(
         throw new LinkEnded("sign_in_again");
       }
       const raw = packKeys(fresh);
-      // ended, or signed in again, while Xero was answering
-      if (!(await store.keep(raw, fresh.expiresAt))) throw new LinkEnded("off");
-      return { raw, keys: fresh, org: t.external_id };
+      if (await keep(raw, fresh.expiresAt)) return { raw, keys: fresh, org: t.external_id };
+      // ended, signed in again or renewed by another worker while Xero was answering: asking again says which
+      if (overtaken) throw new IntegrationError("timeout", "another worker keeps renewing the key");
+      overtaken = true;
     }
   }
 

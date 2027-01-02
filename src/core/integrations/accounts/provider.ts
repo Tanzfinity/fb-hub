@@ -96,7 +96,7 @@ export interface AccountsProvider {
   renew(keys: Keys): Promise<Keys>;
   /** Everything this sign-in may open. */
   organisations(keys: Keys): Promise<Organisation[]>;
-  /** One of them; null: it is no longer joined to Taventra Hub over there. */
+  /** One of them; null: over there it is no longer joined to Taventra Hub, or no longer open to who signed in. */
   organisation(keys: Keys, org: string): Promise<Organisation | null>;
   splits(keys: Keys, org: string): Promise<Split[]>;
   /** month: YYYY-MM. Each account once (once for each option with a split), and the sum is the report's own net profit. */
