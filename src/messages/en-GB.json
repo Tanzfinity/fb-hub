@@ -27876,6 +27876,7 @@
         "notApproved": "Not approved yet"
       },
       "none": "No bills have gone to Xero yet.",
+      "longList": "This many bills can take a few days. Xero lets Taventra Hub do only so much in a day, and the rest goes by itself after that.",
       "offNote": "Sending is off. Bills that were sent are still read every night.",
       "byHandTitle": "{n, plural, one {# bill goes only when you send it} other {# bills go only when you send them}}",
       "byHandHint": "A bill goes to Xero by itself once somebody has approved it here. These needed no approval, so Taventra Hub waits for you. Tick those that should go as drafts.",

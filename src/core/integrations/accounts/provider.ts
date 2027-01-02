@@ -139,6 +139,8 @@ export interface AccountsProvider {
     from: string,
     paidFrom: string,
   ): Promise<{ bills: Bill[]; skipped: number }>;
+  /** Calls that are left of the day's allowance, as last heard; null: not said. */
+  callsLeft?(): number | null;
   /** What a draft is made of: accounts, VAT rates, the locked day. Once for a round. */
   sendFacts(keys: Keys, org: string): Promise<SendFacts>;
   /** Bills (or credit notes) within a month of this day, and any with this number. Deleted and voided ones are not in it. */

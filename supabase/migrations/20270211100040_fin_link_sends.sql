@@ -467,12 +467,13 @@ begin
 end;
 $$;
 
+-- "day": the calls that Xero allows for a day are used up, so nobody tries for two hours.
 create function public.fin_send_close_round(p_link uuid, p_worker text, p_problem text default null)
 returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
   update private.fin_link_sends s set state = 'waiting' from private.fin_links l where l.id = p_link and l.send_worker = p_worker and s.link_id = l.id and s.state = 'sending';
-  update private.fin_links x set send_worker = null, send_until = null, send_problem = p_problem where x.id = p_link and x.send_worker = p_worker;
+  update private.fin_links x set send_worker = null, send_until = case when p_problem = 'day' then now() + interval '2 hours' end, send_problem = case when p_problem = 'day' then 'busy' else p_problem end where x.id = p_link and x.send_worker = p_worker;
   return found;
 end;
 $$;

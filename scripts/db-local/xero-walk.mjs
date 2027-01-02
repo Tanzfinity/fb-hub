@@ -1003,7 +1003,9 @@ async function money() {
     const paid = Xero.sum(d).paid;
     const total = p.net + p.vat;
     if (here > total) fail(`#${p.n}: ${here} of ${total} paid here`, p);
-    if (from > paid) fail(`#${p.n}: ${from} recorded from Xero, which has ${paid}`, p);
+    // one that a person sent to both has its payments of the first as well
+    if (from > paid && docsOf(p, both).length < 2)
+      fail(`#${p.n}: ${from} recorded from Xero, which has ${paid}`, p);
     const books = rows
       .filter((r) => r.books !== "f" && r.books !== false)
       .reduce((t, r) => t + r.pence, 0);

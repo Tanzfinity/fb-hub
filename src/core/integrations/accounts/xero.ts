@@ -67,15 +67,21 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   const mostWait = deps.mostWait ?? 30;
 
+  let left: number | null = null;
+
   /** One call; "too many calls" waits as long as Xero says, up to three times, unless it is the day's allowance. */
   async function call(part: string, request: Parameters<Transport>[0]) {
     for (let tries = 1; ; tries++) {
       const answer = await deps.transport(request);
-      if (answer.status !== 429) return answer;
       const head = answer.headers ?? {};
+      const day = Number(head["x-daylimit-remaining"] ?? NaN);
+      if (Number.isFinite(day)) left = day;
+      if (answer.status !== 429) return answer;
       const wait = Number(head["retry-after"] ?? "60");
-      if (head["x-rate-limit-problem"]?.toLowerCase() === "day")
+      if (head["x-rate-limit-problem"]?.toLowerCase() === "day") {
+        left = 0;
         throw new IntegrationError("rate_limited", "the day's calls are used up");
+      }
       if (tries === 3 || !(wait >= 0 && wait <= mostWait))
         throw new IntegrationError("rate_limited", part);
       await sleep(wait * 1000);
@@ -259,6 +265,8 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
         })),
       } satisfies SendFacts;
     },
+
+    callsLeft: () => left,
 
     async near(keys, org, { credit, number, billDate }) {
       const part = "looking for a bill";

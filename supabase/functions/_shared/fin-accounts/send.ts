@@ -56,6 +56,8 @@ export type SendTask =
     };
 type Look = Extract<SendTask, { kind: "send" | "look" }>;
 
+/** Xero allows 1,000 calls a day for an organisation. These stay for the reading at night. */
+const KEPT_CALLS = 150;
 const MOST_PHOTO = 10 * 1024 * 1024;
 const PHOTO_KINDS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -163,7 +165,8 @@ export async function sendRound(
   try {
     facts = await keyed((k, org) => provider.sendFacts(k, org));
   } catch (e) {
-    return endsRound(e) ?? "failed";
+    const why = endsRound(e) ?? "failed";
+    return why === "busy" && provider.callsLeft?.() === 0 ? "day" : why;
   }
   await ask("fin_send_facts", {
     p_link: link,
@@ -334,9 +337,11 @@ export async function sendRound(
     return null;
   }
 
+  const dayFull = () => (provider.callsLeft?.() ?? KEPT_CALLS) < KEPT_CALLS;
   // a bill that comes back again and again must not keep a round busy
   const seen = new Map<string, number>();
   while (Date.now() < until) {
+    if (dayFull()) return "day";
     const t = await ask<SendTask | null>("fin_send_next", {
       p_link: link,
       p_worker: worker,
@@ -348,7 +353,7 @@ export async function sendRound(
     seen.set(t.send + t.kind, times);
     const why =
       t.kind === "photo" ? await file(t) : t.kind === "remove" ? await remove(t) : await bill(t);
-    if (why !== null) return why;
+    if (why !== null) return why === "busy" && dayFull() ? "day" : why;
   }
   return "busy";
 }

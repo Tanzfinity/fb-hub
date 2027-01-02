@@ -363,6 +363,35 @@ describe("one bill", () => {
     expect(a.world.puts()).toHaveLength(1);
     expect(a.problem()).toEqual(["failed"]);
   });
+  it("keeps enough of Xero's calls of the day for the reading at night, and pauses", async () => {
+    for (const [left, sends, problem] of [
+      ["1000", 1, null],
+      ["149", 0, "day"],
+    ] as const) {
+      const world = xero();
+      const a = setup([task()], {
+        ...world,
+        transport: vi.fn<Transport>(async (q) => ({
+          ...(await world.transport(q)),
+          headers: { "x-daylimit-remaining": left },
+        })),
+      });
+      await a.send(job);
+      expect(world.made).toHaveLength(sends);
+      expect(a.problem()).toEqual([problem]);
+    }
+    const world = xero();
+    const a = setup([task()], {
+      ...world,
+      transport: vi.fn<Transport>(async (q) =>
+        /Invoices/.test(q.url)
+          ? { status: 429, text: "", headers: { "x-rate-limit-problem": "day" } }
+          : world.transport(q),
+      ),
+    });
+    await a.send(job);
+    expect(a.problem()).toEqual(["day"]);
+  });
   it("the same bill again and again does not keep a round busy", async () => {
     const a = setup(Array(50).fill(task()), xero(400));
     await a.send(job);

@@ -91,6 +91,8 @@ export async function BillsInXero({
       ) : null}
       <BoxBody>
         {rows.length ? null : <p>{t("none")}</p>}
+        {/* about a day's work: Xero allows 1,000 calls, and a bill takes six */}
+        {sends.on_the_way > 100 ? <p>{t("longList")}</p> : null}
         {await SendsUnread({ sends })}
         <p className="text-muted-foreground text-sm">
           {t("never")}

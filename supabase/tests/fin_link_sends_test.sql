@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 7 and 8 (S1 to S8, B1 to B6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- A table stands for Xero, so "once" is counted there. LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail. A random sequence of everything here is in fin_link_sends_walk_test.sql, races in scripts/db-local/races.sh.
--- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/30)".
+-- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/32)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -537,6 +537,28 @@ begin
   if pg_temp.r(un, format('select public.fin_bill_sending(%L, %L)', a, b1)) like '%2026-12-21%' or pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)) not like '%2026-12-21%' then v := v || ' the day'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23e' || v); end if;
 
+  -- 23g the calls that Xero allows for a day are used up: no round for two hours, and it is no fault that somebody has to see to
+  v := '';
+  b1 := pg_temp.bill(a, co, uo, 'Day Full', 'D-1', 100); perform pg_temp.svc(format('select public.fin_send_open(''w'', %L)', l)); r := pg_temp.svc(format('select public.fin_send_close_round(%L, ''w'', ''day'')', l));
+  if r not in ('t', 'true') or pg_temp.svc(format('select public.fin_send_open(''w'', %L)', l)) <> '' or private.fin_send_due((select z from private.fin_links z where z.id = l)) or (select z.send_problem from private.fin_links z where z.id = l) <> 'busy' then v := v || ' ' || r; end if;
+  update private.fin_links z set send_until = now() - interval '1 minute' where z.id = l; r := pg_temp.round(l); if r <> 'sent>sent' then v := v || ' later: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('23g' || v); end if;
+
+  -- 23h somebody of one property: its bills only, in the list, on the page, and to send; without two steps, or as nobody, nothing
+  v := '';
+  insert into public.locations (organisation_id, name) values (a, 'Annexe') returning id into u; insert into private.fin_location_companies (organisation_id, location_id, company_id) select a, u, co on conflict do nothing;
+  i := gen_random_uuid(); insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at) values (i, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fs-one-' || sfx || '@example.test', now(), now(), now());
+  insert into public.roles (organisation_id, key, name) values (a, 'one_place', 'one_place') returning id into b5; insert into public.role_permissions (organisation_id, role_id, permission_key) select a, b5, k from unnest(array['finance.view', 'finance.bills']) k;
+  insert into public.memberships (organisation_id, user_id, role_id) values (a, i, b5) returning id into b4; insert into public.employee_assignments (organisation_id, membership_id, location_id) values (a, b4, u);
+  b1 := pg_temp.bill(a, co, uo, 'Annexe Bill', 'AN-1', 100, 0, jsonb_build_object('location_id', u), 'not_needed'); b2 := pg_temp.bill(a, co, uo, 'House Bill', 'HO-1', 100, 0, jsonb_build_object('location_id', house), 'not_needed'); b3 := pg_temp.bill(a, co, uo, 'Shared Bill', 'SH-1', 100, 0, '{}', 'not_needed');
+  r := pg_temp.r(i, format('select public.fin_sends(%L)', a)); if r !~ 'Annexe Bill' or r ~ 'House Bill|Shared Bill|Same Ltd' then v := v || ' the list: ' || left(r, 300); end if;
+  foreach q in array array[b2::text, b3::text] loop if pg_temp.r(i, format('select public.fin_bill_sending(%L, %L)', a, q)) not like 'ERR 22023 That bill was not found%' or pg_temp.r(i, format('select public.fin_send_bills(%L, array[%L]::uuid[])', a, q)) not like 'ERR 22023 That bill was not found%' then v := v || ' others'; end if; end loop;
+  if pg_temp.r(i, format('select public.fin_send_bills(%L, array[%L, %L]::uuid[])', a, b1, b2)) not like 'ERR%' or exists (select 1 from private.fin_link_sends s where s.bill_id = b1) then v := v || ' half a list'; end if;
+  if pg_temp.r(i, format('select public.fin_send_bills(%L, array[%L]::uuid[])', a, b1)) <> '1' then v := v || ' its own'; end if;
+  if pg_temp.r(null, format('select public.fin_sends(%L)', a), 'aal1', 'anon') not like nope or pg_temp.r(null, format('select public.fin_link_save_sent(%L, ''r'', ''[]'', now())', l), 'aal1', 'anon') not like nope or pg_temp.r(uo, format('select public.fin_send_start(%L, ''w'')', a)) not like nope then v := v || ' nobody'; end if;
+  perform pg_temp.round(l);
+  if v = '' then passed := passed + 1; else fails := fails || ('23h' || v); end if;
+
   -- 23f another organisation: one that was perhaps sent to the first, or that somebody added there, doesn't go to the second by itself
   v := '';
   b1 := pg_temp.bill(a, co, uo, 'Move Lost', 'V-1', 700); perform pg_temp.round(l, 'made'); update private.fin_link_sends s set started_at = null, state = 'needs_you', reason = 'lost' where s.bill_id = b1;
@@ -567,6 +589,6 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/30): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/30)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/32): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/32)', passed;
 end $t$;

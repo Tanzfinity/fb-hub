@@ -252,6 +252,10 @@ describe("the list", () => {
     expect(await list({})).toContain(m.none);
     expect(await list({ on: false })).toContain(m.offNote);
   });
+  it("says that a long list takes longer than a day's calls", async () => {
+    expect(await list({ on_the_way: 300 })).toContain(m.longList);
+    expect(await list({ on_the_way: 30 })).not.toContain(m.longList);
+  });
   it("names what each needs, and offers the ticked list", async () => {
     const row = {
       needs: true,
