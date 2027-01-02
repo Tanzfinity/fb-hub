@@ -11,15 +11,16 @@ Nothing here says that Xero has approved, checked or certified Taventra Hub. It 
 | Read | Name and currency of the organisation, its accounts, tracking categories, VAT rates and lock date; the profit and loss of the last 14 months | Once somebody connects it, every night |
 | Read, if the business chooses it | The balance of each bank account in Xero, without bank account numbers | Every night |
 | Read, if the business chooses it | Bills that are entered in Xero: supplier's name, number, dates, amounts, VAT, account and payments | Every night |
-| Sent, if the business chooses it | Approved bills as drafts: supplier's name, number, dates, amounts, VAT, account, part of the business, and the photos or files of the bill | Once a bill is approved, or when a person presses "Send to Xero" |
+| Sent, if the business chooses it | Approved bills as drafts: supplier's name, number, dates, amounts, VAT, account, part of the business, the photos or files of the bill, a mark of ours ("Taventra Hub" and a code) and a link to the bill in Taventra Hub, which only the business's own users can open | Once a bill is approved, or when a person presses "Send to Xero" |
 | Looked up | The suppliers in Xero with that name, and bills there that look the same, so that nothing is added twice | Just before a bill is sent |
+| Taken away, if the business voids the bill here | The draft that we sent, and only while nobody has approved, paid or changed it in Xero | At the next round |
 | Read back | Whether those bills were approved, paid, changed, voided or deleted in Xero | Every night |
-| Never | Notes on a bill and the names of Taventra Hub's users are not sent. Nothing is approved, paid or changed in Xero. Xero's payroll and the transactions of its bank accounts are not read | |
+| Never | Notes on a bill and the names of Taventra Hub's users are not sent. Nothing is approved or paid in Xero, and nothing that we did not send is changed there. Xero's payroll and the transactions of its bank accounts are not read | |
 
 - Each business uses its own Xero, on its own agreement with Xero. Somebody there signs in on Xero's own page, and Taventra Hub never gets the password.
 - Accounts can hold wages in total. In Taventra Hub only people with pay access see them.
 - **Personal data:** a supplier can be a sole trader, and a bill or its photo can show a name, an address, a phone number or bank details. An account in Xero can be named after a person.
-- **Disconnecting** deletes the key, the months that were only read and the bills that were read from Xero. What stays: months that somebody used in the profit and loss, bank balances already in the cash flow, and, for each bill that was sent, how it last stood. Bills already in Xero stay there, and the business deletes them there.
+- **Disconnecting** deletes the key, the months that were only read and the bills that were read from Xero. What stays: months that somebody used in the profit and loss, bank balances already in the cash flow with the names of the accounts, the name of the organisation, and, for each bill that was sent, how it last stood (supplier, number, dates, amounts, payments) and which supplier and account people chose for it. Questions about a bill that were still open go, with the bills of Xero that they showed. Bills already in Xero stay there, and the business deletes them there.
 - **AI:** nothing that was read from Xero, or sent there, is given to the Assistant or to any AI provider.
 
 ## 1. What a business agrees to when it connects (proposed: above the button "Connect to Xero", and in the DPA, clause 3.2)

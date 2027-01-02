@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 7 and 8 (S1 to S8, B1 to B6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- A table stands for Xero, so "once" is counted there. LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail. A random sequence of everything here is in fin_link_sends_walk_test.sql, races in scripts/db-local/races.sh.
--- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/33)".
+-- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (34/34)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -28,7 +28,7 @@ begin
     create temporary sequence xe_n;
     create function pg_temp.there(x xe) returns jsonb language sql as $b$
       select jsonb_build_object('id', x.id, 'credit', x.credit, 'status', x.status, 'supplier', x.supplier, 'number', x.number, 'bill_date', x.bill_date, 'due_date', null, 'total', x.total, 'vat', x.vat, 'paid', p.sum, 'credited', x.credited, 'owed', x.total - p.sum - x.credited,
-        'accounts', x.accounts, 'print', x.changed::text, 'payments', x.payments) from (select coalesce(sum((y ->> 'pence')::bigint), 0) as sum from jsonb_array_elements(x.payments) y) p $b$;
+        'accounts', x.accounts, 'print', x.changed::text, 'text', jsonb_build_array(x.text), 'payments', x.payments) from (select coalesce(sum((y ->> 'pence')::bigint), 0) as sum from jsonb_array_elements(x.payments) y) p $b$;
     -- a round of the worker, as the Edge Function does it. Modes: ok; made: it is made and the answer is lost; lost: neither; refuse
     create function pg_temp.round(p_link uuid, p_mode text default 'ok', p_bills uuid[] default null) returns text language plpgsql as $b$
     declare t jsonb; k text; x xe; o text := ''; a jsonb; j jsonb; v_id text; n integer := 0;
@@ -565,6 +565,24 @@ begin
   if j -> 'joined' -> 'payments' -> 0 ->> 'pence' is distinct from '7000' or j -> 'joined' ->> 'bill_date' <> '2026-12-10' then v := v || ' ' || coalesce(j::text, 'nothing'); end if; update private.fin_links z set provider = 'xero' where z.id = l;
   if v = '' then passed := passed + 1; else fails := fails || ('23i' || v); end if;
 
+  -- 23j what people wrote on the lines there is never kept, and a question that nobody can answer after disconnecting goes, with the bills of Xero that it shows
+  v := '';
+  insert into xe (id, supplier, number, bill_date, total, vat, text) values ('q1', 'Left Open', 'LO-77', '2026-12-11', 900, 0, 'Cash for Jo Smith'), ('q2', 'Left Lost', 'LL-77', '2026-12-11', 900, 0, 'Cash for Jo Smith');
+  b1 := pg_temp.bill(a, co, uo, 'Left Open', 'LO-77', 500); b2 := pg_temp.bill(a, co, uo, 'Left Lost', 'LL-77', 500); r := pg_temp.round(l); if r <> 'ask>needs_you ask>needs_you' then v := v || ' asked: ' || r; end if;
+  if exists (select 1 from private.fin_link_sends s where s::text like '%Jo Smith%') then v := v || ' the words of a line are kept'; end if;
+  begin
+    -- this one was perhaps sent by an earlier try
+    update private.fin_link_sends s set lost_figures = s.figures where s.bill_id = b2;
+    n := (select count(*) from private.fin_link_sends s where s.link_id = l and s.state = 'sent');
+    update private.fin_links z set status = 'disconnected', ended_at = now() where z.id = l;
+    if exists (select 1 from private.fin_link_sends s where s.link_id = l and s.detail ? 'candidates') then v := v || ' bills of Xero stay'; end if;
+    if pg_temp.st(b1) <> 'none' or pg_temp.st(b2) <> 'needs_you lost' then v := v || ' after: ' || pg_temp.st(b1) || ', ' || pg_temp.st(b2); end if;
+    if (select count(*) from private.fin_link_sends s where s.link_id = l and s.state = 'sent') <> n then v := v || ' sent ones went'; end if;
+    raise exception using errcode = 'T0001', message = v;
+  exception when sqlstate 'T0001' then v := sqlerrm; end;
+  perform pg_temp.void(uo, a, b1), pg_temp.void(uo, a, b2);
+  if v = '' then passed := passed + 1; else fails := fails || ('23j' || v); end if;
+
   -- 23f another organisation: one that was perhaps sent to the first, or that somebody added there, doesn't go to the second by itself
   v := '';
   b1 := pg_temp.bill(a, co, uo, 'Move Lost', 'V-1', 700); perform pg_temp.round(l, 'made'); update private.fin_link_sends s set started_at = null, state = 'needs_you', reason = 'lost' where s.bill_id = b1;
@@ -595,6 +613,6 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/33): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/33)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/34): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/34)', passed;
 end $t$;

@@ -425,6 +425,8 @@ begin
     update private.fin_link_sends x set state = 'waiting', next_at = now() + make_interval(mins => least(60, 5 * greatest(s.tries, 1))), started_at = case when not v_not_made then x.started_at end, lost_figures = case when not v_not_made then x.lost_figures end where x.id = s.id;
     return 'waiting';
   end if;
+  -- what people wrote on the lines there is for looking only
+  if v_detail ? 'candidates' then v_detail := jsonb_build_object('candidates', (select jsonb_agg(c - 'text') from jsonb_array_elements(v_detail -> 'candidates') c)); end if;
   update private.fin_link_sends x set state = 'needs_you', reason = coalesce(v_reason, 'failed'), detail = v_detail, next_at = null, started_at = null,
     -- known not to be there: nothing to look for
     lost_figures = case when not (v_reason in ('figures', 'refused') or v_not_made) then x.lost_figures end, updated_at = clock_timestamp()
@@ -930,6 +932,11 @@ begin
   if tg_op = 'UPDATE' then
     -- switched off: what has not gone doesn't go later by itself either
     if old.can_send and not new.can_send then delete from private.fin_link_sends s where s.link_id = new.id and s.state in ('waiting', 'sending') and s.started_at is null and s.lost_figures is null; end if;
+    -- disconnected: a question that nobody can answer any more goes, with what it shows of Xero. One whose bill may be there stays as that
+    if new.status = 'disconnected' and old.status <> 'disconnected' then
+      delete from private.fin_link_sends s where s.link_id = new.id and s.state = 'needs_you' and s.reason is distinct from 'lost' and s.lost_figures is null;
+      update private.fin_link_sends s set reason = 'lost', detail = '{}' where s.link_id = new.id and s.state = 'needs_you' and s.detail <> '{}';
+    end if;
     return null;
   end if;
   -- connected again to the same organisation: what was sent, and what people said, goes on
