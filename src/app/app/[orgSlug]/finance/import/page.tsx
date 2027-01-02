@@ -152,6 +152,16 @@ export default async function FinanceImportPage({
   const open = imports.find((i) => i.id === sp.import);
   const today = londonToday();
 
+  /** A record of the accounting software has no file. */
+  const usedWords = (i: Import) => {
+    const when = formatDateTime(i.imported_at);
+    if (!i.file_name)
+      return i.imported_by ? tl("addedBy", { name: i.imported_by, when }) : tl("addedOn", { when });
+    return i.imported_by
+      ? t("uploadedBy", { name: i.imported_by, when })
+      : t("uploadedOn", { when });
+  };
+
   return (
     <div className="flex flex-col gap-6">
       {header}
@@ -191,7 +201,7 @@ export default async function FinanceImportPage({
       ) : null}
       {imports.length ? (
         <ListRows
-          title={readAt.size ? tl("listTitle") : t("listTitle")}
+          title={connected || readAt.size ? tl("listTitle") : t("listTitle")}
           count={place.label}
           tone="cream"
         >
@@ -203,11 +213,7 @@ export default async function FinanceImportPage({
               fullTitle
               meta={[
                 readAt.has(i.id) && tl("listFrom", { when: formatDateTime(readAt.get(i.id)!) }),
-                readAt.has(i.id)
-                  ? null
-                  : i.imported_by
-                    ? t("uploadedBy", { name: i.imported_by, when: formatDateTime(i.imported_at) })
-                    : t("uploadedOn", { when: formatDateTime(i.imported_at) }),
+                readAt.has(i.id) ? null : usedWords(i),
                 i.status === "counts" && i.month_locked && t("locked"),
                 i.status === "counts" && i.not_matched
                   ? t("openAccounts", { count: i.not_matched })
