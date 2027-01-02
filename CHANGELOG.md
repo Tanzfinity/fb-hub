@@ -7,6 +7,8 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A bill sent to Xero no longer drops out of the cash flow when the company starts to keep its bills there.** One that is still a draft in Xero, or that has a day before the change there, counted in neither place. It now counts here until it is among the bills read from Xero, and there after that.
 - **A bill typed in both, with a day on each side of the change, is asked about** in the cash flow: it would count twice.
 - **A payment that was taken back in Xero** is no longer counted as money that left the bank, should Xero still list it with a bill that is kept there.
+- **A bill that was sent with its delivery no longer covers the next delivery of that supplier.** Once it was read from Xero as a bill kept there, one £100 bill took two £100 deliveries out of the cash flow. The same for an order.
+- **Profit without the bills that are only in Xero says so.** While a company keeps its bills in Xero and a month's accounts from Xero are not used, those costs are in no figure here. The overview, the profit and loss, the key figures, the closing list and the downloads now say for which months costs are too low (`fin_link_left_out`). The month can still be closed without them.
 
 ## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)
 

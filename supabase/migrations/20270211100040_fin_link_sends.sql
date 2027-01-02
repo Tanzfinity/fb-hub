@@ -970,6 +970,34 @@ language sql stable security definer set search_path = '' as $$
     and not exists (select 1 from private.fin_link_bills z where z.link_id = k.id and z.external_id = q.external_id and z.bill_date >= k.bills_from);
 $$;
 
+-- Bills that are only in the accounting software, in months whose accounts from there are not used: their costs are in no figure here. By place, for the pages with a profit;
+-- none: the bills were not read yet. One that was sent there is a cost here already.
+create function public.fin_link_left_out(p_org uuid, p_from date, p_to date)
+returns table (location_id uuid, month date, bills integer)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare v_mine uuid[]; v_whole boolean;
+begin
+  if not coalesce(private.fin_can(p_org, 'finance.view'), false) then raise exception 'You do not have permission to do that.' using errcode = '42501'; end if;
+  perform private.fin_check_months(p_org, p_from, p_to, 13);
+  v_mine := array(select private.fin_locations(p_org));
+  v_whole := coalesce(private.fin_whole_business(p_org), false);
+  return query
+  select p.location_id, m.month, case when k.bills_read_at is not null then n.bills end
+  from private.fin_links k
+  cross join lateral (select g::date as month from generate_series(date_trunc('month', p_from), least(p_to, private.org_today(p_org)), interval '1 month') g where g + interval '1 month' > k.bills_from) m
+  cross join lateral (select count(*)::integer as bills from private.fin_link_bills z where z.link_id = k.id and z.bill_date >= greatest(k.bills_from, m.month) and z.bill_date < m.month + interval '1 month'
+    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id and c.voided_at is null where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent')) n
+  -- a company without a property: its costs are the business's
+  cross join lateral (select y.location_id from private.fin_cash_places(p_org, k.company_id) y where y.open union all select null where not exists (select 1 from private.fin_cash_places(p_org, k.company_id) y where y.open)) p
+  where k.organisation_id = p_org and k.status <> 'disconnected' and k.bills_in = 'provider' and (k.bills_read_at is null or n.bills > 0)
+    and (p.location_id = any (v_mine) or (p.location_id is null and v_whole))
+    and not exists (select 1 from private.fin_imports i join private.fin_links o on o.id = i.link_id where i.organisation_id = p_org and i.month = m.month and i.ended_at is null and o.company_id = k.company_id)
+    and not private.fin_has_accounts(p_org, p.location_id, m.month) and not (private.fin_has_accounts(p_org, null, m.month) and not private.fin_accounts_are_part(p_org, null, m.month))
+  order by m.month, p.location_id nulls last;
+end;
+$$;
+
 -- What changes in functions that were there: each text once, or it stops ------------------------------------------------------------------------------------------------
 do $p$
 declare s text; x record;
@@ -1027,6 +1055,12 @@ $q$),
     (20, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and b.bill_date between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and b.bill_date between$q$),
     (21, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and f.paid_on between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and f.paid_on between$q$),
     (22, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and k.due between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and k.due between$q$),
+    -- one that went there with its own deliveries or order, which are taken off here already: it covers no other delivery or order
+    (24, 'private.fin_cash_moves(uuid,uuid)', $q$  v_orders uuid[] := '{}';$q$, $q$  v_own constant text[] := array(select q.external_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' and q.external_id is not null join private.fin_bills c on c.id = q.bill_id and c.voided_at is null
+    where k.company_id = p_company and k.status <> 'disconnected' and (c.order_id is not null or c.purchase_id is not null or exists (select 1 from private.fin_bill_lines y where y.bill_id = c.id and y.live)));
+  v_orders uuid[] := '{}';$q$),
+    (25, 'private.fin_cash_moves(uuid,uuid)', $q$p.bill <> all (v_stands) and p.day$q$, $q$p.bill <> all (v_stands || v_own) and p.day$q$),
+    (26, 'private.fin_cash_moves(uuid,uuid)', $q$v_parts, v_stands || v_bought) u)$q$, $q$v_parts, v_stands || v_bought || v_own) u)$q$),
     -- what went there counts once, here or there: only the others are asked about. And one that is typed in both, with a day on each side of the change, counts twice
     (23, 'private.fin_cash_gaps(uuid,uuid,private.fin_cash_move[],text[],bigint)', $q$ = p_company group by k.bills_from
 $q$, $q$ = p_company
@@ -1050,11 +1084,11 @@ begin
     -- by name: fin_send_bill, fin_send_bill_choices and fin_send_back_day are of other parts
     and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there',
       'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now',
-      'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
+      'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'fin_link_left_out', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $p$;
 grant execute on function public.fin_send_bills(uuid, uuid[]), public.fin_send_again(uuid, uuid), public.fin_send_answer(uuid, uuid, text, jsonb), public.fin_send_close(uuid, uuid, text), public.fin_send_looked(uuid, uuid, text, text),
-  public.fin_send_now(uuid, uuid[]), public.fin_bill_sending(uuid, uuid), public.fin_sends(uuid, uuid) to authenticated;
+  public.fin_send_now(uuid, uuid[]), public.fin_bill_sending(uuid, uuid), public.fin_sends(uuid, uuid), public.fin_link_left_out(uuid, date, date) to authenticated;
 grant execute on function public.fin_send_open(text, uuid, uuid), public.fin_send_facts(uuid, text, text, text), public.fin_send_next(uuid, text, uuid[]), public.fin_send_start(uuid, text), public.fin_send_done(uuid, text, jsonb), public.fin_send_photo(uuid, text, text, text, text),
   public.fin_send_removed(uuid, text, jsonb), public.fin_send_close_round(uuid, text, text), public.fin_link_save_sent(uuid, text, jsonb, timestamptz, text), public.fin_link_practice_sent(uuid) to service_role;

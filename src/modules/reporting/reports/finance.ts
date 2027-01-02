@@ -4,8 +4,8 @@ import type { Workspace } from "@/core/tenancy";
 import { addDays, formatDateTime, londonToday } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
 import { loadSetup } from "@/modules/finance/data";
-import { accountsWords } from "@/modules/finance/accounts-words";
-import { loadFromLink } from "@/modules/finance/link-figure-load";
+import { accountsWords, leftOutWords } from "@/modules/finance/accounts-words";
+import { loadFromLink, loadLeftOut } from "@/modules/finance/link-figure-load";
 import { loadPlan } from "@/modules/finance/budget-load";
 import { planWords } from "@/modules/finance/budget-notes";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
@@ -96,6 +96,10 @@ export async function profitLossFile(
       o.places.flatMap((p) => accountsWords(t, linked, { place: p.id, from, to, now: clock })),
     ),
   ];
+  const left = await loadLeftOut(ws, from, to);
+  const without = [
+    ...new Set(o.places.flatMap((p) => leftOutWords(t, left, { place: p.id, from, to }) ?? [])),
+  ];
   return {
     ...base,
     // Whole months, and at most 12 of them: not always the days that the hub was asked for.
@@ -113,10 +117,14 @@ export async function profitLossFile(
         : []),
       ...(sources.length ? [[t("pl.file.source"), sources.join(" ")] as [string, string]] : []),
     ],
-    findings: current ? findings : [{ text: t("pl.file.findStale"), problem: true }, ...findings],
+    findings: [
+      ...(current ? [] : [{ text: t("pl.file.findStale"), problem: true }]),
+      ...without.map((text) => ({ text, problem: true })),
+      ...findings,
+    ],
     problemCount: inputs.reduce(
       (n, i) => n + gapsOf(i.view).length + unenteredOf(i.view).length + unknownOf(i.view).length,
-      0,
+      without.length,
     ),
     sections: inputs.flatMap((i) => profitLossSections(t, i)),
     footnote: t("footNote"),

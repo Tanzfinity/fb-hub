@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 7 and 8 (S1 to S8, B1 to B6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- A table stands for Xero, so "once" is counted there. LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail. A random sequence of everything here is in fin_link_sends_walk_test.sql, races in scripts/db-local/races.sh.
--- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/33)".
+-- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (34/34)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -496,6 +496,22 @@ begin
   perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); perform pg_temp.opt(uo, a, l, '{"can_send": true, "send_from": "2026-12-01"}');
   if v = '' then passed := passed + 1; else fails := fails || ('21' || v); end if;
 
+  -- 21a (the last money review) bills that are only in Xero are no costs here until the figures of the month are used: the pages are told, by place, and nobody else's
+  v := ''; perform pg_temp.opt(uo, a, l, '{"can_send": false}'); delete from private.fin_link_bills z where z.link_id = l; perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}');
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) values (house, a, co);
+  s := format('select coalesce(string_agg(concat_ws('' '', x.location_id, x.month, x.bills), '', '' order by x.month), ''none'') from public.fin_link_left_out(%L, %L, %L) x where x.location_id = %L', a, '2026-11-01', '2027-01-31', house);
+  update private.fin_links z set bills_read_at = now() where z.id = l; if pg_temp.r(uo, s) <> 'none' then v := v || ' nothing is there: ' || pg_temp.r(uo, s); end if;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 355200, '[{"account": "food", "pence": 296000}]', now()), (l, a, q, 'Moved Later', 'M-1', '2026-12-16', 4400, 0, 4400, '[{"account": "food", "pence": 4400}]', now());
+  -- the one that was sent is typed here: it is a cost already
+  if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' one: ' || pg_temp.r(uo, s); end if;
+  update private.fin_links z set bills_read_at = null where z.id = l; delete from private.fin_link_bills z where z.link_id = l; if pg_temp.r(uo, s) <> house || ' 2026-12-01, ' || house || ' 2027-01-01' then v := v || ' not read: ' || pg_temp.r(uo, s); end if;
+  update private.fin_links z set bills_read_at = now() where z.id = l; insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 355200, '[]', now());
+  insert into private.fin_imports (organisation_id, location_id, month, file_name, source, link_id) values (a, house, '2026-12-01', 'Xero', 'link', l) returning id into i; if pg_temp.r(uo, s) <> 'none' then v := v || ' used: ' || pg_temp.r(uo, s); end if; delete from private.fin_imports z where z.id = i;
+  if pg_temp.r(uv, s) <> house || ' 2026-12-01 1' or pg_temp.r(ub, s) not like nope then v := v || ' who: ' || pg_temp.r(uv, s) || ' / ' || pg_temp.r(ub, s); end if;
+  perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); if pg_temp.r(uo, s) <> 'none' then v := v || ' kept here again'; end if; perform pg_temp.opt(uo, a, l, '{"can_send": true, "send_from": "2026-12-01"}');
+  delete from private.fin_location_companies z where z.location_id = house;
+  if v = '' then passed := passed + 1; else fails := fails || ('21a' || v); end if;
+
   -- 22 the permissions of the sign-in: without all three nothing goes and it says so; who signs in again with sending off still asks to read
   v := '';
   update private.fin_links z set scopes = '{accounting.invoices,accounting.contacts}' where z.id = l; if private.fin_link_lacks((select z from private.fin_links z where z.id = l)) <> '{send}' or pg_temp.round(l) <> 'shut' then v := v || ' two of three'; end if;
@@ -509,7 +525,7 @@ begin
   perform pg_temp.bill(a, co, uo, 'List Pay', 'LI-3', 100, 0, '{"line": "wages", "area": "shared"}', 'not_needed'); if pg_temp.r(uo, format('select public.fin_sends(%L)', a)) ~ 'List Pay' then v := v || ' wages in a list to tick'; end if;
   j := pg_temp.r(un, format('select public.fin_sends(%L)', a))::jsonb;
   if (j ->> 'on_the_way')::int < 1 or (j ->> 'not_approved')::int < 2 or not j -> 'to_send' @> '[{"supplier": "List Hand"}]' or j -> 'to_send' @> '[{"supplier": "List Way"}]' or jsonb_array_length(j -> 'rows') > 50 or (j -> 'rows' -> 0 -> 'needs') <> 'true' then v := v || ' ' || left(j::text, 400); end if;
-  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null where z.organisation_id = a and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
+  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null join private.fin_links k on k.id = z.link_id and k.status <> 'disconnected' where private.fin_line_figure(y.line) is distinct from 'wages' and z.organisation_id = a and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
   if j::text ~ 'print|accounts|joined_pay' then v := v || ' too much'; end if;
   if pg_temp.r(uv, format('select public.fin_sends(%L)', a))::jsonb -> 'to_send' <> '[]' or pg_temp.r(ub, format('select public.fin_sends(%L)', a)) not like nope then v := v || ' others'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;
@@ -612,6 +628,6 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/33): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/33)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/34): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/34)', passed;
 end $t$;

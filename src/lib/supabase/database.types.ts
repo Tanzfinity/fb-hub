@@ -3583,6 +3583,10 @@ export type Database = {
           live: boolean;
         }[];
       };
+      fin_link_left_out: {
+        Args: { p_org: string; p_from: string; p_to: string };
+        Returns: { location_id: string | null; month: string; bills: number | null }[];
+      };
       fin_use_read: {
         Args: { p_org: string; p_read: string; p_seen: string; p_matches?: Json; p_people?: Json };
         Returns: Json;

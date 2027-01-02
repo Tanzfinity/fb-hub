@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import messages from "@/messages/en-GB.json";
-import { accountsWords } from "./accounts-words";
+import { accountsWords, leftOutWords } from "./accounts-words";
 import type { Say } from "./pl-words";
 
 const t = createTranslator({
@@ -37,5 +37,32 @@ describe("where the figures of a file came from", () => {
     expect(accountsWords(t, [], o)).toEqual([]);
     expect(accountsWords(t, [at("2027-01-02T05:42:00Z", { month: "2026-10-01" })], o)).toEqual([]);
     expect(accountsWords(t, null, o)).toHaveLength(1);
+  });
+});
+
+describe("bills that are only in Xero", () => {
+  const left = (month: string, bills: number | null = 2, location_id: string | null = "house") => ({
+    location_id,
+    month,
+    bills,
+  });
+  const words = (list: ReturnType<typeof left>[], place: string | null = null) =>
+    leftOutWords(t, list, { place, from: "2026-11-01", to: "2026-12-01" });
+  it("says for which months the profit is without them, each once", () => {
+    const list = [left("2026-11-01"), left("2026-12-01"), left("2026-12-01", 2, null)];
+    expect(words(list)).toBe(
+      "Bills from November 2026 and December 2026 are in Xero and not in these figures. Costs are too low here, and profit is too high, until you use the accounts from Xero.",
+    );
+    expect(words(list, "house")).toContain("November 2026 and December 2026");
+  });
+  it("not read yet: they may be missing", () => {
+    expect(words([left("2026-12-01", null)])).toMatch(/^The bills kept in Xero .*December 2026/);
+    // what is known comes first
+    expect(words([left("2026-11-01"), left("2026-12-01", null)])).toMatch(/^Bills from November/);
+  });
+  it("nothing for another place or another month", () => {
+    expect(words([left("2026-12-01")], "kitchen")).toBeNull();
+    expect(words([left("2027-01-01")])).toBeNull();
+    expect(words([])).toBeNull();
   });
 });
