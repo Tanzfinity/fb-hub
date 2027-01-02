@@ -65,7 +65,7 @@ export async function LinkMonth({
           {blocked}
         </Alert>
       ) : null}
-      {shut.length ? (
+      {shut.length && !blocked ? (
         <Alert tone="warning" live={false}>
           {t("closedProperty", { places: shut.map(nameOf).join(", ") })}
         </Alert>

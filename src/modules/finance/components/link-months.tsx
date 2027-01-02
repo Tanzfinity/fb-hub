@@ -122,7 +122,12 @@ export async function LinkMonths({
           </Alert>
         ) : link.problem ? (
           <Alert tone="warning" live={false}>
-            {t(`problem.${link.problem}`)}
+            {t(`problem.${link.problem}`)}{" "}
+            {link.problem === "split_gone" && connect ? (
+              <Link href={accounts} className="font-semibold underline underline-offset-4">
+                {t("chooseSplit")}
+              </Link>
+            ) : null}
           </Alert>
         ) : null}
         {hidden ? <p>{t("hidden")}</p> : months.length === 0 ? <p>{t("nothingRead")}</p> : null}
