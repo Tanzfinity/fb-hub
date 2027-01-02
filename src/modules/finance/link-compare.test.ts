@@ -21,7 +21,7 @@ import {
   type ReadMonth,
   type ReadPart,
 } from "./link-read";
-import { accountsNeeds } from "./needs-you";
+import { accountsNeeds, changedSinceUsed } from "./needs-you";
 import type { FinRow } from "./statement";
 
 const HOUSE = "house";
@@ -439,6 +439,46 @@ describe("needs you", () => {
     const hidden = link({ months: undefined });
     expect(accountsNeeds({ hidden: true, links: [hidden] }, "2026-12-01")).toEqual([]);
     expect(accountsNeeds(null, "2026-12-01")).toEqual([]);
+  });
+});
+
+describe("before a month is closed", () => {
+  const places = (...parts: ReadPart[]) =>
+    changedSinceUsed(
+      { hidden: false, links: [link({ months: [month({ parts })] })] },
+      "2026-11-01",
+    );
+  it("names the places whose accounts in use are different in Xero now", () => {
+    expect(
+      places(
+        part({ state: "replaces", now_source: "link" }),
+        part({ location: "coach", state: "same", now_source: "link" }),
+        part({ location: null, state: "ends", now_source: "link" }),
+      ),
+    ).toEqual([HOUSE, null]);
+  });
+  it("is silent where the figures here or a spreadsheet count, in another month, and without pay access", () => {
+    expect(
+      places(part(), part({ location: "coach", state: "replaces", now_source: "file" })),
+    ).toEqual([]);
+    const w = {
+      hidden: false,
+      links: [
+        link({
+          months: [
+            month({
+              month: "2026-10-01",
+              parts: [part({ state: "replaces", now_source: "link" })],
+            }),
+          ],
+        }),
+      ],
+    };
+    expect(changedSinceUsed(w, "2026-11-01")).toEqual([]);
+    expect(
+      changedSinceUsed({ hidden: true, links: [link({ months: undefined })] }, "2026-11-01"),
+    ).toEqual([]);
+    expect(changedSinceUsed(null, "2026-11-01")).toEqual([]);
   });
 });
 

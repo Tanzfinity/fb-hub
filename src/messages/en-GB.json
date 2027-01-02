@@ -24630,6 +24630,7 @@
         "gaps": "Can't be closed yet. {lines}.",
         "gapWord": "{line}: {word}",
         "ready": "Ready to close.",
+        "changedInXero": "Xero is different since you used its figures. Look at them under Accounts first, or close the month as it is.",
         "days": "{count, plural, one {# day has} other {# days have}} no takings: {days}.",
         "daysMore": "{days} and {count} more",
         "confirmDays": "The month is right without takings on these days",
@@ -24697,7 +24698,7 @@
       },
       "file": {
         "name": "Profit and loss",
-        "about": "Sales, costs and profit without VAT, from Taventra Hub's own records or uploaded accounts. A figure that is missing or hidden says so in words and is never shown as £0.",
+        "about": "Sales, costs and profit without VAT, from Taventra Hub's own records or your accounts. A figure that is missing or hidden says so in words and is never shown as £0.",
         "before": "Compared with",
         "beforeShare": "Share, year before",
         "note": "Note",
@@ -24705,6 +24706,7 @@
         "findHidden": "Some figures are hidden because they hold wages that the person who made this file can't see.",
         "findStale": "The figures could not be brought up to date when this file was made.",
         "worked": "Worked out",
+        "source": "Source",
         "budgetShare": "Share, budget",
         "findUnentered": "Nothing entered for {lines}. The budget has them, so nothing with them in is compared.",
         "findUnknown": "Not known: {lines}. The totals are without them, and nothing with them in is compared."
@@ -24769,7 +24771,7 @@
       "leftNames": "{box}: {names}",
       "noneShown": "None of these figures can be shown. The reasons are further down.",
       "file": {
-        "about": "The key figures of one month, from Taventra Hub's own records or uploaded accounts, without VAT. A figure whose records are missing or hidden is left out, with the reason."
+        "about": "The key figures of one month, from Taventra Hub's own records or your accounts, without VAT. A figure whose records are missing or hidden is left out, with the reason."
       },
       "groups": {
         "rooms": "Rooms",

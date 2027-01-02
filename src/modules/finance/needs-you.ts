@@ -90,3 +90,13 @@ export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
     ];
   });
 }
+
+/** The places whose accounts from Xero count in this month and are different there now: look at them before the month is closed. */
+export const changedSinceUsed = (w: Waiting | null, month: string): (string | null)[] =>
+  (w?.links ?? []).flatMap((l) =>
+    (l.months ?? [])
+      .filter((m) => m.month === month)
+      .flatMap((m) => m.parts)
+      .filter((p) => p.now_source === "link" && (p.state === "replaces" || p.state === "ends"))
+      .map((p) => p.location),
+  );

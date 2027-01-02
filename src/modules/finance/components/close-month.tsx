@@ -6,8 +6,10 @@ import { can, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime } from "@/core/time";
 import { loadCloseLeft } from "../close-load";
 import { loadMissingDays, type FinanceRows } from "../data";
+import { loadWaiting } from "../link-figure-load";
 import { missingByProperty } from "../missing";
 import { addMonths, formatMonth } from "../months";
+import { changedSinceUsed } from "../needs-you";
 import { WHOLE_BUSINESS } from "../schemas";
 import type { FinanceSetup } from "../setup";
 import {
@@ -71,6 +73,8 @@ export async function CloseMonth({
   );
   // Only properties that use daily close are in it.
   const left = new Map((await loadCloseLeft(ws, month))?.map((l) => [l.id, l]));
+  // not to know is no reason to leave the closing out
+  const since = changedSinceUsed(await loadWaiting(ws).catch(() => null), month);
   const named = (days: string[]) => {
     const words = days.slice(0, DAYS_NAMED).map(formatDate).join(", ");
     return days.length > DAYS_NAMED
@@ -165,7 +169,9 @@ export async function CloseMonth({
                     .join(", "),
                 })
               : ended
-                ? free.length + open.length + changed.length === 0 && t("ready")
+                ? since.includes(p.place)
+                  ? t("changedInXero")
+                  : free.length + open.length + changed.length === 0 && t("ready")
                 : t("notEnded"),
             unentered(p.place).length > 0 &&
               t("unentered", {

@@ -1,9 +1,11 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
 import type { Workspace } from "@/core/tenancy";
-import { addDays, formatDateTime } from "@/core/time";
+import { addDays, formatDateTime, londonToday } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
 import { loadSetup } from "@/modules/finance/data";
+import { accountsWords } from "@/modules/finance/accounts-words";
+import { loadFromLink } from "@/modules/finance/link-figure-load";
 import { loadPlan } from "@/modules/finance/budget-load";
 import { planWords } from "@/modules/finance/budget-notes";
 import { addMonths, formatMonth, monthOf, monthsBetween } from "@/modules/finance/months";
@@ -87,6 +89,13 @@ export async function profitLossFile(
     },
   );
   const findings = profitLossFindings(t, inputs);
+  const linked = await loadFromLink(ws, from === to ? from : null);
+  const clock = { month: monthOf(londonToday()), at: o.generatedAt };
+  const sources = [
+    ...new Set(
+      o.places.flatMap((p) => accountsWords(t, linked, { place: p.id, from, to, now: clock })),
+    ),
+  ];
   return {
     ...base,
     // Whole months, and at most 12 of them: not always the days that the hub was asked for.
@@ -102,6 +111,7 @@ export async function profitLossFile(
       ...(worked.length
         ? [[t("pl.file.worked"), formatDateTime(worked.sort()[0])] as [string, string]]
         : []),
+      ...(sources.length ? [[t("pl.file.source"), sources.join(" ")] as [string, string]] : []),
     ],
     findings: current ? findings : [{ text: t("pl.file.findStale"), problem: true }, ...findings],
     problemCount: inputs.reduce(

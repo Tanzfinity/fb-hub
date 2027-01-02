@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { AccountsFrom } from "@/modules/finance/components/accounts-from";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
 import { BoxBody } from "@/components/ui/open-row";
@@ -155,6 +156,9 @@ async function Figures({
             .filter(Boolean)
             .join(" ")}
         </p>
+        <Suspense fallback={null}>
+          <AccountsFrom ws={ws} place={place} from={month} to={month} />
+        </Suspense>
       </div>
       <TintBox heading="h2" tone="mauve" title={t("key.tableTitle", { month: formatMonth(month) })}>
         {shown.length ? (
