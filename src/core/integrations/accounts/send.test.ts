@@ -96,19 +96,21 @@ describe("VAT, to the penny", () => {
     expect(vatParts(n(10000), n(2010))).toEqual({ kind: "one", percent: 20, rounding: n(10) });
   });
   it("every bill of 1p to £40 with every VAT there can be adds up to itself", () => {
+    const wrong: string[] = [];
+    const calc = (x: bigint, pc: number) => (x * n(pc) * n(2) + n(100)) / n(200);
     for (let net = 1; net <= 4000; net += 7)
       for (let vat = 0; vat <= Math.round(net / 5) + 10; vat += 3) {
         const p = vatParts(n(net), n(vat));
-        const calc = (x: bigint, pc: number) => (x * n(pc) * n(2) + n(100)) / n(200);
-        if (p.kind === "one") {
-          expect(n(net) + calc(n(net), p.percent) + p.rounding).toBe(n(net + vat));
-          expect(p.rounding <= n(10) && p.rounding >= n(-10)).toBe(true);
-        } else if (p.kind === "two") {
-          expect(p.at20 + p.rest).toBe(n(net));
-          expect(calc(p.at20, 20)).toBe(n(vat));
-          expect(p.rest > n(0)).toBe(true);
-        }
+        const right =
+          p.kind === "one"
+            ? n(net) + calc(n(net), p.percent) + p.rounding === n(net + vat) &&
+              p.rounding <= n(10) &&
+              p.rounding >= n(-10)
+            : p.kind !== "two" ||
+              (p.at20 + p.rest === n(net) && calc(p.at20, 20) === n(vat) && p.rest > n(0));
+        if (!right) wrong.push(`${net} ${vat}`);
       }
+    expect(wrong).toEqual([]);
   });
 });
 
