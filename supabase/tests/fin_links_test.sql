@@ -391,7 +391,7 @@ begin
     end loop;
     if not (select relrowsecurity from pg_class where oid = q::regclass) then v := v || ' no RLS ' || q; end if;
   end loop;
-  for x in select f.oid, f.oid::regprocedure::text as n, f.pronamespace::regnamespace::text as sch, f.proname ~ '^fin_link_(exchange|keep_start|take_key|keep_key|lost|checked|claim|save_read|read_done)$' as server from pg_proc f where f.proname ~ '^(tg_|require_)?fin_link' and f.proname <> 'fin_link_bill' loop
+  for x in select f.oid, f.oid::regprocedure::text as n, f.pronamespace::regnamespace::text as sch, f.proname ~ '^fin_link_(exchange|keep_start|take_key|keep_key|lost|checked|claim|save_read|save_bank|save_bills|read_done)$' as server from pg_proc f where f.proname ~ '^(tg_|require_)?fin_link' and f.proname <> 'fin_link_bill' loop
     if has_function_privilege('anon', x.oid, 'execute') then v := v || ' anon ' || x.n; end if;
     if has_function_privilege('authenticated', x.oid, 'execute') is distinct from (x.sch = 'public' and not x.server) then v := v || ' authenticated ' || x.n; end if;
     if x.server and not has_function_privilege('service_role', x.oid, 'execute') then v := v || ' service ' || x.n; end if;

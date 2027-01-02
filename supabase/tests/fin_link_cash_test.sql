@@ -78,7 +78,7 @@ begin
   update public.organisations set is_demo = true where id = d;
   insert into public.subscription_entitlements (organisation_id, kind, module_key, source) select o, 'module', 'finance', 'manual' from unnest(array[a, b, d]) o;
   insert into public.organisation_modules (organisation_id, module_key) select o, 'finance' from unnest(array[a, b, d]) o on conflict do nothing;
-  select id into house from public.locations where organisation_id = a;
+  select id into house from public.locations where organisation_id = a; insert into public.locations (organisation_id, name) values (a, 'Brasserie');
   insert into private.fin_companies (organisation_id, name) values (a, 'Alpha Ltd') returning id into co;
   insert into private.fin_companies (organisation_id, name) values (b, 'Beta Ltd') returning id into cob;
   insert into private.fin_companies (organisation_id, name) values (d, 'Demo Ltd') returning id into cod;
@@ -284,16 +284,21 @@ begin
   r := pg_temp.bills(l, jsonb_build_array(pg_temp.b('g1', 'Power Co', '2027-01-02', '2027-01-20', 24000, 4000, 'power 20000'))); if pg_temp.moves(a, co, '^budget$') !~ 'budget energy 02/03 -20000' then v := v || ' stands for a monthly cost: ' || pg_temp.moves(a, co, '^budget$'); end if;
   r := pg_temp.bills(l, jsonb_build_array(pg_temp.b('g1', 'Oil Co', '2027-01-02', '2027-01-20', 18000, 3000, 'power 15000'))); if pg_temp.moves(a, co, '^budget$') !~ 'budget energy 02/03 -5000' then v := v || ' covered: ' || pg_temp.moves(a, co, '^budget$'); end if;
   r := pg_temp.bills(l, jsonb_build_array(pg_temp.b('g1', 'Oil Co', '2027-01-02', '2027-01-20', 18000, 3000, 'power 15000', '2027-01-03 18000'))); if pg_temp.moves(a, co, '^budget$') !~ 'budget energy 02/03 -5000' then v := v || ' covered and paid: ' || pg_temp.moves(a, co, '^budget$'); end if;
+  q := pg_get_functiondef('private.fin_cash_records(uuid,uuid,date,date)'::regprocedure);
+  create or replace function private.fin_cash_records(p_org uuid, p_company uuid, p_from date, p_to date) returns setof private.fin_row language sql stable security definer set search_path = '' as $b$
+    select x from jsonb_populate_recordset(null::private.fin_row, '[{"line": "energy", "area": "shared", "amount_pence": 58000, "source": "accounts"}, {"line": "energy", "area": "shared", "amount_pence": 1, "source": "bills"}]') x where p_from = '2027-01-01' $b$;
+  if pg_temp.moves(a, co, '^budget$') !~ 'budget energy 02/03 -2000$' then v := v || ' the books say more: ' || pg_temp.moves(a, co, '^budget$'); end if;
+  execute q;
   if v = '' then passed := passed + 1; else fails := fails || ('13' || v); end if;
 
   -- 14 VAT: by the dates of the bills, or by what was paid and will be; the VAT of a monthly cost that is a bill of Xero counts once
   v := '';
   update private.fin_regular_costs set to_month = from_month - interval '1 month' where organisation_id = a;
   create or replace function private.fin_cash_budget(p_org uuid, p_company uuid, p_month date) returns table(location_id uuid, area text, line text, section text, pence bigint) language sql stable security definer set search_path = '' as $b$ select null::uuid, 'x', 'x', 'x', 0::bigint where false $b$;
-  r := pg_temp.r(uo, format('select public.fin_save_cash_settings(%L, %L, %L)', a, co, '{"vat_scheme": "standard", "vat_every": 3, "vat_quarter": 12}')); if r like 'ERR%' then v := v || r; end if;
+  r := pg_temp.r(uo, format('select public.fin_save_cash_settings(%L, %L, %L)', a, co, '{"vat_scheme": "standard", "vat_every": 3, "vat_quarter": 3}')); if r like 'ERR%' then v := v || r; end if;
   r := pg_temp.bills(l, jsonb_build_array(pg_temp.b('v1', 'Green Grocer', '2026-12-10', '2027-01-20', 12000, 2000, 'food 10000', '2026-12-30 3000'), pg_temp.b('v2', 'Green Grocer', '2026-12-11', '2027-01-20', 6000, 1000, 'food 5000', '2026-12-30 6000'), pg_temp.b('v3', 'Green Grocer', '2027-01-02', '2027-01-20', 6000, 1000, 'food 5000')));
   select string_agg(m.what || ' ' || m.pence, ', ' order by m.what) into r from private.fin_cash_moves(a, co) m where m.source_kind = 'vat'; if r is distinct from '2026-12-01 3000' then v := v || ' by date: ' || coalesce(r, 'none'); end if;
-  r := pg_temp.r(uo, format('select public.fin_save_cash_settings(%L, %L, %L)', a, co, '{"vat_scheme": "cash", "vat_every": 3, "vat_quarter": 12}')); if r like 'ERR%' then v := v || r; end if;
+  r := pg_temp.r(uo, format('select public.fin_save_cash_settings(%L, %L, %L)', a, co, '{"vat_scheme": "cash", "vat_every": 3, "vat_quarter": 3}')); if r like 'ERR%' then v := v || r; end if;
   select string_agg(m.what || ' ' || m.pence, ', ' order by m.what) into r from private.fin_cash_moves(a, co) m where m.source_kind = 'vat'; if r is distinct from '2026-12-01 1500' then v := v || ' by payment: ' || coalesce(r, 'none'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('14' || v); end if;
 
@@ -374,7 +379,7 @@ begin
   r := pg_temp.opt(ud, d, ld, '{"bills_in": "provider", "bills_from": "2026-12-01", "reads_bank": true}'); if r like 'ERR%' then v := v || r; end if;
   r := pg_temp.bank(ld, 'x-1 4321') || pg_temp.bills(ld, jsonb_build_array(pg_temp.b('d1', 'Practice Ltd', '2026-12-10', '2027-01-20', 1000, 0, 'who 1000'))); if r <> 'savedsaved' or pg_temp.flow(ud, d, cod) #>> '{balance,pence}' <> '4321' or pg_temp.moves(d, cod) not like 'link_bill Practice%' then v := v || ' demo: ' || r; end if;
   if pg_temp.flow(ud, d, cod) ->> 'balance_from' is distinct from 'xero' then v := v || ' its name'; end if;
-  if exists (select 1 from public.audit_logs z where z.organisation_id in (a, b, d) and z::text ~ 'Payroll|Secret|777111|888222|1234567|Green Grocer') then v := v || ' audit'; end if;
+  if exists (select 1 from public.audit_logs z where z.organisation_id in (a, b, d) and z::text ~ 'Payroll Ltd|Secret|777111|888222|1234567|Green Grocer') then v := v || ' audit: ' || (select z::text from public.audit_logs z where z.organisation_id in (a, b, d) and z::text ~ 'Payroll Ltd|Secret|777111|888222|1234567|Green Grocer' limit 1); end if;
   if exists (select 1 from cron.job z where z.command ~ 'fin_link_(save|night)') then v := v || ' scheduled'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('21' || v); end if;
 
