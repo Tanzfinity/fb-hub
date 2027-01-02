@@ -5,6 +5,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatDateTime } from "@/core/time";
 import type { Links } from "../links";
 import { CheckButton, ConnectButton, DisconnectButton } from "./link-forms";
+import { LinkSplit } from "./link-split";
 
 /** One company and its accounting software: connected, to sign in again, or not connected. */
 export async function LinkCard({
@@ -63,6 +64,7 @@ export async function LinkCard({
           ]}
         />
       ) : null}
+      {link ? <LinkSplit orgSlug={orgSlug} company={company} links={links} /> : null}
       <BoxBody>
         <p className="text-muted-foreground text-sm">
           {t(
