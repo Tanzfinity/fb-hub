@@ -9,7 +9,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A closed month never changes: the difference is shown. A spreadsheet and Xero never count together. A month without accounts is missing, not £0.
 - An account keeps its match when its name or code changes in Xero. Disconnecting keeps the figures in use and deletes what was only read.
 - Without access to pay nobody sees months, totals or differences of what was read.
-- "Read now" works every 10 minutes. The practice Xero of demos has figures for every month.
+- In a business with several companies, costs that another company typed still count beside accounts from Xero. A cost that no company is said to pay counts too, and the month asks which company it is.
+- Accounts that are matched "left out" are shown as such, place by place, and never as "the same". Figures never count by themselves where a place would lose its accounts or a person took some away.
+- When Xero is slow, the next reading goes on with the months that are left. "Read now" works every 10 minutes, 10 times a day. The practice Xero of demos has figures for every month.
 - The nightly job is described in `docs/ACTIVATION.md` §9 and not made; the function is not put live; Xero itself has not been tried.
 - Migration `20270211100020`. Rollback: `docs/rollback/2027-02-11-fin-link-reads.sql`.
 

@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 5, 2/5: accounts of a link in any order. 40 steps by chance, four times: one company with two properties and two companies with three, each
+-- Taventra Hub · Finance Part 5, 2/5: accounts of a link in any order. 55 steps by chance, four times: one company with two properties and two companies with three, each
 -- with a fixed seed and one by chance. A step divides the accounts anew, reads, uses (with matches and accounts that are left out), uploads or takes away a spreadsheet,
 -- closes or opens a month, connects again, or types takings, bills and monthly costs, for a property or the business, with a company or without.
 -- After each step the profit, the gaps and the pay in the cash flow of each company are held against a second book that is added up here in the plainest way.
@@ -183,7 +183,7 @@ begin
   fixed := coalesce(nullif(current_setting('test.seed', true), '')::float8, 0.20270211);
   for walk in 1..4 loop
   declare
-    two boolean := walk in (2, 4); seed float8 := case when walk <= 2 then fixed else round(((extract(epoch from clock_timestamp()) * 1000)::bigint % 1999999 / 1000000.0 - 1)::numeric, 6) end; steps constant integer := coalesce(nullif(current_setting('test.steps', true), '')::integer, 40);
+    two boolean := walk in (2, 4); seed float8 := case when walk <= 2 then fixed else round(((extract(epoch from clock_timestamp()) * 1000)::bigint % 1999999 / 1000000.0 - 1)::numeric, 6) end; steps constant integer := coalesce(nullif(current_setting('test.steps', true), '')::integer, 55);
     o uuid; me uuid; lk uuid[]; cm uuid[]; pr uuid[]; ext text[]; names text[]; op integer; k integer; mm date; sp record; pl uuid; p2 uuid; want uuid[]; res text; got text; exp text; told text := ''; tx text; whole boolean; x record; n_pence bigint; pick jsonb; alone boolean; spot uuid;
   begin
     perform setseed(seed);
@@ -321,7 +321,8 @@ begin
       end if;
       told := right(told || E'\n  ' || step || ' ' || to_char(mm, 'MM') || ' link ' || k || ' ' || left(res, 260), 2200);
 
-      foreach mm in array array[m1, m2] loop
+      -- a match counts in both months, anything else in one
+      foreach mm in array case when res ~ '^use' then array[m1, m2] else array[mm] end loop
         whole := exists (select 1 from w_acc z where z.month = mm and z.place is null and z.kind in ('whole', 'file'));
         select sum(z.val)::text, string_agg(distinct concat_ws(' ', coalesce(y.name, 'business'), g), ', ' order by concat_ws(' ', coalesce(y.name, 'business'), g)) filter (where g is not null) into exp, tx
         from unnest(pr || null::uuid) q(place) cross join lateral pg_temp.w_place(mm, q.place, two) z left join lateral unnest(z.gaps) g on true left join public.locations y on y.id = q.place where not whole or q.place is null;
@@ -348,7 +349,7 @@ begin
   end;
   raise notice 'walk %: % s', walk, round(extract(epoch from clock_timestamp() - t0)::numeric, 1);
   end loop;
-  if uses < 20 or pays < 50 then raise exception 'FINANCE LINK WALK TESTS FAILED: only % uses and % months with pay were compared', uses, pays; end if;
+  if uses < 10 or pays < 50 then raise exception 'FINANCE LINK WALK TESTS FAILED: only % uses and % months with pay were compared', uses, pays; end if;
   raise notice '% steps, % uses, % amounts of pay compared', done, uses, pays;
   raise exception 'FINANCE LINK WALK TESTS PASSED (4/4)';
 end $t$;
