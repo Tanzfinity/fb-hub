@@ -27,6 +27,11 @@ import {
   loadSetup,
   type Import,
 } from "@/modules/finance/data";
+import { USE_FORM } from "@/modules/finance/components/use-form";
+import { LinkMonth } from "@/modules/finance/components/link-month";
+import { checkHref, LinkMonths } from "@/modules/finance/components/link-months";
+import { mayDo } from "@/modules/finance/link-compare";
+import { loadFromLink, loadWaiting } from "@/modules/finance/link-figure-load";
 import { LEFT_OUT, matchOf, type MatchLine } from "@/modules/finance/import/match";
 import { formatMonth, monthOf, monthOptions } from "@/modules/finance/months";
 import { SetupSwitch } from "@/modules/finance/components/setup-switch";
@@ -66,6 +71,55 @@ export default async function FinanceImportPage({
     places.find((p) => p.value === sp.property) ??
     places.find((p) => p.value === current?.id) ??
     places[0];
+  const manage = can(ws, "finance.manage");
+  // Each connected company, for who manages Finance for the whole business (loadWaiting).
+  const waiting = await loadWaiting(ws);
+  const link = waiting?.links.find((l) => l.link === sp.accounts);
+  const read = link?.months?.find((m) => m.month === `${sp.month}-01`);
+  if (link && read) {
+    const words = formatMonth(read.month);
+    const tl = await getTranslations("finance.links.figures");
+    const months = link.months!.map((m) => m.month).sort();
+    const may = mayDo(link, read);
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={tl("monthAgainst", { month: words })}
+          description={tl("about", {
+            company: link.company_name,
+            read: read.read_at
+              ? tl("readAt", { when: formatDateTime(read.read_at) })
+              : tl("neverRead"),
+          })}
+          actions={
+            <>
+              <Button asChild variant="secondary" size="lg">
+                <Link href={base}>{may === "use" ? tl("notNow") : tl("close")}</Link>
+              </Button>
+              {may === "use" ? (
+                <Button type="submit" size="lg" form={USE_FORM}>
+                  {tl("use")}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+        <FinanceTabs ws={ws} />
+        <MonthBar
+          month={read.month}
+          last={months.at(-1)}
+          href={(m) => checkHref(ws.organisation.slug, link.link, m)}
+        />
+        <LinkMonth
+          key={read.month}
+          {...{ ws, setup, link }}
+          month={read}
+          first={current?.id ?? null}
+        />
+        <FootNote />
+      </div>
+    );
+  }
   const header = (
     <>
       <PageHeader
@@ -85,8 +139,13 @@ export default async function FinanceImportPage({
     );
 
   const location = place.value === WHOLE_BUSINESS ? null : place.value;
-  const imports = await loadImports(ws, location);
-  const manage = can(ws, "finance.manage");
+  const [imports, fromLink] = await Promise.all([
+    loadImports(ws, location),
+    loadFromLink(ws, null),
+  ]);
+  const tl = await getTranslations("finance.links.figures");
+  /** When the accounts of a record were read, where they came from the accounting software. */
+  const readAt = new Map(fromLink?.map((p) => [p.import_id, p.read_at]));
   const mayMatch = manage && setup.sees_pay;
   const here = `${base}?property=${place.value}`;
   const open = imports.find((i) => i.id === sp.import);
@@ -95,6 +154,11 @@ export default async function FinanceImportPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {open
+        ? null
+        : waiting?.links.map((l) => (
+            <LinkMonths key={l.link} ws={ws} link={l} hidden={waiting.hidden} />
+          ))}
       <MonthBar href={() => here} properties={places} property={place.value} />
       {open ? (
         <ImportDetail
@@ -102,6 +166,7 @@ export default async function FinanceImportPage({
           setup={setup}
           location={location}
           record={open}
+          readAt={readAt.get(open.id) ?? null}
           mayMatch={mayMatch}
           back={here}
         />
@@ -132,9 +197,12 @@ export default async function FinanceImportPage({
               title={formatMonth(i.month)}
               fullTitle
               meta={[
-                i.imported_by
-                  ? t("uploadedBy", { name: i.imported_by, when: formatDateTime(i.imported_at) })
-                  : t("uploadedOn", { when: formatDateTime(i.imported_at) }),
+                readAt.has(i.id) && tl("listFrom", { when: formatDateTime(readAt.get(i.id)!) }),
+                readAt.has(i.id)
+                  ? null
+                  : i.imported_by
+                    ? t("uploadedBy", { name: i.imported_by, when: formatDateTime(i.imported_at) })
+                    : t("uploadedOn", { when: formatDateTime(i.imported_at) }),
                 i.status === "counts" && i.month_locked && t("locked"),
                 i.status === "counts" && i.not_matched
                   ? t("openAccounts", { count: i.not_matched })
@@ -162,6 +230,7 @@ async function ImportDetail({
   setup,
   location,
   record,
+  readAt,
   mayMatch,
   back,
 }: {
@@ -169,11 +238,14 @@ async function ImportDetail({
   setup: FinanceSetup;
   location: string | null;
   record: Import;
+  /** From the accounting software, as it was read then. */
+  readAt: string | null;
   mayMatch: boolean;
   back: string;
 }) {
   const t = await getTranslations("finance.import");
   const tf = await getTranslations("finance");
+  const tl = await getTranslations("finance.links.figures");
   const tc = await getTranslations("common");
   const counts = record.status === "counts";
   const edit = mayMatch && counts;
@@ -197,9 +269,10 @@ async function ImportDetail({
       <FactRows
         phoneFit
         facts={[
+          readAt ? { label: tl("readFact"), value: formatDateTime(readAt) } : null,
           record.file_name ? { label: t("facts.file"), value: record.file_name } : null,
           {
-            label: t("facts.by"),
+            label: readAt ? tl("usedFact") : t("facts.by"),
             value: record.imported_by ? t("byWhen", { name: record.imported_by, when }) : when,
           },
           record.total_pence !== null
@@ -252,6 +325,7 @@ async function ImportDetail({
                   orgSlug={ws.organisation.slug}
                   id={record.id}
                   month={record.month}
+                  fromLink={readAt !== null}
                 />
               </OpenRow>
             </OpenRows>

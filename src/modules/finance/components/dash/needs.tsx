@@ -3,17 +3,19 @@ import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import type { Workspace } from "@/core/tenancy";
 import { can } from "@/core/tenancy";
-import { formatDate } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { firstBelow } from "../../cash-flow";
 import { canApproveIt, loadToApprove } from "../../bill-load";
 import { againstWords, cellPounds, largestLine, pounds } from "../../dash-words";
-import { formatMonth } from "../../months";
-import { needsYou, type Need } from "../../needs-you";
+import { loadWaiting } from "../../link-figure-load";
+import { formatMonth, monthOf } from "../../months";
+import { accountsNeeds, needsYou, type Need } from "../../needs-you";
 import { groupOf } from "../../overview";
 import type { MonthPicture } from "../../picture-load";
 import { type Say } from "../../pl-words";
 import type { BudgetHead } from "../../budget";
 import type { FinanceSetup } from "../../setup";
+import { checkHref } from "../link-months";
 import type { Money } from "./money-boxes";
 
 const lineName = (t: Say, key: string) => t(key === "pay" ? "pl.rows.pay" : `lines.${key}`);
@@ -84,6 +86,8 @@ export async function NeedsYou({
   const bills = can(ws, "finance.approve_bills")
     ? (await loadToApprove(ws, place)).filter(canApproveIt)
     : [];
+  // Not being able to ask is no reason to leave the rest of the list out.
+  const accounts = accountsNeeds(await loadWaiting(ws).catch(() => null), monthOf(londonToday()));
   const rows = [
     ...(low
       ? [
@@ -115,6 +119,18 @@ export async function NeedsYou({
         word: t("overview.missingCount", { count }),
         tone: "warning" as const,
       })),
+    ...accounts.map((n) => ({
+      key: `accounts-${n.kind}-${n.link}`,
+      href: checkHref(ws.organisation.slug, n.link, n.month),
+      title: t(`links.figures.needs.${n.kind}`),
+      meta: t(n.more ? "links.figures.needs.more" : "links.figures.needs.meta", {
+        company: n.company,
+        month: formatMonth(n.month),
+        count: n.more,
+      }),
+      word: t(`links.figures.needs.${n.kind}Word`),
+      tone: "warning" as const,
+    })),
     ...(bills.length
       ? [
           {
