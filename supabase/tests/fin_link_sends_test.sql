@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 7 and 8 (S1 to S8, B1 to B6); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- A table stands for Xero, so "once" is counted there. LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail. A random sequence of everything here is in fin_link_sends_walk_test.sql, races in scripts/db-local/races.sh.
--- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/32)".
+-- Self-rolling-back. success → "FINANCE LINK SENDS TESTS PASSED (24/33)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -559,6 +559,12 @@ begin
   perform pg_temp.round(l);
   if v = '' then passed := passed + 1; else fails := fails || ('23h' || v); end if;
 
+  -- 23i the practice is told of a bill that was joined as it was read, with its payments, so that it doesn't change by itself
+  v := '';
+  update private.fin_links z set provider = 'mock_xero' where z.id = l; j := (select x0 from jsonb_array_elements(pg_temp.svc(format('select public.fin_link_practice_sent(%L)', l))::jsonb) x0 where x0 ->> 'id' = 'j1');
+  if j -> 'joined' -> 'payments' -> 0 ->> 'pence' is distinct from '7000' or j -> 'joined' ->> 'bill_date' <> '2026-12-10' then v := v || ' ' || coalesce(j::text, 'nothing'); end if; update private.fin_links z set provider = 'xero' where z.id = l;
+  if v = '' then passed := passed + 1; else fails := fails || ('23i' || v); end if;
+
   -- 23f another organisation: one that was perhaps sent to the first, or that somebody added there, doesn't go to the second by itself
   v := '';
   b1 := pg_temp.bill(a, co, uo, 'Move Lost', 'V-1', 700); perform pg_temp.round(l, 'made'); update private.fin_link_sends s set started_at = null, state = 'needs_you', reason = 'lost' where s.bill_id = b1;
@@ -589,6 +595,6 @@ begin
   t0 := clock_timestamp(); r := pg_temp.r(uo, format('select public.fin_bill_sending(%L, %L)', a, b1)); raise notice 'one bill in %', clock_timestamp() - t0; if r like 'ERR%' or clock_timestamp() - t0 > interval '0.5 seconds' then v := v || ' one slow'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/32): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/32)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK SENDS TESTS FAILED (%/33): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK SENDS TESTS PASSED (%/33)', passed;
 end $t$;

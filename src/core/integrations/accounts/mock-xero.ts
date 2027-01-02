@@ -171,10 +171,37 @@ export type PracticeSent = {
   /** Whole days since it went. */
   days: number;
   today: string;
+  /** One of the practice's own bills that a bill here was joined to: it stays as it was read then. Nothing else is given with it. */
+  joined?: Omit<There, "total" | "vat" | "owed" | "paid" | "credited" | "payments"> & {
+    bill_date: string | null;
+    due_date: string | null;
+    total: string;
+    vat: string;
+    owed: string;
+    paid: string;
+    credited: string;
+    payments: { id: string; on: string; pence: string }[];
+  };
 };
 
 /** A day later somebody there approves it, two days later it is paid: so a demo shows what comes back. */
 function practiceSent(s: PracticeSent): There {
+  if (s.joined) {
+    const { bill_date, due_date, ...j } = s.joined;
+    return {
+      ...j,
+      billDate: bill_date,
+      dueDate: due_date,
+      total: BigInt(j.total),
+      vat: BigInt(j.vat),
+      owed: BigInt(j.owed),
+      paid: BigInt(j.paid),
+      credited: BigInt(j.credited),
+      currency: j.currency ?? "GBP",
+      text: [],
+      payments: j.payments.map((p) => ({ ...p, pence: BigInt(p.pence) })),
+    };
+  }
   const paid = s.days >= 2 && !s.credit && !s.gone;
   const total = BigInt(s.total_pence);
   const on = new Date(Date.parse(s.today) - (s.days - 2) * 86_400_000).toISOString().slice(0, 10);
@@ -221,10 +248,11 @@ export function createMockXero(
       return NO_KEYS;
     },
     renew: async () => NO_KEYS,
-    near: async (keys, org, q) => [
-      ...(await xero.near(keys, org, q)),
-      ...(await sent()).filter((s) => s.credit === q.credit),
-    ],
+    near: async (keys, org, q) =>
+      [
+        ...(await xero.near(keys, org, q)),
+        ...(await sent()).filter((s) => s.credit === q.credit),
+      ].filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i),
     sendDraft: async (_keys, _org, d) => ({
       ...practiceSent({
         id: crypto.randomUUID(),
@@ -245,7 +273,7 @@ export function createMockXero(
     attach: async () => {},
     one: async (keys, org, { id, credit }) =>
       (await sent()).find((s) => s.id === id) ??
-      // one of its own bills, that a bill here was joined to
+      // one of its own bills
       (await xero.one(keys, org, { id, credit })),
     removeDraft: async (_keys, _org, { id }) => {
       const s = (await sent()).find((x) => x.id === id);

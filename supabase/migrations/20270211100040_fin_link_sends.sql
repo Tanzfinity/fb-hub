@@ -949,10 +949,14 @@ create trigger fin_links_sending_after after insert or update on private.fin_lin
 create function public.fin_link_practice_sent(p_link uuid)
 returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', s.external_id, 'credit', s.sent_figures -> 'credit', 'supplier', s.sent_figures -> 'supplier', 'number', s.sent_figures -> 'number', 'bill_date', s.sent_figures -> 'bill_date', 'due_date', s.sent_figures -> 'due_date',
+  select coalesce(jsonb_agg(case when not s.ours then
+    -- one of its own that was joined: as it was read then
+    jsonb_build_object('id', s.external_id, 'credit', s.sent_figures -> 'credit', 'joined', s.there || jsonb_build_object('payments', (select coalesce(jsonb_agg(jsonb_build_object('id', y.external_id, 'on', y.paid_on, 'pence', y.amount_pence::text) order by y.paid_on, y.external_id), '[]')
+      from private.fin_link_payments y where y.send_id = s.id and y.removed_at is null)))
+    else jsonb_build_object('id', s.external_id, 'credit', s.sent_figures -> 'credit', 'supplier', s.sent_figures -> 'supplier', 'number', s.sent_figures -> 'number', 'bill_date', s.sent_figures -> 'bill_date', 'due_date', s.sent_figures -> 'due_date',
     'total_pence', ((s.sent_figures ->> 'net')::bigint + (s.sent_figures ->> 'vat')::bigint)::text, 'vat_pence', s.sent_figures ->> 'there_vat', 'accounts', s.there -> 'accounts', 'gone', private.fin_send_gone(s.there),
-    'days', private.org_today(s.organisation_id) - (s.sent_at at time zone 'Europe/London')::date, 'today', private.org_today(s.organisation_id)) order by s.sent_at, s.id), '[]')
-  from private.fin_link_sends s join private.fin_links l on l.id = s.link_id where s.link_id = p_link and l.provider = 'mock_xero' and s.ours and s.external_id is not null and s.sent_figures is not null;
+    'days', private.org_today(s.organisation_id) - (s.sent_at at time zone 'Europe/London')::date, 'today', private.org_today(s.organisation_id)) end order by s.sent_at, s.id), '[]')
+  from private.fin_link_sends s join private.fin_links l on l.id = s.link_id where s.link_id = p_link and l.provider = 'mock_xero' and s.external_id is not null and s.sent_figures is not null;
 $$;
 
 -- What changes in functions that were there: each text once, or it stops ------------------------------------------------------------------------------------------------

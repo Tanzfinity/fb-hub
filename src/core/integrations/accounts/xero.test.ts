@@ -1014,6 +1014,29 @@ describe("sending a draft", () => {
     const [old] = await p.near(KEYS, B, { credit: false, number: null, billDate: today });
     expect(await p.one(KEYS, B, old)).toMatchObject({ id: old.id, total: old.total });
     expect(await p.one(KEYS, B, { id: "never", credit: false })).toBeNull();
+    // tomorrow its bills are all a day younger: one that was joined stays as it was read, with its payments
+    const was = {
+      ...old,
+      bill_date: old.billDate,
+      due_date: old.dueDate,
+      total: "126000",
+      vat: "0",
+      owed: "86000",
+      paid: "40000",
+      credited: "0",
+      payments: [{ id: "pp", on: "2026-12-19", pence: "40000" }],
+    };
+    const later = createMockXero("https://app.example/practice", async () => [
+      { id: old.id, credit: false, joined: was } as never,
+    ]);
+    expect(await later.sent(KEYS, B, { bills: [old.id], credits: [], since: null })).toEqual([
+      expect.objectContaining({
+        id: old.id,
+        billDate: old.billDate,
+        total: BigInt(126000),
+        payments: [{ id: "pp", on: "2026-12-19", pence: BigInt(40000) }],
+      }),
+    ]);
     expect(
       prepare(
         {
