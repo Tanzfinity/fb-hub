@@ -42,7 +42,7 @@ begin
       'ev_invoice_settings.legal_name', 'ev_invoice_settings.email', 'ev_invoice_settings.bank_name', 'ev_sales_settings.seller_name', 'ev_sales_settings.email', 'ev_menus.file_name', 'deleted_members.role_name', 'fs_deliveries.supplier_name',
       'private.fin_bills.supplier_name', 'private.fin_purchase_orders.supplier_name', 'private.fin_purchase_quotes.supplier_name', 'private.fin_imports.file_name', 'private.fin_sources.owner', 'private.fin_cash_settings.hmrc_paid_by',
       'private.fin_cash_settings.vat_paid_by', 'private.hr_accidents.person_job', 'private.hr_benefits.who_for', 'private.hr_development.wants_name', 'private.hr_successors.position_name', 'private.hr_settings.tips_by', 'private.hr_settings.thanks_seen_by',
-      'private.fin_links.external_name', 'private.fin_links.renewing_by', 'private.jobs.locked_by', 'pms_connections.operator_code', 'spa_settings.online_contact_phone', 'spa_vouchers.paid_by', 'private.tip_periods.shared_by']);
+      'private.fin_links.external_name', 'private.fin_links.split_name', 'private.fin_link_splits.option_name', 'private.fin_links.renewing_by', 'private.jobs.locked_by', 'pms_connections.operator_code', 'spa_settings.online_contact_phone', 'spa_vouchers.paid_by', 'private.tip_periods.shared_by']);
   if x is null then npass := npass + 1; else fails := fails || ('W2 may hold a name (add it to private.forget_person, or here with the reason): ' || x); end if;
 
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
