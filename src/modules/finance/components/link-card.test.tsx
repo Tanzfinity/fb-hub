@@ -18,8 +18,8 @@ vi.mock("../link-actions", () => ({
   endLink: vi.fn(),
   switchLinks: vi.fn(),
 }));
-vi.mock("../link-money-actions", () => ({ saveLinkMoney: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// has its own tests in link-money.test.ts
+vi.mock("./link-money", () => ({ LinkMoney: () => null }));
 const { LinkCard } = await import("./link-card");
 const { ChooseForm } = await import("./link-forms");
 const html = (node: React.ReactNode) =>
