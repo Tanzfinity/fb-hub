@@ -23193,6 +23193,9 @@
         "cancel": "Cancel"
       },
       "figures": {
+        "title": "Accounts",
+        "description": "Use the figures from Xero, or upload the profit and loss from your accounting software. They then replace Taventra Hub’s own for those months.",
+        "listTitle": "Accounts of each month",
         "box": "{company} in Xero",
         "monthAgainst": "{month} against Xero",
         "about": "{company}. {read}",
@@ -23295,6 +23298,8 @@
           "partial": "Something in your budget is not entered here",
           "more_cost_xero": "More in Xero: a bill may be missing here",
           "more_cost_here": "More here: a bill may not be in Xero yet",
+          "more_wages_xero": "More in Xero: hours or pay may be missing here",
+          "more_wages_here": "More here: wages may not be in Xero yet",
           "more_sales_xero": "More in Xero: sales may be missing here",
           "more_sales_here": "More here: sales may not be in Xero yet"
         },

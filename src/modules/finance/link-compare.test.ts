@@ -165,6 +165,9 @@ describe("the month here beside Xero, with the numbers of the drawing", () => {
     expect(
       look(more.length ? [row("sales_rooms", 130, { area: "rooms" })] : [], more)("sales")!.why,
     ).toBe("more_sales_here");
+    expect(look([row("wages", 50)], [account("Wages", "wages", -40)])("wages")!.why).toBe(
+      "more_wages_here",
+    );
     expect(look(sales, more, { now_source: "link" })("sales")!.why).toBe("changed");
     expect(look(sales, more, { now_source: "file" })("sales")!.why).toBe("spreadsheet");
     expect(look([row("rent", 50)], [account("Rent", "rent", -40)])("property")!.why).toBe(

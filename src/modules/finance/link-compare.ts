@@ -58,6 +58,8 @@ export const WHYS = [
   "partial",
   "more_cost_xero",
   "more_cost_here",
+  "more_wages_xero",
+  "more_wages_here",
   "more_sales_xero",
   "more_sales_here",
 ] as const;
@@ -223,6 +225,7 @@ function whyOf(
   if (here!.estimate)
     return key === "stock" ? "estimate_stock" : key === "wages" ? "estimate_wages" : "estimate";
   if (key === "sales") return difference > 0 ? "more_sales_xero" : "more_sales_here";
+  if (key === "wages") return difference < 0 ? "more_wages_xero" : "more_wages_here";
   return difference < 0 ? "more_cost_xero" : "more_cost_here";
 }
 

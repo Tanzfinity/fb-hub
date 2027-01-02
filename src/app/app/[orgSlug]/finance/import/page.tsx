@@ -120,11 +120,13 @@ export default async function FinanceImportPage({
       </div>
     );
   }
+  const tl = await getTranslations("finance.links.figures");
+  const connected = !!waiting?.links.length;
   const header = (
     <>
       <PageHeader
-        title={t("title")}
-        description={t("description")}
+        title={connected ? tl("title") : t("title")}
+        description={connected ? tl("description") : t("description")}
         actions={<SetupSwitch ws={ws} at="import" />}
       />
       <FinanceTabs ws={ws} />
@@ -143,7 +145,6 @@ export default async function FinanceImportPage({
     loadImports(ws, location),
     loadFromLink(ws, null),
   ]);
-  const tl = await getTranslations("finance.links.figures");
   /** When the accounts of a record were read, where they came from the accounting software. */
   const readAt = new Map(fromLink?.map((p) => [p.import_id, p.read_at]));
   const mayMatch = manage && setup.sees_pay;
@@ -189,7 +190,11 @@ export default async function FinanceImportPage({
         </Alert>
       ) : null}
       {imports.length ? (
-        <ListRows title={t("listTitle")} count={place.label} tone="cream">
+        <ListRows
+          title={readAt.size ? tl("listTitle") : t("listTitle")}
+          count={place.label}
+          tone="cream"
+        >
           {imports.map((i) => (
             <ListRow
               key={i.id}
