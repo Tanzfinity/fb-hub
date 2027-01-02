@@ -67,8 +67,9 @@ $q$),
     (21, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and f.paid_on between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and f.paid_on between$q$),
     (22, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and k.due between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and k.due between$q$),
     -- one that went there with its own deliveries or order, which are taken off here already: it covers no other delivery or order
-    (24, 'private.fin_cash_moves(uuid,uuid)', $q$  v_orders uuid[] := '{}';$q$, $q$  v_own constant text[] := array(select q.external_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' and q.external_id is not null join private.fin_bills c on c.id = q.bill_id and c.voided_at is null
-    where k.company_id = p_company and k.status <> 'disconnected' and (c.order_id is not null or c.purchase_id is not null or exists (select 1 from private.fin_bill_lines y where y.bill_id = c.id and y.live)));
+    (24, 'private.fin_cash_moves(uuid,uuid)', $q$  v_orders uuid[] := '{}';$q$, $q$  v_own constant text[] := array(select q.external_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' and q.external_id is not null
+      cross join lateral (select y.id, y.voided_at, y.order_id, y.purchase_id from private.fin_bills y where y.id = q.bill_id offset 0) c
+    where k.company_id = p_company and k.status <> 'disconnected' and c.voided_at is null and (c.order_id is not null or c.purchase_id is not null or exists (select 1 from private.fin_bill_lines y where y.bill_id = c.id and y.live)));
   v_orders uuid[] := '{}';$q$),
     (25, 'private.fin_cash_moves(uuid,uuid)', $q$p.bill <> all (v_stands) and p.day$q$, $q$p.bill <> all (v_stands || v_own) and p.day$q$),
     (26, 'private.fin_cash_moves(uuid,uuid)', $q$v_parts, v_stands || v_bought) u)$q$, $q$v_parts, v_stands || v_bought || v_own) u)$q$),
