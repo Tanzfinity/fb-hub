@@ -181,12 +181,13 @@ In that order: once the second step is done, reports without the value are dropp
 - **Security:** supplier and amount data only; no bank details.
 - **Verification:** demo company round trip.
 - **Deactivation / fallback:** switch off; Xero bills CSV import remains [S].
-- **State (01/01/2027):** stage 5A of `docs/superpowers/plans/2026-12-31-finance-part-5-xero.md` is written and **not live**: sign in, choose, check, disconnect, with a practice Xero (`mock_xero`) for demos. Nothing reads figures yet. Not tried with Xero itself.
+- **State (01/01/2027):** stage 5A of `docs/superpowers/plans/2026-12-31-finance-part-5-xero.md` is written and **not live**: sign in, choose, check, disconnect, with a practice Xero (`mock_xero`) for demos. The reading of stage 5B (02/01/2027) is written too, without its screens, and **not live**. Not tried with Xero itself.
 - **To switch it on, each step with the owner's approval:**
-  1. Apply `20270211100010_fin_links.sql`, then run `catalogue_test`, `table_grants_test` and `cron_spread_test`. Never run `fin_links_test.sql` live: it moves the mark of the shared demo.
+  1. Apply `20270211100010_fin_links.sql`, then run `catalogue_test`, `table_grants_test` and `cron_spread_test`. For the reading also `20270211100020_fin_link_reads.sql`, and `clean_ups_listed_test`. Never run `fin_links_test.sql` or `fin_link_reads_test.sql` live: they move the mark of the shared demo.
   2. Put the function live, with JWT verification on: `supabase functions deploy fin-accounts`. Check its bundle with `supabase functions serve` first; it has never run under Deno.
   3. For the practice: `integrations_enabled` and `integrations_allow_mocks` to `on` in `private.app_settings`, and `enabled` for `mock_xero` in `private.integration_providers`. The first two switch on every other practice system that is enabled too.
   4. For Xero: in Xero's developer site the return address `https://<the app>/api/finance/accounts/return`; the function's secrets `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` and `SITE_URL` (`https://<the app>`); then `enabled` for `xero`.
+  5. For the reading at night, last: a job `fin-accounts-night` at `49 0-4 * * *` (UTC; always after midnight in London, and no other job uses minute 49). It sends `{"action": "nightly"}` to `<functions_base_url>/fin-accounts` with `net.http_post` and the service key as the bearer, taken from Vault and never written into the job, and waits 120 seconds (`timeout_milliseconds`). It is not in a migration, because nothing may call out before the function is live. Run `cron_spread_test` afterwards. Each company is read once a night; the later hours are for those that were not finished, at most three tries.
 - **To switch it off at once:** `integrations_enabled` to `off`. Nothing is asked of Xero from that moment; people can still disconnect.
 
 ## 10. Payroll files

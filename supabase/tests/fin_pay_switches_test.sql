@@ -283,6 +283,7 @@ begin
     'fin_link_start select public.fin_link_start(@org, @com, ''xero'')', 'fin_link_found select public.fin_link_found(@org, gen_random_uuid())', 'fin_link_choose select public.fin_link_choose(@org, gen_random_uuid(), ''x'')',
     'fin_link_options select public.fin_link_options(@org, gen_random_uuid(), null, ''{"can_send": true}'')', 'fin_links_switch select public.fin_links_switch(@org, false)', 'fin_link_check select public.fin_link_check(@org, gen_random_uuid())',
     'fin_link_may_end select public.fin_link_may_end(@org, gen_random_uuid())', 'fin_link_end select public.fin_link_end(@org, gen_random_uuid())',
+    'fin_link_split select public.fin_link_split(@org, gen_random_uuid(), null, ''{}'')', 'fin_link_read_now select public.fin_link_read_now(@org, gen_random_uuid())', 'fin_use_read select public.fin_use_read(@org, gen_random_uuid(), null)',
     -- outside Finance: what a department is, which decides the part of the business it starts in
     'departments update public.departments set archived_at = now() where id = @bar returning id', 'departments update public.departments set name = ''Renamed'' where id = @bar returning id',
     'fin_release_wages select public.fin_release_wages(@org, @loc, ''2026-06-01'')', 'fin_set_month_status select public.fin_set_month_status(@org, @loc, ''2026-06-01'', ''open'', ''because'')',

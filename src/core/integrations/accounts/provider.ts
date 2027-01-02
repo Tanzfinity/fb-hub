@@ -98,7 +98,8 @@ export interface AccountsProvider {
   organisations(keys: Keys): Promise<Organisation[]>;
   /** One of them; null: it is no longer joined to Taventra Hub over there. */
   organisation(keys: Keys, org: string): Promise<Organisation | null>;
-  splits(keys: Keys, org: string): Promise<Split[]>;
+  /** archived: also what is no longer used. A month of last year can hold amounts on it, so a reading asks for all. */
+  splits(keys: Keys, org: string, archived?: boolean): Promise<Split[]>;
   /** month: YYYY-MM. Each account once (once for each option with a split), and the sum is the report's own net profit. */
   profitAndLoss(keys: Keys, org: string, month: string, split?: Split): Promise<AccountAmount[]>;
   /** Ends this organisation only: another company may have come in with the same sign-in. */

@@ -12,11 +12,69 @@ import { createXero } from "./xero.ts";
 
 export const PRACTICE_CODE = "practice";
 
+type Cell = { Value: string; Attributes?: unknown };
+type Row = { RowType: string; Title?: string; Cells?: Cell[]; Rows?: Row[] };
+const pounds = (pence: number) =>
+  `${pence < 0 ? "-" : ""}${Math.trunc(Math.abs(pence) / 100)}.${String(Math.abs(pence) % 100).padStart(2, "0")}`;
+const MINE = "2026-11";
+const FIRST = Object.keys(organisations.answers)[0];
+const KITCHEN = /^(Food|Drinks|Discounts)/;
+
+/**
+ * The report of the file for another month, company or split: the same accounts with other amounts, always the same for the
+ * same question, and every sum worked out again. With a split: the kitchen's accounts are the restaurant's, wages are shared,
+ * the rest has no department. November 2026 of the first company is the file itself.
+ */
+function practiceReport(month: string, org: string, split: boolean) {
+  const body = structuredClone(profitAndLoss.answer) as {
+    Reports: { ReportTitles: string[]; Rows: Row[] }[];
+  };
+  const report = body.Reports[0];
+  const first = org === FIRST;
+  const age = Number(month.slice(0, 4)) * 12 + Number(month.slice(5));
+  const percent = first && month === MINE ? 100 : (first ? 86 : 140) + ((age * 7) % 29);
+  const profit = [0, 0, 0];
+  const row = (c: Cell, parts: number[]): Cell[] => {
+    const cell = (pence: number): Cell => ({ ...c, Value: pounds(pence) });
+    const total = parts.reduce((a, b) => a + b, 0);
+    return split ? [c, ...parts.map(cell), cell(total)] : [c, cell(total)];
+  };
+  for (const section of report.Rows) {
+    if (section.RowType === "Header") {
+      section.Cells = [
+        "",
+        ...(split ? ["Restaurant", "Rooms", "Unassigned", "Total"] : [month]),
+      ].map((Value) => ({ Value }));
+      continue;
+    }
+    const sum = [0, 0, 0];
+    for (const r of section.Rows ?? []) {
+      const [name, amount] = r.Cells!;
+      if (r.RowType === "SummaryRow") r.Cells = row(name, sum);
+      else if (!name.Attributes) r.Cells = row(name, profit);
+      else {
+        const pence = Math.round((Math.round(Number(amount.Value) * 100) * percent) / 100);
+        const some = Math.round(pence * 0.6);
+        const parts = KITCHEN.test(name.Value)
+          ? [pence, 0, 0]
+          : name.Value === "Wages"
+            ? [some, pence - some, 0]
+            : [0, 0, pence];
+        parts.forEach((p, i) => (sum[i] += p));
+        r.Cells = row(name, parts);
+      }
+    }
+    const sign = /income/i.test(section.Title ?? "") ? 1 : -1;
+    sum.forEach((p, i) => (profit[i] += sign * p));
+  }
+  return body;
+}
+
 const ok = (body: unknown) => ({ status: 200, text: JSON.stringify(body) });
 
 /** Answers as Xero would, from the files; an address that is not in them is refused. */
 export const practiceTransport: Transport = async ({ url, method, headers }) => {
-  const { pathname, search } = new URL(url);
+  const { pathname, searchParams } = new URL(url);
   const org = headers["xero-tenant-id"];
   if (pathname === "/connections" && method === "GET") return ok(connections.answer);
   if (pathname.startsWith("/connections/") && method === "DELETE") return { status: 204, text: "" };
@@ -25,12 +83,13 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
     return one ? ok(one) : { status: 403, text: "" };
   }
   if (method === "GET" && pathname.endsWith("/TrackingCategories")) return ok(tracking.answer);
-  if (
-    method === "GET" &&
-    pathname.endsWith("/Reports/ProfitAndLoss") &&
-    !search.includes("tracking")
-  )
-    return ok(profitAndLoss.answer);
+  if (method === "GET" && pathname.endsWith("/Reports/ProfitAndLoss")) {
+    const split = searchParams.get("trackingCategoryID");
+    if (split === null || split === tracking.answer.TrackingCategories[0].TrackingCategoryID)
+      return ok(
+        practiceReport((searchParams.get("fromDate") ?? MINE).slice(0, 7), org, split !== null),
+      );
+  }
   return { status: 404, text: "" };
 };
 

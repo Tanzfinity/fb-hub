@@ -517,6 +517,17 @@ Each point was first shown to fail in a test, then fixed.
 - **Already joined elsewhere** is refused in the same words wherever it is. Known limit: the person learns that some Taventra Hub business has that organisation, which they can open themselves in Xero.
 - **Known limits:** an organisation that somebody signs in to and then doesn't choose stays allowed on Xero's side until they remove it there. When Xero can't be told of a disconnection, our key goes anyway and the screen says what to remove in Xero.
 
+### Reading the accounts (02/01/2027; not live)
+
+- **Accounts can hold wages.** Months, rows, totals, counts, differences and "does not add up" are only for people with pay access for the whole business and two-step sign-in (`private.fin_require_accounts(org, null)`). Somebody with `finance.manage` but without pay access gets when a company was last read, how it is split and that the rest is hidden (`fin_link_waiting`). `fin_link_places` says where used figures came from, for one's own places, without an amount or a count.
+- **Nothing counts before a person says so** (`fin_use_read`). With "open months" later figures are used by themselves, after a person has used some with the same split, for months that have ended, and never over a spreadsheet, a closed month or accounts that a person took away.
+- **All or nothing:** every property and what is not split are used in one step. If one of those places is closed and differs, none changes. If the parts are not the net profit that the accounting software gives for the month without the split, the read is not kept.
+- **People behind a wage total** stay with a new version only while no account that is pay, or that nobody has matched, has changed. The parts of two companies give no number unless each has one.
+- **The Edge Function:** `fin_link_claim`, `fin_link_save_read` and `fin_link_read_done` are for the service role. A worker holds a company for 10 minutes; an answer after the link ended, was split anew or was switched off is dropped. The schedule may start the night's reading and nothing of a person's; a person can't start the night's. Logs hold codes.
+- **Read now:** `finance.manage`, the whole business, two-step sign-in, every 10 minutes. The answer says only that it was read.
+- **Tables** `private.fin_link_reads` and `private.fin_link_splits`: RLS, no grants, `aa_shared_demo`. The night may write a read of the shared demo; visitors can't use it.
+- **Known limit:** the name of an account in Xero is shown as it is there. A business that names an account after a person shows that name to people with pay access.
+
 ## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; live 30/12/2026)
 
 - `hr_documents_overview()` uses the rule of the profile: `private.hr_can(org, 'hr.view')` (two-step sign-in), and only people in the caller's reach. It returns kinds and dates, never titles, paths or files, and writes one `view_document_list` line to the HR access log.

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Split } from "@/core/integrations/accounts/provider";
 import type { Supabase } from "@/core/server-action";
 import { getLogger } from "@/lib/log";
 
@@ -10,6 +11,10 @@ export type AccountsAnswer = {
   start?: string;
   left?: number;
   told?: boolean;
+  /** What the accounts can be split by. */
+  splits?: Split[];
+  /** Read to the end. What was read is asked of the database. */
+  read?: boolean;
 };
 
 /**
@@ -18,7 +23,10 @@ export type AccountsAnswer = {
  */
 export async function callAccounts(
   supabase: Supabase,
-  body: { action: "start" | "return" | "check" | "tell_ended" } & Record<string, unknown>,
+  body: { action: "start" | "return" | "check" | "tell_ended" | "splits" | "read" } & Record<
+    string,
+    unknown
+  >,
   /** Xero is asked several things in a row after signing in. */
   timeout = 30_000,
 ): Promise<AccountsAnswer | null> {

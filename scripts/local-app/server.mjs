@@ -332,7 +332,8 @@ async function finAccounts(request, url, body, entry, timing) {
     }),
     {
       user: async (token) => auth.verify(token)?.sub ?? null,
-      isSchedule: async () => false,
+      // the night by hand: ask it with the word "local-nightly" as the key
+      isSchedule: async (token) => token === "local-nightly",
       asUser: (token) => rpcAs(auth.verify(token)),
       asService: () => rpcAs({ role: "service_role" }),
       xero: null,

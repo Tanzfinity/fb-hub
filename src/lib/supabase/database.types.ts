@@ -3508,6 +3508,45 @@ export type Database = {
         Args: { p_org: string; p_link: string };
         Returns: boolean;
       };
+      fin_link_split: {
+        Args: { p_org: string; p_link: string; p_seen: string; p_split: Json };
+        Returns: string;
+      };
+      fin_link_read_now: {
+        Args: { p_org: string; p_link: string };
+        Returns: undefined;
+      };
+      fin_link_waiting: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
+      fin_link_read_accounts: {
+        Args: { p_org: string; p_read: string };
+        Returns: {
+          location_id: string | null;
+          account_key: string;
+          name: string;
+          section: string;
+          amount_pence: number;
+          line: string | null;
+          area: string | null;
+        }[];
+      };
+      fin_link_places: {
+        Args: { p_org: string; p_month?: string };
+        Returns: {
+          import_id: string;
+          location_id: string | null;
+          month: string;
+          provider: string | null;
+          read_at: string;
+          live: boolean;
+        }[];
+      };
+      fin_use_read: {
+        Args: { p_org: string; p_read: string; p_seen: string; p_matches?: Json; p_people?: Json };
+        Returns: Json;
+      };
       fin_link_end: {
         Args: { p_org: string; p_link: string };
         Returns: undefined;

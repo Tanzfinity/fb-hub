@@ -15,6 +15,7 @@ import {
   type LinkOptions,
 } from "../../../../src/core/integrations/accounts/provider.ts";
 import { LinkEnded, withKeys } from "../../../../src/core/integrations/accounts/session.ts";
+import { readLink, type Claimed } from "./read.ts";
 import { createXero } from "../../../../src/core/integrations/accounts/xero.ts";
 
 export type Rpc = (
@@ -89,12 +90,12 @@ export async function handleAccounts(req: Request, deps: Deps): Promise<Response
   const action = typeof body.action === "string" ? body.action : "";
   const work = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
   if (!work) return reply(400, { error: "bad_request" });
-  // Every action so far is a person's.
-  if (!user) return reply(403, { error: "forbidden" });
+  // What is a person's the schedule may not do, and a person may not start the night's work.
+  if (schedule !== NIGHT.has(action)) return reply(403, { error: "forbidden" });
   const say = (outcome: string) => deps.log({ fn: "fin-accounts", action, outcome });
   try {
     const answer = await work(body, {
-      user,
+      user: user ?? "",
       mine: deps.asUser(token),
       ours: deps.asService(),
       deps,
@@ -134,7 +135,7 @@ function field(body: Record<string, unknown>, name: string, shape: RegExp): stri
 
 type Context = { user: string; mine: Rpc; ours: Rpc; deps: Deps };
 
-function providerFor(key: string, deps: Deps, slug = "-"): AccountsProvider {
+function providerFor(key: string, deps: Deps, slug = "-", mostWait = 5): AccountsProvider {
   if (key === "mock_xero") return createMockXero(PRACTICE_PATH(slug));
   if (key !== "xero" || !deps.xero || !deps.siteUrl) throw new NotSetUp();
   return createXero({
@@ -142,8 +143,8 @@ function providerFor(key: string, deps: Deps, slug = "-"): AccountsProvider {
     returnUrl: new URL(RETURN_PATH, deps.siteUrl).href,
     transport: deps.transport,
     sleep: deps.sleep,
-    // somebody is waiting for the page
-    mostWait: 5,
+    // 5: somebody is waiting for the page
+    mostWait,
   });
 }
 
@@ -257,7 +258,102 @@ const ACTIONS: Record<string, Action> = {
       return { told: false };
     }
   },
+
+  /** What the organisation can be split by, for the person who chooses it. */
+  async splits(body, { mine, ours, deps }) {
+    const org = field(body, "org", UUID);
+    const link = field(body, "link", UUID);
+    // one of the day's looks: it asks the same right and the same switches
+    await ask<number>(mine, "fin_link_check", { p_org: org, p_link: link });
+    const provider = await providerOf(link, { mine, org, deps });
+    const splits = await withKeys(
+      provider,
+      storeOf(link, ours),
+      (keys, external) => provider.splits(keys, external),
+      deps.sleep,
+    );
+    return { splits };
+  },
+
+  /** "Read now": the database counts it first. Says nothing about what was read, since not everybody may know. */
+  async read(body, { mine, ours, deps }) {
+    const org = field(body, "org", UUID);
+    const link = field(body, "link", UUID);
+    await ask(mine, "fin_link_read_now", { p_org: org, p_link: link });
+    const problem = await readOne(link, Date.now() + PERSON_MS, { ours, deps });
+    return problem === undefined
+      ? { error: "reading" }
+      : problem
+        ? { error: problem }
+        : { read: true };
+  },
+
+  /** The schedule: one company after the other while there is time. What is left waits for the next hour. */
+  async nightly(_body, { ours, deps }) {
+    const until = Date.now() + NIGHT_MS;
+    let read = 0;
+    let failed = 0;
+    while (Date.now() < until) {
+      const problem = await readOne(null, until, { ours, deps });
+      if (problem === undefined) break;
+      if (problem) failed++;
+      else read++;
+    }
+    return { read, failed };
+  },
 };
+
+const NIGHT: ReadonlySet<string> = new Set(["nightly"]);
+/** Shorter than the time a function may take, so that it can still say how far it came. */
+const NIGHT_MS = 100_000;
+const PERSON_MS = 60_000;
+
+/** undefined: there is nothing to read, or somebody else is reading it. null: read to the end. Else why not. */
+async function readOne(
+  link: string | null,
+  until: number,
+  { ours, deps }: { ours: Rpc; deps: Deps },
+): Promise<string | null | undefined> {
+  const worker = crypto.randomUUID();
+  const claimed = await ask<Claimed | null>(ours, "fin_link_claim", {
+    p_worker: worker,
+    p_link: link,
+  });
+  if (!claimed) return undefined;
+  let problem: string | null;
+  try {
+    problem = await readLink(claimed, until, {
+      provider: providerFor(claimed.provider, deps, "-", link ? 5 : 30),
+      store: storeOf(claimed.link, ours),
+      checked: (name) => ask(ours, "fin_link_checked", { p_link: claimed.link, p_name: name }),
+      save: (month, rows, own, unreadable) =>
+        ask<string>(ours, "fin_link_save_read", {
+          p_link: claimed.link,
+          p_worker: worker,
+          p_month: `${month}-01`,
+          p_rows: rows,
+          p_own_pence: own,
+          p_problem: unreadable ? "unreadable" : null,
+        }),
+      sleep: deps.sleep,
+    });
+  } catch (e) {
+    const why = problemOf(e);
+    problem = ["not_set_up", "busy", "sign_in_again"].includes(why) ? why : "failed";
+    // a code and the part that failed, as for a person's calls
+    deps.log({
+      fn: "fin-accounts",
+      action: "reading",
+      why: e instanceof IntegrationError ? `${e.code} ${e.detail ?? ""}`.trim() : why,
+    });
+  }
+  await ask(ours, "fin_link_read_done", {
+    p_link: claimed.link,
+    p_worker: worker,
+    p_problem: problem,
+  });
+  return problem;
+}
 
 async function providerOf(
   link: string,

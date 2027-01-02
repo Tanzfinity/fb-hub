@@ -1,8 +1,8 @@
 // Taventra Hub · fin-accounts Edge Function: a company's accounting software. NOT DEPLOYED (01/01/2027).
 //
-// The web app calls it with the person's own session: start, return, check, tell_ended. Deploy it with JWT verification on;
-// it also asks Supabase itself who the session belongs to. The service key is accepted for the nightly schedule of
-// stage 5B and may do nothing that is a person's. What it does is in ../_shared/fin-accounts/handler.ts, where it is tested.
+// The web app calls it with the person's own session: start, return, check, tell_ended, splits, read.
+// Deploy it with JWT verification on; it also asks Supabase itself who the session belongs to. The service key is the nightly
+// schedule's: it may start the reading (nightly) and nothing that is a person's. What it does is in ../_shared/fin-accounts/handler.ts, where it is tested.
 //
 // Secrets the owner saves in Supabase, never in code or chat: XERO_CLIENT_ID, XERO_CLIENT_SECRET and SITE_URL (the https
 // address of the app, which Xero must know with /api/finance/accounts/return). Without them nobody can sign in to Xero.

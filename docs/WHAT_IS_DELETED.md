@@ -52,6 +52,8 @@ Every automatic clean-up, read from the functions behind the scheduled jobs on 0
 
 Notes of the system: sign-ins to other systems and sync logs (`integrations-purge`, `pms-purge`, `pms-sync`), finished background work (`purge-jobs`), faults (`purge-app-faults`), keys of assistant runs (`close-stale-ai-runs`), checks of official sources (`reg-monitor-purge`), weather older than 14 days (`weather-sync`), sent shift reminders (`shift-notices`), wrong reference numbers typed for a report (`hr-case-morning`), the state of alerts that are over, with the owner and the note of a snooze (`action-escalations`), free spa times worked out for the website (`spa-consult-purge`), sign-ins to accounting software that nobody finished, with their keys (`fin-link-tidy`: 30 minutes after coming back, 1 day at most), figures that are worked out again at once (`fin-cash-check`, `metrics-nightly`, `metrics-jobs`), rows moved to their month (`business-events-partitions`), the list of files already deleted (`staff-documents-sweep`).
 
+**Disconnecting accounting software**, or choosing another split, deletes at once what was read and not used (`private.fin_link_reads`). Figures in use are accounts like those of a spreadsheet and stay.
+
 ## 4. What is never deleted by itself
 
 Rotas and timesheets, checklists, tasks, handovers, SOPs, allergens, food safety, maintenance, audits, stock, events, issued invoices and payments, bills, daily closes, finance, budgets, hotel figures (since 20270205100010; they were deleted after 400 days before), licences, refusals, the 86 list, and the audit log.

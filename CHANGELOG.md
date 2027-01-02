@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: reading the accounts from Xero, the part behind the screens (02/01/2027, **not live**)
+
+- Each night the last 14 months of every connected company are read from Xero. Nothing counts until a person uses the figures; the screens for that come next, so nothing is offered yet.
+- A company's accounts can be split between its properties by a tracking category, belong to one property, or stand for the whole business. What has no property in Xero is kept as "Whole company, not split", and all parts together are Xero's own net profit. If they aren't, the month is not kept.
+- A closed month never changes: the difference is shown. A spreadsheet and Xero never count together. A month without accounts is missing, not £0.
+- An account keeps its match when its name or code changes in Xero. Disconnecting keeps the figures in use and deletes what was only read.
+- Without access to pay nobody sees months, totals or differences of what was read.
+- "Read now" works every 10 minutes. The practice Xero of demos has figures for every month.
+- The nightly job is described in `docs/ACTIVATION.md` §9 and not made; the function is not put live; Xero itself has not been tried.
+- Migration `20270211100020`. Rollback: `docs/rollback/2027-02-11-fin-link-reads.sql`.
+
 ## Finance Part 5: connecting to Xero, stage 5A (01/01/2027, **not live**)
 
 - **Set-up → Xero:** for each company, somebody signs in on Xero's own page, chooses the organisation, and can check or disconnect it. An organisation that isn't in pounds, or that is already connected, is refused with the reason.

@@ -185,16 +185,17 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
       return details(keys, org);
     },
 
-    async splits(keys, org) {
+    async splits(keys, org, archived = false) {
       const part = "tracking categories";
-      const body = await get(part, `${API}/TrackingCategories`, keys, org);
+      const url = `${API}/TrackingCategories${archived ? "?includeArchived=true" : ""}`;
+      const body = await get(part, url, keys, org);
       return list(isObject(body) ? body.TrackingCategories : null, part)
-        .filter((c) => c.Status === "ACTIVE")
+        .filter((c) => archived || c.Status === "ACTIVE")
         .map((c) => ({
           id: text(c.TrackingCategoryID, part),
           name: text(c.Name, part),
           options: list(c.Options, part)
-            .filter((o) => o.Status === "ACTIVE")
+            .filter((o) => archived || o.Status === "ACTIVE")
             .map((o) => ({ id: text(o.TrackingOptionID, part), name: text(o.Name, part) })),
         }));
     },
@@ -259,7 +260,9 @@ export function readProfitAndLoss(body: unknown, split?: Split): AccountAmount[]
   const names = cells(header, part).slice(1).map(value);
   const columns = split
     ? names.map((name) => {
-        const option = split.options.find((o) => o.name.trim() === name);
+        // a column says only its name: two options that are called the same can't be told apart
+        const [option, ...others] = split.options.filter((o) => o.name.trim() === name);
+        if (others.length > 0) throw wrong(`${part}: two options with one name`);
         if (option) return { option: option.id, total: false };
         if (name === "Unassigned") return { option: null, total: false };
         if (name === "Total") return { option: null, total: true };

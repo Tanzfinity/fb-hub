@@ -163,8 +163,8 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 - A split month is read per property. What is not split shows as "Whole company, not split" and is kept with the business, so all parts equal Xero's own net profit. If they do not, nothing is saved and the screen names the difference to people with pay access.
 - A read never replaces a spreadsheet by itself, even with "open months": the first time, a person chooses.
 
-- [ ] Failing suite: D1 the same figures twice make one read; D2 a locked month is untouched and the difference is reported; D3 parts split and not split add up to the total; D4 an account renamed or re-coded in Xero keeps its match, because the key is Xero's id; D5 a new unmatched account shows as "Not matched" and stops the month from closing; D6 a spreadsheet and a read for one month never add up; D7 a person without pay access gets no rows, total or difference; D8 ending the link keeps the figures and says "No longer updated"; D9 `fin_import_test` and `fin_example_month_test` unchanged to the penny.
-- [ ] Commit.
+- [x] Failing suite: D1 the same figures twice make one read; D2 a locked month is untouched and the difference is reported; D3 parts split and not split add up to the total; D4 an account renamed or re-coded in Xero keeps its match, because the key is Xero's id; D5 a new unmatched account shows as "Not matched" and stops the month from closing; D6 a spreadsheet and a read for one month never add up; D7 a person without pay access gets no rows, total or difference; D8 ending the link keeps the figures and says "No longer updated"; D9 `fin_import_test` and `fin_example_month_test` unchanged to the penny.
+- [x] Commit.
 
 ### Task 5: Match and check
 
