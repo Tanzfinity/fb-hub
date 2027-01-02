@@ -257,12 +257,18 @@ export function addsUp(m: Pick<ReadMonth, "parts" | "own_pence">) {
 export const differsSince = (m: Pick<ReadMonth, "parts">) =>
   m.parts.some((p) => p.state === "locked" && p.now_source !== null);
 
-/** By how much a closed month is different since; null: nobody can say in one amount. */
+/** By how much the closed places of a month are different since; null: nobody can say in one amount. */
 export const closedDifference = (m: Pick<ReadMonth, "parts">) => {
-  const all = m.parts
-    .filter((p) => p.state !== "same" && p.state !== "left_out")
-    .map((p) => p.difference_pence);
-  const sum = all.reduce<number | null>((n, d) => (n === null || d === null ? null : n + d), 0);
+  const closed = m.parts.filter((p) => p.state === "locked");
+  // split in another way since: what stands at another place now is no difference
+  const moved =
+    closed.some((p) => p.accounts === 0) &&
+    m.parts.some((p) => p.state !== "locked" && p.accounts > 0);
+  const sum = moved
+    ? null
+    : closed
+        .map((p) => p.difference_pence)
+        .reduce<number | null>((n, d) => (n === null || d === null ? null : n + d), 0);
   // two differences that cancel each other are still differences
   return sum === 0 ? null : sum;
 };

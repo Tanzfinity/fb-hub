@@ -451,7 +451,7 @@ begin
     select distinct r.id, r.month, c.location_id, false from r join c on c.month = r.month and c.mine
     where not exists (select 1 from w where w.id = r.id and w.place is not distinct from c.location_id)
   ), n as materialized (
-    select p.id, p.place, count(*) as n, min(c.source) as source, bool_or(c.part) as part, max(c.people) as people, sum(coalesce(cr.pence, 0))::bigint as pence, min(coalesce(cr.stamp, '')) as stamp
+    select p.id, p.place, count(*) as n, min(c.source) as source, bool_or(c.mine) as mine, bool_or(c.part) as part, max(c.people) as people, sum(coalesce(cr.pence, 0))::bigint as pence, min(coalesce(cr.stamp, '')) as stamp
     from p join c on c.month = p.month and c.location_id is not distinct from p.place and (p.place is not null or not v_divided or not c.part or c.mine)
     left join cr on cr.id = c.id
     group by p.id, p.place
@@ -461,7 +461,7 @@ begin
          when k.month is not null then 'locked'
          when p.place is not null and y.id is null or p.month > y.archived_at::date then 'closed'
          when not p.wanted then 'ends' when n.n is null then 'new' else 'replaces' end,
-    n.source, coalesce(n.pence, k.pence), n.people
+    case when n.source = 'file' or n.mine then n.source end, coalesce(n.pence, k.pence), n.people      -- of another company: not what was used from this one
   from p
   left join t on t.id = p.id and t.place is not distinct from p.place
   left join n on n.id = p.id and n.place is not distinct from p.place

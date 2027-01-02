@@ -109,7 +109,7 @@ export async function LinkMonths({
             {link.blocked}{" "}
             {connect ? (
               <Link href={accounts} className="font-semibold underline underline-offset-4">
-                {t("chooseSplit")}
+                {t("toAccounts")}
               </Link>
             ) : null}
           </Alert>

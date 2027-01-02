@@ -2,7 +2,7 @@
 -- Two companies in one business, all accounts at one property, accounts that are left out, a slow Xero, figures that are used by themselves, and properties that close.
 -- LOCAL HARNESS AND CI ONLY: it moves the mark of the shared demo and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINK RULES TESTS PASSED (14/14)".
+-- Self-rolling-back. success → "FINANCE LINK RULES TESTS PASSED (15/15)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -394,6 +394,22 @@ begin
   exception when sqlstate 'TU000' then null; when others then v := v || ' ' || sqlerrm; end;
   if v = '' then passed := passed + 1; else fails := fails || ('14' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'FINANCE LINK RULES TESTS FAILED (%/14):\n%', passed, array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE LINK RULES TESTS PASSED (%/14)', passed;
+  -- 15 a month that was closed on the accounts of one company, before there was another: nothing of the other counted in it, so nothing of it is "different since"
+  begin
+    v := '';
+    delete from private.fin_location_companies where organisation_id = c and company_id = comp2; update private.fin_companies set archived_at = now() where id = comp2;
+    perform pg_temp.r(uc, format('select public.fin_set_not_used(%L, %L, %L, ''not_used'')', c, y, z)) from unnest(array[c1, c2, c3]) y, unnest(array['business_rates', 'insurance', 'rent', 'energy']) z;
+    perform pg_temp.read(lc1, m1, 'rooms income - 500000, pay expenses - 100000'); r := pg_temp.use(uc, c, lc1, m1, pg_temp.matches('- rooms sales_rooms, - pay wages shared', c1, null)); if r not like '{%' then v := v || ' use: ' || r; end if;
+    r := pg_temp.status(uc, c, null, m1, 'locked'); if r <> 'ok' then v := v || ' closed: ' || r; end if;
+    update private.fin_companies set archived_at = null where id = comp2; insert into private.fin_location_companies (location_id, organisation_id, company_id) values (c2, c, comp2), (c3, c, comp2);
+    perform pg_temp.split(uc, c, lc2, pg_temp.options('o2', c2, 'o3', c3)); perform pg_temp.read(lc2, m1, 'rooms income o2 300000, rooms income o3 200000');
+    select string_agg(concat_ws(' ', p ->> 'state', p ->> 'now_source'), ', ' order by p ->> 'location' nulls last) into r from jsonb_array_elements(pg_temp.month(uc, c, lc2, m1) -> 'parts') p; if r is distinct from 'new, new, locked' then v := v || ' the other: ' || coalesce(r, 'none'); end if;
+    perform pg_temp.split(uc, c, lc1, pg_temp.options('o1', c1)); perform pg_temp.read(lc1, m1, 'rooms income o1 500000');
+    select string_agg(concat_ws(' ', p ->> 'state', p ->> 'now_source'), ', ' order by p ->> 'location' nulls last) into r from jsonb_array_elements(pg_temp.month(uc, c, lc1, m1) -> 'parts') p; if r is distinct from 'new, locked link' then v := v || ' its own: ' || coalesce(r, 'none'); end if;
+    raise exception using errcode = 'TU000';
+  exception when sqlstate 'TU000' then null; when others then v := v || ' ' || sqlerrm; end;
+  if v = '' then passed := passed + 1; else fails := fails || ('15' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'FINANCE LINK RULES TESTS FAILED (%/15):\n%', passed, array_to_string(fails, E'\n'); end if;
+  raise exception 'FINANCE LINK RULES TESTS PASSED (%/15)', passed;
 end $t$;

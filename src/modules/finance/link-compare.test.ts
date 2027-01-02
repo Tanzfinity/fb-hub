@@ -442,6 +442,34 @@ describe("needs you", () => {
   });
 });
 
+describe("a closed month whose accounts went to other places since", () => {
+  const whole = part({
+    location: null,
+    part: true,
+    state: "locked",
+    now_source: "link",
+    accounts: 0,
+    pence: null,
+    difference_pence: -677_217,
+  });
+  it("says that it is different, and no amount: what moved is not a difference", () => {
+    expect(closedDifference({ parts: [part({ state: "new" }), whole] })).toBeNull();
+    expect(
+      closedDifference({
+        parts: [{ ...whole, accounts: 2, difference_pence: -10_000 }, part({ state: "new" })],
+      }),
+    ).toBe(-10_000);
+    expect(
+      closedDifference({
+        parts: [
+          part({ state: "replaces", difference_pence: 500 }),
+          { ...whole, accounts: 2, difference_pence: -10_000 },
+        ],
+      }),
+    ).toBe(-10_000);
+  });
+});
+
 describe("before a month is closed", () => {
   const places = (...parts: ReadPart[]) =>
     changedSinceUsed(

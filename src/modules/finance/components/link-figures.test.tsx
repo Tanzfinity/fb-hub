@@ -191,7 +191,7 @@ describe("the months of a company", () => {
           months: [month({ state: "locked", parts: [part({ state: "locked", now_source })] })],
         }),
       );
-    expect(await at(null)).toContain("Closed with Taventra Hub’s own figures");
+    expect(await at(null)).toContain("Closed without these accounts");
     expect(await at("link")).toContain("Closed, different");
   });
   it("does not ask to check a month that isn't over, and says why it can wait", async () => {

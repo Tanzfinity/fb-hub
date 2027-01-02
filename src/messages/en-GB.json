@@ -23320,7 +23320,7 @@
           "blocked": "Open the month to see why.",
           "sameOpen": "{count, plural, one {# account is not matched} other {# accounts are not matched}}",
           "locked": "The month is closed, so nothing changed here.",
-          "closed": "Closed with Taventra Hub’s own figures.",
+          "closed": "Closed without these accounts.",
           "empty": "Xero has no accounts for this month.",
           "not_read": "This month couldn’t be read.",
           "problem": "The last reading wasn’t whole. What was read before is still here."
@@ -23377,6 +23377,7 @@
           "more_sales_here": "More here: sales may not be in Xero yet"
         },
         "unlike": "Not like for like: your business has several companies, and these accounts are only those of {company}. So no difference is worked out.",
+        "linkNotLoaded": "The figures from your accounting software could not be loaded. Open the page again in a moment.",
         "noHere": "Taventra Hub’s own figures for this month are being worked out. Open the page again in a moment to compare.",
         "addsTitle": "Does it add up?",
         "agrees": "Agrees with Xero",
@@ -23429,7 +23430,7 @@
         "openProfit": "Open the profit and loss",
         "lockedTitle": "This month is closed",
         "locked": "{places}: the month is closed. Xero is {amount} different since. Nothing here changed.",
-        "lockedOwn": "{places}: the month was closed with Taventra Hub’s own figures. They stay as they are. To use those of Xero:",
+        "lockedOwn": "{places}: the month was closed without these accounts, and stays as it is. To use them:",
         "lockedPlain": "{places}: the month is closed, and Xero is different since. Nothing here changed.",
         "reopen": "Open the month again",
         "closedProperty": "{places} had closed for good before this month, but Xero has accounts there. Correct that in Xero, or choose again how the accounts are split.",
