@@ -74,7 +74,8 @@ $$;
 
 create function private.fin_link_bill_parts(p_company uuid, p_supplier_days integer)
 returns setof private.fin_link_part
-language sql stable security definer set search_path = '' set enable_nestloop = off as $$   -- with old statistics it went through all bills once for each part of each
+language sql stable security definer set search_path = '' as $$
+  -- a bill goes along with its parts: joined to them afterwards, all bills were walked once for each part whenever the database took the table to be empty
   with k as (select l.id, l.organisation_id, l.bills_from from private.fin_links l where l.company_id = p_company and l.status <> 'disconnected' and l.bills_in = 'provider'),
   m as materialized (
     select a.account_key, case when bool_or(private.fin_line_figure(a.line) = 'wages') then 'wages' when not bool_or(a.left_out) and count(distinct a.line) = 1 then min(a.line) end as line
@@ -82,18 +83,20 @@ language sql stable security definer set search_path = '' set enable_nestloop = 
     where a.location_id is null or a.location_id in (select p.location_id from private.fin_cash_places(k.organisation_id, p_company) p) group by a.account_key),
   b as materialized (select z.* from k join private.fin_link_bills z on z.link_id = k.id and z.bill_date >= k.bills_from),
   g as materialized (
-    select b.external_id, m.line, sum(coalesce(x.pence, 0)) as net from b left join lateral jsonb_to_recordset(b.lines) x(account text, pence bigint) on true left join m on m.account_key = x.account group by 1, 2),
+    select b.external_id, m.line, sum(coalesce(x.pence, 0)) as net, b.supplier_name, b.bill_date, b.due_date, b.total_pence, b.vat_pence, b.owed_pence, (array_agg(b.payments))[1] as payments
+    from b left join lateral jsonb_to_recordset(b.lines) x(account text, pence bigint) on true left join m on m.account_key = x.account
+    group by b.external_id, m.line, b.supplier_name, b.bill_date, b.due_date, b.total_pence, b.vat_pence, b.owed_pence),
   s as materialized (
-    select g.external_id, g.line, g.net, sum(g.net) over w as upto, sum(g.net) over (partition by g.external_id) as total, bool_or(g.line = 'wages') over (partition by g.external_id) as pay, row_number() over w as n
+    select g.*, sum(g.net) over w as upto, sum(g.net) over (partition by g.external_id) as total, bool_or(g.line = 'wages') over (partition by g.external_id) as pay, row_number() over w as n
     from g window w as (partition by g.external_id order by g.line nulls last rows unbounded preceding)),
   p as (
-    select s.external_id, s.line, (s.upto - s.net) / s.total as lo, s.upto / s.total as hi from s where s.total <> 0
+    select s.*, s.line as part, (s.upto - s.net) / s.total as lo, s.upto / s.total as hi from s where s.total <> 0
     -- lines that come to nothing say nothing about the parts
-    union all select s.external_id, case when s.pay then 'wages' end, 0, 1 from s where s.total = 0 and s.n = 1)
-  select b.external_id, b.supplier_name, b.bill_date, coalesce(b.due_date, b.bill_date + p_supplier_days), p.line,
-    private.fin_line_figure(p.line) is distinct from 'wages' and not exists (select 1 from private.fin_lines l where l.key = p.line and l.section = 'below'),
-    b.total_pence, b.vat_pence, b.owed_pence, b.payments, p.lo, p.hi
-  from p join b on b.external_id = p.external_id;
+    union all select s.*, case when s.pay then 'wages' end, 0, 1 from s where s.total = 0 and s.n = 1)
+  select p.external_id, p.supplier_name, p.bill_date, coalesce(p.due_date, p.bill_date + p_supplier_days), p.part,
+    private.fin_line_figure(p.part) is distinct from 'wages' and not exists (select 1 from private.fin_lines l where l.key = p.part and l.section = 'below'),
+    p.total_pence, p.vat_pence, p.owed_pence, p.payments, p.lo, p.hi
+  from p;
 $$;
 
 -- Deliveries without a bill typed here. Their bills may be in the accounting software: those of the same supplier and kind of goods take them off, the oldest first.

@@ -54,7 +54,7 @@ $q$, $q$    ('accounts_sign_in',             array['mine']),
 $q$),
     -- a company that moved its bills to Xero later: one that was sent there and counts here, by its day here, doesn't count a second time as a bill of Xero
     (15, 'private.fin_link_bill_parts(uuid,integer)', $q$z.link_id = k.id and z.bill_date >= k.bills_from)$q$, $q$z.link_id = k.id and z.bill_date >= k.bills_from
-    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent' and c.voided_at is null and c.bill_date < k.bills_from))$q$),
+    and z.external_id not in (select q.external_id from k join private.fin_link_sends q on q.link_id = k.id and q.external_id is not null and q.state = 'sent' cross join lateral (select y.voided_at, y.bill_date from private.fin_bills y where y.id = q.bill_id offset 0) c where c.voided_at is null and c.bill_date < k.bills_from))$q$),
     -- and one of that day or later that went there, and is not among the bills that are read there (a draft, or it has an earlier day there), goes on counting here
     (16, 'private.fin_cash_moves(uuid,uuid)', $q$  v_parts private.fin_link_part[] := '{}';$q$, $q$  v_here constant uuid[] := array(select h from private.fin_link_still_here(p_company) h);   -- but not these: they went there, and don't count there yet
   v_parts private.fin_link_part[] := '{}';$q$),

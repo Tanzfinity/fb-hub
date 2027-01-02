@@ -185,8 +185,8 @@ language sql stable security definer set search_path = '' as $$
   select private.fin_send_can(l) and (l.send_until is null or l.send_until <= now()) and (
     exists (select 1 from private.fin_bills b where b.organisation_id = l.organisation_id and b.approval = 'approved' and b.voided_at is null and b.bill_date >= l.send_from
             and not exists (select 1 from private.fin_link_sends s where s.link_id = l.id and s.bill_id = b.id) and private.fin_send_block(b, l, false) is null)
-    or exists (select 1 from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id where s.link_id = l.id and (s.next_at is null or s.next_at <= now()) and (
-         s.state = 'sending' or s.state = 'waiting' and (s.started_at is not null or private.fin_send_block(b, l, s.asked) is null)
+    or exists (select 1 from private.fin_link_sends s cross join lateral (select y as b from private.fin_bills y where y.id = s.bill_id offset 0) o cross join lateral (select (o.b).voided_at, (o.b).approval) b where s.link_id = l.id and (s.next_at is null or s.next_at <= now()) and (
+         s.state = 'sending' or s.state = 'waiting' and (s.started_at is not null or private.fin_send_block(o.b, l, s.asked) is null)
          or s.state = 'sent' and s.ours and not private.fin_send_gone(s.there) and (b.voided_at is not null and s.removals < 3
               or b.voided_at is null and b.approval not in ('waiting', 'sent_back') and s.photos @> '[{"state": "waiting"}]'))));
 $$;
@@ -260,7 +260,7 @@ begin
   update private.fin_links x set send_until = now() + interval '10 minutes' where x.id = l.id;
 
   -- voided here: the draft there goes, if nobody has touched it
-  select x.* into s from private.fin_link_sends x join private.fin_bills y on y.id = x.bill_id
+  select x.* into s from private.fin_link_sends x cross join lateral (select z.voided_at, z.approval from private.fin_bills z where z.id = x.bill_id offset 0) y
   where x.link_id = l.id and x.state = 'sent' and x.ours and y.voided_at is not null and x.removals < 3 and not private.fin_send_gone(x.there) and (x.next_at is null or x.next_at <= now()) and (p_bills is null or x.bill_id = any (p_bills))
   order by y.voided_at, x.id limit 1 for update of x;
   if s.id is not null then
@@ -268,9 +268,9 @@ begin
     return jsonb_build_object('kind', 'remove', 'send', s.id, 'external_id', s.external_id, 'credit', s.sent_figures -> 'credit', 'print', s.sent_figures ->> 'print');
   end if;
 
-  select x.* into s from private.fin_link_sends x join private.fin_bills y on y.id = x.bill_id
-  where x.link_id = l.id and x.state = 'waiting' and (x.next_at is null or x.next_at <= now()) and (p_bills is null or x.bill_id = any (p_bills)) and (x.started_at is not null or private.fin_send_block(y, l, x.asked) is null)
-  order by x.started_at nulls last, y.bill_date, x.created_at, x.id limit 1 for update of x;
+  select x.* into s from private.fin_link_sends x cross join lateral (select z as b from private.fin_bills z where z.id = x.bill_id offset 0) o
+  where x.link_id = l.id and x.state = 'waiting' and (x.next_at is null or x.next_at <= now()) and (p_bills is null or x.bill_id = any (p_bills)) and (x.started_at is not null or private.fin_send_block(o.b, l, x.asked) is null)
+  order by x.started_at nulls last, (o.b).bill_date, x.created_at, x.id limit 1 for update of x;
   if s.id is not null then
     select * into b from private.fin_bills x where x.id = s.bill_id;
     f := case when s.started_at is not null then s.lost_figures else private.fin_send_figures(b) end;
@@ -297,7 +297,7 @@ begin
   end if;
 
   -- photos of a bill that is there, one at a time
-  select x.* into s from private.fin_link_sends x join private.fin_bills y on y.id = x.bill_id
+  select x.* into s from private.fin_link_sends x cross join lateral (select z.voided_at, z.approval from private.fin_bills z where z.id = x.bill_id offset 0) y
   where x.link_id = l.id and x.state = 'sent' and x.ours and y.voided_at is null and y.approval not in ('waiting', 'sent_back') and x.photos @> '[{"state": "waiting"}]' and not private.fin_send_gone(x.there)
     and (x.next_at is null or x.next_at <= now()) and (p_bills is null or x.bill_id = any (p_bills))
   order by x.sent_at, x.id limit 1 for update of x;
@@ -805,8 +805,8 @@ begin
   if p_org = private.shared_demo() then
     raise exception 'This example business is shared by many visitors, so this can''t be changed here. Ask Taventra Hub for a demo of your own to try it.' using errcode = 'P0001', hint = 'shared_demo';
   end if;
-  return (select coalesce(jsonb_agg(distinct jsonb_build_object('link', s.link_id, 'provider', l.provider)), '[]') from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id join private.fin_links l on l.id = s.link_id
-    where s.organisation_id = p_org and s.bill_id = any (p_bills) and cardinality(p_bills) <= 100 and s.state = 'waiting' and private.fin_sees_bill(b));
+  return (select coalesce(jsonb_agg(distinct jsonb_build_object('link', s.link_id, 'provider', l.provider)), '[]') from private.fin_link_sends s cross join lateral (select y as b from private.fin_bills y where y.id = s.bill_id offset 0) o join private.fin_links l on l.id = s.link_id
+    where s.organisation_id = p_org and s.bill_id = any (p_bills) and cardinality(p_bills) <= 100 and s.state = 'waiting' and private.fin_sees_bill(o.b));
 end;
 $$;
 
@@ -912,7 +912,7 @@ begin
   return query
   -- found first, and whether this person sees them asked only of those: every page with the number in the menu comes here
   with q as materialized (
-    select s.bill_id from private.fin_link_sends s join private.fin_links l on l.id = s.link_id join private.fin_bills x on x.id = s.bill_id
+    select s.bill_id from private.fin_link_sends s join private.fin_links l on l.id = s.link_id cross join lateral (select y.voided_at from private.fin_bills y where y.id = s.bill_id offset 0) x
     where s.organisation_id = p_org and (x.voided_at is null or s.lost_figures is not null) and (private.fin_send_lost(s) or s.state = 'needs_you' and private.fin_send_can(l))
       and (v_pay or not exists (select 1 from jsonb_array_elements(case when s.detail ? 'candidates' then s.detail -> 'candidates' else '[]' end) c where private.fin_send_pay_like(l, c)))
     union select y.bill_id from private.fin_send_problems(p_org) y where not y.looked and (v_pay or not y.pay))
@@ -979,9 +979,9 @@ $$;
 create function private.fin_link_still_here(p_company uuid)
 returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  select q.bill_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' join private.fin_bills c on c.id = q.bill_id
+  select q.bill_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' cross join lateral (select y.voided_at, y.is_credit, y.bill_date from private.fin_bills y where y.id = q.bill_id offset 0) c
   where k.company_id = p_company and k.status <> 'disconnected' and k.bills_in = 'provider' and c.voided_at is null and not c.is_credit and c.bill_date >= k.bills_from and not private.fin_send_gone(q.there)
-    and not exists (select 1 from private.fin_link_bills z where z.link_id = k.id and z.external_id = q.external_id and z.bill_date >= k.bills_from);
+    and (q.link_id, q.external_id) not in (select z.link_id, z.external_id from private.fin_links y join private.fin_link_bills z on z.link_id = y.id and z.bill_date >= y.bills_from where y.company_id = p_company and y.status <> 'disconnected');
 $$;
 
 -- Bills that are only in the accounting software, in months whose accounts from there are not used: their costs are in no figure here. By place, for the pages with a profit;
@@ -1001,7 +1001,7 @@ begin
   from private.fin_links k
   cross join lateral (select g::date as month from generate_series(date_trunc('month', p_from), least(p_to, private.org_today(p_org)), interval '1 month') g where g + interval '1 month' > k.bills_from) m
   cross join lateral (select count(*)::integer as bills from private.fin_link_bills z where z.link_id = k.id and z.bill_date >= greatest(k.bills_from, m.month) and z.bill_date < m.month + interval '1 month'
-    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id and c.voided_at is null where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent')) n
+    and (z.link_id, z.external_id) not in (select q.link_id, q.external_id from private.fin_link_sends q cross join lateral (select y.voided_at from private.fin_bills y where y.id = q.bill_id offset 0) c where q.organisation_id = p_org and q.external_id is not null and q.state = 'sent' and c.voided_at is null)) n
   -- a company without a property: its costs are the business's
   cross join lateral (select y.location_id from private.fin_cash_places(p_org, k.company_id) y where y.open union all select null where not exists (select 1 from private.fin_cash_places(p_org, k.company_id) y where y.open)) p
   where k.organisation_id = p_org and k.status <> 'disconnected' and k.bills_in = 'provider' and (k.bills_read_at is null or n.bills > 0)
@@ -1059,7 +1059,7 @@ $q$, $q$    ('accounts_sign_in',             array['mine']),
 $q$),
     -- a company that moved its bills to Xero later: one that was sent there and counts here, by its day here, doesn't count a second time as a bill of Xero
     (15, 'private.fin_link_bill_parts(uuid,integer)', $q$z.link_id = k.id and z.bill_date >= k.bills_from)$q$, $q$z.link_id = k.id and z.bill_date >= k.bills_from
-    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent' and c.voided_at is null and c.bill_date < k.bills_from))$q$),
+    and z.external_id not in (select q.external_id from k join private.fin_link_sends q on q.link_id = k.id and q.external_id is not null and q.state = 'sent' cross join lateral (select y.voided_at, y.bill_date from private.fin_bills y where y.id = q.bill_id offset 0) c where c.voided_at is null and c.bill_date < k.bills_from))$q$),
     -- and one of that day or later that went there, and is not among the bills that are read there (a draft, or it has an earlier day there), goes on counting here
     (16, 'private.fin_cash_moves(uuid,uuid)', $q$  v_parts private.fin_link_part[] := '{}';$q$, $q$  v_here constant uuid[] := array(select h from private.fin_link_still_here(p_company) h);   -- but not these: they went there, and don't count there yet
   v_parts private.fin_link_part[] := '{}';$q$),
@@ -1070,8 +1070,9 @@ $q$),
     (21, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and f.paid_on between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and f.paid_on between$q$),
     (22, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and k.due between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and k.due between$q$),
     -- one that went there with its own deliveries or order, which are taken off here already: it covers no other delivery or order
-    (24, 'private.fin_cash_moves(uuid,uuid)', $q$  v_orders uuid[] := '{}';$q$, $q$  v_own constant text[] := array(select q.external_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' and q.external_id is not null join private.fin_bills c on c.id = q.bill_id and c.voided_at is null
-    where k.company_id = p_company and k.status <> 'disconnected' and (c.order_id is not null or c.purchase_id is not null or exists (select 1 from private.fin_bill_lines y where y.bill_id = c.id and y.live)));
+    (24, 'private.fin_cash_moves(uuid,uuid)', $q$  v_orders uuid[] := '{}';$q$, $q$  v_own constant text[] := array(select q.external_id from private.fin_links k join private.fin_link_sends q on q.link_id = k.id and q.state = 'sent' and q.external_id is not null
+      cross join lateral (select y.id, y.voided_at, y.order_id, y.purchase_id from private.fin_bills y where y.id = q.bill_id offset 0) c
+    where k.company_id = p_company and k.status <> 'disconnected' and c.voided_at is null and (c.order_id is not null or c.purchase_id is not null or exists (select 1 from private.fin_bill_lines y where y.bill_id = c.id and y.live)));
   v_orders uuid[] := '{}';$q$),
     (25, 'private.fin_cash_moves(uuid,uuid)', $q$p.bill <> all (v_stands) and p.day$q$, $q$p.bill <> all (v_stands || v_own) and p.day$q$),
     (26, 'private.fin_cash_moves(uuid,uuid)', $q$v_parts, v_stands || v_bought) u)$q$, $q$v_parts, v_stands || v_bought || v_own) u)$q$),

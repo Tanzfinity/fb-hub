@@ -617,10 +617,10 @@ begin
   v := '';
   insert into xe (id, supplier, number, bill_date, total, vat, text) values ('q1', 'Left Open', 'LO-77', '2026-12-11', 900, 0, 'Cash for Jo Smith'), ('q2', 'Left Lost', 'LL-77', '2026-12-11', 900, 0, 'Cash for Jo Smith');
   b1 := pg_temp.bill(a, co, uo, 'Left Open', 'LO-77', 500); b2 := pg_temp.bill(a, co, uo, 'Left Lost', 'LL-77', 500); r := pg_temp.round(l); if r <> 'ask>needs_you ask>needs_you' then v := v || ' asked: ' || r; end if;
-  if exists (select 1 from private.fin_link_sends s where s::text like '%Jo Smith%') then v := v || ' the words of a line are kept'; end if;
+  if exists (select 1 from private.fin_link_sends z where z::text like '%Jo Smith%') then v := v || ' the words of a line are kept'; end if;
   begin
     -- this one was perhaps sent by an earlier try
-    update private.fin_link_sends s set lost_figures = s.figures where s.bill_id = b2;
+    update private.fin_link_sends z set lost_figures = z.figures where z.bill_id = b2;
     n := (select count(*) from private.fin_link_sends s where s.link_id = l and s.state = 'sent');
     update private.fin_links z set status = 'disconnected', ended_at = now() where z.id = l;
     if exists (select 1 from private.fin_link_sends s where s.link_id = l and s.detail ? 'candidates') then v := v || ' bills of Xero stay'; end if;
