@@ -483,6 +483,15 @@ describe("bank balances", () => {
     const nought = JSON.parse(text.replaceAll('"15000.00"', '"0.00"'));
     expect((await two(nought).xero.bankBalances(KEYS, B, "2027-01-03"))[1].pence).toBe(BigInt(0));
   });
+  it("an account in another currency has no balance: its dollars are never taken for pounds", async () => {
+    const accounts = structuredClone(bankAccounts.answer) as {
+      Accounts: Record<string, unknown>[];
+    };
+    accounts.Accounts.find((a) => a.AccountID === A(2))!.CurrencyCode = "USD";
+    const { xero } = setup([json(accounts), json(bankSummary.answer)]);
+    const got = await xero.bankBalances(KEYS, B, "2027-01-03");
+    expect(got.map((a) => a.pence)).toEqual([BigInt(4151075), null]);
+  });
   it("overdrawn is below nought", async () => {
     const minus = JSON.parse(text.replace('"41510.75"', '"-2894.08"'));
     expect((await two(minus).xero.bankBalances(KEYS, B, "2027-01-03"))[0].pence).toBe(
@@ -528,15 +537,22 @@ describe("bills kept there", () => {
   const change = (b: Inv, more: Inv): Inv => ({ ...b, ...more });
 
   it("asks for the open ones from the day, and for the paid ones of the last months", async () => {
-    const { xero, transport } = setup([json({ Invoices: open }), json({ Invoices: paid })]);
+    const old = { ...paid[0], InvoiceID: "older" };
+    const { xero, transport } = setup([open, paid, [old]].map((i) => json({ Invoices: i })));
     const got = await xero.bills(KEYS, B, "2026-12-01", "2026-12-15");
     expect(got.skipped).toBe(0);
-    expect(got.bills).toHaveLength(all.length);
+    expect(got.bills).toHaveLength(all.length + 1);
     const asked = transport.mock.calls.map(([r]) => new URL(r.url).searchParams);
     expect(asked.map((q) => [q.get("Statuses"), q.get("where"), q.get("page")])).toEqual([
       ["AUTHORISED", 'Type=="ACCPAY" AND Date>=DateTime(2026,12,01)', "1"],
       ["PAID", 'Type=="ACCPAY" AND Date>=DateTime(2026,12,15)', "1"],
+      // an older bill that was paid since: its payment may be later than the balance
+      ["PAID", 'Type=="ACCPAY" AND Date>=DateTime(2026,12,01) AND Date<DateTime(2026,12,15)', "1"],
     ]);
+    const since = transport.mock.calls.map(([r]) => r.headers["If-Modified-Since"]);
+    expect(since).toEqual([undefined, undefined, "2026-12-15T00:00:00"]);
+    // a bill that changes while the pages are read keeps its place, so none is passed over
+    expect(asked.map((q) => q.get("order"))).toEqual(["InvoiceID", "InvoiceID", "InvoiceID"]);
   });
   it("a bill: whole pence, its net lines by account, what is paid with its day", async () => {
     const { bills } = await read(open);
@@ -648,6 +664,9 @@ describe("the practice Xero", () => {
     expect(bills.some((b) => b.owed > 0 && b.dueDate! > today)).toBe(true);
     expect(bills.some((b) => b.owed > 0 && b.dueDate! < today)).toBe(true);
     expect((await mock.bills(keys, B, today, today)).bills.length).toBeLessThan(3);
+    // paid ones from before the last months come by the third question, each once
+    const split = await mock.bills(keys, B, long, today);
+    expect(new Set(split.bills.map((b) => b.id)).size).toBe(bills.length);
   });
   it("says what works so far; sending bills comes later", () =>
     expect(BUILT).toEqual(["connect", "bank", "bills"]));

@@ -74,7 +74,7 @@ function practiceReport(month: string, org: string, split: boolean) {
 }
 
 /** The bills of the file, with every day moved by as much as today is from the day that they were written for. */
-function practiceBills(status: string, from: string) {
+function practiceBills(status: string, from: string, before = "9999") {
   const DAY = 86_400_000;
   const today = Date.parse(new Date().toISOString().slice(0, 10));
   const move = today - Date.parse(billsFile.writtenFor);
@@ -84,7 +84,10 @@ function practiceBills(status: string, from: string) {
       new Date(Math.round((Date.parse(d) + move) / DAY) * DAY).toISOString().slice(0, 19),
     );
   const bills = JSON.parse(moved) as { Status: string; DateString: string }[];
-  return bills.filter((b) => b.Status === status && b.DateString.slice(0, 10) >= from);
+  return bills.filter((b) => {
+    const on = b.DateString.slice(0, 10);
+    return b.Status === status && on >= from && on < before;
+  });
 }
 
 const ok = (body: unknown) => ({ status: 200, text: JSON.stringify(body) });
@@ -110,11 +113,12 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
   if (method === "GET" && pathname.endsWith("/Accounts")) return ok(bankAccounts.answer);
   if (method === "GET" && pathname.endsWith("/Reports/BankSummary")) return ok(bankSummary.answer);
   if (method === "GET" && pathname.endsWith("/Invoices")) {
-    const from = /DateTime\((\d{4}),(\d{2}),(\d{2})\)/.exec(searchParams.get("where") ?? "");
+    const where = searchParams.get("where") ?? "";
+    const [from, before] = [...where.matchAll(/DateTime\((\d{4}),(\d{2}),(\d{2})\)/g)].map((d) =>
+      d.slice(1).join("-"),
+    );
     if (from && searchParams.get("page") === "1")
-      return ok({
-        Invoices: practiceBills(searchParams.get("Statuses") ?? "", from.slice(1).join("-")),
-      });
+      return ok({ Invoices: practiceBills(searchParams.get("Statuses") ?? "", from, before) });
   }
   return { status: 404, text: "" };
 };
