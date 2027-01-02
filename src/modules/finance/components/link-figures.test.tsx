@@ -203,6 +203,13 @@ describe("the months of a company", () => {
       "To check",
     );
   });
+  it("does not say that the last reading failed while a new one is running", async () => {
+    const failed = await list(link({ problem: "failed" }));
+    expect(failed).toContain("couldn’t be read to the end");
+    const again = await list(link({ problem: "failed", reading: true }));
+    expect(again).toContain("Xero is being read at the moment");
+    expect(again).not.toContain("couldn’t be read to the end");
+  });
   it("a spreadsheet that counts is named before it is replaced", async () => {
     const months = [month({ parts: [part({ state: "replaces", now_source: "file" })] })];
     expect(await list(link({ months }))).toContain("A spreadsheet counts for this month");

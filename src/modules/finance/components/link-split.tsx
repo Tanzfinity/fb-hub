@@ -92,12 +92,12 @@ export async function LinkSplit({
             {reading.blocked}
           </Alert>
         ) : null}
-        {reading.problem && live ? (
+        {reading.problem && live && !reading.reading ? (
           <Alert tone="warning" live={false}>
             {t(`problem.${reading.problem}`)}
           </Alert>
         ) : null}
-        {live && !reading.read_at && !reading.problem && !reading.blocked ? (
+        {live && !reading.read_at && !reading.problem && !reading.blocked && !reading.reading ? (
           <p className="text-sm">{t(places.length > 1 ? "split.firstSplit" : "split.firstRead")}</p>
         ) : null}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

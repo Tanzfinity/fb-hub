@@ -127,7 +127,7 @@ export async function LinkMonths({
               </Link>
             ) : null}
           </Alert>
-        ) : link.problem ? (
+        ) : link.problem && !link.reading ? (
           <Alert tone="warning" live={false}>
             {t(`problem.${link.problem}`)}{" "}
             {link.problem === "split_gone" && connect ? (
