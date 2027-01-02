@@ -27828,7 +27828,7 @@
         "cant": "Can’t be sent as it is"
       },
       "why": {
-        "credit": "A credit note was used on it in Xero. Use it here as well.",
+        "credit": "A credit note, or money paid in advance, was used on it in Xero. Record the same here.",
         "lowered": "Its amount was lowered in Xero.",
         "undone": "Somebody took this payment back here.",
         "not_approved": "The bill isn’t approved here, so it can’t be marked as paid.",

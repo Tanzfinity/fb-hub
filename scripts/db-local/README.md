@@ -10,6 +10,7 @@ scripts/db-local/test.sh           # every suite; prints suite → PASS/FAIL wit
 scripts/db-local/test.sh rls_core hr_pay push_test   # chosen suites (name, name_test or a path)
 TEST_JOBS=4 scripts/db-local/test.sh   # four suites at once, each in its own copy of the database (every suite: under 2 minutes instead of 7)
 scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo, second workplaces and Finance (45 checks; not in CI)
+node scripts/db-local/xero-walk.mjs 300 7   # bills to a practice Xero that loses answers, 300 random steps, start 7, against an independent sum (`1 7 many`: 300 bills within Xero's limits; not in CI)
 scripts/db-local/migrate.sh        # apply migrations added since the last run (applied ones are skipped)
 scripts/db-local/down.sh           # stop and delete (down.sh --keep: stop only)
 ```
