@@ -116,11 +116,26 @@ create table private.fin_link_tax (
 );
 comment on table private.fin_link_tax is 'The kind of "no VAT" for a bill without VAT, by account. 20% and 5% need no choice.';
 create index fin_link_tax_org_idx on private.fin_link_tax (organisation_id);
+-- Bills that were only in the accounting software when a company kept its bills here again, disconnected, or moved the first day there on, and paid ones that the reading no longer asks for. Without the supplier, number or account: only enough
+-- to say which months are without them, until they are typed here or those accounts are used.
+create table private.fin_link_left (
+  company_id uuid not null,
+  organisation_id uuid not null references public.organisations (id) on delete cascade,
+  books text not null check (char_length(books) between 1 and 300),   -- provider and organisation there: the same after connecting again
+  external_id text not null check (char_length(external_id) between 1 and 200),
+  bill_date date not null,
+  total_pence bigint not null check (total_pence between 1 and 100000000000),
+  left_at timestamptz not null,
+  primary key (company_id, books, external_id),
+  foreign key (company_id, organisation_id) references private.fin_companies (id, organisation_id) on delete cascade
+);
+create index fin_link_left_org_idx on private.fin_link_left (organisation_id);
+create index fin_link_left_company_idx on private.fin_link_left (company_id, organisation_id);
 
 do $p$
 declare t text;
 begin
-  foreach t in array array['fin_link_sends', 'fin_link_payments', 'fin_link_suppliers', 'fin_link_accounts', 'fin_link_tax'] loop
+  foreach t in array array['fin_link_sends', 'fin_link_payments', 'fin_link_suppliers', 'fin_link_accounts', 'fin_link_tax', 'fin_link_left'] loop
     execute format('alter table private.%I enable row level security', t);
     execute format('revoke all on private.%I from public, anon, authenticated, service_role', t);
     execute format('create trigger aa_shared_demo before insert or update or delete on private.%I for each row execute function private.shared_demo_read_only()', t);
@@ -970,8 +985,42 @@ language sql stable security definer set search_path = '' as $$
     and not exists (select 1 from private.fin_link_bills z where z.link_id = k.id and z.external_id = q.external_id and z.bill_date >= k.bills_from);
 $$;
 
+-- What a company leaves behind there, just before it is deleted here. Runs before fin_links_rules_of_money, so the day is worked out from what is asked.
+create function private.tg_fin_link_left()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_to constant date := case when new.status = 'disconnected' or new.bills_in = 'taventra' then 'infinity' else new.bills_from end;
+begin
+  -- never read: nobody knows what was there
+  if old.bills_read_at is null or v_to <= old.bills_from then return new; end if;
+  delete from private.fin_link_left x where x.company_id = old.company_id and x.books = old.provider || ':' || old.external_id
+    and x.bill_date >= greatest(old.bills_from, date_trunc('month', private.org_today(old.organisation_id)) - interval '6 months');
+  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at)
+  select old.company_id, old.organisation_id, old.provider || ':' || old.external_id, b.external_id, b.bill_date, b.total_pence, now() from private.fin_link_bills b
+  where b.link_id = old.id and b.bill_date >= old.bills_from and b.bill_date < v_to
+    and not exists (select 1 from private.fin_bills c where c.organisation_id = old.organisation_id and c.voided_at is null and not c.is_credit and c.bill_date = b.bill_date and c.net_pence + c.vat_pence = b.total_pence
+      and private.fin_supplier_key(c.supplier_name) = private.fin_supplier_key(b.supplier_name) and coalesce(c.company_id, private.fin_company_of(old.organisation_id, c.location_id)) = old.company_id)
+  on conflict (company_id, books, external_id) do update set bill_date = excluded.bill_date, total_pence = excluded.total_pence, left_at = excluded.left_at;
+  return new;
+end;
+$$;
+-- Paid and more than six months back: the reading no longer asks for it ('paid_from'), and its cost is still only there.
+create function private.tg_fin_link_bills_left()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at)
+  select l.company_id, l.organisation_id, l.provider || ':' || l.external_id, b.external_id, b.bill_date, b.total_pence, now() from gone b join private.fin_links l on l.id = b.link_id
+  where l.status <> 'disconnected' and l.bills_in = 'provider' and b.bill_date >= l.bills_from and b.bill_date < date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months'
+  on conflict (company_id, books, external_id) do nothing;
+  return null;
+end;
+$$;
+create trigger fin_link_bills_left after delete on private.fin_link_bills referencing old table as gone for each statement execute function private.tg_fin_link_bills_left();
+create trigger fin_links_leave_bills before update on private.fin_links for each row when (old.bills_in = 'provider') execute function private.tg_fin_link_left();
+
 -- Bills that are only in the accounting software, in months whose accounts from there are not used: their costs are in no figure here. By place, for the pages with a profit;
--- none: the bills were not read yet. One that was sent there is a cost here already.
+-- none: the bills were not read yet. One that was sent there is a cost here already. Also those that a company left behind there, until they are typed here with the same total and month.
 create function public.fin_link_left_out(p_org uuid, p_from date, p_to date)
 returns table (location_id uuid, month date, bills integer)
 language plpgsql stable security definer set search_path = '' as $$
@@ -983,18 +1032,33 @@ begin
   v_mine := array(select private.fin_locations(p_org));
   v_whole := coalesce(private.fin_whole_business(p_org), false);
   return query
-  select p.location_id, m.month, case when k.bills_read_at is not null then n.bills end
-  from private.fin_links k
-  cross join lateral (select g::date as month from generate_series(date_trunc('month', p_from), least(p_to, private.org_today(p_org)), interval '1 month') g where g + interval '1 month' > k.bills_from) m
-  cross join lateral (select count(*)::integer as bills from private.fin_link_bills z where z.link_id = k.id and z.bill_date >= greatest(k.bills_from, m.month) and z.bill_date < m.month + interval '1 month'
-    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id and c.voided_at is null where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent')) n
+  with m as materialized (select g::date as month, (g + interval '1 month')::date as next from generate_series(date_trunc('month', p_from), least(p_to, private.org_today(p_org)), interval '1 month') g),
+  k as materialized (select l.*, l.provider || ':' || l.external_id as books from private.fin_links l where l.organisation_id = p_org and l.status <> 'disconnected' and l.bills_in = 'provider'),
+  -- there and here: a bill that was sent or joined
+  s as materialized (select l.company_id, l.provider || ':' || l.external_id as books, q.external_id, c.id as bill from private.fin_link_sends q join private.fin_links l on l.id = q.link_id join private.fin_bills c on c.id = q.bill_id and c.voided_at is null
+    where q.organisation_id = p_org and q.state = 'sent' and q.external_id is not null),
+  w as materialized (select z.company_id, m.month, z.total_pence, count(*) as n, min(z.left_at) as left_at from private.fin_link_left z join m on z.bill_date >= m.month and z.bill_date < m.next
+    where z.organisation_id = p_org and not exists (select 1 from s where s.company_id = z.company_id and s.books = z.books and s.external_id = z.external_id)
+      -- kept there (again), in the same books: what is read counts, and the reading has no paid bill of more than six months back
+      and not exists (select 1 from k where k.company_id = z.company_id and k.books = z.books and z.bill_date >= k.bills_from
+        and (z.bill_date >= date_trunc('month', private.org_today(p_org)) - interval '6 months' or exists (select 1 from private.fin_link_bills y where y.link_id = k.id and y.external_id = z.external_id)))
+    group by 1, 2, 3),
+  n as (
+    select k.company_id, m.month, case when k.bills_read_at is not null then (select count(*) from private.fin_link_bills z where z.link_id = k.id and z.bill_date >= greatest(k.bills_from, m.month) and z.bill_date < m.next
+      and not exists (select 1 from s where s.company_id = k.company_id and s.books = k.books and s.external_id = z.external_id)) end as bills
+    from k join m on m.next > k.bills_from
+    union all
+    select w.company_id, w.month, greatest(0, w.n - (select count(*) from private.fin_bills c where c.organisation_id = p_org and c.voided_at is null and not c.is_credit and c.created_at >= w.left_at and c.net_pence + c.vat_pence = w.total_pence
+      and date_trunc('month', c.bill_date)::date = w.month and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) = w.company_id
+      and not exists (select 1 from s join private.fin_link_left y on y.company_id = s.company_id and y.books = s.books and y.external_id = s.external_id where s.bill = c.id))) from w),
+  t as materialized (select n.company_id, n.month, sum(n.bills) as bills from n where n.bills is distinct from 0 group by 1, 2)
+  select p.location_id, t.month, sum(t.bills)::integer from t
   -- a company without a property: its costs are the business's
-  cross join lateral (select y.location_id from private.fin_cash_places(p_org, k.company_id) y where y.open union all select null where not exists (select 1 from private.fin_cash_places(p_org, k.company_id) y where y.open)) p
-  where k.organisation_id = p_org and k.status <> 'disconnected' and k.bills_in = 'provider' and (k.bills_read_at is null or n.bills > 0)
-    and (p.location_id = any (v_mine) or (p.location_id is null and v_whole))
-    and not exists (select 1 from private.fin_imports i join private.fin_links o on o.id = i.link_id where i.organisation_id = p_org and i.month = m.month and i.ended_at is null and o.company_id = k.company_id)
-    and not private.fin_has_accounts(p_org, p.location_id, m.month) and not (private.fin_has_accounts(p_org, null, m.month) and not private.fin_accounts_are_part(p_org, null, m.month))
-  order by m.month, p.location_id nulls last;
+  cross join lateral (select y.location_id from private.fin_cash_places(p_org, t.company_id) y where y.open union all select null where not exists (select 1 from private.fin_cash_places(p_org, t.company_id) y where y.open)) p
+  where (p.location_id = any (v_mine) or (p.location_id is null and v_whole))
+    and not exists (select 1 from private.fin_imports i join private.fin_links o on o.id = i.link_id where i.organisation_id = p_org and i.month = t.month and i.ended_at is null and o.company_id = t.company_id)
+    and not private.fin_has_accounts(p_org, p.location_id, t.month) and not (private.fin_has_accounts(p_org, null, t.month) and not private.fin_accounts_are_part(p_org, null, t.month))
+  group by 1, 2 order by 2, 1 nulls last;
 end;
 $$;
 
@@ -1084,7 +1148,7 @@ begin
     -- by name: fin_send_bill, fin_send_bill_choices and fin_send_back_day are of other parts
     and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there',
       'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now',
-      'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'fin_link_left_out', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
+      'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'fin_link_left_out', 'tg_fin_link_left', 'tg_fin_link_bills_left', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $p$;

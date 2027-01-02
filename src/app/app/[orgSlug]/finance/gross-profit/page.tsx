@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { LeftOutNote } from "@/modules/finance/components/left-out";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Alert, Badge, EmptyState, Skeleton } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
@@ -171,6 +172,9 @@ async function Workings({ ws, setup, t, place, month, now }: View) {
     <>
       {key.data.current ? null : <Alert tone="warning">{t("pl.stale")}</Alert>}
       <HiddenWhy t={t} views={[key.view]} />
+      <Suspense fallback={null}>
+        <LeftOutNote ws={ws} place={place} periods={[{ from: months[0].month, to: month }]} />
+      </Suspense>
       <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <div className="flex min-w-0 flex-col gap-5">
           <TintBox heading="h2" tone="peach" title={t("gross.how")} count={t("gross.withoutVat")}>

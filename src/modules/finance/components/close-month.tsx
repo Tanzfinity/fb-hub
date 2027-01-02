@@ -75,7 +75,7 @@ export async function CloseMonth({
   const left = new Map((await loadCloseLeft(ws, month))?.map((l) => [l.id, l]));
   // not to know is no reason to leave the closing out
   const since = changedSinceUsed(await loadWaiting(ws).catch(() => null), month);
-  const onlyThere = (await loadLeftOut(ws, month, month)).map((l) => l.location_id);
+  const onlyThere = (await loadLeftOut(ws, { from: month, to: month }))?.map((l) => l.location_id);
   const named = (days: string[]) => {
     const words = days.slice(0, DAYS_NAMED).map(formatDate).join(", ");
     return days.length > DAYS_NAMED
@@ -172,8 +172,8 @@ export async function CloseMonth({
               : ended
                 ? since.includes(p.place)
                   ? t("changedInXero")
-                  : onlyThere.includes(p.place)
-                    ? t("onlyInXero")
+                  : !onlyThere || onlyThere.includes(p.place)
+                    ? t(onlyThere ? "onlyInXero" : "onlyInXeroUnknown")
                     : free.length + open.length + changed.length === 0 && t("ready")
                 : t("notEnded"),
             unentered(p.place).length > 0 &&

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BedDouble, Coins, Percent, TrendingUp, Users } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { LeftOutNote } from "@/modules/finance/components/left-out";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -260,6 +261,16 @@ async function WholeBudget({
       <Figures t={t} b={b} rows={rows} before={before} />
       <Approval t={t} b={b} on={on} />
       <WhyHidden t={t} reasons={whyHidden(b.lines)} />
+      {before ? (
+        <Suspense fallback={null}>
+          <LeftOutNote
+            ws={ws}
+            place={b.location_id}
+            periods={[{ from, to: last >= now ? now : last }]}
+            year={before.label}
+          />
+        </Suspense>
+      ) : null}
       <BudgetTable yearStart={b.year_start} months={months} rows={rows} before={before} />
     </>
   );

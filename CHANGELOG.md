@@ -10,6 +10,10 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A bill that was sent with its delivery no longer covers the next delivery of that supplier.** Once it was read from Xero as a bill kept there, one £100 bill took two £100 deliveries out of the cash flow. The same for an order.
 - **The bills to pay and the purchases say so too:** bills that are kept in Xero are not among them.
 - **Profit without the bills that are only in Xero says so.** While a company keeps its bills in Xero and a month's accounts from Xero are not used, those costs are in no figure here. The overview, the profit and loss, the key figures, the closing list and the downloads now say for which months costs are too low (`fin_link_left_out`). The month can still be closed without them.
+- **For as long as it is true.** Also after a company keeps its bills in Taventra Hub again, disconnects or moves the first day in Xero on, until each bill is typed here or the accounts of the month are used; and for paid bills of more than six months back, which the nightly reading leaves out. The first reading now asks for all paid bills since the first day, not only for six months of them. `private.fin_link_left` keeps the day and total of such a bill, without its supplier.
+- **On every screen and file with that profit:** the gross profit and its download and the download of the key figures said nothing. The years and months that a page compares with are asked about too, and a budget page says it of the year before.
+- **If it can't be checked, the page says so**, and so do the closing list, the downloads, the bills to pay and the purchases.
+- **The practice Xero of an example business** gives its own bills when bills are kept there, and no longer those of another made-up café; bills that were sent are among them.
 
 ## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)
 

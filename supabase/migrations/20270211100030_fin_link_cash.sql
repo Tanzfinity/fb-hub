@@ -338,7 +338,8 @@ $q$),
     -- the end of yesterday: a whole day, so that what is paid today is still ahead
     'bank_day', case when (l.bank_read_at >= l.round_at) is not true and l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
     'bills_from', case when (l.bills_read_at >= l.round_at) is not true and l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
-    'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date, 'months', ($q$),
+    -- the first time everything since the first day there: later it is known which months have bills that are only there
+    'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date - case when l.bills_read_at is null then 366 else 0 end, 'months', ($q$),
     (22, 'public.fin_save_bill(uuid,jsonb)', $q$  if n.company_id is null then raise exception 'Choose which company this bill belongs to.' using errcode = '22023'; end if;
 $q$, $q$  if n.company_id is null then raise exception 'Choose which company this bill belongs to.' using errcode = '22023'; end if;
   -- its bills are kept in the accounting software from a day on: one that is here already can be corrected, and none is added

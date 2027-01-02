@@ -46,23 +46,34 @@ describe("bills that are only in Xero", () => {
     month,
     bills,
   });
-  const words = (list: ReturnType<typeof left>[], place: string | null = null) =>
-    leftOutWords(t, list, { place, from: "2026-11-01", to: "2026-12-01" });
+  const words = (list: ReturnType<typeof left>[] | null, place: string | null = null) =>
+    leftOutWords(t, list, place);
   it("says for which months the profit is without them, each once", () => {
-    const list = [left("2026-11-01"), left("2026-12-01"), left("2026-12-01", 2, null)];
+    const list = [left("2026-12-01"), left("2026-11-01"), left("2026-12-01", 2, null)];
     expect(words(list)).toBe(
-      "Bills from November 2026 and December 2026 are in Xero and not in these figures. Costs are too low here, and profit is too high, until you use the accounts from Xero.",
+      "Bills from November 2026, December 2026 are in Xero and not in these figures. Costs are too low here, and profit is too high, until you use the accounts from Xero, or type those bills in if you keep bills here again.",
     );
-    expect(words(list, "house")).toContain("November 2026 and December 2026");
+    expect(words([...list, left("2026-09-01"), left("2026-10-01")])).toMatch(
+      /^Bills from September 2026 to December 2026 are/,
+    );
+    expect(words(list, "house")).toContain("November 2026, December 2026");
+  });
+  it("the budget page names the year that it compares with", () => {
+    expect(leftOutWords(t, [left("2026-11-01")], null, "2026")).toMatch(
+      /^Bills from November 2026 are in Xero and not in the figures of 2026\./,
+    );
   });
   it("not read yet: they may be missing", () => {
     expect(words([left("2026-12-01", null)])).toMatch(/^The bills kept in Xero .*December 2026/);
     // what is known comes first
     expect(words([left("2026-11-01"), left("2026-12-01", null)])).toMatch(/^Bills from November/);
   });
-  it("nothing for another place or another month", () => {
+  it("could not be asked: that is said, and never nothing", () => {
+    expect(words(null)).toMatch(/couldn’t check/);
+    expect(words(null, "kitchen")).toMatch(/profit is too high/);
+  });
+  it("nothing for another place, or when there are none", () => {
     expect(words([left("2026-12-01")], "kitchen")).toBeNull();
-    expect(words([left("2027-01-01")])).toBeNull();
     expect(words([])).toBeNull();
   });
 });

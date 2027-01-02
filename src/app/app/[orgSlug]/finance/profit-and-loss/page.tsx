@@ -206,7 +206,7 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
             .join(" ")}
         </p>
         <Suspense fallback={null}>
-          <AccountsFrom ws={ws} place={place} from={from} to={to} />
+          <AccountsFrom ws={ws} place={place} from={from} to={to} also={[year]} />
         </Suspense>
       </div>
       <ProfitLossTable

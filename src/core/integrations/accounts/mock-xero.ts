@@ -11,7 +11,7 @@ import organisations from "./fixtures/organisations.json" with { type: "json" };
 import profitAndLoss from "./fixtures/profit-and-loss.json" with { type: "json" };
 import taxRates from "./fixtures/tax-rates.json" with { type: "json" };
 import tracking from "./fixtures/tracking-categories.json" with { type: "json" };
-import type { AccountsProvider, Section, Split } from "./provider.ts";
+import type { AccountsProvider, Bill, Section, Split } from "./provider.ts";
 import type { There } from "./send.ts";
 import { NO_KEYS } from "./session.ts";
 import { createXero } from "./xero.ts";
@@ -277,6 +277,23 @@ const typedThere = (b: PracticeBooks["bills"][number]): There => ({
   payments: [],
 });
 
+/** As a reading of kept bills gives it. The practice knows no amount for each account, so the first has it all. */
+const keptThere = (s: There): Bill => ({
+  id: s.id,
+  supplier: s.supplier,
+  number: s.number,
+  billDate: s.billDate!,
+  dueDate: s.dueDate,
+  total: s.total,
+  vat: s.vat,
+  owed: s.owed,
+  paid: s.paid,
+  lines: s.accounts
+    .slice(0, 1)
+    .map((account) => ({ account: account ?? "", pence: s.total - s.vat })),
+  payments: s.payments.map(({ on, pence }) => ({ on, pence })),
+});
+
 /** signInPage: the address of the practice page in this app. known: what was sent before. books: those of EXAMPLE_ORG. */
 export function createMockXero(
   signInPage: string,
@@ -334,6 +351,20 @@ export function createMockXero(
       org === EXAMPLE_ORG
         ? ((await own(org))?.bank ?? []).map((a) => ({ ...a, pence: BigInt(a.pence) }))
         : xero.bankBalances(keys, org, day),
+    bills: async (keys, org, from, paidFrom) => {
+      const { bills, skipped } =
+        org === EXAMPLE_ORG
+          ? { bills: [], skipped: 0 }
+          : await xero.bills(keys, org, from, paidFrom);
+      const mine = (await sent(org))
+        .filter((s) => !s.credit && s.billDate !== null && s.billDate >= from)
+        .filter((s) => s.status === "approved" || (s.status === "paid" && s.billDate! >= paidFrom))
+        .map(keptThere);
+      return {
+        bills: [...bills, ...mine.filter((m) => bills.every((b) => b.id !== m.id))],
+        skipped,
+      };
+    },
     sendFacts: async (keys, org) => {
       if (org !== EXAMPLE_ORG) return xero.sendFacts(keys, org);
       return {

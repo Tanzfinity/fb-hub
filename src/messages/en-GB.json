@@ -14215,7 +14215,7 @@
           },
           "there": {
             "title": "If you type your bills in Xero",
-            "body": "Then nothing is sent. Choose <b>In Xero</b> under <b>Where do you enter this company’s bills?</b> and the day it starts. The cash flow reads the unpaid ones, and from that day nobody can type this company’s bills here, so that none counts twice. A bill that you sent before counts from here until it is approved in Xero, and from Xero after that. These bills are in the profit and loss only once you use the accounts of the month from Xero."
+            "body": "Then nothing is sent. Choose <b>In Xero</b> under <b>Where do you enter this company’s bills?</b> and the day it starts. The cash flow reads the unpaid ones, and from that day nobody can type this company’s bills here, so that none counts twice. A bill that you sent before counts from here until it is approved in Xero, and from Xero after that. These bills are in the profit and loss only once you use the accounts of the month from Xero. Until then it names the months without them, also after you keep bills here again, until you have typed them in."
           },
           "never": {
             "title": "What Taventra Hub never does",
@@ -23377,6 +23377,7 @@
         "kept": "{company}: bills dated from {day} on are entered in Xero and can’t be typed here. The cash flow reads them from there.",
         "keptOwed": "{company}: bills dated from {day} on are in Xero and not in this list. The cash flow has what is left to pay of them.",
         "keptCapex": "{company}: bills dated from {day} on are in Xero. What they bill and pay for a purchase is not in these figures.",
+        "keptUnknown": "Taventra Hub couldn’t check whether some bills are kept in Xero. If they are, they are not in these figures. Open the page again in a moment.",
         "bankWhich": "Where does the cash flow get this company’s bank balances?",
         "bankHere": "Typed in",
         "bankHereHint": "You enter them in the cash flow.",
@@ -23413,7 +23414,10 @@
         "from": "Accounts from Xero, read {when}.",
         "fromUnknown": "Taventra Hub couldn’t check when the accounts were last read from Xero.",
         "leftOutTitle": "Bills in Xero are not counted here",
-        "leftOut": "Bills from {months} are in Xero and not in these figures. Costs are too low here, and profit is too high, until you use the accounts from Xero.",
+        "leftOut": "Bills from {months} are in Xero and not in these figures. Costs are too low here, and profit is too high, until you use the accounts from Xero, or type those bills in if you keep bills here again.",
+        "leftOutYear": "Bills from {months} are in Xero and not in the figures of {year}. Costs of that year are too low here, and so is a budget that was started from them.",
+        "leftOutUnknownTitle": "Bills in Xero could not be checked",
+        "leftOutUnknown": "Taventra Hub couldn’t check whether these figures are without bills that are only in Xero. If they are, costs are too low here and profit is too high. Open the page again in a moment.",
         "leftOutUnread": "The bills kept in Xero haven’t been read yet. Costs of {months} may be missing here.",
         "reading": "Xero is being read at the moment. Open the page again in a few minutes.",
         "hidden": "Accounts can hold wages, so only somebody who can see pay can look at the figures from Xero and use them.",
@@ -24814,7 +24818,8 @@
         "gapWord": "{line}: {word}",
         "ready": "Ready to close.",
         "changedInXero": "Xero is different since you used its figures. Look at them under Accounts first, or close the month as it is.",
-        "onlyInXero": "Bills in Xero are not counted in this month. Use its figures from Xero under Accounts first, or close the month without them.",
+        "onlyInXero": "Bills in Xero are not counted in this month. Use its figures from Xero under Accounts first, type those bills in if you keep bills here again, or close the month without them.",
+        "onlyInXeroUnknown": "Taventra Hub couldn’t check whether bills in Xero are missing from this month. Open the page again in a moment.",
         "days": "{count, plural, one {# day has} other {# days have}} no takings: {days}.",
         "daysMore": "{days} and {count} more",
         "confirmDays": "The month is right without takings on these days",
