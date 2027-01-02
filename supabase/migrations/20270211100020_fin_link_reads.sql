@@ -244,7 +244,7 @@ $$;
 create or replace function public.fin_remove_import(p_org uuid, p_import uuid)
 returns void
 language plpgsql security definer set search_path = '' as $$
-declare i private.fin_imports; v_all uuid[]; x record;
+declare i private.fin_imports; v_all uuid[]; v_one record;
 begin
   select * into i from private.fin_imports x where x.id = p_import and x.organisation_id = p_org;
   if i.id is null then raise exception 'Those accounts were not found.' using errcode = '22023'; end if;
@@ -253,15 +253,15 @@ begin
   perform private.fin_lock(p_org);
   v_all := array(select o.id from private.fin_imports o where o.organisation_id = p_org and o.month = i.month and o.ended_at is null 
     and (o.id = i.id or exists (select 1 from private.fin_links k join private.fin_links l on l.company_id = k.company_id where k.id = o.link_id and l.id = i.link_id)));
-  for x in select o.location_id from private.fin_imports o where o.id = any (v_all || i.id) loop
-    perform private.fin_check_open(p_org, x.location_id, i.month, i.month);
+  for v_one in select o.location_id from private.fin_imports o where o.id = any (v_all || i.id) loop
+    perform private.fin_check_open(p_org, v_one.location_id, i.month, i.month);
   end loop;
   update private.fin_imports x set ended_at = now(), ended_by = (select auth.uid()) where x.id = i.id and x.ended_at is null;
   if not found then raise exception 'Those accounts do not count any more. Open the page again.' using errcode = '22023'; end if;
   update private.fin_imports x set ended_at = now(), ended_by = (select auth.uid()) where x.id = any (v_all) and x.ended_at is null;
   perform private.fin_mark_stale(p_org, true, null, i.month, i.month);
-  for x in select u as id from unnest(v_all) u loop
-    perform private.fin_audit(p_org, 'delete', 'fin_imports', x.id, array['accounts']);
+  for v_one in select u as id from unnest(v_all) u loop
+    perform private.fin_audit(p_org, 'delete', 'fin_imports', v_one.id, array['accounts']);
   end loop;
 end;
 $$;
@@ -376,7 +376,7 @@ returns table (read_id uuid, seen text)
 language sql stable security definer set search_path = '' as $$
   with p as materialized (select x.read_id, x.location_id from private.fin_link_parts(p_link) x),
   s as materialized (select d.location_id, private.fin_import_seen(l.organisation_id, d.location_id) as seen from private.fin_links l cross join (select distinct p.location_id from p) d where l.id = p_link)
-  select r.id, md5(concat_ws('/', r.id, r.changed_at, r.problem, (select string_agg(s.seen, '/' order by s.location_id nulls first) from p join s on s.location_id is not distinct from p.location_id where p.read_id = r.id)))
+  select r.id, md5(concat_ws('/', r.id, r.stamp, r.problem, (select string_agg(s.seen, '/' order by s.location_id nulls first) from p join s on s.location_id is not distinct from p.location_id where p.read_id = r.id)))
   from private.fin_link_reads r where r.link_id = p_link;
 $$;
 
@@ -452,6 +452,10 @@ begin
   perform private.fin_audit(p_org, 'update', 'fin_link_reads', r.id, array['used']);
   return j;
 exception
+  -- "The account is …" says nothing here: the keys of a link are ids
+  when invalid_parameter_value then
+    if sqlerrm ~ ' The account is ' then raise exception '%', regexp_replace(sqlerrm, ' The account is .*$', '') using errcode = '22023'; end if;
+    raise;
   when invalid_text_representation or numeric_value_out_of_range then
     raise exception 'The matches could not be read. Look at the page again.' using errcode = '22023';
 end;
@@ -467,7 +471,7 @@ begin
   select * into l from private.fin_links x where x.id = r.link_id;
   if l.use_figures <> 'open_months' or l.used_at is null or r.problem is not null or r.rows is null or r.month >= date_trunc('month', private.org_today(r.organisation_id)) or private.fin_link_blocked(l.id) is not null then return false; end if;
   -- nothing to do, a spreadsheet, a closed month or property
-  if (select coalesce(bool_and(p.state = 'same') or bool_or(p.now_source = 'file' or p.state in ('locked', 'closed')), true) from private.fin_link_parts(l.id, r.month) p) then return false; end if;
+  if (select coalesce(bool_and(p.state = 'same') or bool_or(coalesce(p.now_source, '') = 'file' or p.state in ('locked', 'closed')), true) from private.fin_link_parts(l.id, r.month) p) then return false; end if;
   -- a spreadsheet of the business stands for its properties too
   if exists (select 1 from private.fin_imports i where i.organisation_id = r.organisation_id and i.month = r.month and i.ended_at is null and i.location_id is null and i.source = 'file') then return false; end if;
   -- taken away by a person, and nothing came after it
