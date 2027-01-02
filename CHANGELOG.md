@@ -12,7 +12,6 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - The Overview and the profit and loss say when the accounts were read, "Out of date" after 3 days and "No longer updated" after disconnecting. "Needs you" lists new figures and accounts that are not matched.
 - Without access to pay a person sees only when Xero was last read.
 - Fixed: what a split leaves with the whole company no longer makes the Overview hide the properties.
-- No migration.
 - Put right: with a split in use, the Finance overview asked for budgeted costs of the business and then refused "Nothing was spent" (migration `20270211100025_fin_link_asked.sql`, suite 6/6).
 
 ## Finance Part 5: reading the accounts from Xero, the part behind the screens (02/01/2027, **not live**)
