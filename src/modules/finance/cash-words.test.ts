@@ -5,6 +5,7 @@ import { CASH_PARTS, missingForAnswer, type CashMove } from "./cash-flow";
 import type { CashFlow } from "./cash-setup";
 import {
   cashStory,
+  gapHref,
   gapWords,
   heldNotes,
   moveHref,
@@ -60,6 +61,7 @@ const flow = (over: Partial<CashFlow> = {}): CashFlow => ({
   balance: { on_day: "2026-12-24", pence: 8_400_000, has_day: true, overdraft: 0 },
   plans: [],
   today: "2026-12-28",
+  balance_from: null,
   tips_use: null,
   tips_note: { company_pence: 0, missing: 0 },
   vouchers_unpriced: { count: 0, pence: 0 },
@@ -209,6 +211,49 @@ describe("the words and the record of each amount", () => {
       "Your balance is of 10/12/2026, 18 days ago. A new one makes the forecast better.",
     );
     expect(gapWords(t, { gap: "vat_back", detail: "2026-12-01", n: 120_000 })).toContain("£1,200");
+  });
+});
+
+describe("what is read from Xero", () => {
+  it("the balance says where it is from, and a typed one doesn't", () => {
+    const bank = (f: CashFlow) => story(f).figures.find((x) => x.key === "bank")!.note;
+    expect(bank(flow({ balance_from: "xero" }))).toBe("Balance in Xero at the end of 24/12/2026");
+    expect(bank(flow())).toBe("Typed in for 24/12/2026");
+  });
+  it("bills and payments have words and lead nowhere: they are in Xero", () => {
+    for (const source_kind of ["link_bill", "link_payment"] as const) {
+      const m = move({ source_kind, what: "Practice Butcher" });
+      expect(moveName(t, m)).toBe("Practice Butcher");
+      expect(moveMeta(t, m)).toContain("Xero");
+      expect(moveHref(m, { base: "/app/x/finance", payments: true, events: true })).toBeNull();
+    }
+  });
+  it("everything that is missing has its words, its day and a place to go", () => {
+    for (const gap of [
+      "link_not_read",
+      "link_old",
+      "link_no_balance",
+      "link_unmatched",
+      "link_skipped",
+      "link_credits",
+      "link_typed",
+      "link_back",
+    ]) {
+      const words = gapWords(t, {
+        gap,
+        detail: gap === "link_no_balance" ? "Savings" : null,
+        n: 2,
+      });
+      expect(words).not.toContain("cash.gaps");
+      expect(words).not.toContain("£");
+    }
+    expect(gapWords(t, { gap: "link_old", detail: "2026-12-10", n: 3 })).toContain("10/12/2026");
+    expect(gapWords(t, { gap: "link_typed", detail: "2026-12-10", n: 3 })).toContain("10/12/2026");
+    expect(gapHref("link_old", "/f", true)).toBe("/f/setup/accounts");
+    expect(gapHref("link_old", "/f", false)).toBeNull();
+    expect(gapHref("link_typed", "/f", false)).toBe("/f/costs");
+    expect(gapHref("budget", "/f", false)).toBe("/f/budgets");
+    expect(gapHref("pay_day", "/f", true)).toBeNull();
   });
 });
 

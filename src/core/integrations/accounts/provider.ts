@@ -9,7 +9,7 @@ export type AccountsProviderKey = (typeof ACCOUNTS_PROVIDERS)[number];
 /** What works today. A screen offers nothing that is not in this list. */
 export const PARTS = ["connect", "figures", "bank", "bills", "send"] as const;
 export type Part = (typeof PARTS)[number];
-export const BUILT: readonly Part[] = ["connect"];
+export const BUILT: readonly Part[] = ["connect", "bank", "bills"];
 export const isBuilt = (part: Part) => BUILT.includes(part);
 
 /** The choices of one link that need a permission of their own (private.fin_links). */

@@ -20,6 +20,7 @@ import {
   heldNotes,
   cashStory,
   GAP_STEP,
+  gapHref,
   gapWords,
   moveName,
   scenarios,
@@ -188,6 +189,7 @@ export default async function CashFlowPage({
             base: finance,
             payments: setup.settings.payments_from !== null,
             events: ws.enabledModules.has("events") && can(ws, "events.view"),
+            manages: can(ws, "finance.manage"),
           }}
           setupHref={(step) => `${base}/setup${query({ step })}#${step}`}
           planHref={(id) => `${base}${query({ plan: id })}`}
@@ -251,7 +253,7 @@ function Forecast({
   t: Say;
   slug: string;
   words: { open: string; close: string };
-  links: { base: string; payments: boolean; events: boolean };
+  links: { base: string; payments: boolean; events: boolean; manages: boolean };
   setupHref: (step: string) => string;
   planHref: (id: string) => string;
   addPlan: string;
@@ -388,22 +390,26 @@ function Forecast({
                   ) : null}
                 </li>
               ))}
-              {flow.gaps.map((g, i) => (
-                <li key={i} className="px-5 py-2.5">
-                  <p>{gapWords(t, g)}</p>
-                  {GAP_STEP[g.gap] || g.gap === "budget" ? (
-                    <Link
-                      href={
-                        g.gap === "budget" ? `${links.base}/budgets` : setupHref(GAP_STEP[g.gap])
-                      }
-                      className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-                    >
-                      {t(g.gap === "budget" ? "cash.missing.budget" : "cash.missing.answer")}
-                      <span className="sr-only">: {gapWords(t, g)}</span>
-                    </Link>
-                  ) : null}
-                </li>
-              ))}
+              {flow.gaps.map((g, i) => {
+                const page = gapHref(g.gap, links.base, links.manages);
+                const href = page ?? (GAP_STEP[g.gap] && setupHref(GAP_STEP[g.gap]));
+                return (
+                  <li key={i} className="px-5 py-2.5">
+                    <p>{gapWords(t, g)}</p>
+                    {href ? (
+                      <Link
+                        href={href}
+                        className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+                      >
+                        {t(
+                          `cash.missing.${!page ? "answer" : page.endsWith("/costs") ? "costs" : page.endsWith("/accounts") ? "accounts" : "budget"}`,
+                        )}
+                        <span className="sr-only">: {gapWords(t, g)}</span>
+                      </Link>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           </TintBox>
         ) : null}

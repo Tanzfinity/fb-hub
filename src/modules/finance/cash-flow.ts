@@ -257,6 +257,8 @@ const NEEDED = [
   "budget",
   "whole_budget",
   "no_company",
+  "link_not_read",
+  "link_back",
 ] as const;
 export type NeededGap = (typeof NEEDED)[number];
 export const missingForAnswer = (gaps: CashGap[]): NeededGap[] =>

@@ -3496,6 +3496,10 @@ export type Database = {
         Args: { p_org: string; p_link: string; p_seen: string; p_options: Json };
         Returns: string;
       };
+      fin_bills_kept: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
       fin_links_switch: {
         Args: { p_org: string; p_on: boolean };
         Returns: undefined;

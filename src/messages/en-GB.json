@@ -5168,9 +5168,8 @@
       "undo": "Undo",
       "discard": "Discard",
       "discardConfirm": "Discard all unsaved changes? The rota goes back to how it was saved.",
-      "leaveConfirm": "Your unsaved changes to the rota will be lost. Leave without saving?",
-      "reviewSave": "Review and save",
       "leaveConfirm": "You have unsaved changes on the rota. Leave without saving them?",
+      "reviewSave": "Review and save",
       "saveFirst": "Save or discard your changes first.",
       "publishButton": "Publish {n, plural, one {# change} other {# changes}}",
       "publishRota": "Publish rota",
@@ -23192,6 +23191,46 @@
         },
         "allow": "Allow",
         "cancel": "Cancel"
+      },
+      "money": {
+        "title": "Bank balances and bills",
+        "intro": "Only for the cash flow. Your profit and loss takes the months read from Xero, not these bills.",
+        "bank": "Bank balances",
+        "bankTyped": "Typed in here",
+        "bankRead": "From Xero, last read {when}",
+        "bankNotRead": "From Xero, not read yet",
+        "bills": "Bills are kept in",
+        "billsHere": "Taventra Hub",
+        "billsRead": "Xero, from {day}. Last read {when}",
+        "billsNotRead": "Xero, from {day}. Not read yet",
+        "bankOn": "Read bank balances from Xero",
+        "bankOnHint": "Every night, the balance at the end of the day before. Accounts you typed in with the same name are joined; the others are closed, so that no money counts twice.",
+        "bankOff": "Stop reading bank balances",
+        "billsChange": "Change where bills are kept",
+        "billsWhich": "Where do you enter this company’s bills?",
+        "inHub": "In Taventra Hub",
+        "inHubHint": "Type them or send a photo.",
+        "inXero": "In Xero",
+        "inXeroHint": "Taventra Hub reads the unpaid ones for the cash flow.",
+        "from": "Bills dated from",
+        "fromHint": "From this day nobody can type this company’s bills here. Bills with an earlier date stay here.",
+        "save": "Save",
+        "chooseDay": "Choose the day from which the bills are kept in Xero.",
+        "savedRead": "Saved, and read from Xero.",
+        "savedLater": "Saved. Xero couldn’t be read just now, so it is read later.",
+        "savedBankOff": "Saved. Bank balances are typed in here again.",
+        "savedBillsHere": "Saved. Bills are kept in Taventra Hub again. Type in those that are not paid yet: the cash flow no longer counts the ones in Xero.",
+        "notice": {
+          "signInBank": "Xero hasn’t allowed Taventra Hub to read bank balances yet. Sign in again to allow it.",
+          "signInBills": "Xero hasn’t allowed Taventra Hub to read bills yet. Sign in again to allow it.",
+          "signInBoth": "Xero hasn’t allowed Taventra Hub to read bank balances and bills yet. Sign in again to allow it.",
+          "bankPermission": "Xero doesn’t let Taventra Hub read the bank balances. The person who signed in may not be allowed to see them.",
+          "bankUnreadable": "The bank balances from Xero couldn’t be understood. The last ones stay.",
+          "billsPermission": "Xero doesn’t let Taventra Hub read the bills. The person who signed in may not be allowed to see them.",
+          "billsUnreadable": "The bills from Xero couldn’t be understood. The last ones stay."
+        },
+        "keptTitle": "Bills kept in Xero",
+        "kept": "{company}: bills dated from {day} on are entered in Xero and can’t be typed here. The cash flow reads them from there."
       }
     },
     "notes": {
@@ -25702,7 +25741,9 @@
         "vat_other": "your VAT returns",
         "budget": "a budget for every property",
         "whole_budget": "costs that are only in the budget of the whole business",
-        "no_company": "the company of some costs or properties"
+        "no_company": "the company of some costs or properties",
+        "link_not_read": "the bills kept in Xero",
+        "link_back": "bills that were kept in Xero"
       },
       "goes": {
         "wages": "wages are paid",
@@ -25751,7 +25792,8 @@
         "belowMinimum": "Below your minimum",
         "unknown": "Not known",
         "unknownNote": "Missing: {names}",
-        "noMinimum": "No minimum is set"
+        "noMinimum": "No minimum is set",
+        "bankXero": "Balance in Xero at the end of {day}"
       },
       "chart": {
         "title": "Expected bank balance at the end of each week",
@@ -25801,7 +25843,9 @@
         "purchase": "Big purchase",
         "wages": "Worked out from wages",
         "vat": "Estimate. Check with your accountant",
-        "delivery": "Delivered, no bill yet"
+        "delivery": "Delivered, no bill yet",
+        "link_bill": "Bill kept in Xero",
+        "link_payment": "Paid since the balance, in Xero"
       },
       "move": {
         "event": "Event on {day}",
@@ -25869,7 +25913,9 @@
         "title": "What this forecast doesn't know yet",
         "answer": "Answer this",
         "budget": "Open the budgets",
-        "none": "Every question is answered."
+        "none": "Every question is answered.",
+        "accounts": "Open the accounting software",
+        "costs": "Open the bills"
       },
       "gaps": {
         "balance": "The bank balance of every account.",
@@ -25894,7 +25940,15 @@
         "credits": "{n, plural, one {1 credit note} other {# credit notes}} you have not used yet. They would lower what you pay.",
         "late_invoices": "{n, plural, one {1 event invoice is} other {# event invoices are}} late, with no day that you expect the money.",
         "no_company": "{n, plural, one {1 cost, purchase or property has} other {# costs, purchases or properties have}} no company, so they are not counted.",
-        "not_invoiced": "{n, plural, one {1 event took place and is} other {# events took place and are}} not fully invoiced yet. What they still owe is not counted."
+        "not_invoiced": "{n, plural, one {1 event took place and is} other {# events took place and are}} not fully invoiced yet. What they still owe is not counted.",
+        "link_not_read": "The bills kept in Xero. They haven’t been read yet.",
+        "link_old": "The bills kept in Xero were last read on {detail}. Newer ones are not counted.",
+        "link_no_balance": "{detail}: Xero gives no balance for this account.",
+        "link_unmatched": "{n, plural, one {1 bill in Xero has an account that is} other {# bills in Xero have accounts that are}} not matched to a cost yet. Until then {n, plural, one {it counts} other {they count}} as other costs.",
+        "link_skipped": "{n, plural, one {1 bill in Xero} other {# bills in Xero}} that can’t be used: without a date, or not in pounds.",
+        "link_credits": "Credit notes in Xero that are not used on a bill yet. They would lower what you pay.",
+        "link_typed": "{n, plural, one {1 bill is} other {# bills are}} typed in here with a date from {detail} on. Those bills are kept in Xero, so what is typed here is not counted.",
+        "link_back": "{n, plural, one {1 unpaid bill is} other {# unpaid bills are}} only in Xero, because your bills are kept here again. Type {n, plural, one {it} other {them}} in to count {n, plural, one {it} other {them}}."
       },
       "plans": {
         "title": "Planned payments",
@@ -26008,7 +26062,9 @@
           "hasDayYes": "Yes, all of them",
           "hasDayNo": "No, not yet",
           "save": "Save the balance",
-          "last": "Last balance {amount} on {day}"
+          "last": "Last balance {amount} on {day}",
+          "lastXero": "Balance in Xero {amount} at the end of {day}",
+          "xeroHint": "Taventra Hub reads these balances from Xero. Type one only to put it right: for that day, what you type counts."
         },
         "sales": {
           "title": "Where do expected sales come from?",

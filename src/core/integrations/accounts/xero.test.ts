@@ -602,5 +602,6 @@ describe("the practice Xero", () => {
     expect(bills.some((b) => b.owed > 0 && b.dueDate! < today)).toBe(true);
     expect((await mock.bills(keys, B, today, today)).bills.length).toBeLessThan(3);
   });
-  it("only connecting is offered so far", () => expect(BUILT).toEqual(["connect"]));
+  it("says what works so far; sending bills comes later", () =>
+    expect(BUILT).toEqual(["connect", "bank", "bills"]));
 });

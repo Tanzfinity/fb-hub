@@ -108,6 +108,9 @@ export function BalanceForm({
     <ActionForm action={saveBalances} className="gap-5">
       {cancel ? <input type="hidden" name="back" value="1" /> : null}
       <Hidden orgSlug={orgSlug} company={company} />
+      {accounts.some((a) => a.from === "xero") ? (
+        <p className="text-muted-foreground max-w-2xl text-sm">{t("xeroHint")}</p>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field id="balance-day" label={t("on")}>
           <Input type="date" name="day" required max={today} defaultValue={today} />
@@ -120,7 +123,10 @@ export function BalanceForm({
             hint={
               a.pence === null || !a.on_day
                 ? t("ofHint")
-                : t("last", { amount: formatPence(a.pence), day: formatDate(a.on_day) })
+                : t(a.from === "xero" ? "lastXero" : "last", {
+                    amount: formatPence(a.pence),
+                    day: formatDate(a.on_day),
+                  })
             }
           >
             {/* No number pad: an iPhone's has no minus. */}

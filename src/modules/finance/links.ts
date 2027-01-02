@@ -15,6 +15,17 @@ export type CompanyLink = {
   checks_left: number;
   /** Goes with every change of the choices, so that an old page changes nothing. */
   seen: string;
+  /** Bank balances are read there, instead of typed here. */
+  reads_bank: boolean;
+  bills_in: "taventra" | "provider";
+  /** The day from which bills are kept there; null: they are kept here. */
+  bills_from: string | null;
+  /** Switched on, but not allowed when somebody signed in. */
+  sign_in_for: ("bank" | "bills")[];
+  bank_read_at: string | null;
+  bank_problem: "unreadable" | "permission" | null;
+  bills_read_at: string | null;
+  bills_problem: "unreadable" | "permission" | null;
 };
 /** Which switch is off (private.fin_link_off). */
 export const SWITCHES = [

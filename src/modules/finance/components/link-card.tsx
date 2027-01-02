@@ -5,6 +5,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatDateTime } from "@/core/time";
 import type { Links } from "../links";
 import { CheckButton, ConnectButton, DisconnectButton } from "./link-forms";
+import { LinkMoney } from "./link-money";
 
 /** One company and its accounting software: connected, to sign in again, or not connected. */
 export async function LinkCard({
@@ -63,6 +64,7 @@ export async function LinkCard({
           ]}
         />
       ) : null}
+      {on && link && links.may_manage ? <LinkMoney orgSlug={orgSlug} company={company} /> : null}
       <BoxBody>
         <p className="text-muted-foreground text-sm">
           {t(

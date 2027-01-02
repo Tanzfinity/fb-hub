@@ -37,6 +37,7 @@ import {
   toDoFigures,
 } from "@/modules/finance/components/bills-to-do";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
+import { BillsKept } from "@/modules/finance/components/bills-kept";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { Answer } from "@/modules/finance/components/dash/headline";
 import { FromAccounts } from "@/modules/finance/components/from-accounts";
@@ -311,31 +312,34 @@ export default async function FinanceCostsPage({
                   cancel={cancel}
                 />
               ) : (
-                <BillForm
-                  key={photo?.id ?? delivery?.batch_id ?? claim?.id}
-                  orgSlug={slug}
-                  choices={choices}
-                  start={{
-                    ...start,
-                    place:
-                      photo?.location_id ??
-                      delivery?.location_id ??
-                      claim?.location_id ??
-                      start.place,
-                    supplier: photo?.supplier ?? delivery?.supplier ?? claim?.supplier,
-                    line:
-                      start.line ??
-                      lines.find((l) => l.key === (claim ? "stock_food" : delivery?.line))?.key,
-                    credit: !!claim,
-                    month: !photo && (closed || sp.month) ? upTo(month) : undefined,
-                  }}
-                  capexMinPence={setup.settings.capex_min_pence}
-                  photo={photo?.id}
-                  uploader={{ orgId: ws.organisation.id, userId: ws.user.id }}
-                  joins={joins}
-                  chosen={[delivery?.batch_id, claim?.id].filter((v) => v !== undefined)}
-                  cancel={cancel}
-                />
+                <>
+                  <BillsKept ws={ws} />
+                  <BillForm
+                    key={photo?.id ?? delivery?.batch_id ?? claim?.id}
+                    orgSlug={slug}
+                    choices={choices}
+                    start={{
+                      ...start,
+                      place:
+                        photo?.location_id ??
+                        delivery?.location_id ??
+                        claim?.location_id ??
+                        start.place,
+                      supplier: photo?.supplier ?? delivery?.supplier ?? claim?.supplier,
+                      line:
+                        start.line ??
+                        lines.find((l) => l.key === (claim ? "stock_food" : delivery?.line))?.key,
+                      credit: !!claim,
+                      month: !photo && (closed || sp.month) ? upTo(month) : undefined,
+                    }}
+                    capexMinPence={setup.settings.capex_min_pence}
+                    photo={photo?.id}
+                    uploader={{ orgId: ws.organisation.id, userId: ws.user.id }}
+                    joins={joins}
+                    chosen={[delivery?.batch_id, claim?.id].filter((v) => v !== undefined)}
+                    cancel={cancel}
+                  />
+                </>
               )}
             </BoxBody>
           </TintBox>
