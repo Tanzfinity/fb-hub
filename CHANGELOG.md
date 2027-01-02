@@ -7,11 +7,12 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A renewal of Xero's key whose answer is lost is asked for again at once, up to three times. One lost answer at night no longer makes a business sign in again.
 - Disconnecting takes open questions about bills along, with the other bills in Xero that they show. What people wrote on the lines of such bills is no longer kept.
 - A visitor of the shared example can't send its waiting bill by asking the function directly.
-- "Bills and Xero" stays quick with thousands of bills when the database's statistics are out of date.
+- "Bills and Xero", the cash flow and the list of months without the bills of Xero stay quick with thousands of bills when the database's statistics are out of date.
 - My work, which every page asks, takes about a quarter of the time in a business with 3,000 bills in Xero.
 - The Overview reads the year of its chart in parts. After a change that reaches every month, such as newly matched accounts, ten properties could take longer than the database's 8 seconds, and the page failed.
 - A photo goes to Xero only when the file is the JPEG, PNG or PDF that it says it is.
-- The cash flow stays quick when thousands of bills come from Xero at once.
+- **Without Xero too** (`20270210100050`, on its own): the cash flow finds bills, payments and deliveries by their keys whatever the statistics say, and one bill opens at once in a business with thousands. The same answers.
+- The cash flow opens although more months are out of date than one question can work out: they are worked out one after another.
 - The function has the package list that it needs, and passes Deno's type check.
 
 ## Finance Part 5: last review of the money (02/01/2027, **not live**)
