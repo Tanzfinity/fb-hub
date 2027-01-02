@@ -23375,6 +23375,8 @@
         },
         "keptTitle": "Bills kept in Xero",
         "kept": "{company}: bills dated from {day} on are entered in Xero and can’t be typed here. The cash flow reads them from there.",
+        "keptOwed": "{company}: bills dated from {day} on are in Xero and not in this list. The cash flow has what is left to pay of them.",
+        "keptCapex": "{company}: bills dated from {day} on are in Xero. What they bill and pay for a purchase is not in these figures.",
         "bankWhich": "Where does the cash flow get this company’s bank balances?",
         "bankHere": "Typed in",
         "bankHereHint": "You enter them in the cash flow.",

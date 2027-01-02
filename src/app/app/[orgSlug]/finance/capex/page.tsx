@@ -15,6 +15,7 @@ import { ownedTotals } from "@/modules/finance/assets";
 import { yearName } from "@/modules/finance/budget";
 import { capexView } from "@/modules/finance/capex-page";
 import { besideWords, lifeWords, overUnder } from "@/modules/finance/capex-words";
+import { BillsKept } from "@/modules/finance/components/bills-kept";
 import { Answer, type Headline } from "@/modules/finance/components/dash/headline";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { FigureTable, type FigureRow } from "@/modules/finance/components/figure-table";
@@ -228,6 +229,7 @@ export default async function CapexPage({
         }
       />
       <FinanceTabs ws={ws} />
+      <BillsKept ws={ws} at="capex" />
       <MonthBar
         steps={
           <DateSteps

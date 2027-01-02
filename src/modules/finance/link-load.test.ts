@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Workspace } from "@/core/tenancy";
 
@@ -8,6 +9,10 @@ vi.mock("react", async (original) => ({
   cache: <T>(fn: T) => fn,
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: async () => (key: string, v?: Record<string, string>) =>
+    [key, ...Object.values(v ?? {})].join(" "),
+}));
 vi.mock("@/core/tenancy", () => ({ can: () => true }));
 const { loadAccountsToSort, loadLinks } = await import("./link-load");
 const { loadWaiting } = await import("./link-figure-load");
@@ -28,6 +33,16 @@ describe("the pages of Finance and the accounting software", () => {
   it("a bill can be typed when nobody can say where bills are kept", async () => {
     code("57014");
     expect(await BillsKept({ ws })).toBeNull();
+  });
+  it("the list to pay and the purchases say that bills of Xero are not among them", async () => {
+    rpc.mockResolvedValue({
+      data: [{ company: "c", name: "Harbour Ltd", from: "2026-12-01" }],
+      error: null,
+    });
+    const said = async (at?: "owed" | "capex") => renderToStaticMarkup(await BillsKept({ ws, at }));
+    expect(await said()).toContain("kept Harbour Ltd 01/12/2026");
+    expect(await said("owed")).toContain("keptOwed Harbour Ltd 01/12/2026");
+    expect(await said("capex")).toContain("keptCapex Harbour Ltd 01/12/2026");
   });
   it("another fault is never nothing connected", async () => {
     code("57014");
