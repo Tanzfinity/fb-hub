@@ -116,6 +116,27 @@ language sql stable security definer set search_path = '' as $$
     and (p_location is null or exists (select 1 from private.fin_imports i where i.organisation_id = p_org and i.location_id = p_location and i.month = p_month and i.ended_at is null and i.source = 'link'));
 $$;
 
+-- The companies whose accounts of a month are divided. What they typed for the business is in their accounts; what another company typed is not.
+create function private.fin_part_companies(p_org uuid, p_month date)
+returns uuid[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(distinct z.company) filter (where z.company is not null), '{}')
+  from (select coalesce(l.company_id, private.fin_company_of(p_org, null)) as company from private.fin_imports i left join private.fin_links l on l.id = i.link_id
+        where i.organisation_id = p_org and i.location_id is null and i.month = p_month and i.ended_at is null and i.part) z;
+$$;
+
+-- What is not split in the accounts of one company, as rows of the business.
+create function private.fin_part_rows(p_org uuid, p_company uuid, p_from date, p_to date)
+returns setof private.fin_row
+language sql stable security definer set search_path = '' as $$
+  select null::uuid, i.month, coalesce(m.area, 'shared'), coalesce(m.line, 'accounts_not_matched'),
+         sum(case when m.line like 'sales\_%' or m.line in ('interest_received', 'asset_sales') then 1 else -1 end * private.fin_account_effect(r.amount_pence, r.assumed, m.line, false))::bigint, 'ok', 'accounts_part'
+  from private.fin_imports i join private.fin_links l on l.id = i.link_id and l.company_id = p_company join private.fin_import_rows r on r.import_id = i.id
+  left join private.fin_account_map m on m.organisation_id = p_org and m.location_id is null and m.account_key = r.account_key
+  where i.organisation_id = p_org and i.location_id is null and i.part and i.ended_at is null and i.month between date_trunc('month', p_from)::date and p_to and not coalesce(m.left_out, false)
+  group by i.month, coalesce(m.area, 'shared'), coalesce(m.line, 'accounts_not_matched');
+$$;
+
 -- Was the body of public.fin_import(). p_link: the accounts come from this link. p_part: see fin_imports.part. p_month: this month too when it has no accounts.
 -- Who may do it is asked by the functions that call it.
 create function private.fin_import_run(p_org uuid, p_location uuid, p_file_name text, p_accounts jsonb, p_matches jsonb, p_seen text, p_check boolean, p_own jsonb, p_people integer,
@@ -235,15 +256,6 @@ begin
 end;
 $$;
 
--- The parts of two companies count together: their wages are told as one sum, for at least as many people as the larger of the two has.
-create or replace function private.fin_account_people(p_org uuid, p_location uuid, p_month date)
-returns integer
-language sql stable security definer set search_path = '' as $$
-  select case when count(*) = 1 or bool_and(i.people is not null or not private.fin_import_has_wages(i.id)) then max(i.people) end
-  from private.fin_imports i where i.organisation_id = p_org and i.location_id is not distinct from p_location
-    and i.month = date_trunc('month', p_month)::date and i.ended_at is null;
-$$;
-
 -- Accounts of a link go together: with one place taken away the others would no longer be the net profit of the accounting software.
 create or replace function public.fin_remove_import(p_org uuid, p_import uuid)
 returns void
@@ -270,28 +282,101 @@ begin
 end;
 $$;
 
+-- Costs that were typed, without those of the business that belong to the companies in p_but. A cost of the business that no company is said to pay stays, and its source
+-- says so (_no_company): it counts, and the month asks which company pays it.
 -- "The accounts of the whole business are the whole business": not when they are only what is not split.
 do $p$
 declare s text; v text; x record;
 begin
   for x in select * from (values
-    ('private.fin_account_rows(uuid,uuid,date)', $q$group by i.location_id, i.month,$q$, $q$group by i.location_id, i.month, i.part,$q$),
-    ('private.fin_account_rows(uuid,uuid,date)', $q$'ok', 'accounts'$q$, $q$'ok', case when i.part then 'accounts_part' else 'accounts' end$q$),
-    ('private.fin_work_out_month(uuid,uuid,date)', E'  if v_accounts and p_location is null then\n', E'  if v_accounts and p_location is null and not private.fin_accounts_are_part(p_org, null, m0) then\n'),
-    ('private.fin_work_out_month(uuid,uuid,date)', E'    if v_accounts then\n      update private.fin_month_rows r set status = ''choose_source''', E'    if v_accounts and not private.fin_accounts_are_part(p_org, p_location, m0) then\n      update private.fin_month_rows r set status = ''choose_source'''),
-    ('private.fin_budget_records(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part$)'$q$),
-    ('private.fin_cash_records(uuid,uuid,date,date)', $q$(a.r).source ~ '^accounts'$q$, $q$(a.r).source ~ '^accounts(?!_part$)'$q$),
-    ('private.fin_cash_wages(uuid,uuid,date,date)', $q$a.source ~ '^accounts' and a.location_id is null$q$, $q$a.source ~ '^accounts(?!_part$)' and a.location_id is null$q$),
-    ('public.fin_gross_profit(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part$)'$q$),
-    ('public.fin_profit_and_loss(uuid,uuid,date,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part$)'$q$),
-    ('public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part$)'$q$),
-    ('public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(f, a, b) loop
+    ('private.fin_asset_rows(uuid,uuid,date)', 'p_location uuid, p_month date)', $q$p_location uuid, p_month date, p_but uuid[] DEFAULT '{}'::uuid[])$q$),
+    ('private.fin_cost_rows(uuid,uuid,date)', 'p_location uuid, p_month date)', $q$p_location uuid, p_month date, p_but uuid[] DEFAULT '{}'::uuid[])$q$)) y(f, a, b) loop
     s := pg_get_functiondef(x.f::regprocedure);
     v := replace(s, x.a, x.b);
     if (length(s) - length(replace(s, x.a, ''))) <> length(x.a) then raise exception '% has changed: read it again.', x.f; end if;
+    execute 'drop function ' || x.f;
     execute v;
   end loop;
+  -- What was typed and counts: of the business, not what the accounts of a company hold.
+  create function private.fin_counting_costs(p_org uuid, p_location uuid, p_month date)
+  returns table (line text, area text, pence bigint, source text, one_off_pence bigint, credit_pence bigint, bills integer)
+  language sql stable security definer set search_path = '' as $f$
+    select * from private.fin_cost_rows(p_org, p_location, p_month, case when p_location is null then private.fin_part_companies(p_org, p_month) else '{}' end);
+  $f$;
+  -- a function with all its changes at once
+  for x in select y.f, array_agg(y.a order by y.n) as a, array_agg(y.b order by y.n) as b from (values
+    (1, 'private.fin_asset_rows(uuid,uuid,date,uuid[])', $q$where x.organisation_id = p_org)$q$, $q$where x.organisation_id = p_org and (coalesce(x.company_id, private.fin_company_of(p_org, null)) = any (p_but) and x.location_id is null) is not true)$q$),
+    (2, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$'bills' as kind, b.one_off, b.is_credit$q$, $q$'bills' as kind, b.one_off, b.is_credit, coalesce(b.company_id, k.sole) as company$q$),
+    (3, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$    where not coalesce(j.whole$q$, $q$    cross join k where not coalesce(j.whole$q$),
+    (4, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$c.net_pence, 'regular', false, false
+    from private.fin_regular_costs c$q$, $q$c.net_pence, 'regular', false, false, coalesce(c.company_id, k.sole)
+    from private.fin_regular_costs c cross join k$q$),
+    (5, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$  parts as ($q$, $q$  k as materialized (select case when p_but <> '{}' then private.fin_company_of(p_org, null) end as sole),
+  parts as ($q$),
+    (6, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$    select x.* from parts x cross join listed l where not ($q$, $q$    select x.line, x.area, x.pence, x.kind, x.one_off, x.is_credit, x.company is null as unsaid from parts x cross join listed l where (x.company = any (p_but)) is not true and not ($q$),
+    (7, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$'assets', false, false from listed l cross join lateral private.fin_asset_rows(p_org, p_location, p_month) r$q$,
+      $q$'assets', false, false, k.sole is null and exists (select 1 from private.fin_assets a where a.organisation_id = p_org and a.location_id is null and a.company_id is null)
+    from listed l cross join k cross join lateral private.fin_asset_rows(p_org, p_location, p_month, p_but) r$q$),
+    (8, 'private.fin_cost_rows(uuid,uuid,date,uuid[])', $q$else min(x.kind) end,$q$, $q$else min(x.kind) end || case when p_but <> '{}' and bool_or(x.unsaid) then '_no_company' else '' end,$q$),
+    (9, 'private.fin_typed_people(uuid,uuid,date)', $q$b.voided_at is null and not b.is_capital$q$, $q$b.voided_at is null and not b.is_capital and (p_location is null and coalesce(b.company_id, private.fin_company_of(p_org, null)) = any ((select private.fin_part_companies(p_org, p_month))::uuid[])) is not true$q$),
+    (10, 'private.fin_typed_people(uuid,uuid,date)', $q$c.location_id is not distinct from p_location$q$, $q$c.location_id is not distinct from p_location and (p_location is null and coalesce(c.company_id, private.fin_company_of(p_org, null)) = any ((select private.fin_part_companies(p_org, p_month))::uuid[])) is not true$q$),
+    (11, 'private.fin_covered(uuid,uuid,text,date)', $q$from private.fin_account_rows(p_org, null, p_month) a where a.line = p_line)$q$, $q$from private.fin_account_rows(p_org, null, p_month) a where a.line = p_line)
+        or private.fin_accounts_are_part(p_org, null, p_month) and exists (select 1 from private.fin_counting_costs(p_org, null, p_month) c where c.line = p_line)$q$),
+    (12, 'private.fin_bill_stock_rows(uuid,uuid,date)', 'private.fin_cost_rows(', 'private.fin_counting_costs('),
+    (13, 'private.fin_work_out_month(uuid,uuid,date)', E'  v_accounts boolean;\n', E'  v_accounts boolean;\n  v_part boolean;\n'),
+    (14, 'private.fin_work_out_month(uuid,uuid,date)', E'  if v_accounts then\n    insert into', E'  v_part := p_location is null and private.fin_accounts_are_part(p_org, null, m0);\n  if v_accounts then\n    insert into'),
+    (15, 'private.fin_work_out_month(uuid,uuid,date)', E'  else\n  if p_location is null then\n', E'  end if;\n  -- beside what is not split, the companies without accounts keep what was typed\n  if not v_accounts or v_part then\n  if p_location is null then\n'),
+    (16, 'private.fin_work_out_month(uuid,uuid,date)', $q$where private.fin_line_state(p_org, r.location_id, k.line, m0) not in ('both', 'business_wide'));$q$, $q$where private.fin_line_state(p_org, r.location_id, k.line, m0) not in ('both', 'business_wide') and not (v_part and private.fin_accounts_are_part(p_org, r.location_id, m0)));$q$),
+    (17, 'private.fin_work_out_month(uuid,uuid,date)', E'  insert into private.fin_month_rows (organisation_id, location_id, month, area, line, amount_pence, status, source)\n  select p_org, r.location_id, r.month, r.area, r.line, case', E'  insert into private.fin_month_rows as t (organisation_id, location_id, month, area, line, amount_pence, status, source)\n  select p_org, r.location_id, r.month, r.area, r.line, case'),
+    (18, 'private.fin_work_out_month(uuid,uuid,date)', $q$else 'business_and_accounts' end from unnest(v_out) r;$q$, $q$else 'business_and_accounts' end from unnest(v_out) r
+  on conflict (organisation_id, location_id, month, area, line) do update set amount_pence = t.amount_pence + excluded.amount_pence, status = excluded.status,
+    source = case when excluded.amount_pence is null then excluded.source else t.source || '_and_costs' || case when excluded.source ~ '_no_company$' then '_no_company' else '' end end;$q$),
+    (19, 'public.fin_set_month_status(uuid,uuid,date,text,text,boolean,text,boolean)', $q$or r.line = 'accounts_not_matched';$q$, $q$or r.line = 'accounts_not_matched' or r.source ~ '_no_company$';$q$),
+    (20, 'private.fin_account_rows(uuid,uuid,date)', $q$group by i.location_id, i.month,$q$, $q$group by i.location_id, i.month, i.part,$q$),
+    (21, 'private.fin_account_rows(uuid,uuid,date)', $q$'ok', 'accounts'$q$, $q$'ok', case when i.part then 'accounts_part' else 'accounts' end$q$),
+    (22, 'private.fin_work_out_month(uuid,uuid,date)', E'  if v_accounts and p_location is null then\n', E'  if v_accounts and p_location is null and not v_part then\n'),
+    (23, 'private.fin_work_out_month(uuid,uuid,date)', E'    if v_accounts then\n      update private.fin_month_rows r set status = ''choose_source''', E'    if v_accounts and not private.fin_accounts_are_part(p_org, p_location, m0) then\n      update private.fin_month_rows r set status = ''choose_source'''),
+    (24, 'private.fin_budget_records(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
+    (25, 'private.fin_cash_records(uuid,uuid,date,date)', $q$(a.r).source ~ '^accounts'$q$, $q$(a.r).source ~ '^accounts(?!_part)'$q$),
+    -- and what is not split belongs to a company, also when it is one of several
+    (26, 'private.fin_cash_records(uuid,uuid,date,date)', $q$  select (r.r).* from r
+$q$, $q$  select * from private.fin_part_rows(p_org, p_company, p_from, p_to) where not exists (select 1 from private.fin_cash_places(p_org, p_company) p where p.location_id is null)
+  union all
+  select (r.r).* from r
+$q$),
+    (27, 'private.fin_cash_wages(uuid,uuid,date,date)', $q$a.source ~ '^accounts' and a.location_id is null$q$, $q$a.source ~ '^accounts(?!_part)' and a.location_id is null$q$),
+    (28, 'public.fin_gross_profit(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
+    (29, 'public.fin_profit_and_loss(uuid,uuid,date,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
+    -- a cost of the business itself that its accounts do not have: typing it would change nothing
+    (30, 'public.fin_unentered(uuid,uuid,date,date)', $q$    where (k.section <> 'wages' or v_pay)
+$q$, $q$    where (k.section <> 'wages' or v_pay) and not (b.location_id is null and not b.anywhere and private.fin_accounts_are_part(p_org, null, b.month))
+$q$),
+    (31, 'public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part)'$q$),
+    (32, 'public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(n, f, a, b) group by y.f order by min(y.n) loop
+    v := pg_get_functiondef(x.f::regprocedure);
+    for i in 1..cardinality(x.a) loop
+      s := v;
+      v := replace(s, x.a[i], x.b[i]);
+      if (length(s) - length(replace(s, x.a[i], ''))) <> length(x.a[i]) then raise exception '% has changed: read it again (%).', x.f, x.a[i]; end if;
+    end loop;
+    execute v;
+  end loop;
+  -- in these every one
+  s := pg_get_functiondef('private.fin_work_out_month(uuid,uuid,date)'::regprocedure);
+  execute replace(s, 'private.fin_cost_rows(', 'private.fin_counting_costs(');
 end $p$;
+
+-- The parts of two companies count together: their wages are told as one sum, for at least as many people as the larger of the two has. So does pay that a company
+-- without accounts typed for the business: then both have to be known.
+create or replace function private.fin_account_people(p_org uuid, p_location uuid, p_month date)
+returns integer
+language sql stable security definer set search_path = '' as $$
+  select case when k.part and exists (select 1 from private.fin_counting_costs(p_org, p_location, date_trunc('month', p_month)::date) c where private.fin_line_figure(c.line) = 'wages')
+              then case when k.people is not null and y.typed is not null then greatest(k.people, y.typed) end else k.people end
+  from (select case when count(*) = 1 or bool_and(i.people is not null or not private.fin_import_has_wages(i.id)) then max(i.people) end as people, coalesce(bool_or(i.part), false) as part
+        from private.fin_imports i where i.organisation_id = p_org and i.location_id is not distinct from p_location and i.month = date_trunc('month', p_month)::date and i.ended_at is null) k
+  cross join lateral (select case when k.part then private.fin_typed_people(p_org, p_location, date_trunc('month', p_month)::date) end as typed) y;
+$$;
 
 -- Comparing ----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -727,8 +812,8 @@ language sql security definer set search_path = '' as $$
   select exists (select 1 from u);
 $$;
 
-revoke all on function private.tg_fin_link_reads_gone(), private.fin_import_current(uuid, uuid, uuid, boolean), private.fin_accounts_are_part(uuid, uuid, date),
-  private.fin_import_run(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb, integer, uuid, boolean, date), private.fin_link_parts(uuid, date), private.fin_link_blocked(uuid), private.fin_link_seen(uuid),
+revoke all on function private.tg_fin_link_reads_gone(), private.fin_import_current(uuid, uuid, uuid, boolean), private.fin_accounts_are_part(uuid, uuid, date), private.fin_part_companies(uuid, date), private.fin_part_rows(uuid, uuid, date, date),
+  private.fin_asset_rows(uuid, uuid, date, uuid[]), private.fin_cost_rows(uuid, uuid, date, uuid[]), private.fin_counting_costs(uuid, uuid, date), private.fin_import_run(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb, integer, uuid, boolean, date), private.fin_link_parts(uuid, date), private.fin_link_blocked(uuid), private.fin_link_seen(uuid),
   private.fin_link_apply(uuid, jsonb, jsonb), private.fin_link_use_alone(uuid), private.fin_link_read_every(), private.fin_link_due(private.fin_links), private.fin_link_night() from public, anon, authenticated, service_role;
 revoke all on function public.fin_use_read(uuid, uuid, text, jsonb, jsonb), public.fin_link_waiting(uuid), public.fin_link_read_accounts(uuid, uuid), public.fin_link_places(uuid, date), public.fin_link_split(uuid, uuid, text, jsonb),
   public.fin_link_read_now(uuid, uuid) from public, anon, service_role;

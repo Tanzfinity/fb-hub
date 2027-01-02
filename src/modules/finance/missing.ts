@@ -10,7 +10,7 @@ export type MonthRow = {
   status: string;
   source: string;
 };
-const GAPS = ["choose_source", "not_connected", "missing", "not_matched"] as const;
+const GAPS = ["choose_source", "not_connected", "missing", "not_matched", "no_company"] as const;
 type Gap = (typeof GAPS)[number];
 const RECORDS = ["events", "spa", "stock", "maintenance"] as const;
 /**
@@ -42,6 +42,7 @@ export type MissingLine = {
 export const BESIDE_AGENCY = "beside_agency";
 function fixOf(line: string, status: Gap, source: string): Fix {
   if (status === "not_matched" || source === "not_in_accounts") return "accounts";
+  if (status === "no_company") return "costs";
   if (status !== "missing") return "sources";
   if (isPayLine(line))
     return source.startsWith("clock") || source === BESIDE_AGENCY ? "pay" : "sources";
@@ -51,9 +52,14 @@ function fixOf(line: string, status: Gap, source: string): Fix {
   return source === "not_entered" || source === "typed" ? "sales" : "takings";
 }
 
-/** Whether the month of a property, or of the business itself (null), comes from its accounts. */
+/**
+ * Whether the month of a property, or of the business itself (null), comes from its accounts. What a company's accounts do not
+ * split (accounts_part, with or without costs that another company typed) is added to the properties: they are still asked.
+ */
 export const usesAccounts = (rows: MonthRow[], place: string | null) =>
-  rows.some((r) => r.location_id === place && /^accounts|^not_in_accounts$/.test(r.source));
+  rows.some(
+    (r) => r.location_id === place && /^accounts(?!_part)|^not_in_accounts$/.test(r.source),
+  );
 
 /** A cost of the whole business that the accounts of a property have too (migration 20270110100040). */
 export const BESIDE_ACCOUNTS = "business_and_accounts";
@@ -61,8 +67,15 @@ export const BESIDE_ACCOUNTS = "business_and_accounts";
 const figureOf = (line: string) =>
   line.startsWith("stock_") ? "stock" : line === "employer_costs" ? "wages" : line;
 
-/** An account nobody has matched has an amount, and still leaves the month open: also for somebody it is hidden from. */
-const statusOf = (r: MonthRow) => (r.line === "accounts_not_matched" ? "not_matched" : r.status);
+/**
+ * An account nobody has matched has an amount, and still leaves the month open: also for somebody it is hidden from. So does a
+ * cost of the business beside the accounts of one of its companies, when nobody has said which company pays it.
+ */
+const statusOf = (r: MonthRow) => {
+  if (r.line === "accounts_not_matched") return "not_matched";
+  const counts = r.status === "ok" || r.status === "estimate";
+  return counts && r.source.endsWith("_no_company") ? "no_company" : r.status;
+};
 
 /**
  * What stops the month from being complete, by property (null: the business itself), each line once. Hidden pay
@@ -184,6 +197,7 @@ export function reasonFor(
   },
 ) {
   const inSetup = <K extends string>(key: K) => (can.manage ? key : (`${key}Ask` as const));
+  if (m.status === "no_company") return can.enter ? "noCompany" : "noCompanyAsk";
   if (m.source === ANYWHERE) return "budgetedAnywhere";
   if (m.source === BUDGETED) return can.enter ? "budgeted" : "budgetedAsk";
   if (m.fix === "accounts") {

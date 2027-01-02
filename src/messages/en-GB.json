@@ -23377,6 +23377,8 @@
         "businessAccounts": "The accounts of {places} have it too, so it could count twice. Say in Finance settings, for each property, who pays it, or leave the account out.",
         "businessAccountsAsk": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance needs to say who pays it.",
         "businessAccountsPay": "The accounts of {places} have it too, so it could count twice. Someone who manages Finance and can see pay needs to say who pays it.",
+        "noCompany": "It counts, but nobody has said which company pays it. Open the bill or monthly cost and choose the company: one whose accounts come from Xero may have it there too.",
+        "noCompanyAsk": "It counts, but nobody has said which company pays it. Someone who can add bills in Finance needs to choose the company.",
         "budgeted": "It is in the budget and nothing is entered. Add a bill or a monthly cost, or say that nothing was spent.",
         "budgetedAsk": "It is in the budget and nothing is entered. Someone who can add bills in Finance can enter it.",
         "budgetedAnywhere": "It is in the budget of the whole business and no property has entered it. Add it where it was spent, or say that nothing was spent."
