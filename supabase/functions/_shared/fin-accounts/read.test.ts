@@ -21,6 +21,7 @@ const claim = (more: object = {}) => ({
   link: LINK,
   provider: "xero",
   split: null,
+  options: [],
   months: ["2026-12", "2026-11"],
   bank_day: null,
   bills_from: null,
@@ -177,10 +178,16 @@ describe("the night", () => {
   it("a split that is gone, or another currency: no month is asked for", async () => {
     const gone = setup({ fin_link_claim: once(claim({ split: "other" })) });
     await gone.send(night);
+    // the category is there, and an option that belongs to a property was merged into another
+    const merged = setup({
+      fin_link_claim: once(claim({ split: DEPARTMENT, options: ["merged-away"] })),
+    });
+    await merged.send(night);
     const euro = setup({ fin_link_claim: once(claim()), fin_link_take_key: ready(DUBLIN) });
     await euro.send(night);
     for (const [s, why] of [
       [gone, "split_gone"],
+      [merged, "split_gone"],
       [euro, "currency"],
     ] as const) {
       expect(s.of("fin_link_save_read")).toEqual([]);
@@ -232,7 +239,7 @@ describe("the night", () => {
     expect(of("fin_link_lost")).toEqual([{ p_link: LINK, p_key: KEY }]);
     expect(of("fin_link_read_done")[0].p_problem).toBe("sign_in_again");
   });
-  it("ended or split anew while it was read: no more calls", async () => {
+  it("ended, switched off or split anew while it was read: no more calls, and never \"read\"", async () => {
     const { send, of, asked } = setup({
       fin_link_claim: once(claim()),
       fin_link_save_read: "gone",
@@ -240,6 +247,13 @@ describe("the night", () => {
     await send(night);
     expect(of("fin_link_save_read")).toHaveLength(1);
     expect(asked.mock.calls.filter(([c]) => c.url.includes("ProfitAndLoss"))).toHaveLength(1);
+    expect(of("fin_link_read_done")[0].p_problem).toBe("stopped");
+  });
+  it("no month is left of a reading that took several tries: it is read", async () => {
+    const { send, of } = setup({ fin_link_claim: once(claim({ months: [] })) });
+    await send(night);
+    expect(of("fin_link_save_read")).toEqual([]);
+    expect(of("fin_link_read_done")[0].p_problem).toBeNull();
   });
   it("Taventra Hub's own id is missing: said, and the company is let go", async () => {
     const s = setup({ fin_link_claim: once(claim({ provider: "quickbooks" })) });
@@ -420,5 +434,6 @@ describe("bank balances and bills kept there", () => {
     await send(night);
     expect(of("fin_link_save_bank")).toEqual([]);
     expect(asked.mock.calls.filter(([q]) => /Reports/.test(q.url))).toEqual([]);
+    expect(of("fin_link_read_done")[0].p_problem).toBe("stopped");
   });
 });

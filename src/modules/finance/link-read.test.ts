@@ -77,6 +77,7 @@ describe("whether it can be used", () => {
   const link = { blocked: null } as LinkReading;
   const month = {
     problem: null,
+    blocked: null,
     state: "waiting",
     parts: [{ state: "new" }, { state: "same" }],
   } as ReadMonth;
@@ -84,7 +85,8 @@ describe("whether it can be used", () => {
     expect(canUse(link, month)).toBe(true);
     expect(canUse({ ...link, blocked: "B does not belong to A." }, month)).toBe(false);
     expect(canUse(link, { ...month, problem: "does_not_add_up" })).toBe(false);
-    for (const state of ["same", "locked", "empty", "not_read"] as const)
+    expect(canUse(link, { ...month, blocked: "B closed in May 2026." })).toBe(false);
+    for (const state of ["same", "left_out", "locked", "empty", "not_read"] as const)
       expect(canUse(link, { ...month, state })).toBe(false);
     const closed = [{ ...month.parts[0], state: "closed" as const }];
     expect(canUse(link, { ...month, parts: closed })).toBe(false);
