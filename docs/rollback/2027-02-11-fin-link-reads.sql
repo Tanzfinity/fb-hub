@@ -11,7 +11,7 @@ begin
 end $p$;
 
 -- The functions of other parts, as they were before.
-drop function private.fin_counting_costs(uuid, uuid, date), private.fin_cost_rows(uuid, uuid, date, uuid[]), private.fin_asset_rows(uuid, uuid, date, uuid[]), private.fin_part_companies(uuid, date), private.fin_part_rows(uuid, uuid, date, date);
+drop function private.fin_counting_costs(uuid, uuid, date), private.fin_cost_rows(uuid, uuid, date, uuid[]), private.fin_asset_rows(uuid, uuid, date, uuid[]), private.fin_part_companies(uuid, date), private.fin_part_rows(uuid, uuid, date, date), public.fin_imports(uuid, uuid);
 CREATE OR REPLACE FUNCTION private.fin_asset_rows(p_org uuid, p_location uuid, p_month date)
  RETURNS TABLE(line text, pence bigint)
  LANGUAGE sql
@@ -958,7 +958,42 @@ begin
 end;
 $function$
 ;
+CREATE OR REPLACE FUNCTION public.fin_imports(p_org uuid, p_location uuid)
+ RETURNS TABLE(id uuid, month date, status text, month_locked boolean, file_name text, imported_by text, imported_at timestamp with time zone, ended_at timestamp with time zone, accounts integer, not_matched integer, total_pence bigint, own_pence bigint, hidden boolean, people integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+ SET enable_nestloop TO 'off'
+AS $function$
+#variable_conflict use_column
+declare v_pay boolean;
+begin
+  perform private.require_finance(p_org, 'finance.view', p_location);
+  v_pay := coalesce(private.fin_sees_pay(p_org), false);
+  return query
+  with t as (
+    select r.import_id, count(*)::integer as n, (count(*) filter (where m.id is null))::integer as open,
+           coalesce(sum(private.fin_account_effect(r.amount_pence, r.assumed, m.line, m.left_out)), 0)::bigint as total
+    from private.fin_imports i join private.fin_import_rows r on r.import_id = i.id
+    left join private.fin_account_map m on m.organisation_id = p_org and m.location_id is not distinct from p_location and m.account_key = r.account_key
+    where v_pay and i.organisation_id = p_org and i.location_id is not distinct from p_location
+    group by r.import_id
+  )
+  select i.id, i.month, case when i.ended_at is null then 'counts' when i.replaced_by is null then 'removed' else 'replaced' end,
+         private.fin_month_locked(p_org, p_location, i.month, i.month),
+         case when v_pay then i.file_name end, p.full_name, i.imported_at, i.ended_at,
+         case when v_pay then coalesce(t.n, 0) end, case when v_pay then coalesce(t.open, 0) end, case when v_pay then coalesce(t.total, 0) end, case when v_pay then i.own_pence end, not v_pay, case when v_pay then i.people end
+  from private.fin_imports i
+  left join public.profiles p on p.id = i.imported_by
+  left join t on t.import_id = i.id
+  where i.organisation_id = p_org and i.location_id is not distinct from p_location
+  order by i.month desc, i.imported_at desc, i.id;
+end;
+$function$
+;
 revoke all on function private.fin_cost_rows(uuid, uuid, date), private.fin_asset_rows(uuid, uuid, date) from public, anon, authenticated;
+revoke all on function public.fin_imports(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fin_imports(uuid, uuid) to authenticated;
 
 drop function public.fin_use_read(uuid, uuid, text, jsonb, jsonb), public.fin_link_waiting(uuid), public.fin_link_read_accounts(uuid, uuid), public.fin_link_places(uuid, date), public.fin_link_split(uuid, uuid, text, jsonb),
   public.fin_link_read_now(uuid, uuid), public.fin_link_claim(text, uuid, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text);

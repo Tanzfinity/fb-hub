@@ -360,12 +360,8 @@ $q$),
     (29, 'private.fin_cash_wages(uuid,uuid,date,date)', $q$a.source ~ '^accounts' and a.location_id is null$q$, $q$a.source ~ '^accounts(?!_part)' and a.location_id is null$q$),
     (30, 'public.fin_gross_profit(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
     (31, 'public.fin_profit_and_loss(uuid,uuid,date,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
-    -- a cost of the business itself that its accounts do not have: typing it would change nothing
-    (32, 'public.fin_unentered(uuid,uuid,date,date)', $q$    where (k.section <> 'wages' or v_pay)
-$q$, $q$    where (k.section <> 'wages' or v_pay) and not (b.location_id is null and not b.anywhere and private.fin_accounts_are_part(p_org, null, b.month))
-$q$),
-    (33, 'public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part)'$q$),
-    (34, 'public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(n, f, a, b) group by y.f order by min(y.n) loop
+    (32, 'public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part)'$q$),
+    (33, 'public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(n, f, a, b) group by y.f order by min(y.n) loop
     v := pg_get_functiondef(x.f::regprocedure);
     for i in 1..cardinality(x.a) loop
       s := v;
@@ -378,6 +374,23 @@ $q$),
   s := pg_get_functiondef('private.fin_work_out_month(uuid,uuid,date)'::regprocedure);
   execute replace(s, 'private.fin_cost_rows(', 'private.fin_counting_costs(');
 end $p$;
+
+-- The list of imports says where the accounts of each came from, also of those that no longer count: 'file' or 'link'. It holds no amount and no name, so without
+-- pay access too.
+do $p$
+declare s text := pg_get_functiondef('public.fin_imports(uuid,uuid)'::regprocedure); a constant text[] := array['hidden boolean, people integer)', 'then i.people end
+  from private.fin_imports i']; b constant text[] := array['hidden boolean, people integer, source text)', 'then i.people end, i.source
+  from private.fin_imports i'];
+begin
+  for i in 1..2 loop
+    if (length(s) - length(replace(s, a[i], ''))) <> length(a[i]) then raise exception 'public.fin_imports has changed: read it again.'; end if;
+    s := replace(s, a[i], b[i]);
+  end loop;
+  drop function public.fin_imports(uuid, uuid);
+  execute s;
+end $p$;
+revoke all on function public.fin_imports(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.fin_imports(uuid, uuid) to authenticated;
 
 -- The parts of two companies count together: their wages are told as one sum, for at least as many people as the larger of the two has. So does pay that a company
 -- without accounts typed for the business: then both have to be known.

@@ -3964,6 +3964,7 @@ export type Database = {
           own_pence: number | null;
           hidden: boolean;
           people: number | null;
+          source: string;
         }[];
       };
       fin_accounts_places: {

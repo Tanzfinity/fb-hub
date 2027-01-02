@@ -308,6 +308,7 @@ begin
   if pg_temp.pl(un, a, null, m2) ~ 'wages [0-9]' or pg_temp.pl(un, a, null, m2) ~ '640000|210000|850000' then v := v || ' wages: ' || pg_temp.pl(un, a, null, m2); end if;
   r2 := pg_temp.r(un, format('select string_agg(concat_ws('','', x.accounts, x.not_matched, x.total_pence, x.own_pence, x.file_name), '';'') from public.fin_imports(%L, null) x', a)); if r2 ~ '[0-9a-z]' then v := v || ' list of imports: ' || r2; end if;
   -- where it came from is no secret, for one's own places
+  r2 := pg_temp.r(un, format('select string_agg(distinct x.source || '' '' || x.status, '', '' order by x.source || '' '' || x.status) from public.fin_imports(%L, %L) x', a, house)); if r2 <> 'file replaced, link counts, link replaced' then v := v || ' sources: ' || r2; end if;
   r2 := pg_temp.r(up, format('select string_agg(concat_ws('' '', x.location_id, x.month, x.provider, x.live), '', '') from public.fin_link_places(%L, %L) x', a, m2)); if r2 <> format('%s %s xero t', house, m2) then v := v || ' places: ' || r2; end if;
   r2 := pg_temp.r(ub, format('select count(*) from public.fin_link_places(%L)', a)); if r2 not like nope then v := v || ' another business: ' || r2; end if;
   r2 := pg_temp.r(ub, format('select public.fin_use_read(%L, %L, '''')', b, r)); if r2 not like 'ERR 22023 Those figures were not found%' then v := v || ' another business uses: ' || r2; end if;
