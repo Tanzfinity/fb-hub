@@ -143,7 +143,10 @@ const absent = (r: FinRow) =>
     (r.status === "missing" && NOT_ENTERED.has(r.source)));
 /** The same every month, or somebody said that it was nothing. */
 const known = (r: FinRow) =>
-  r.source === "regular" || r.source === "nothing_spent" || r.source === "not_used";
+  r.source === "regular" ||
+  r.source === "regular_no_company" ||
+  r.source === "nothing_spent" ||
+  r.source === "not_used";
 const clocked = (r: FinRow) => isPayLine(r.line) && r.source.startsWith("clock");
 const aboveEbitda = (r: FinRow) => !["below", "memo"].includes(lineSection(r.line));
 

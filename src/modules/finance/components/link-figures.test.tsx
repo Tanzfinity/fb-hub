@@ -41,6 +41,8 @@ const part = (over: Partial<ReadPart> = {}): ReadPart => ({
   accounts: 1,
   not_matched: 0,
   pence: -210_000,
+  left_out: 0,
+  left_out_pence: 0,
   now_source: null,
   now_pence: null,
   now_people: null,
@@ -133,6 +135,7 @@ const link = (over: Partial<LinkReading> = {}): LinkReading => ({
   blocked: null,
   split: null,
   all_at: null,
+  all_at_name: null,
   ...over,
 });
 const month = (over: Partial<ReadMonth>): ReadMonth => ({
@@ -144,6 +147,7 @@ const month = (over: Partial<ReadMonth>): ReadMonth => ({
   own_pence: -210_000,
   problem: null,
   difference_pence: null,
+  blocked: null,
   state: "waiting",
   parts: [part()],
   ...over,
@@ -161,7 +165,7 @@ describe("the months of a company", () => {
     expect(text).toContain("only somebody who can see pay");
     expect(text).toContain("Last read from Xero");
     expect(text).not.toMatch(/£|2026 |not matched|New figures|Nothing has been read/);
-    expect(text).toContain("At most once every 10 minutes");
+    expect(text).toContain("At most once every 10 minutes and 10 times a day");
   });
   it("is out of date after three days, and asks for a new sign-in without offering to read", async () => {
     const old = { read_at: new Date(Date.now() - 73 * 3_600_000).toISOString() };
@@ -183,5 +187,45 @@ describe("the months of a company", () => {
   it("a spreadsheet that counts is named before it is replaced", async () => {
     const months = [month({ parts: [part({ state: "replaces", now_source: "file" })] })];
     expect(await list(link({ months }))).toContain("A spreadsheet counts for this month");
+  });
+  it("says how much of a month in use is left out, and when none of it is a whole amount", async () => {
+    const at = (left_out_pence: number) =>
+      list(
+        link({
+          months: [
+            month({
+              state: "left_out",
+              parts: [part({ state: "left_out", left_out: 1, left_out_pence })],
+            }),
+          ],
+        }),
+      );
+    const text = await at(-50_000);
+    expect(text).toContain("In use, part left out");
+    expect(text).toContain("£500.00 of it is left out");
+    expect(await at(0)).toContain("Some accounts are left out");
+  });
+  it("a month that is blocked by itself says so, and one in use stays in use", async () => {
+    const blocked = "The Lodge has costs of its own in this month.";
+    expect(await list(link({ months: [month({ blocked })] }))).toContain("Can’t be used yet");
+    expect(await list(link({ months: [month({ blocked, state: "same" })] }))).toContain(
+      "These figures count",
+    );
+  });
+  it("every state and every fault is a sentence, never a code", async () => {
+    for (const problem of [
+      "busy",
+      "failed",
+      "not_set_up",
+      "split_gone",
+      "currency",
+      "sign_in_again",
+      "stopped",
+    ] as const)
+      expect(await list(link({ problem }))).not.toMatch(/finance\.|links\.|_/);
+    for (const state of ["waiting", "same", "left_out", "locked", "empty", "not_read"] as const)
+      expect(
+        await list(link({ months: [month({ state, parts: state === "empty" ? [] : [part()] })] })),
+      ).not.toMatch(/finance\.|links\.|_/);
   });
 });

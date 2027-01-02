@@ -13,6 +13,9 @@ import { loadFound, loadLinks } from "@/modules/finance/link-load";
 import { LINKS_PATH, problemIn } from "@/modules/finance/links";
 import { financeGate } from "@/modules/finance/open";
 
+/** "Read now" waits for Xero for up to 90 seconds (link-figure-actions.ts): this is the limit of the actions of this page. */
+export const maxDuration = 120;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.links");
   return { title: t("title") };

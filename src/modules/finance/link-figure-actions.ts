@@ -69,7 +69,7 @@ export async function readNow(_: ActionResult, fd: FormData): Promise<ActionResu
     };
   });
 }
-const PROBLEMS = ["reading", "busy", "split_gone", "currency", "sign_in_again"];
+const PROBLEMS = ["reading", "busy", "split_gone", "currency", "sign_in_again", "stopped"];
 const readProblem = (v: string | undefined) =>
   v && PROBLEMS.includes(v) ? v : problemIn(v) === "not_set_up" ? "not_set_up" : null;
 

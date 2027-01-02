@@ -246,7 +246,9 @@ export const differsSince = (m: Pick<ReadMonth, "parts">) =>
 
 /** By how much a closed month is different since; null: nobody can say in one amount. */
 export const closedDifference = (m: Pick<ReadMonth, "parts">) => {
-  const all = m.parts.filter((p) => p.state !== "same").map((p) => p.difference_pence);
+  const all = m.parts
+    .filter((p) => p.state !== "same" && p.state !== "left_out")
+    .map((p) => p.difference_pence);
   const sum = all.reduce<number | null>((n, d) => (n === null || d === null ? null : n + d), 0);
   // two differences that cancel each other are still differences
   return sum === 0 ? null : sum;
@@ -260,7 +262,10 @@ export const isUnlike = (part: Pick<ReadPart, "location">, companies: number) =>
 export const mayDo = (l: LinkReading, m: ReadMonth): "use" | "match" | null =>
   canUse(l, m)
     ? "use"
-    : l.blocked === null && m.problem === null && m.state === "same"
+    : l.blocked === null &&
+        m.blocked === null &&
+        m.problem === null &&
+        (m.state === "same" || m.state === "left_out")
       ? "match"
       : null;
 

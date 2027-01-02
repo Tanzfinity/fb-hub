@@ -121,13 +121,15 @@ export async function NeedsYou({
       })),
     ...accounts.map((n) => ({
       key: `accounts-${n.kind}-${n.link}`,
-      href: checkHref(ws.organisation.slug, n.link, n.month),
+      href: n.month ? checkHref(ws.organisation.slug, n.link, n.month) : `${base}/import`,
       title: t(`links.figures.needs.${n.kind}`),
-      meta: t(n.more ? "links.figures.needs.more" : "links.figures.needs.meta", {
-        company: n.company,
-        month: formatMonth(n.month),
-        count: n.more,
-      }),
+      meta: n.month
+        ? t(n.more ? "links.figures.needs.more" : "links.figures.needs.meta", {
+            company: n.company,
+            month: formatMonth(n.month),
+            count: n.more,
+          })
+        : n.company,
       word: t(`links.figures.needs.${n.kind}Word`),
       tone: "warning" as const,
     })),

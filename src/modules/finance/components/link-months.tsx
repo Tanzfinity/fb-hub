@@ -5,6 +5,7 @@ import { ListRow } from "@/components/ui/list-row";
 import { BoxBody, FactRows, OpenRow } from "@/components/ui/open-row";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
+import { formatPence } from "@/core/money";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { differsSince } from "../link-compare";
@@ -34,7 +35,7 @@ export async function LinkMonths({
     m.problem === null &&
     (m.state === "empty" ||
       (m.state === "locked" && !differsSince(m)) ||
-      (m.state === "same" && !m.parts.some((p) => p.not_matched > 0)));
+      ((m.state === "same" || m.state === "left_out") && !m.parts.some((p) => p.not_matched > 0)));
   const first = months.filter((m) => !settled(m));
   const rest = months.filter(settled);
   const row = (m: ReadMonth) => {
@@ -43,15 +44,22 @@ export async function LinkMonths({
       ? "problem"
       : m.state === "locked" && !differsSince(m)
         ? "closed"
-        : m.state;
+        : // what blocks the company stands above the list
+          m.state === "waiting" && m.blocked && !link.blocked
+          ? "blocked"
+          : m.state;
+    const used = state === "same" || state === "left_out";
+    const left = Math.abs(m.parts.reduce((n, p) => n + p.left_out_pence, 0));
     const meta =
       state === "waiting" && m.parts.some((p) => p.state === "replaces")
         ? m.parts.some((p) => p.now_source === "file")
           ? t("stateMeta.spreadsheet")
           : t("stateMeta.replaces")
-        : state === "same" && open
+        : used && open
           ? t("stateMeta.sameOpen", { count: open })
-          : t(`stateMeta.${state}`);
+          : state === "left_out" && left
+            ? t("stateMeta.leftOutIs", { amount: formatPence(left) })
+            : t(`stateMeta.${state}`);
     return (
       <li key={m.month}>
         <ListRow
@@ -65,7 +73,7 @@ export async function LinkMonths({
             tone:
               state === "waiting"
                 ? "warning"
-                : state === "same"
+                : used
                   ? "success"
                   : state === "empty" || state === "closed"
                     ? "neutral"
