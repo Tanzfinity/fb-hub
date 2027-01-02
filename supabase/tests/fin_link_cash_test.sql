@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, task 6 (C1 to C6) and its review (23 to 29); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (30/30)".
+-- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (31/31)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -494,6 +494,22 @@ begin
   select count(*) into n from private.fin_cash_moves(x.o, x.c) m where m.source_kind = 'purchase'; if n <> 2 or pg_temp.gaps(x.u, x.o, x.c) !~ 'link_orders 2' then v := v || ' others: ' || n; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
+  -- 24b (the last money review) a bill that was sent there with its own order doesn't cover the next order of that supplier at that price as well
+  v := '';
+  select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current');
+  for n in 1..2 loop
+    insert into private.fin_purchases (organisation_id, company_id, name, kind, planned_month, cost_pence, vat_pence, stage, approved_pence, authors) values (x.o, x.c, 'Oven ' || n, 'upkeep', '2027-01-01', 500000, 100000, 'ordered', 500000, array[x.u]) returning id into i;
+    insert into private.fin_purchase_orders (purchase_id, supplier_name, net_pence, vat_pence, ordered_on, pay_on) values (i, 'Kitchen Supplies Ltd', 500000, 100000, ('2026-12-1' || n)::date, '2027-01-22') returning id into u;
+    if n = 1 then
+      insert into private.fin_bills (organisation_id, company_id, supplier_name, reference, bill_date, due_date, from_month, to_month, line, area, net_pence, vat_pence, approval, created_by, purchase_id, order_id, is_capital)
+      values (x.o, x.c, 'Kitchen Supplies Ltd', 'KS-1', '2026-12-20', '2027-01-25', '2026-12-01', '2026-12-01', 'repairs', 'shared', 500000, 100000, 'approved', x.u, i, u, true) returning id into u;
+      insert into private.fin_link_sends (link_id, organisation_id, bill_id, state, external_id, sent_figures, there, there_at, sent_at) select x.l, x.o, z.id, 'sent', 'oven1', private.fin_send_figures(z), '{"status": "approved"}', now(), now() from private.fin_bills z where z.id = u;
+    end if;
+  end loop;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('oven1', 'Kitchen Supplies Ltd', '2026-12-20', '2027-01-25', 600000, 100000, 'office 500000')));
+  if pg_temp.moves(x.o, x.c, '^(purchase|bill|link_bill)$') <> 'purchase Oven 2 22/01 -600000, link_bill Kitchen Supplies Ltd 25/01 -600000' then v := v || ' two orders of £6,000: ' || pg_temp.moves(x.o, x.c, '^(purchase|bill|link_bill)$'); end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('24b' || v); end if;
+
   -- 25 a delivery in Stock and its bill in Xero are one cost, for what there is to pay, its VAT and the budget. What the bills don't cover yet is still to pay
   v := '';
   select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current');
@@ -561,6 +577,9 @@ begin
   -- 27 an earlier first day: what lies between is not read yet, and that is said. A reading that began before the change brings nothing in
   v := '';
   select * into x from pg_temp.biz(sfx); r := pg_temp.bank(x.l, 'y-1 0 Current'); r := pg_temp.bills(x.l, '[]'); if pg_temp.gaps(x.u, x.o, x.c) ~ 'link_not_read' then v := v || ' read'; end if;
+  -- the first reading asks for all that was paid since the first day there, so that no month is without its bills unsaid; later ones for six months
+  update private.fin_links z set bills_from = '2026-03-01' where z.id = x.l; j := pg_temp.claim(x.l); if (j ->> 'paid_from')::date > '2026-03-01' then v := v || ' paid before the reading: ' || (j ->> 'paid_from'); end if;
+  r := pg_temp.bills(x.l, '[]'); j := pg_temp.claim(x.l); if j ->> 'paid_from' is distinct from '2026-07-01' then v := v || ' every night: ' || coalesce(j ->> 'paid_from', '-'); end if; update private.fin_links z set bills_from = '2026-12-01' where z.id = x.l;
   perform pg_temp.claim(x.l); r := pg_temp.opt(x.u, x.o, x.l, '{"bills_in": "provider", "bills_from": "2026-11-01"}'); if r like 'ERR%' then v := v || r; end if;
   if pg_temp.gaps(x.u, x.o, x.c) !~ 'link_not_read' then v := v || ' not said: ' || pg_temp.gaps(x.u, x.o, x.c); end if;
   r := pg_temp.svc(format('select public.fin_link_save_bills(%L, ''w1'', ''[]'', 0)', x.l)); if r <> 'gone' then v := v || ' the old reading: ' || r; end if;
@@ -591,6 +610,6 @@ begin
   update private.fin_location_companies set company_id = co where location_id = house; if pg_temp.r(uh, format('select public.fin_bills_kept(%L)', a)) not like '%Alpha Ltd%' then v := v || ' Hal doesn''t know why'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('29' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/30): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK CASH TESTS PASSED (%/30)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/31): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK CASH TESTS PASSED (%/31)', passed;
 end $t$;

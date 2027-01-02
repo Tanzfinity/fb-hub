@@ -14,11 +14,18 @@ const WORDS = { new: "kept", owed: "keptOwed", capex: "keptCapex" } as const;
 export async function BillsKept({ ws, at = "new" }: { ws: Workspace; at?: keyof typeof WORDS }) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_bills_kept", { p_org: ws.organisation.id });
-  // not to know is no reason to take the form away: the database refuses such a bill and says why
-  if (error) return null;
+  const t = await getTranslations("finance.links.money");
+  // not there before its migration is; and not to know is no reason to take the form away: the database refuses such a bill and says why
+  if (error && (at === "new" || error.code === "PGRST202")) return null;
+  // but a list or a total is never without them unsaid
+  if (error)
+    return (
+      <Alert tone="warning" live={false}>
+        {t("keptUnknown")}
+      </Alert>
+    );
   const kept = data as unknown as KeptBills[];
   if (!kept.length) return null;
-  const t = await getTranslations("finance.links.money");
   return (
     <Alert tone="info" live={false} title={t("keptTitle")}>
       {kept.map((k) => (

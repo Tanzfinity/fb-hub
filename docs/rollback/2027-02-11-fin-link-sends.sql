@@ -5,6 +5,8 @@
 update private.fin_links set can_send = false, send_from = null where can_send or send_from is not null;
 drop trigger fin_links_rules_of_sending on private.fin_links;
 drop trigger fin_links_sending_after on private.fin_links;
+drop trigger fin_links_leave_bills on private.fin_links;
+drop trigger fin_link_bills_left on private.fin_link_bills;
 update private.fin_bill_payments set method = 'other', reference = coalesce(reference, 'Xero') where method = 'xero';
 
 -- the texts of the migration, the other way round and the last one first
@@ -90,7 +92,7 @@ do $p$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')
-    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there', 'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now', 'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'fin_link_left_out', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
+    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there', 'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now', 'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'fin_link_left_out', 'tg_fin_link_left', 'tg_fin_link_bills_left', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
     execute format('drop function %s', f);
   end loop;
 end $p$;
@@ -100,6 +102,7 @@ drop table private.fin_link_sends;
 drop table private.fin_link_suppliers;
 drop table private.fin_link_accounts;
 drop table private.fin_link_tax;
+drop table private.fin_link_left;
 
 alter table private.fin_bill_payments
   drop column in_books,

@@ -44,7 +44,8 @@ $q$),
     -- the end of yesterday: a whole day, so that what is paid today is still ahead
     'bank_day', case when (l.bank_read_at >= l.round_at) is not true and l.reads_bank and 'bank' <> all (private.fin_link_lacks(l)) then private.org_today(l.organisation_id) - 1 end,
     'bills_from', case when (l.bills_read_at >= l.round_at) is not true and l.bills_in = 'provider' and 'bills' <> all (private.fin_link_lacks(l)) then l.bills_from end,
-    'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date, 'months', ($q$),
+    -- the first time everything since the first day there: later it is known which months have bills that are only there
+    'paid_from', (date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months')::date - case when l.bills_read_at is null then 366 else 0 end, 'months', ($q$),
     (8, 'public.fin_links(uuid)', $q$'bills_in', l.bills_in, 'use_figures'$q$, $q$'bills_in', l.bills_in, 'bills_from', l.bills_from, 'sign_in_for', to_jsonb(private.fin_link_lacks(l)), 'bank_read_at', l.bank_read_at, 'bank_problem', l.bank_problem, 'bills_read_at', l.bills_read_at, 'bills_problem', l.bills_problem,
                'use_figures'$q$),
     (9, 'public.fin_cash_setup(uuid,uuid)', $q$    'plans', coalesce($q$, $q$    -- every account of the balance was read from the accounting software

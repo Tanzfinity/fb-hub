@@ -84,6 +84,58 @@ describe("the practice Xero of an example business", () => {
       BigInt(12_000),
     );
   });
+  it("gives its own bills when bills are kept there, with those that were sent, and never the café's", async () => {
+    const went = (id: string, days: number, more = {}) => ({
+      id,
+      credit: false,
+      supplier: "Fish Co",
+      number: id,
+      bill_date: "2026-12-20",
+      due_date: "2027-01-20",
+      total_pence: "36000",
+      vat_pence: "6000",
+      accounts: ["food", "linen"],
+      gone: false,
+      days,
+      today: "2026-12-28",
+      ...more,
+    });
+    const all = [went("draft", 0), went("approved", 1), went("paid", 4)];
+    const some = [...all, went("gone", 4, { gone: true }), went("credit", 1, { credit: true })];
+    const kept = createMockXero(
+      "/p",
+      async () => some,
+      async () => BOOKS,
+    );
+    const ids = async (org: string, from: string, paidFrom: string) =>
+      (await kept.bills(NO_KEYS, org, from, paidFrom)).bills.map((b) => b.id);
+    expect(await ids(EXAMPLE_ORG, "2026-11-01", "2026-11-01")).toEqual([
+      "approved",
+      "paid",
+      "typed",
+    ]);
+    expect(await ids(EXAMPLE_ORG, "2026-12-01", "2026-12-28")).toEqual(["approved"]);
+    const { bills, skipped } = await kept.bills(NO_KEYS, EXAMPLE_ORG, "2026-11-01", "2026-11-01");
+    expect([skipped, bills.map((b) => [b.total, b.vat, b.owed, b.paid].map(Number))]).toEqual([
+      0,
+      [
+        [36000, 6000, 36000, 0],
+        [36000, 6000, 0, 36000],
+        [12000, 2000, 12000, 0],
+      ],
+    ]);
+    expect(bills.map((b) => [b.lines, b.payments])).toEqual([
+      [[{ account: "food", pence: BigInt(30_000) }], []],
+      [[{ account: "food", pence: BigInt(30_000) }], [{ on: "2026-12-26", pence: BigInt(36_000) }]],
+      [[{ account: "food", pence: BigInt(10_000) }], []],
+    ]);
+    // a practice company has the bills of its file, and those that were sent there
+    const other = (await kept.organisations(NO_KEYS))[0].id;
+    const theirs = await ids(other, "2000-01-01", "2000-01-01");
+    expect(theirs).toEqual(expect.arrayContaining(["approved", "paid"]));
+    expect(theirs).not.toContain("typed");
+    expect(theirs.length).toBeGreaterThan(5);
+  });
   it("is not what anybody else is given", async () => {
     const others = await mock.organisations(NO_KEYS);
     expect(others.map((o) => o.id)).not.toContain(EXAMPLE_ORG);

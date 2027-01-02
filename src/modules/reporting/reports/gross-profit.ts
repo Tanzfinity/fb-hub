@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, formatDateTime } from "@/core/time";
 import type { ReportFile } from "@/lib/report-file/model";
+import { leftOutWords } from "@/modules/finance/accounts-words";
+import { loadLeftOut } from "@/modules/finance/link-figure-load";
 import { loadGross } from "@/modules/finance/gross-load";
 import {
   answerOf,
@@ -54,6 +56,11 @@ export async function grossProfitFile(
     several: loaded.worked.properties.length > 1,
     before: months.at(-2)?.g ?? null,
   });
+  const without = leftOutWords(
+    t,
+    await loadLeftOut(ws, { from: months[0].month, to: o.month }),
+    o.place,
+  );
   return {
     ...base,
     meta: [
@@ -65,6 +72,7 @@ export async function grossProfitFile(
     ],
     findings: [
       ...(data.current ? [] : [{ text: t("pl.file.findStale"), problem: true }]),
+      ...(without ? [{ text: without, problem: true }] : []),
       {
         text: g.nothing
           ? t("gross.answer.nothing", { month: formatMonth(o.month) })

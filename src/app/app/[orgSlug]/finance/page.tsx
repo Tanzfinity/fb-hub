@@ -40,7 +40,7 @@ import {
   type MissingLine,
 } from "@/modules/finance/missing";
 import { isBelowEbitda, type LineKey } from "@/modules/finance/statement";
-import { formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
+import { addMonths, formatMonth, monthOf, parseMonth } from "@/modules/finance/months";
 import { gapsOf, monthGaps } from "@/modules/finance/month-gaps";
 import { financeGate } from "@/modules/finance/open";
 import { placeFrom } from "@/modules/finance/profit-loss";
@@ -282,7 +282,13 @@ export default async function FinancePage({
           )}
           {shown && (view === "month" || view === "business") ? (
             <Suspense key={`from ${month} ${place}`} fallback={null}>
-              <AccountsFrom ws={ws} place={place ?? null} from={month} to={month} />
+              <AccountsFrom
+                ws={ws}
+                place={place ?? null}
+                from={month}
+                to={month}
+                also={[{ from: addMonths(month, -12), to: addMonths(month, -1) }]}
+              />
             </Suspense>
           ) : null}
           {view === "week" || view === "work" ? null : stillNeeded}

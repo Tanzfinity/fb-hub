@@ -58,15 +58,26 @@ export const loadFromLink = cache(
   },
 );
 
-/** Months whose profit is without the bills that are kept in the accounting software. At most 13 months; not to know is no reason to take a page away. */
-export const loadLeftOut = cache(
-  async (ws: Workspace, from: string, to: string): Promise<LeftOut[]> => {
+/** Whole months, both counted. */
+export type Period = { from: string; to: string };
+const askLeftOut = cache(
+  async (ws: Workspace, from: string, to: string): Promise<LeftOut[] | null> => {
     const supabase = await createClient();
     const { data, error } = await supabase.rpc("fin_link_left_out", {
       p_org: ws.organisation.id,
       p_from: from,
       p_to: to,
     });
-    return error || !data ? [] : data;
+    // not there before its migration is: then no bills are kept there either
+    if (error?.code === "PGRST202") return [];
+    return error || !data ? null : data;
   },
 );
+/**
+ * Months whose profit is without bills that are only in the accounting software, for every period a page shows or compares
+ * with, each of at most 13 months. Null: it could not be asked. The page stays and says so: never a profit without a word.
+ */
+export async function loadLeftOut(ws: Workspace, ...periods: Period[]): Promise<LeftOut[] | null> {
+  const lists = await Promise.all(periods.map((p) => askLeftOut(ws, p.from, p.to)));
+  return lists.some((l) => l === null) ? null : lists.flatMap((l) => l ?? []);
+}

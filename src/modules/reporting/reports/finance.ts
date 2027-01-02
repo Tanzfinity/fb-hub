@@ -96,10 +96,8 @@ export async function profitLossFile(
       o.places.flatMap((p) => accountsWords(t, linked, { place: p.id, from, to, now: clock })),
     ),
   ];
-  const left = await loadLeftOut(ws, from, to);
-  const without = [
-    ...new Set(o.places.flatMap((p) => leftOutWords(t, left, { place: p.id, from, to }) ?? [])),
-  ];
+  const left = await loadLeftOut(ws, { from, to }, year);
+  const without = [...new Set(o.places.flatMap((p) => leftOutWords(t, left, p.id) ?? []))];
   return {
     ...base,
     // Whole months, and at most 12 of them: not always the days that the hub was asked for.
