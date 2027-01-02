@@ -24,20 +24,32 @@ begin
   create temp table x_pays (bill text, day date, seen date, pence bigint) on commit drop;
   create temp table seen_bills (like x_bills) on commit drop;
   create temp table seen_pays (like x_pays) on commit drop;
-  create temp table t_bills (id uuid, day date, due date, total bigint, owed bigint) on commit drop;
+  create temp table t_bills (id uuid, day date, due date, total bigint, owed bigint, since integer) on commit drop;
+  create temp table left_bills (like x_bills, since integer) on commit drop;   -- what was read, and no longer is since step
   create temp table t_pays (bill uuid, day date, pence bigint) on commit drop;
   create temp table others (kind text, price bigint, day date) on commit drop;   -- orders, monthly costs and deliveries
   -- a bank account is one row, whatever it is called and wherever it is known. known: the last balance that Taventra Hub was given
   create temp table banks (n integer, here text, there text, was text, real bigint, known bigint, known_on date, by_hand boolean default false, closed boolean default false) on commit drop;
 
   execute $f$
+    -- the bills of Xero are no longer read from p_was on, or only from a later day: what the last reading had stays behind there
+    create function pg_temp.leave(p_was date, p_now date, p_read boolean, p_step integer) returns void language plpgsql as $b$
+    begin
+      if p_was is null or coalesce(p_now, 'infinity') <= p_was then return; end if;
+      if p_read then delete from left_bills z where z.day >= p_was and not exists (select 1 from seen_bills q where q.id = z.id and q.day >= p_was); end if;
+      update left_bills z set day = q.day, total = q.total from seen_bills q where q.id = z.id and q.day >= p_was and q.day < coalesce(p_now, 'infinity');
+      insert into left_bills select q.*, p_step from seen_bills q where q.day >= p_was and q.day < coalesce(p_now, 'infinity') and not exists (select 1 from left_bills z where z.id = q.id);
+    end $b$;
+  $f$;
+
+  execute $f$
     create function pg_temp.run(p_seed integer, p_steps integer, p_sfx text) returns text language plpgsql as $b$
     declare
       u uuid := gen_random_uuid(); o uuid; c uuid; h uuid; l uuid; k uuid; i uuid; su uuid; it uuid; r text; op integer; n integer := 0; m integer; y record; did text := ''; x text;
-      today date := '2027-01-04'; v_from date; on_ boolean := false; bank boolean := false; v_read date; v_open date; e date; j jsonb; b record; want bigint; got bigint; w text; v_answers jsonb; d date; p bigint; v_ext text;
+      today date := '2027-01-04'; v_from date; on_ boolean := false; bank boolean := false; v_read date; v_open date; e date; j jsonb; b record; want bigint; got bigint; w text; v_answers jsonb; d date; p bigint; v_ext text; v_was date; v_read_ boolean := false;
     begin
       perform setseed(p_seed / 1000.0), set_config('test.today', today::text, true);
-      truncate x_bills, x_pays, seen_bills, seen_pays, t_bills, t_pays, others, banks;
+      truncate x_bills, x_pays, seen_bills, seen_pays, left_bills, t_bills, t_pays, others, banks;
       insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at) values (u, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'fw-' || p_seed || '-' || p_sfx || '@example.test', now(), now(), now());
       insert into public.access_grants (email) select email from auth.users where id = u on conflict do nothing;
       o := pg_temp.r(u, format('select id from public.create_organisation(''FW'', %L, ''{hotel}'', ''Inn'')', 'fw-' || p_seed || '-' || p_sfx))::uuid;
@@ -71,9 +83,11 @@ begin
           elsif y.id is not null and y.owed = y.total then delete from x_bills z where z.id = y.id; w := y.id || ' voided'; end if;
         elsif op <= 10 then   -- a bill is typed here
           d := '2026-11-20'::date + pg_temp.dice(today - '2026-11-20'::date); p := 1000 + pg_temp.dice(90000);
+          -- now and then one that was left behind in Xero
+          if random() < 0.5 then select z.day, z.total into y from left_bills z order by md5(z.id || step) limit 1; if y.day is not null then d := y.day; p := y.total; end if; end if;
           r := pg_temp.r(u, format('select public.fin_save_bill(%L, %L)', o, jsonb_build_object('company_id', c, 'supplier_name', 'Typed ' || step, 'bill_date', d, 'due_date', d + 20, 'line', 'admin', 'net_pence', p)));
           if (r like 'ERR%') <> (d >= coalesce(v_from, 'infinity')) then return format('seed %s step %s: typing a bill of %s said %s%s', p_seed, step, d, r, did); end if;
-          if r not like 'ERR%' then insert into t_bills values (r::uuid, d, d + 20, p, p); end if; w := 'typed ' || d || ' ' || p;
+          if r not like 'ERR%' then insert into t_bills values (r::uuid, d, d + 20, p, p, step); end if; w := 'typed ' || d || ' ' || p;
         elsif op = 11 then   -- and paid here
           select * into y from t_bills z where z.owed > 0 order by md5(z.total::text || step) limit 1;
           if y.id is not null then
@@ -110,12 +124,13 @@ begin
           if not on_ then
             l := null; insert into private.fin_links (organisation_id, company_id, connection_id, provider, external_id, external_name, connected_by, scopes) values (o, c, k, 'xero', 'inn-' || o, 'Inn', u, '{accounting.reports.banksummary.read,accounting.invoices.read}') returning id into l; on_ := true; w := 'connected';
           end if;
-          bank := random() < 0.7; v_from := case when random() < 0.75 then (array['2026-11-15', '2026-12-01', '2026-12-20']::date[])[pg_temp.dice(3)] end;
+          v_was := v_from; bank := random() < 0.7; v_from := case when random() < 0.75 then (array['2026-11-15', '2026-12-01', '2026-12-20']::date[])[pg_temp.dice(3)] end;
           r := pg_temp.r(u, format('select public.fin_link_options(%L, %L, %L, %L)', o, l, (select z.updated_at::text from private.fin_links z where z.id = l), jsonb_build_object('reads_bank', bank, 'bills_in', case when v_from is null then 'taventra' else 'provider' end) || case when v_from is null then '{}' else jsonb_build_object('bills_from', v_from) end));
           if r like 'ERR%' then return format('seed %s step %s: options said %s%s', p_seed, step, r, did); end if;
+          perform pg_temp.leave(v_was, v_from, v_read_, step); v_read_ := v_read_ and coalesce(v_from >= v_was, false);
           if v_from is null then truncate seen_bills, seen_pays; update x_pays z set seen = null; end if; w := w || ' bank ' || bank || ', bills from ' || coalesce(v_from::text, 'here');
         elsif op = 20 and on_ and random() < 0.5 then
-          r := pg_temp.r(u, format('select public.fin_link_end(%L, %L)', o, l)); on_ := false; bank := false; v_from := null; truncate seen_bills, seen_pays; update x_pays z set seen = null; w := 'disconnected';
+          r := pg_temp.r(u, format('select public.fin_link_end(%L, %L)', o, l)); perform pg_temp.leave(v_from, null, v_read_, step); v_read_ := false; on_ := false; bank := false; v_from := null; truncate seen_bills, seen_pays; update x_pays z set seen = null; w := 'disconnected';
         else
           today := today + 1; perform set_config('test.today', today::text, true); w := 'day ' || today;
         end if;
@@ -129,7 +144,7 @@ begin
               'paid_pence', (select coalesce(sum(q.pence), 0) from x_pays q where q.bill = z.id), 'payments', (select coalesce(jsonb_agg(jsonb_build_object('on', q.day, 'pence', q.pence)) filter (where q.day is not null), '[]') from x_pays q where q.bill = z.id),
               'lines', case z.kind when 'mixed' then jsonb_build_array(jsonb_build_object('account', 'pay', 'pence', z.total - z.total / 2), jsonb_build_object('account', 'office', 'pence', z.total / 2))
                 else jsonb_build_array(jsonb_build_object('account', case z.kind when 'plain' then 'office' when 'power' then 'power' when 'order' then 'nobody knows' when 'food' then 'food' else 'pay' end, 'pence', z.total - z.vat)) end)), '[]') from x_bills z where z.day >= v_from)), 'service_role');
-            if r <> 'saved' then return format('seed %s step %s: bills %s%s', p_seed, step, r, did); end if;
+            if r <> 'saved' then return format('seed %s step %s: bills %s%s', p_seed, step, r, did); end if; v_read_ := true;
             update x_pays z set seen = today where z.day is null and z.seen is null and exists (select 1 from x_bills q where q.id = z.bill and q.day >= v_from);
             truncate seen_bills, seen_pays; insert into seen_bills select * from x_bills z where z.day >= v_from; insert into seen_pays select z.* from x_pays z join seen_bills q on q.id = z.bill;
           end if;
@@ -186,6 +201,16 @@ begin
         loop
           if y.got <> y.want then return format('seed %s step %s: %s comes to %s, and really %s%s', p_seed, step, y.what, y.got, y.want, did); end if;
         end loop;
+        -- the months that the profit is without: what was read and is not here, or was left behind and not typed since
+        select coalesce(string_agg(to_char(q.m, 'YYYY-MM'), ',' order by q.m), '') into x from (
+          select date_trunc('month', g.day) as m from (
+            select z.day, z.total, (select min(q.since) from left_bills q where q.id = z.id) as since from seen_bills z where v_read_ and z.day >= v_from
+            union all select z.day, z.total, z.since from left_bills z where z.day < coalesce(v_from, 'infinity')) g
+          group by 1, g.total having count(*) > (select count(*) from t_bills t where t.total = g.total and date_trunc('month', t.day) = date_trunc('month', min(g.day)) and t.since > min(g.since))
+          union select z from generate_series(date_trunc('month', v_from), today, interval '1 month') z where v_from is not null and not v_read_) q;
+        r := pg_temp.r(u, format('select string_agg(distinct to_char(z.month, ''YYYY-MM''), '','') from public.fin_link_left_out(%L, ''2026-11-01'', %L) z', o, today));
+        if r <> x then
+          return format('seed %s step %s: without bills %s, and really %s%s', p_seed, step, r, x, did); end if;
         n := n + 1;
       end loop;
       return 'ok';

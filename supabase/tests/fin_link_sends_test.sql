@@ -523,6 +523,10 @@ begin
   if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' typed here and kept there again: ' || pg_temp.r(uo, s); end if;
   perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' and back: ' || pg_temp.r(uo, s); end if; update private.fin_bills z set voided_at = now(), void_reason = 'not ours' where z.id = i;
   insert into private.fin_imports (organisation_id, location_id, month, file_name, source) values (a, house, '2026-12-01', 'a.csv', 'file') returning id into i; if pg_temp.r(uo, s) <> 'none' then v := v || ' a spreadsheet: ' || pg_temp.r(uo, s); end if; delete from private.fin_imports z where z.id = i;
+  -- an earlier first day that was not read yet, and then kept here again: what the last reading had is not forgotten
+  delete from private.fin_link_left z where z.organisation_id = a; perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}'); update private.fin_links z set bills_read_at = now() where z.id = l;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 0, '[]', now());
+  perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-10"}'); perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' an earlier day: ' || pg_temp.r(uo, s); end if;
   -- paid and more than six months back: the reading doesn't have it any more, and its cost is still only there
   delete from private.fin_link_left z where z.organisation_id = a; perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}'); update private.fin_links z set bills_read_at = now() where z.id = l;
   insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 0, '[]', now());
