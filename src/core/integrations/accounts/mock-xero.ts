@@ -2,14 +2,17 @@
 // has no key. Its "sign-in page" is a page of Taventra Hub that says it is practice.
 import { IntegrationError } from "../errors.ts";
 import type { Transport } from "../types.ts";
+import accountsFile from "./fixtures/accounts.json" with { type: "json" };
 import bankAccounts from "./fixtures/bank-accounts.json" with { type: "json" };
 import bankSummary from "./fixtures/bank-summary.json" with { type: "json" };
 import billsFile from "./fixtures/bills.json" with { type: "json" };
 import connections from "./fixtures/connections.json" with { type: "json" };
 import organisations from "./fixtures/organisations.json" with { type: "json" };
 import profitAndLoss from "./fixtures/profit-and-loss.json" with { type: "json" };
+import taxRates from "./fixtures/tax-rates.json" with { type: "json" };
 import tracking from "./fixtures/tracking-categories.json" with { type: "json" };
 import type { AccountsProvider } from "./provider.ts";
+import type { There } from "./send.ts";
 import { NO_KEYS } from "./session.ts";
 import { createXero } from "./xero.ts";
 
@@ -73,6 +76,16 @@ function practiceReport(month: string, org: string, split: boolean) {
   return body;
 }
 
+/** Who the bills of the file are from: the practice's suppliers. */
+const contacts = [
+  ...new Map(
+    billsFile.answer.Invoices.map((b) => [
+      b.Contact.ContactID,
+      { ...b.Contact, ContactStatus: "ACTIVE" },
+    ]),
+  ).values(),
+];
+
 /** The bills of the file, with every day moved by as much as today is from the day that they were written for. */
 function practiceBills(status: string, from: string) {
   const DAY = 86_400_000;
@@ -107,26 +120,84 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
         practiceReport((searchParams.get("fromDate") ?? MINE).slice(0, 7), org, split !== null),
       );
   }
-  if (method === "GET" && pathname.endsWith("/Accounts")) return ok(bankAccounts.answer);
+  if (method === "GET" && pathname.endsWith("/Accounts"))
+    return ok(searchParams.has("where") ? bankAccounts.answer : accountsFile.answer);
+  if (method === "GET" && pathname.endsWith("/TaxRates")) return ok(taxRates.answer);
+  if (method === "GET" && pathname.endsWith("/Contacts")) {
+    const word = (searchParams.get("searchTerm") ?? "").toLowerCase();
+    return ok({ Contacts: contacts.filter((c) => c.Name.toLowerCase().includes(word)) });
+  }
+  if (method === "GET" && pathname.endsWith("/CreditNotes")) return ok({ CreditNotes: [] });
   if (method === "GET" && pathname.endsWith("/Reports/BankSummary")) return ok(bankSummary.answer);
   if (method === "GET" && pathname.endsWith("/Invoices")) {
     const from = /DateTime\((\d{4}),(\d{2}),(\d{2})\)/.exec(searchParams.get("where") ?? "");
-    if (from && searchParams.get("page") === "1")
+    const status = searchParams.get("Statuses");
+    if (from && searchParams.get("page") === "1") {
+      const since = from.slice(1).join("-");
       return ok({
-        Invoices: practiceBills(searchParams.get("Statuses") ?? "", from.slice(1).join("-")),
+        Invoices: status
+          ? practiceBills(status, since)
+          : [...practiceBills("AUTHORISED", since), ...practiceBills("PAID", since)],
       });
+    }
+    return ok({ Invoices: [] });
   }
   return { status: 404, text: "" };
 };
 
-/** signInPage: the address of the practice page in this app. */
-export function createMockXero(signInPage: string): AccountsProvider {
+/** What was sent to the practice, as the database remembers it: the practice itself keeps nothing. */
+export type PracticeSent = {
+  id: string;
+  credit: boolean;
+  supplier: string;
+  number: string | null;
+  bill_date: string;
+  due_date: string | null;
+  total_pence: string;
+  vat_pence: string;
+  /** Whole days since it went. */
+  days: number;
+  today: string;
+};
+
+/** A day later somebody there approves it, two days later it is paid: so a demo shows what comes back. */
+function practiceSent(s: PracticeSent): There {
+  const paid = s.days >= 2 && !s.credit;
+  const total = BigInt(s.total_pence);
+  const on = new Date(Date.parse(s.today) - (s.days - 2) * 86_400_000).toISOString().slice(0, 10);
+  return {
+    id: s.id,
+    credit: s.credit,
+    status: paid ? "paid" : s.days >= 1 ? "approved" : "draft",
+    contact: null,
+    supplier: s.supplier,
+    number: s.number,
+    billDate: s.bill_date,
+    dueDate: s.due_date,
+    total,
+    vat: BigInt(s.vat_pence),
+    owed: paid ? BigInt(0) : total,
+    paid: paid ? total : BigInt(0),
+    credited: BigInt(0),
+    accounts: [],
+    text: [],
+    print: "practice",
+    payments: paid ? [{ id: `practice-${s.id}`, on, pence: total }] : [],
+  };
+}
+
+/** signInPage: the address of the practice page in this app. known: what was sent before. */
+export function createMockXero(
+  signInPage: string,
+  known: () => Promise<PracticeSent[]> = async () => [],
+): AccountsProvider {
   const xero = createXero({
     transport: practiceTransport,
     clientId: "practice",
     clientSecret: "practice",
     returnUrl: signInPage,
   });
+  const sent = async () => (await known()).map(practiceSent);
   return {
     ...xero,
     key: "mock_xero",
@@ -136,5 +207,32 @@ export function createMockXero(signInPage: string): AccountsProvider {
       return NO_KEYS;
     },
     renew: async () => NO_KEYS,
+    near: async (keys, org, q) => [
+      ...(await xero.near(keys, org, q)),
+      ...(await sent()).filter((s) => s.credit === q.credit),
+    ],
+    sendDraft: async (_keys, _org, d) => ({
+      ...practiceSent({
+        id: crypto.randomUUID(),
+        credit: d.credit,
+        supplier: d.contact.name,
+        number: d.number,
+        bill_date: d.billDate,
+        due_date: d.dueDate,
+        total_pence: d.total.toString(),
+        vat_pence: d.vat.toString(),
+        days: 0,
+        today: d.billDate,
+      }),
+      accounts: d.lines.map((l) => l.account.id),
+      text: d.lines.map((l) => l.text),
+    }),
+    attach: async () => {},
+    one: async (_keys, _org, { id }) => (await sent()).find((s) => s.id === id) ?? null,
+    removeDraft: async (_keys, _org, { id }) => {
+      const s = (await sent()).find((x) => x.id === id);
+      return s ? { ...s, status: s.status === "draft" ? "deleted" : s.status } : null;
+    },
+    sent: async () => sent(),
   };
 }

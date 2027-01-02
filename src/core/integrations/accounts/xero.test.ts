@@ -15,9 +15,11 @@ import {
   packKeys,
   penceFromText,
   scopesFor,
+  Unanswered,
   unpackKeys,
   type Keys,
 } from "./provider.ts";
+import { prepare, type Draft } from "./send.ts";
 import { LinkEnded, withKeys, type KeyStore, type Taken } from "./session.ts";
 import { createXero, readProfitAndLoss, XERO_SIGN_IN } from "./xero.ts";
 
@@ -651,4 +653,322 @@ describe("the practice Xero", () => {
   });
   it("says what works so far; sending bills comes later", () =>
     expect(BUILT).toEqual(["connect", "figures", "bank", "bills"]));
+});
+
+describe("sending a draft", () => {
+  const C = { ContactID: "c1", Name: "Riverside Fish Ltd" };
+  const doc = (more: Record<string, unknown> = {}) => ({
+    Type: "ACCPAY",
+    InvoiceID: "i1",
+    InvoiceNumber: "4821",
+    Contact: C,
+    DateString: "2026-12-10T00:00:00",
+    Status: "DRAFT",
+    LineItems: [
+      {
+        Description: "Bill 4821",
+        AccountCode: "310",
+        AccountID: "a1",
+        UnitAmount: 100,
+        TaxType: "INPUT2",
+      },
+    ],
+    SubTotal: 100,
+    TotalTax: 20,
+    Total: 120,
+    AmountDue: 120,
+    AmountPaid: 0,
+    AmountCredited: 0,
+    Payments: [],
+    ...more,
+  });
+  const draft: Draft = {
+    credit: false,
+    contact: { id: "c1", name: "Riverside Fish Ltd" },
+    number: "4821",
+    billDate: "2026-12-10",
+    dueDate: "2027-01-09",
+    url: "https://hub.example/b",
+    lines: [
+      {
+        text: "Bill 4821",
+        account: { id: "a1", code: "310" },
+        net: BigInt(10007),
+        tax: "INPUT2",
+        option: { split: "s", option: "o" },
+      },
+      {
+        text: "Rounding",
+        account: { id: "a2", code: null },
+        net: BigInt(-7),
+        tax: "NONE",
+        option: null,
+      },
+    ],
+    net: BigInt(10000),
+    vat: BigInt(2001),
+    total: BigInt(12001),
+  };
+
+  it("is a draft, once, with our key, and never approved or paid", async () => {
+    const { xero, transport } = setup([json({ Invoices: [doc()] })]);
+    await xero.sendDraft(KEYS, B, draft, "key-1");
+    const sent = transport.mock.calls[0][0];
+    expect(sent).toMatchObject({
+      url: "https://api.xero.com/api.xro/2.0/Invoices",
+      method: "PUT",
+      headers: { "Idempotency-Key": "key-1", "xero-tenant-id": B },
+    });
+    expect(JSON.parse(sent.body as string)).toEqual({
+      Invoices: [
+        {
+          Type: "ACCPAY",
+          Status: "DRAFT",
+          Contact: { ContactID: "c1" },
+          InvoiceNumber: "4821",
+          Date: "2026-12-10",
+          DueDate: "2027-01-09",
+          Url: "https://hub.example/b",
+          CurrencyCode: "GBP",
+          LineAmountTypes: "Exclusive",
+          LineItems: [
+            {
+              Description: "Bill 4821",
+              Quantity: 1,
+              UnitAmount: 100.07,
+              AccountCode: "310",
+              TaxType: "INPUT2",
+              Tracking: [{ TrackingCategoryID: "s", TrackingOptionID: "o" }],
+            },
+            {
+              Description: "Rounding",
+              Quantity: 1,
+              UnitAmount: -0.07,
+              AccountID: "a2",
+              TaxType: "NONE",
+            },
+          ],
+        },
+      ],
+    });
+  });
+  it("a credit note goes as a credit note", async () => {
+    const { xero, transport } = setup([
+      json({
+        CreditNotes: [
+          doc({
+            Type: "ACCPAYCREDIT",
+            CreditNoteID: "n1",
+            CreditNoteNumber: "4821",
+            RemainingCredit: 120,
+          }),
+        ],
+      }),
+    ]);
+    expect(
+      await xero.sendDraft(KEYS, B, { ...draft, credit: true, dueDate: null, url: null }, "k"),
+    ).toMatchObject({ id: "n1", credit: true, number: "4821" });
+    const sent = transport.mock.calls[0][0];
+    expect(sent.url).toMatch(/\/CreditNotes$/);
+    expect(JSON.parse(sent.body as string).CreditNotes[0]).toMatchObject({
+      Type: "ACCPAYCREDIT",
+      CreditNoteNumber: "4821",
+      Status: "DRAFT",
+    });
+  });
+  it.each([408, 409, 500, 502, 503, 504, 302])(
+    "%i: nobody knows whether it is there",
+    async (status) => {
+      const { xero, transport } = setup([{ status }]);
+      expect(await failure(xero.sendDraft(KEYS, B, draft, "k"))).toBeInstanceOf(Unanswered);
+      expect(transport).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("a broken line and an answer that can't be read are the same", async () => {
+    const broken = setup(async () => {
+      throw new Error("socket");
+    });
+    expect(await failure(broken.xero.sendDraft(KEYS, B, draft, "k"))).toBeInstanceOf(Unanswered);
+    for (const a of [{ status: 200, text: "<html>" }, json({ Invoices: [] })])
+      expect(await failure(setup([a]).xero.sendDraft(KEYS, B, draft, "k"))).toBeInstanceOf(
+        Unanswered,
+      );
+  });
+  it.each([
+    [400, "validation"],
+    [401, "auth"],
+    [403, "config"],
+    [404, "validation"],
+  ])("%i: it is not there", async (status, code) => {
+    const e = await failure(setup([{ status }]).xero.sendDraft(KEYS, B, draft, "k"));
+    expect(e).not.toBeInstanceOf(Unanswered);
+    expect(e.code).toBe(code);
+  });
+  it("too many calls: waits and tries again, and that is not a lost answer", async () => {
+    const { xero, transport } = setup([
+      { status: 429, headers: { "retry-after": "1" } },
+      json({ Invoices: [doc()] }),
+    ]);
+    await xero.sendDraft(KEYS, B, draft, "k");
+    expect(transport).toHaveBeenCalledTimes(2);
+    const day = setup([{ status: 429, headers: { "x-rate-limit-problem": "day" } }]);
+    expect((await failure(day.xero.sendDraft(KEYS, B, draft, "k"))).code).toBe("rate_limited");
+  });
+  it("looks a month to both sides, and for the number on any day", async () => {
+    const { xero, transport } = setup([
+      json({ Invoices: [doc(), doc({ InvoiceID: "i2", Status: "VOIDED" })] }),
+      json({ Invoices: [doc(), doc({ InvoiceID: "i3", DateString: "2026-01-02T00:00:00" })] }),
+    ]);
+    const found = await xero.near(KEYS, B, {
+      credit: false,
+      number: "4821",
+      billDate: "2026-12-10",
+    });
+    expect(found.map((f) => f.id)).toEqual(["i1", "i3"]);
+    const asked = transport.mock.calls.map(([r]) => new URL(r.url).searchParams);
+    expect(asked[0].get("where")).toBe(
+      'Type=="ACCPAY" AND Date>=DateTime(2026,11,09) AND Date<=DateTime(2027,01,10)',
+    );
+    expect(asked[1].get("InvoiceNumbers")).toBe("4821");
+  });
+  it("one that can't be read stops it: not there would be a guess", async () => {
+    const { xero } = setup([json({ Invoices: [doc({ Status: "NEW" })] })]);
+    expect(
+      (await failure(xero.near(KEYS, B, { credit: false, number: null, billDate: "2026-12-10" })))
+        .code,
+    ).toBe("validation");
+  });
+  it("removes only a draft that nobody has changed", async () => {
+    const first = setup([json({ Invoices: [doc()] })]);
+    const { print } = (await first.xero.one(KEYS, B, { id: "i1", credit: false }))!;
+    const go = async (now: unknown, ...more: Answer[]) => {
+      const s = setup([json({ Invoices: [now] }), ...more]);
+      const r = await s.xero.removeDraft(KEYS, B, { id: "i1", credit: false, print });
+      return [r?.status, s.transport.mock.calls.length];
+    };
+    expect(await go(doc(), json({ Invoices: [doc({ Status: "DELETED" })] }))).toEqual([
+      "deleted",
+      2,
+    ]);
+    for (const change of [
+      { Status: "SUBMITTED" },
+      { Status: "AUTHORISED" },
+      { Total: 121 },
+      { InvoiceNumber: "4822" },
+      { Contact: { ContactID: "c2", Name: "x" } },
+      { LineItems: [] },
+    ])
+      expect((await go(doc(change)))[1]).toBe(1);
+    expect(
+      await setup([{ status: 404 }]).xero.removeDraft(KEYS, B, { id: "i1", credit: false, print }),
+    ).toBeNull();
+  });
+  it("puts a photo under a name of its own, as bytes", async () => {
+    const { xero, transport } = setup([{ status: 200 }]);
+    await xero.attach(
+      KEYS,
+      B,
+      { id: "i1", credit: false },
+      { name: "page-1.jpg", type: "image/jpeg", bytes: new Uint8Array([1, 2]) },
+    );
+    expect(transport.mock.calls[0][0]).toMatchObject({
+      url: "https://api.xero.com/api.xro/2.0/Invoices/i1/Attachments/page-1.jpg",
+      method: "PUT",
+      headers: { "Content-Type": "image/jpeg" },
+      body: new Uint8Array([1, 2]),
+    });
+  });
+  it("reads those it is asked for and what changed since, with the payments that count", async () => {
+    const paid = doc({
+      Status: "PAID",
+      AmountDue: 0,
+      AmountPaid: 120,
+      Payments: [
+        { PaymentID: "p1", Date: "/Date(1797897600000+0000)/", Amount: 120 },
+        { PaymentID: "p0", Date: "/Date(1797897600000+0000)/", Amount: 120, Status: "DELETED" },
+      ],
+    });
+    const { xero, transport } = setup([
+      json({ Invoices: [paid] }),
+      json({ Invoices: [paid] }),
+      { status: 304 },
+    ]);
+    const all = await xero.sent(KEYS, B, {
+      bills: ["i1"],
+      credits: [],
+      since: "2026-12-22T01:02:03.456Z",
+    });
+    expect(all).toMatchObject([
+      {
+        id: "i1",
+        status: "paid",
+        owed: BigInt(0),
+        payments: [{ id: "p1", on: "2026-12-22", pence: BigInt(12000) }],
+      },
+    ]);
+    expect(transport.mock.calls.map(([r]) => r.headers["If-Modified-Since"])).toEqual([
+      undefined,
+      "2026-12-22T01:02:03",
+      "2026-12-22T01:02:03",
+    ]);
+  });
+  it("the practice has accounts, rates, suppliers and bills to find, and remembers what it is told", async () => {
+    const p = createMockXero("/p", async () => [
+      {
+        id: "s1",
+        credit: false,
+        supplier: "A",
+        number: "1",
+        bill_date: "2026-12-10",
+        due_date: null,
+        total_pence: "120",
+        vat_pence: "20",
+        days: 3,
+        today: "2026-12-20",
+      },
+    ]);
+    const facts = await p.sendFacts(KEYS, B);
+    expect(facts.rounding).toBeTruthy();
+    expect(facts.lockedTo).toBe("2026-08-31");
+    expect(await p.suppliers(KEYS, B, "Practice Greengrocers")).toContainEqual({
+      id: "aaaaaaaa-0000-4000-8000-000000000001",
+      name: "Practice Greengrocer",
+    });
+    const today = new Date().toISOString().slice(0, 10);
+    expect(
+      (await p.near(KEYS, B, { credit: false, number: null, billDate: today })).length,
+    ).toBeGreaterThan(5);
+    expect(await p.sent(KEYS, B, { bills: ["s1"], credits: [], since: null })).toMatchObject([
+      { id: "s1", status: "paid", payments: [{ on: "2026-12-19", pence: BigInt(120) }] },
+    ]);
+    expect(
+      prepare(
+        {
+          mark: "TH-1",
+          credit: false,
+          capital: false,
+          supplier: "New one",
+          contact: undefined,
+          number: "1",
+          billDate: today,
+          dueDate: null,
+          net: BigInt(100),
+          vat: BigInt(20),
+          url: null,
+          accounts: { sure: ["66666666-0000-4000-8000-000000000007"], maybe: [] },
+          account: null,
+          split: null,
+          options: [],
+          option: null,
+          whole: false,
+          mixedVat: false,
+          noVat: {},
+          notSame: [],
+        },
+        facts,
+        [],
+        [],
+      ),
+    ).toHaveProperty("draft");
+  });
 });

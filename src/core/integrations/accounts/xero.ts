@@ -6,6 +6,7 @@ import type { Transport } from "../types.ts";
 import {
   netProfit,
   penceFromText,
+  Unanswered,
   type AccountAmount,
   type AccountsProvider,
   type BankBalance,
@@ -16,6 +17,7 @@ import {
   type Section,
   type Split,
 } from "./provider.ts";
+import type { Draft, Named, SendFacts, There } from "./send.ts";
 
 export const XERO_SIGN_IN = "https://login.xero.com/identity/connect/authorize";
 const TOKEN = "https://identity.xero.com/connect/token";
@@ -49,6 +51,13 @@ function day(v: unknown, part: string): string | null {
   if (!m) throw wrong(part);
   return new Date(Number(m[1])).toISOString().slice(0, 10);
 }
+
+/** The later one of its two locks. */
+const lockOf = (o: Json) =>
+  [day(o.PeriodLockDate, "lock date"), day(o.EndOfYearLockDate, "lock date")]
+    .filter((d) => d !== null)
+    .sort()
+    .at(-1) ?? null;
 
 /** Xero lists the organisation but doesn't open it for this person: they lost access there, or it is closed. */
 class NotOpen extends IntegrationError {}
@@ -138,21 +147,241 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
     const body = await get(part, `${API}/Organisation`, keys, org);
     const [o, ...more] = list(isObject(body) ? body.Organisations : null, part);
     if (!o || more.length > 0) throw wrong(part);
-    const locks = [day(o.PeriodLockDate, "lock date"), day(o.EndOfYearLockDate, "lock date")];
     return {
       id: org,
       name: text(o.Name, part),
       currency: text(o.BaseCurrency, part),
-      lockedTo:
-        locks
-          .filter((d) => d !== null)
-          .sort()
-          .at(-1) ?? null,
+      lockedTo: lockOf(o),
     };
+  }
+
+  const KINDS = {
+    bill: { path: "Invoices", type: "ACCPAY", id: "InvoiceID", many: "Invoices" },
+    credit: { path: "CreditNotes", type: "ACCPAYCREDIT", id: "CreditNoteID", many: "CreditNotes" },
+  };
+  const kindOf = (credit: boolean) => (credit ? KINDS.credit : KINDS.bill);
+  const headers = (keys: Keys, org: string) => ({
+    Authorization: `Bearer ${keys.access}`,
+    Accept: "application/json",
+    "xero-tenant-id": org,
+  });
+  /** Every page of one question. since: only what changed after it. */
+  async function documents(
+    part: string,
+    credit: boolean,
+    query: Record<string, string>,
+    keys: Keys,
+    org: string,
+    since?: string,
+  ): Promise<There[]> {
+    const kind = kindOf(credit);
+    const all: There[] = [];
+    for (let page = 1; ; page++) {
+      if (page > MOST_PAGES) throw wrong(`${part}: too many`);
+      const q = new URLSearchParams({ ...query, page: String(page), pageSize: String(PAGE) });
+      const answer = await call(part, {
+        url: `${API}/${kind.path}?${q}`,
+        method: "GET",
+        headers: { ...headers(keys, org), ...(since ? { "If-Modified-Since": since } : {}) },
+      });
+      if (since && answer.status === 304) return all;
+      good(answer.status, part);
+      const body = parse(answer.text, part);
+      const some = list(isObject(body) ? body[kind.many] : null, part);
+      for (const one of some) {
+        // the question was not understood: these are sales, or something else
+        if (one.Type !== kind.type) throw wrong(`${part}: a kind`);
+        all.push(readThere(one, credit));
+      }
+      if (some.length < PAGE) return all;
+    }
+  }
+  async function one(keys: Keys, org: string, which: { id: string; credit: boolean }) {
+    const part = "one bill";
+    const kind = kindOf(which.credit);
+    const answer = await call(part, {
+      url: `${API}/${kind.path}/${encodeURIComponent(which.id)}`,
+      method: "GET",
+      headers: headers(keys, org),
+    });
+    if (answer.status === 404) return null;
+    good(answer.status, part);
+    return readOne(parse(answer.text, part), which.credit, part);
+  }
+  function readOne(body: unknown, credit: boolean, part: string): There {
+    const [found, ...more] = list(isObject(body) ? body[kindOf(credit).many] : null, part);
+    if (!found || more.length > 0) throw wrong(part);
+    return readThere(found, credit);
   }
 
   return {
     key: "xero",
+
+    async sendFacts(keys, org) {
+      const part = "accounts";
+      const [o, a, t] = [
+        await get("organisation", `${API}/Organisation`, keys, org),
+        await get(part, `${API}/Accounts`, keys, org),
+        await get("tax rates", `${API}/TaxRates`, keys, org),
+      ];
+      const [there] = list(isObject(o) ? o.Organisations : null, "organisation");
+      if (!there) throw wrong("organisation");
+      const accounts = list(isObject(a) ? a.Accounts : null, part);
+      const words = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
+      return {
+        lockedTo: lockOf(there),
+        shortCode: words(there.ShortCode),
+        accounts: accounts
+          .filter((x) => x.Type !== "BANK")
+          .map((x) => ({
+            id: text(x.AccountID, part),
+            code: words(x.Code),
+            name: text(x.Name, part),
+            tax: words(x.TaxType),
+            active: x.Status === "ACTIVE",
+          })),
+        rounding: words(accounts.find((x) => x.SystemAccount === "ROUNDING")?.AccountID),
+        rates: list(isObject(t) ? t.TaxRates : null, "tax rates").map((r) => ({
+          type: text(r.TaxType, "tax rates"),
+          percent: Number(r.EffectiveRate),
+          active: r.Status === "ACTIVE" && r.CanApplyToExpenses !== false,
+        })),
+      } satisfies SendFacts;
+    },
+
+    async near(keys, org, { credit, number, billDate }) {
+      const part = "looking for a bill";
+      const around = (days: number) =>
+        new Date(Date.parse(billDate) + days * 86_400_000)
+          .toISOString()
+          .slice(0, 10)
+          .replaceAll("-", ",");
+      const type = kindOf(credit).type;
+      const where = `Type=="${type}" AND Date>=DateTime(${around(-31)}) AND Date<=DateTime(${around(31)})`;
+      const found = await documents(part, credit, { where }, keys, org);
+      // the same number on a day far away; only bills can be asked for by number, and a comma would be two numbers
+      if (!credit && number && !number.includes(","))
+        found.push(
+          ...(await documents(
+            part,
+            credit,
+            { where: `Type=="${type}"`, InvoiceNumbers: number },
+            keys,
+            org,
+          )),
+        );
+      return [...new Map(found.map((f) => [f.id, f])).values()].filter(
+        (f) => f.status !== "deleted" && f.status !== "voided",
+      );
+    },
+
+    async suppliers(keys, org, name) {
+      const part = "suppliers";
+      const words = name.split(/[^\p{L}\p{N}]+/u).filter((w) => w !== "");
+      const word = words.find((w) => w.length >= 3 && !/^the$/i.test(w)) ?? words[0] ?? name;
+      // a few letters less, so that "Bookers" finds "Booker"
+      const search = word.length > 6 ? word.slice(0, Math.max(5, word.length - 2)) : word;
+      const all: Named[] = [];
+      for (let page = 1; ; page++) {
+        if (page > MOST_PAGES) throw wrong(`${part}: too many`);
+        const q = new URLSearchParams({
+          searchTerm: search,
+          summaryOnly: "true",
+          page: String(page),
+          pageSize: String(PAGE),
+        });
+        const body = await get(part, `${API}/Contacts?${q}`, keys, org);
+        const some = list(isObject(body) ? body.Contacts : null, part);
+        for (const c of some)
+          if ((c.ContactStatus ?? "ACTIVE") === "ACTIVE")
+            all.push({ id: text(c.ContactID, part), name: text(c.Name, part) });
+        if (some.length < PAGE) return all;
+      }
+    },
+
+    async sendDraft(keys, org, draft, key) {
+      const part = "a draft";
+      const kind = kindOf(draft.credit);
+      let answer: Awaited<ReturnType<typeof call>>;
+      try {
+        answer = await call(part, {
+          url: `${API}/${kind.path}`,
+          method: "PUT",
+          headers: {
+            ...headers(keys, org),
+            "Content-Type": "application/json",
+            "Idempotency-Key": key,
+          },
+          body: JSON.stringify({ [kind.many]: [draftBody(draft)] }),
+        });
+      } catch (e) {
+        // "too many calls" is said before anything is made; a line that broke says nothing
+        if (e instanceof IntegrationError && e.code === "rate_limited") throw e;
+        throw new Unanswered(part);
+      }
+      const { status } = answer;
+      // 408 and 409: it may be working on the same request still
+      if (status === 408 || status === 409 || status >= 500 || (status >= 300 && status < 400))
+        throw new Unanswered(`${part}: ${status}`);
+      good(status, part);
+      try {
+        return readOne(parse(answer.text, part), draft.credit, part);
+      } catch {
+        throw new Unanswered(`${part}: its answer`);
+      }
+    },
+
+    async attach(keys, org, to, file) {
+      const part = "a photo";
+      const answer = await call(part, {
+        url: `${API}/${kindOf(to.credit).path}/${encodeURIComponent(to.id)}/Attachments/${encodeURIComponent(file.name)}`,
+        method: "PUT",
+        headers: { ...headers(keys, org), "Content-Type": file.type },
+        body: new Uint8Array(file.bytes),
+      });
+      good(answer.status, part);
+    },
+
+    one,
+
+    async removeDraft(keys, org, which) {
+      const part = "removing a draft";
+      const kind = kindOf(which.credit);
+      const now = await one(keys, org, which);
+      if (!now || now.status !== "draft" || now.print !== which.print) return now;
+      const answer = await call(part, {
+        url: `${API}/${kind.path}/${encodeURIComponent(which.id)}`,
+        method: "POST",
+        headers: { ...headers(keys, org), "Content-Type": "application/json" },
+        body: JSON.stringify({ [kind.many]: [{ [kind.id]: which.id, Status: "DELETED" }] }),
+      });
+      good(answer.status, part);
+      return readOne(parse(answer.text, part), which.credit, part);
+    },
+
+    async sent(keys, org, { bills, credits, since }) {
+      const part = "bills that were sent";
+      const all: There[] = [];
+      for (const credit of [false, true]) {
+        const ids = credit ? credits : bills;
+        for (let i = 0; i < ids.length; i += 40)
+          all.push(
+            ...(await documents(part, credit, { IDs: ids.slice(i, i + 40).join(",") }, keys, org)),
+          );
+        if (since !== null)
+          all.push(
+            ...(await documents(
+              part,
+              credit,
+              { where: `Type=="${kindOf(credit).type}"` },
+              keys,
+              org,
+              new Date(since).toISOString().slice(0, 19),
+            )),
+          );
+      }
+      return [...new Map(all.map((f) => [f.id, f])).values()];
+    },
 
     signInUrl(state, scopes) {
       const q = {
@@ -424,13 +653,127 @@ export function readBankSummary(body: unknown): Map<string, bigint | null> {
   return closing;
 }
 
+// amounts come as numbers or as text; a number is taken as it is written, never calculated with
+const penceOf = (v: unknown) => penceFromText(typeof v === "number" ? String(v) : v);
+const dayOf = (iso: unknown, old: unknown, part: string) =>
+  typeof iso === "string" && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : day(old, part);
+
+const STATUS: Record<string, There["status"]> = {
+  DRAFT: "draft",
+  SUBMITTED: "submitted",
+  AUTHORISED: "approved",
+  PAID: "paid",
+  VOIDED: "voided",
+  DELETED: "deleted",
+};
+
+/** A short mark of a text: it says whether two are the same, and not what was in it. */
+function printOf(content: string): string {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < content.length; i++) {
+    const c = content.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  return `${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+/** Unlike a bill that is only counted, one that can't be read stops the work: "not there" would be a guess. */
+function readThere(b: Json, credit: boolean): There {
+  const part = credit ? "a credit note" : "a bill";
+  const status = typeof b.Status === "string" ? STATUS[b.Status] : undefined;
+  const billDate = dayOf(b.DateString, b.Date, part);
+  if (!status || !billDate) throw wrong(part);
+  const contact = isObject(b.Contact) ? b.Contact : {};
+  const lines = list(b.LineItems ?? [], part);
+  const number = credit ? b.CreditNoteNumber : b.InvoiceNumber;
+  const dueDate = credit ? null : dayOf(b.DueDateString, b.DueDate, part);
+  const words = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+  const total = penceOf(b.Total);
+  const payments = list(b.Payments ?? [], part).flatMap((p) => {
+    if (p.Status === "DELETED") return [];
+    const on = dayOf(p.DateString, p.Date, part);
+    if (!on) throw wrong(`${part}: a payment`);
+    return [{ id: text(p.PaymentID, part), on, pence: penceOf(p.Amount) }];
+  });
+  const paid = payments.reduce((sum, p) => sum + p.pence, BigInt(0));
+  // a credit note says only what is left of it
+  const owed = penceOf((credit ? b.RemainingCredit : b.AmountDue) ?? (b.Total as unknown));
+  return {
+    id: text(credit ? b.CreditNoteID : b.InvoiceID, part),
+    credit,
+    status,
+    contact: words(contact.ContactID),
+    supplier: words(contact.Name) ?? "",
+    number: words(number),
+    billDate,
+    dueDate,
+    total,
+    vat: penceOf(b.TotalTax ?? 0),
+    owed,
+    paid: credit ? paid : penceOf(b.AmountPaid ?? 0),
+    credited: credit ? BigInt(0) : penceOf(b.AmountCredited ?? 0),
+    accounts: [...new Set(lines.map((l) => words(l.AccountID ?? l.AccountId)))],
+    text: lines.flatMap((l) => words(l.Description) ?? []),
+    print: printOf(
+      JSON.stringify([
+        words(contact.ContactID),
+        words(number),
+        billDate,
+        dueDate,
+        total.toString(),
+        penceOf(b.TotalTax ?? 0).toString(),
+        lines.map((l) => [
+          words(l.Description),
+          words(l.AccountID ?? l.AccountId) ?? words(l.AccountCode),
+          String(l.UnitAmount ?? ""),
+          words(l.TaxType),
+          list(l.Tracking ?? [], part).map((t) => words(t.Option)),
+        ]),
+      ]),
+    ),
+    payments,
+  };
+}
+
+/** Pounds as JSON writes them: 1234.5. Exact for anything that a bill can be. */
+function poundsOf(pence: bigint): number {
+  const size = pence < BigInt(0) ? -pence : pence;
+  return Number(
+    `${pence < BigInt(0) ? "-" : ""}${size / BigInt(100)}.${String(size % BigInt(100)).padStart(2, "0")}`,
+  );
+}
+function draftBody(d: Draft): Json {
+  return {
+    Type: d.credit ? "ACCPAYCREDIT" : "ACCPAY",
+    Status: "DRAFT",
+    Contact: d.contact.id ? { ContactID: d.contact.id } : { Name: d.contact.name },
+    ...(d.number ? { [d.credit ? "CreditNoteNumber" : "InvoiceNumber"]: d.number } : {}),
+    Date: d.billDate,
+    ...(d.dueDate ? { DueDate: d.dueDate } : {}),
+    ...(d.url ? { Url: d.url } : {}),
+    CurrencyCode: "GBP",
+    LineAmountTypes: "Exclusive",
+    LineItems: d.lines.map((l) => ({
+      Description: l.text,
+      Quantity: 1,
+      UnitAmount: poundsOf(l.net),
+      ...(l.account.code ? { AccountCode: l.account.code } : { AccountID: l.account.id }),
+      TaxType: l.tax,
+      ...(l.option
+        ? {
+            Tracking: [{ TrackingCategoryID: l.option.split, TrackingOptionID: l.option.option }],
+          }
+        : {}),
+    })),
+  };
+}
+
 /** Null: it can't be used. One such bill never keeps the others away. */
 function readBill(b: Json): Bill | null {
   const part = "bills";
-  // amounts come as numbers or as text; a number is taken as it is written, never calculated with
-  const pence = (v: unknown) => penceFromText(typeof v === "number" ? String(v) : v);
-  const dated = (iso: unknown, old: unknown) =>
-    typeof iso === "string" && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : day(old, part);
+  const pence = penceOf;
+  const dated = (iso: unknown, old: unknown) => dayOf(iso, old, part);
   try {
     const billDate = dated(b.DateString, b.Date);
     if (!billDate || (b.CurrencyCode ?? "GBP") !== "GBP") return null;

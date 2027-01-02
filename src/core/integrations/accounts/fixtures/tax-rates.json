@@ -1,0 +1,56 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company.",
+  "answer": {
+    "Status": "OK",
+    "TaxRates": [
+      {
+        "Name": "20% (VAT on Expenses)",
+        "TaxType": "INPUT2",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": true,
+        "DisplayTaxRate": 20.0,
+        "EffectiveRate": 20.0
+      },
+      {
+        "Name": "5% (VAT on Expenses)",
+        "TaxType": "RRINPUT",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": true,
+        "DisplayTaxRate": 5.0,
+        "EffectiveRate": 5.0
+      },
+      {
+        "Name": "Zero Rated Expenses",
+        "TaxType": "ZERORATEDINPUT",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": true,
+        "DisplayTaxRate": 0.0,
+        "EffectiveRate": 0.0
+      },
+      {
+        "Name": "Exempt Expenses",
+        "TaxType": "EXEMPTINPUT",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": true,
+        "DisplayTaxRate": 0.0,
+        "EffectiveRate": 0.0
+      },
+      {
+        "Name": "No VAT",
+        "TaxType": "NONE",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": true,
+        "DisplayTaxRate": 0.0,
+        "EffectiveRate": 0.0
+      },
+      {
+        "Name": "20% (VAT on Income)",
+        "TaxType": "OUTPUT2",
+        "Status": "ACTIVE",
+        "CanApplyToExpenses": false,
+        "DisplayTaxRate": 20.0,
+        "EffectiveRate": 20.0
+      }
+    ]
+  }
+}

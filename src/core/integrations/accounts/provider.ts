@@ -2,6 +2,7 @@
 // network, the keys and the clock. Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, task 2.
 import { IntegrationError } from "../errors.ts";
 import type { Transport } from "../types.ts";
+import type { Draft, Named, SendFacts, There } from "./send.ts";
 
 export const ACCOUNTS_PROVIDERS = ["xero", "mock_xero"] as const;
 export type AccountsProviderKey = (typeof ACCOUNTS_PROVIDERS)[number];
@@ -17,6 +18,8 @@ export type LinkOptions = {
   can_send: boolean;
   reads_bank: boolean;
   bills_in: "taventra" | "provider";
+  /** Bills went there before: they are still read when sending is off. */
+  has_sent?: boolean;
 };
 export const FIRST_OPTIONS: LinkOptions = {
   can_send: false,
@@ -31,7 +34,7 @@ export function scopesFor(o: LinkOptions): string[] {
     "accounting.settings.read",
     "accounting.reports.profitandloss.read",
     ...(o.reads_bank ? ["accounting.reports.banksummary.read"] : []),
-    ...(o.bills_in === "provider" && !o.can_send
+    ...((o.bills_in === "provider" || o.has_sent) && !o.can_send
       ? ["accounting.invoices.read", "accounting.contacts.read"]
       : []),
     ...(o.can_send ? ["accounting.invoices", "accounting.contacts", "accounting.attachments"] : []),
@@ -136,7 +139,46 @@ export interface AccountsProvider {
     from: string,
     paidFrom: string,
   ): Promise<{ bills: Bill[]; skipped: number }>;
-  // Stage 5C adds findBill and sendBill; each joins BUILT when it works.
+  /** What a draft is made of: accounts, VAT rates, the locked day. Once for a round. */
+  sendFacts(keys: Keys, org: string): Promise<SendFacts>;
+  /** Bills (or credit notes) within a month of this day, and any with this number. Deleted and voided ones are not in it. */
+  near(
+    keys: Keys,
+    org: string,
+    q: { credit: boolean; number: string | null; billDate: string },
+  ): Promise<There[]>;
+  /** Suppliers and customers whose name has the first word of this one. */
+  suppliers(keys: Keys, org: string, name: string): Promise<Named[]>;
+  /** One draft. Unanswered: nobody knows whether it is there; any other error: it is not. key: the same for the same try. */
+  sendDraft(keys: Keys, org: string, draft: Draft, key: string): Promise<There>;
+  /** One photo. The same name again replaces it, so a second try is never a second photo. */
+  attach(
+    keys: Keys,
+    org: string,
+    to: { id: string; credit: boolean },
+    file: { name: string; type: string; bytes: Uint8Array },
+  ): Promise<void>;
+  /** As it is now; null: it is not there. */
+  one(keys: Keys, org: string, which: { id: string; credit: boolean }): Promise<There | null>;
+  /** Deletes a draft that still says what print stands for. Otherwise it is left, and comes back as it is. */
+  removeDraft(
+    keys: Keys,
+    org: string,
+    which: { id: string; credit: boolean; print: string },
+  ): Promise<There | null>;
+  /** These ones, and everything that changed since. Both kinds. */
+  sent(
+    keys: Keys,
+    org: string,
+    q: { bills: string[]; credits: string[]; since: string | null },
+  ): Promise<There[]>;
+}
+
+/** Sent, and no answer that says what became of it. Looking for it is the only way to know. */
+export class Unanswered extends IntegrationError {
+  constructor(detail: string) {
+    super("timeout", detail);
+  }
 }
 
 /** What the accounts add up to, as the software itself counts it. */

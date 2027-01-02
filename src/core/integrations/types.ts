@@ -54,7 +54,8 @@ export type Transport = (request: {
   url: string;
   method: "GET" | "POST" | "PUT" | "DELETE";
   headers: Record<string, string>;
-  body?: string;
+  /** Bytes: a photo. */
+  body?: string | Uint8Array<ArrayBuffer>;
   signal?: AbortSignal;
 }) => Promise<{
   status: number;

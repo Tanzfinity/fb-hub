@@ -1,0 +1,80 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answer": {
+    "Status": "OK",
+    "Accounts": [
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000001",
+        "Code": "200",
+        "Name": "Food sales",
+        "Status": "ACTIVE",
+        "Type": "REVENUE",
+        "TaxType": "OUTPUT2",
+        "Class": "REVENUE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000002",
+        "Code": "201",
+        "Name": "Drinks sales",
+        "Status": "ACTIVE",
+        "Type": "REVENUE",
+        "TaxType": "OUTPUT2",
+        "Class": "REVENUE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000004",
+        "Code": "300",
+        "Name": "Food bought",
+        "Status": "ACTIVE",
+        "Type": "DIRECTCOSTS",
+        "TaxType": "ZERORATEDINPUT",
+        "Class": "EXPENSE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000006",
+        "Code": "477",
+        "Name": "Wages",
+        "Status": "ACTIVE",
+        "Type": "EXPENSE",
+        "TaxType": "NONE",
+        "Class": "EXPENSE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000007",
+        "Code": "408",
+        "Name": "Cleaning",
+        "Status": "ACTIVE",
+        "Type": "EXPENSE",
+        "TaxType": "INPUT2",
+        "Class": "EXPENSE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000008",
+        "Code": "404",
+        "Name": "Bank charges",
+        "Status": "ACTIVE",
+        "Type": "EXPENSE",
+        "TaxType": "NONE",
+        "Class": "EXPENSE"
+      },
+      {
+        "AccountID": "66666666-0000-4000-8000-000000000060",
+        "Code": "860",
+        "Name": "Rounding",
+        "Status": "ACTIVE",
+        "Type": "EXPENSE",
+        "TaxType": "NONE",
+        "Class": "EXPENSE",
+        "SystemAccount": "ROUNDING"
+      },
+      {
+        "AccountID": "77777777-0000-4000-8000-000000000001",
+        "Name": "Business current account",
+        "Status": "ACTIVE",
+        "Type": "BANK",
+        "TaxType": "NONE",
+        "Class": "ASSET"
+      }
+    ]
+  }
+}
