@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Cash flow: a delivery without a bill is still to pay (02/01/2027; not live)
+
+- **Cash flow:** a Stock delivery with no bill left the forecast on the day after its supplier days were over, so the bank looked fuller than it is. It now stays, "Delivered, no bill yet. Was due 19/01/2027", and counts today, until its bill is typed in or for the 90 days that Bills lists it.
+- Only where Stock counts the purchases and payments are recorded. A delivery that was due before the first month of recorded payments is taken as paid, as a bill of then is. A business that doesn't record payments sees no change.
+- What was paid on the day, for example by card, stays too until its receipt is typed in as a bill and marked as paid.
+- Migration `20270210100040`. Rollback: `docs/rollback/2027-02-10-fin-delivery-still-to-pay.sql`. The app doesn't change.
+
 ## Help pictures for the eight ideas (02/01/2027; live since 02/01/2027)
 
 - 290 of the 335 help pictures were taken again, so they show the new words, arrows, tabs and buttons. Some others could not be taken from the demo on the day (it had nothing to show there) and keep their earlier picture.

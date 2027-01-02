@@ -1,7 +1,7 @@
 -- Taventra Hub · Finance Part 4, 5/8: a delivery and its bill are counted once.
 -- Plan: docs/superpowers/plans/2026-12-29-finance-part-4-bills.md, task 5.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE BILL ONCE TESTS PASSED (8/8)". Local database only.
+-- Self-rolling-back. success → "FINANCE BILL ONCE TESTS PASSED (9/9)". Local database only.
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -51,6 +51,12 @@ begin
     create function pg_temp.moves(p_uid uuid, p_org uuid, p_co uuid, p_kind text) returns text language sql as $b$
       select coalesce(string_agg(to_char((m ->> 'due_on')::date, 'DD/MM') || ' ' || (m ->> 'pence'), ', ' order by m ->> 'due_on', (m ->> 'pence')::bigint), '')
       from jsonb_array_elements(pg_temp.js(pg_temp.as_user(p_uid, format('select public.fin_cash_flow(%L, %L)', p_org, p_co))) -> 'moves') m where m ->> 'source_kind' = p_kind $b$;
+    -- a delivery in the cash flow of a day: when it was due, when it is counted, its amount and where it stands
+    create function pg_temp.still(p_org uuid, p_co uuid, p_today date) returns text language plpgsql as $b$
+    begin
+      perform set_config('test.today', p_today::text, true);
+      return (select coalesce(string_agg(to_char(m.due_on, 'DD/MM') || ' ' || to_char(m.on_day, 'DD/MM') || ' ' || m.pence || ' ' || m.state, ', ' order by m.due_on, m.pence), '') from private.fin_cash_moves(p_org, p_co) m where m.source_kind = 'delivery');
+    end $b$;
     -- the drawing's bill: 20 kg of chicken billed, lamb at 13.80
     create function pg_temp.billed(p_uid uuid, p_org uuid, p_id uuid) returns text language sql as $b$
       select pg_temp.chk(p_uid, p_org, p_id, jsonb_build_object('lines', (select jsonb_agg(jsonb_build_object('movement_id', q ->> 'movement_id', 'quantity', case q ->> 'name' when 'Chicken breast' then '20' else q #>> '{quantities,1}' end, 'unit_cost_exact', case q ->> 'name' when 'Lamb shoulder' then '1380' else q #>> '{prices,0}' end))
@@ -82,7 +88,7 @@ begin
   insert into public.st_items (organisation_id, location_id, name, category, unit, supplier_id, unit_cost_exact) values (org, loc, 'Chicken breast', 'food', 'kg', s1, 650) returning id into chicken;
   insert into public.st_items (organisation_id, location_id, name, category, unit, supplier_id, unit_cost_exact) values (org, loc, 'Lamb shoulder', 'food', 'kg', s1, 1300) returning id into lamb;
   insert into public.st_items (organisation_id, location_id, name, category, unit, supplier_id, unit_cost_exact) values (org, loc, 'Milk', 'food', 'litre', s2, 100) returning id into milk;
-  create or replace function private.org_today(org uuid) returns date language sql stable security definer set search_path = '' as $b$ select date '2027-01-10' $b$;
+  create or replace function private.org_today(org uuid) returns date language sql stable security definer set search_path = '' as $b$ select coalesce(nullif(current_setting('test.today', true), '')::date, date '2027-01-10') $b$;
   select id into co from private.fin_companies c where c.organisation_id = org; if co is null then perform private.fin_ensure_company(org); select id into co from private.fin_companies c where c.organisation_id = org; end if;
   d1 := pg_temp.got(org, loc, s1, '2026-12-20 07:40+00', jsonb_build_array(jsonb_build_array(beef, 10, 2400), jsonb_build_array(chicken, 18, 650), jsonb_build_array(lamb, 8, 1300)));
   x := jsonb_build_object('location_id', loc, 'supplier_name', 'Marlow Butchers', 'reference', '4821', 'bill_date', '2027-01-03', 'due_date', '2027-02-02', 'line', 'stock_food', 'area', 'food_drink', 'net_pence', 48040, 'vat_pence', 0, 'deliveries', jsonb_build_array(d1));
@@ -193,7 +199,48 @@ begin
   if pg_temp.cost(org, loc, jan, 'stock_food') is distinct from '4140 estimate' then v := v || ' after ' || pg_temp.cost(org, loc, jan, 'stock_food'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('N8' || v); end if;
 
-  if cardinality(fails) = 0 then raise exception 'FINANCE BILL ONCE TESTS PASSED (%/8)', passed; end if;
-  raise exception 'FINANCE BILL ONCE TESTS FAILED (%/8): %', passed, array_to_string(fails, '; ');
+  -- N9 a delivery without a bill stays in the cash flow after the supplier's days, where payments are recorded: until its bill is in, or for the 90 days that Bills lists it
+  v := '';
+  d4 := pg_temp.got(org, loc, s1, '2026-12-20 08:00+00', jsonb_build_array(jsonb_build_array(beef, 10, 5600)));
+  insert into private.fin_settings (organisation_id) values (org) on conflict do nothing;
+  update private.fin_settings q set payments_from = null where q.organisation_id = org;
+  r := pg_temp.still(org, co, '2027-01-19'); if r <> '19/01 19/01 -56000 ahead' then v := v || ' on the day ' || r; end if;
+  -- nobody records payments: what was due was probably paid, as with a bill
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '' then v := v || ' no payments ' || r; end if;
+  update private.fin_settings q set payments_from = '2026-12-01' where q.organisation_id = org;
+  r := pg_temp.still(org, co, '2027-01-20'); if r <> '19/01 20/01 -56000 ahead' then v := v || ' the day after [' || r || ']'; end if;
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '19/01 25/01 -56000 ahead' then v := v || ' the week after [' || r || ']'; end if;
+  -- a newer bank balance doesn't make it go
+  insert into private.fin_bank_accounts (organisation_id, company_id, name) values (org, co, 'Current') returning id into cid2;
+  insert into private.fin_bank_balances (account_id, on_day, amount_pence, has_day) values (cid2, '2027-01-24', 100000, true);
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '19/01 25/01 -56000 ahead' then v := v || ' after the balance [' || r || ']'; end if;
+  -- due before payments were recorded: taken as paid, as a bill of then is. Due on the first day: still to pay, also where that day is a holiday and the money leaves before it
+  update private.fin_settings q set payments_from = '2027-02-01' where q.organisation_id = org;
+  r := pg_temp.still(org, co, '2027-02-03'); if r <> '' then v := v || ' due before payments ' || r; end if;
+  update private.fin_settings q set payments_from = '2027-01-01' where q.organisation_id = org;
+  insert into public.bank_holidays (organisation_id, holiday_on, name) values (org, '2027-01-01', 'Bank holiday') on conflict do nothing;
+  insert into private.fin_cash_settings (company_id, organisation_id, supplier_days) values (co, org, 12) on conflict (company_id) do update set supplier_days = 12;
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '31/12 25/01 -56000 ahead' then v := v || ' due on the first day [' || r || ']'; end if;
+  update private.fin_cash_settings q set supplier_days = 11 where q.company_id = co;
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '' then v := v || ' due the day before ' || r; end if;
+  update private.fin_cash_settings q set supplier_days = 30 where q.company_id = co;
+  -- as long as Bills lists it: 90 days after it came
+  r := pg_temp.still(org, co, '2027-03-20'); if r <> '19/01 20/03 -56000 ahead' or jsonb_array_length(pg_temp.open(uo, org, loc)) <> 1 then v := v || ' 90 days [' || r || ']'; end if;
+  r := pg_temp.still(org, co, '2027-03-21'); if r <> '' or jsonb_array_length(pg_temp.open(uo, org, loc)) <> 0 then v := v || ' 91 days ' || r; end if;
+  -- paid by card on the day: the receipt is its bill, and takes it out
+  update private.fin_cash_settings q set supplier_days = 0 where q.company_id = co;
+  update private.fin_settings q set payments_from = '2026-12-01' where q.organisation_id = org;
+  r := pg_temp.still(org, co, '2027-01-25'); if r <> '18/12 25/01 -56000 ahead' then v := v || ' no supplier days [' || r || ']'; end if;
+  x := jsonb_build_object('location_id', loc, 'supplier_name', 'Marlow Butchers', 'reference', '5100', 'bill_date', '2026-12-20', 'line', 'stock_food', 'area', 'food_drink', 'net_pence', 56000, 'vat_pence', 0, 'deliveries', jsonb_build_array(d4));
+  r := pg_temp.bill(uo, org, x); if r like 'ERR%' then v := v || ' ' || r; else b := r::uuid; end if;
+  r := pg_temp.chk(uo, org, b, jsonb_build_object('lines', pg_temp.lines(pg_temp.read(uo, org, b)))); if r like 'ERR%' then v := v || ' ' || r; end if;
+  if pg_temp.still(org, co, '2027-01-25') <> '' or (select sum(m.pence) from private.fin_cash_moves(org, co) m where m.source_id = b) is distinct from -56000 then v := v || ' billed ' || pg_temp.still(org, co, '2027-01-25'); end if;
+  r := pg_temp.as_user(uo, format('select public.fin_pay_bills(%L, ''2026-12-20'', ''card'', null, %L)', org, jsonb_build_array(jsonb_build_object('bill_id', b, 'amount_pence', 56000, 'seen', pg_temp.seen(b))))); if r like 'ERR%' then v := v || ' ' || r; end if;
+  if exists (select 1 from private.fin_cash_moves(org, co) m where m.source_id in (b, d4)) then v := v || ' paid and still there'; end if;
+  perform set_config('test.today', '', true);
+  if v = '' then passed := passed + 1; else fails := fails || ('N9' || v); end if;
+
+  if cardinality(fails) = 0 then raise exception 'FINANCE BILL ONCE TESTS PASSED (%/9)', passed; end if;
+  raise exception 'FINANCE BILL ONCE TESTS FAILED (%/9): %', passed, array_to_string(fails, '; ');
 end
 $t$;
