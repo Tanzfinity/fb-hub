@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Help pictures for the eight ideas (02/01/2027, not live)
+
+- 290 of the 335 help pictures were taken again, so they show the new words, arrows, tabs and buttons. Some others could not be taken from the demo on the day (it had nothing to show there) and keep their earlier picture.
+- The picture script now knows that a demo is never asked for two-step sign-in, and steps back a month when the daily close of this month has nothing to sign yet.
+
 ## Unsigned days, check-ins and papers nobody checked (01/01/2027, not live)
 
 - **Daily close:** days of earlier months that nobody signed are listed on the Daily close page, on the Finance overview and in My work, each with a link to the day. Before, on the 1st the page said that nothing was waiting while 31 December was not signed. Only people who may sign see them, for their properties. It goes back six months and leaves out months that are closed, days before daily close was switched on and days the property was shut.

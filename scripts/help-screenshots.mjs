@@ -1002,6 +1002,8 @@ async function signIn(browser, { device, as, signedOut, twoStep, property }) {
 async function turnOnTwoStep(page, ownPassword) {
   if (!local) throw new Error("two-step shots only run on the local app");
   await go(page, `${base}/account/security`);
+  // A demo is never asked for two-step sign-in, so there is nothing to set up.
+  if ((await page.getByLabel("Your password").count()) === 0) return;
   await page.getByLabel("Your password").fill(ownPassword);
   await page.getByRole("button", { name: "Set up an authenticator app" }).click();
   await page.getByRole("button", { name: "Turn on" }).waitFor();
@@ -1014,6 +1016,7 @@ async function turnOnTwoStep(page, ownPassword) {
 
 async function turnOffTwoStep(page) {
   await go(page, `${base}/account/security`);
+  if ((await page.getByRole("button", { name: "Remove" }).count()) === 0) return;
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Remove" }).click();
   await page.getByRole("button", { name: "Set up an authenticator app" }).waitFor();
