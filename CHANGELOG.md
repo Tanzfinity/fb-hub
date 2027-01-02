@@ -13,6 +13,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Without access to pay a person sees only when Xero was last read.
 - Fixed: what a split leaves with the whole company no longer makes the Overview hide the properties.
 - No migration.
+- Put right: with a split in use, the Finance overview asked for budgeted costs of the business and then refused "Nothing was spent" (migration `20270211100025_fin_link_asked.sql`, suite 6/6).
 
 ## Finance Part 5: reading the accounts from Xero, the part behind the screens (02/01/2027, **not live**)
 
