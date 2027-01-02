@@ -1006,9 +1006,9 @@ returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare v_to constant date := case when new.status = 'disconnected' or new.bills_in = 'taventra' then 'infinity' else new.bills_from end;
 begin
-  -- never read: nobody knows what was there
-  if old.bills_read_at is null or v_to <= old.bills_from then return new; end if;
-  delete from private.fin_link_left x where x.company_id = old.company_id and x.books = old.provider || ':' || old.external_id
+  if v_to <= old.bills_from then return new; end if;
+  -- no longer there. Not read, or not since an earlier first day: then what was known stays
+  delete from private.fin_link_left x where old.bills_read_at is not null and x.company_id = old.company_id and x.books = old.provider || ':' || old.external_id
     and x.bill_date >= greatest(old.bills_from, date_trunc('month', private.org_today(old.organisation_id)) - interval '6 months')
     and not exists (select 1 from private.fin_link_bills b where b.link_id = old.id and b.external_id = x.external_id);
   -- left_at stays the first time: what was typed here since then was typed for it

@@ -71,6 +71,7 @@ describe("bills that are only in Xero", () => {
   it("could not be asked: that is said, and never nothing", () => {
     expect(words(null)).toMatch(/couldn’t check/);
     expect(words(null, "kitchen")).toMatch(/profit is too high/);
+    expect(leftOutWords(t, null, null, "2026")).toMatch(/couldn’t check .* figures of 2026 /);
   });
   it("nothing for another place, or when there are none", () => {
     expect(words([left("2026-12-01")], "kitchen")).toBeNull();
