@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: match the accounts and check the figures from Xero (02/01/2027, **not live**)
+
+- **Set-up → Xero:** for each company, choose how Xero splits its accounts: by property (a tracking category), everything at one property, or the whole company. "Read now" reads the last 14 months, at most once every 10 minutes.
+- **Set-up → Accounts:** each month that was read, and what there is to do. A month opens beside Taventra Hub's own figures: each line here, in Xero, the difference and why, such as accounts that are not matched, not in Xero yet, or changed since. All places together are Xero's own net profit.
+- Accounts get a suggested line from their name and place in Xero. Nothing counts until a person presses "Use these figures"; confirmed matches stay.
+- An amount that is not there says "Missing", never £0.00. With several companies, the business and one Xero are "Not like for like" and no difference is worked out.
+- A closed month never changes: the page says so and leads to opening it again. A month closed on Taventra Hub's own figures is not called different.
+- The Overview and the profit and loss say when the accounts were read, "Out of date" after 3 days and "No longer updated" after disconnecting. "Needs you" lists new figures and accounts that are not matched.
+- Without access to pay a person sees only when Xero was last read.
+- Fixed: what a split leaves with the whole company no longer makes the Overview hide the properties.
+- Put right: with a split in use, the Finance overview asked for budgeted costs of the business and then refused "Nothing was spent" (migration `20270211100025_fin_link_asked.sql`, suite 6/6).
+
 ## Finance Part 5: bank balances and bills kept in Xero (02/01/2027, **not live**)
 
 - **Set-up → Xero → Bank balances and bills**, for each company: whether the cash flow reads its bank balances from Xero, and whether its bills are entered in Taventra Hub or in Xero, and from which day.

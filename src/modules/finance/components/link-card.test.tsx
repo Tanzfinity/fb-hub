@@ -18,7 +18,8 @@ vi.mock("../link-actions", () => ({
   endLink: vi.fn(),
   switchLinks: vi.fn(),
 }));
-// has its own tests in link-money.test.ts
+// the sections of the card have tests of their own
+vi.mock("./link-split", () => ({ LinkSplit: () => null }));
 vi.mock("./link-money", () => ({ LinkMoney: () => null }));
 const { LinkCard } = await import("./link-card");
 const { ChooseForm } = await import("./link-forms");
