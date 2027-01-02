@@ -97,6 +97,9 @@ export async function LinkSplit({
             {t(`problem.${reading.problem}`)}
           </Alert>
         ) : null}
+        {live && !reading.read_at && !reading.problem ? (
+          <p className="text-sm">{t(places.length > 1 ? "split.firstSplit" : "split.firstRead")}</p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {live ? (
             <ReadNow

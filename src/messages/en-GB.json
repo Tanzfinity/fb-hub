@@ -23138,7 +23138,7 @@
       "checkOff": "Nothing was asked of Xero, because the connection is switched off or has ended.",
       "checkFailed": "Xero didn’t answer as it should. The connection stays as it is. {n, plural, =0 {You can check again tomorrow.} one {You can check # more time today.} other {You can check # more times today.}}",
       "disconnect": "Disconnect",
-      "disconnectAsk": "Disconnect {company} from {organisation}? To connect again, somebody has to sign in to Xero.",
+      "disconnectAsk": "Disconnect {company} from {organisation}? Months that use its figures keep them until you take them away under Accounts. To connect again, somebody has to sign in to Xero.",
       "disconnectYes": "Yes, disconnect",
       "disconnectNo": "Keep it",
       "ended": "Disconnected. Taventra Hub no longer has a key to this organisation.",
@@ -23220,6 +23220,7 @@
         "save": "Save",
         "chooseDay": "Choose the day from which the bills are kept in Xero.",
         "savedRead": "Saved, and read from Xero.",
+        "savedBut": "Saved. {why}",
         "savedLater": "Saved. Xero couldn’t be read just now, so it is read later.",
         "savedBillsHere": "Saved. Bills are kept in Taventra Hub again. Type in those that are not paid yet: the cash flow no longer counts the ones in Xero.",
         "notice": {
@@ -23476,6 +23477,8 @@
           "change": "Change",
           "save": "Save",
           "saved": "Saved. Read Xero now, or wait for tonight.",
+          "firstSplit": "Next: say above how Xero splits the accounts between your properties. Then read Xero now, or wait for tonight, and check the figures of each month.",
+          "firstRead": "Next: read Xero now, or wait for tonight. Then check the figures of each month.",
           "again": "Saving deletes what was read before. Figures already in use stay until you use new ones."
         }
       }
@@ -24004,7 +24007,7 @@
         "people": "Who can add bills?"
       },
       "hint": {
-        "accounts": "This changes nothing in your accounts. Direct links to Xero, QuickBooks and Sage come later.",
+        "accounts": "This changes nothing in your accounts.",
         "figures": "This is for figures that no part of Taventra Hub holds, such as rent and energy.",
         "year": "Your accountant can tell you. Many businesses use January or April.",
         "day": "Sales after midnight count towards the day before, until this time.",

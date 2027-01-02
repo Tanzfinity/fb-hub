@@ -105,3 +105,7 @@ describe("choosing the organisation", () => {
     expect(form("mock_xero")).not.toContain("still lists");
   });
 });
+
+it("before disconnecting it says that months in use keep their figures", () => {
+  expect(say.disconnectAsk).toContain("keep them until you take them away under Accounts");
+});
