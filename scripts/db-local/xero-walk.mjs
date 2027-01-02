@@ -213,7 +213,29 @@ class Xero {
       })),
     };
   }
-  transport = async ({ url, method, headers, body }) => {
+  /** Calls that are left of the day and of the minute; null: nobody counts. */
+  day = null;
+  minute = 60;
+  transport = async (q) => {
+    const no = (problem) => ({
+      status: 429,
+      text: "",
+      headers: {
+        "x-rate-limit-problem": problem,
+        "retry-after": problem === "day" ? "9000" : "24",
+      },
+    });
+    if (this.day !== null) {
+      if (this.day <= 0) return no("day");
+      if (this.minute-- <= 0) return no("minute");
+      this.day--;
+    }
+    const answer = await this.answer(q);
+    return this.day === null
+      ? answer
+      : { ...answer, headers: { "x-daylimit-remaining": String(this.day) } };
+  };
+  answer = async ({ url, method, headers, body }) => {
     this.calls++;
     const u = new URL(url);
     const q = u.searchParams;
@@ -430,7 +452,7 @@ const provider = () =>
     clientId: "x",
     clientSecret: "x",
     returnUrl: "https://hub.example/r",
-    sleep: async () => {},
+    sleep: async () => void (xero.minute = 60),
   });
 const store = {
   take: async () => ({
@@ -585,11 +607,12 @@ async function enter(p, approval) {
   });
   if (!r.ok) throw new Error(`bill: ${r.refused}`);
   p.bill = r.ok;
-  await sql("update private.fin_bills set approval = $2, pages = $3 where id = $1", [
+  // new photos ask for approval again, so the approval comes after them
+  await sql("update private.fin_bills set pages = $2 where id = $1", [
     p.bill,
-    approval,
     `{${p.pages.join(",")}}`,
   ]);
+  await sql("update private.fin_bills set approval = $2 where id = $1", [p.bill, approval]);
 }
 const typeThere = (p, more = {}) => {
   const lines =
@@ -961,6 +984,12 @@ async function check() {
       const want = Number(s.sent_figures.net) + Number(s.sent_figures.vat);
       if (Xero.sum(d).total !== want)
         fail(`#${p.n} went as ${want} and is ${Xero.sum(d).total} there`, p);
+      for (const f of s.photos) {
+        const there = [...d.files.keys()].some((k) => Number(/\d+/.exec(k)[0]) === f.n);
+        if (f.state === "sent" && !there) fail(`#${p.n}: photo ${f.n} is said to be there`, p);
+        if (f.state === "bad" && f.why === "gone" && !f.path.includes("gone"))
+          fail(`#${p.n}: photo ${f.n} was given up`, p);
+      }
       for (const [name, bytes] of d.files) {
         const page = Number(/\d+/.exec(name)[0]);
         if (new TextDecoder().decode(bytes) !== p.pages[page - 1])
@@ -1059,6 +1088,43 @@ async function sums() {
   );
   if (Number(booked) !== costs) fail(`the costs are ${costs}, and the months have ${booked}`);
 }
+
+/** 300 bills ticked at once, with 1,000 calls a day and 60 a minute: how many days, and does the night still read? */
+async function many() {
+  for (let i = 0; i < 300; i++) await enter(await paper(), "approved");
+  const sent = [];
+  for (let d = 1; sent.at(-1) !== 300; d++) {
+    if (d > 7) fail(`after a week ${sent.at(-1)} of 300 went`);
+    xero.day = 1000;
+    for (let r = 0; r < 96; r++) {
+      xero.minute = 60;
+      // the pause of two hours is eight rounds of a quarter of an hour
+      if ((await round()) === "day") {
+        r += 7;
+        await sql("update private.fin_links set send_until = null where id = $1", [link]);
+      }
+      // what Xero asks is answered, so that only the calls count
+      for (const p of papers) await STEPS_OF.answer(p);
+    }
+    const left = xero.day;
+    if ((await night()) !== "read") fail(`the night of day ${d} could not read`);
+    const problem = await one("select sent_problem from private.fin_links where id = $1", [link]);
+    if (problem) fail(`the night of day ${d}: ${problem}`);
+    await check();
+    sent.push(
+      Number(
+        await one(
+          "select count(*) from private.fin_link_sends where link_id = $1 and state = 'sent'",
+          [link],
+        ),
+      ),
+    );
+    console.log(`day ${d}: ${sent.at(-1)} are there, ${left} calls were left for the night`);
+  }
+  console.log(`XERO WALK PASSED (300 bills, ${sent.length} days)`);
+  process.exit(0);
+}
+if (process.argv[4] === "many") await many();
 
 const done = {};
 for (let i = 1; i <= STEPS; i++) {
