@@ -74,7 +74,7 @@ $$;
 
 create function private.fin_link_bill_parts(p_company uuid, p_supplier_days integer)
 returns setof private.fin_link_part
-language sql stable security definer set search_path = '' as $$
+language sql stable security definer set search_path = '' set enable_nestloop = off as $$   -- with old statistics it went through all bills once for each part of each
   with k as (select l.id, l.organisation_id, l.bills_from from private.fin_links l where l.company_id = p_company and l.status <> 'disconnected' and l.bills_in = 'provider'),
   m as materialized (
     select a.account_key, case when bool_or(private.fin_line_figure(a.line) = 'wages') then 'wages' when not bool_or(a.left_out) and count(distinct a.line) = 1 then min(a.line) end as line

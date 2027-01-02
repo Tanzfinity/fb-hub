@@ -393,6 +393,8 @@ begin
   -- 22 a year of a busy hotel: 2,500 bills in well under the time that a page has
   v := '';
   select jsonb_agg(pg_temp.b('k' || g, 'Supplier ' || g % 90, '2026-12-01'::date + g % 34, '2027-01-04'::date + g % 60, 12000 + g, 2000, 'food ' || 6000 + g || ', office 4000', case when g % 3 > 0 then '2026-12-20 ' || 12000 + g else '' end)) into j from generate_series(1, 2500) g;
+  -- with the worst that statistics can say: a table that was emptied (everybody disconnected) counts as no rows, however many come
+  perform pg_temp.bills(l, j); delete from private.fin_link_bills; analyze private.fin_link_bills;
   declare t0 timestamptz := clock_timestamp(); t1 timestamptz; begin
     r := pg_temp.bills(l, j); t1 := clock_timestamp(); perform pg_temp.flow(uo, a, co);
     if r <> 'saved' or t1 - t0 > interval '5 seconds' or clock_timestamp() - t1 > interval '4 seconds' then v := v || ' ' || r || ' saved in ' || (t1 - t0) || ', opened in ' || (clock_timestamp() - t1); end if;
