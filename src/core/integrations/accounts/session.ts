@@ -28,6 +28,10 @@ export class LinkEnded extends Error {
 export const NO_KEYS: Keys = { access: "", refresh: "", expiresAt: "" };
 
 const isAuth = (e: unknown) => e instanceof IntegrationError && e.code === "auth";
+/** Xero has said no, and would say it again. After anything else the answer may be lost and a new key made. */
+const isNo = (e: unknown) =>
+  isAuth(e) ||
+  (e instanceof IntegrationError && (e.code === "config" || e.code === "rate_limited"));
 
 export async function withKeys<T>(
   provider: AccountsProvider,
@@ -48,6 +52,7 @@ export async function withKeys<T>(
   }
   async function open(refused: string | null) {
     let overtaken = false;
+    let asked = 0;
     for (let tries = 0; ; tries++) {
       let t = await store.take(false);
       // another worker may have renewed it since: then that one is tried, not renewed again
@@ -67,9 +72,14 @@ export async function withKeys<T>(
       try {
         fresh = await provider.renew(unpackKeys(t.key));
       } catch (e) {
-        if (!isAuth(e)) throw e;
-        await store.lost(t.key);
-        throw new LinkEnded("sign_in_again");
+        if (isAuth(e)) {
+          await store.lost(t.key);
+          throw new LinkEnded("sign_in_again");
+        }
+        // The old key works for half an hour more, and the next night's try is an hour away: again at once, with a new lease.
+        if (isNo(e) || ++asked === 3) throw e;
+        await sleep(1000 * asked);
+        continue;
       }
       const raw = packKeys(fresh);
       if (await keep(raw, fresh.expiresAt)) return { raw, keys: fresh, org: t.external_id };

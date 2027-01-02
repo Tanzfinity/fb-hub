@@ -33,13 +33,14 @@ const B = "11111111-0000-4000-8000-000000000001";
 const RETURN = "https://hub.example/api/finance/accounts/return";
 
 type Answer = { status: number; text?: string; headers?: Record<string, string> };
-function setup(answers: Answer[] | Transport, more: { mostWait?: number } = {}) {
+function setup(answers: (Answer | Error)[] | Transport, more: { mostWait?: number } = {}) {
   const transport = vi.fn<Transport>(
     typeof answers === "function"
       ? answers
       : async () => {
           const a = answers.shift();
           if (!a) throw new Error("one call too many");
+          if (a instanceof Error) throw a;
           return { text: "", ...a };
         },
   );
@@ -339,11 +340,35 @@ describe("X4 the key of a link", () => {
     ).catch((x) => x);
     expect(e.why).toBe("sign_in_again");
     expect(dead.lost).toHaveBeenCalledExactlyOnceWith(raw);
-    const down = store([{ state: "renew", key: raw }]);
-    expect((await failure(withKeys(setup([{ status: 500 }]).xero, down, refused))).code).toBe(
-      "fault",
-    );
+    const down = store(Array.from({ length: 3 }, () => ({ state: "renew" as const, key: raw })));
+    const { xero } = setup(Array.from({ length: 3 }, () => ({ status: 500 })));
+    expect((await failure(withKeys(xero, down, refused, async () => {}))).code).toBe("fault");
     expect(down.lost).not.toHaveBeenCalled();
+  });
+  it("an answer to a renewal that is lost is asked for again at once: in half an hour the old key is dead", async () => {
+    const sleep = vi.fn(async () => {});
+    const broken = new TypeError("connection reset");
+    const again = () => ({ state: "renew" as const, key: raw });
+    const s = store([again(), again(), again()]);
+    const { xero, transport } = setup([broken, { status: 502 }, json(fresh)]);
+    expect(await withKeys(xero, s, async (k) => k.access, sleep)).toBe("a2");
+    expect(transport).toHaveBeenCalledTimes(3);
+    // the lease is taken anew each time, so that no other worker renews meanwhile
+    expect(s.take).toHaveBeenCalledTimes(3);
+    expect(s.lost).not.toHaveBeenCalled();
+    // not for ever, and not when Xero has said no
+    const down = store([again(), again(), again(), again()]);
+    const calls = setup([broken, broken, broken, broken]);
+    await expect(withKeys(calls.xero, down, refused, sleep)).rejects.toThrow("connection reset");
+    expect(calls.transport).toHaveBeenCalledTimes(3);
+    for (const answer of [
+      { status: 400, text: '{"error":"invalid_client"}' },
+      { status: 400, text: '{"error":"invalid_grant"}' },
+    ]) {
+      const no = setup([answer, json(fresh)]);
+      await withKeys(no.xero, store([again(), again()]), refused, sleep).catch((x) => x);
+      expect(no.transport).toHaveBeenCalledTimes(1);
+    }
   });
   it("tries three times to keep a new key, because the old one is soon dead", async () => {
     const sleep = vi.fn(async () => {});
