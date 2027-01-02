@@ -36,13 +36,18 @@ const IN_EBITDA = ["sales", "stock", "wages", "other", "property"] as const;
 
 export type HereCell = {
   pence: number | null;
-  /** What stands there without an amount. "none": nobody entered anything. */
-  word: Word | "none";
+  /** What stands there without an amount. "none": nobody entered anything. "whole": inside the accounts of the whole business. */
+  word: Word | "none" | "whole";
   estimate: boolean;
   /** A budgeted cost in it is not entered, or some of it is not known. */
   partial: boolean;
 };
-const NONE: HereCell = { pence: null, word: "none", estimate: false, partial: false };
+const without = (word: "none" | "whole"): HereCell => ({
+  pence: null,
+  word,
+  estimate: false,
+  partial: false,
+});
 export type Here = Record<Group | "ebitda" | "net", HereCell>;
 
 /** Why the two differ; messages: finance.links.figures.why. */
@@ -86,6 +91,14 @@ export function hereOf(
 ): Here {
   const rows = location === null && !part ? all : all.filter((r) => r.locationId === location);
   const places = location !== null ? [location] : part ? [] : inUse;
+  // accounts of the whole business replace what its properties have, and don't say which amount is whose
+  const NONE = without(
+    location !== null &&
+      !rows.length &&
+      all.some((r) => r.locationId === null && /^accounts(_and_|$)/.test(r.source))
+      ? "whole"
+      : "none",
+  );
   const view = buildView(rows, { place: location, seesPay: true, inUse: () => places });
   const some = (g: Group) => rows.some((r) => GROUPS[g].includes(lineSection(r.line)));
   const cell = (c: Cell, sign: 1 | -1): HereCell => ({
@@ -197,7 +210,7 @@ export function compare(
     else {
       const r = row(key, sum(inGroup(key)), here[key]);
       // nothing on either side says nothing
-      if (r.xero === null && r.here!.word === "none" && key !== "sales") continue;
+      if (r.xero === null && /^(none|whole)$/.test(r.here!.word) && key !== "sales") continue;
       rows.push(unlike ? r : { ...r, why: whyOf(key, r, part.now_source, open ? loose : null) });
     }
   }

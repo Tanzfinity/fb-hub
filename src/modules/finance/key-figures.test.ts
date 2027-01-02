@@ -158,6 +158,11 @@ describe("a figure is left out, with the reason, when something it needs is not 
     });
   });
 
+  it("wages as a share of sales that are missing: the sales are missing, not a match of accounts", () => {
+    const o = input(swap("sales_rooms", { amountPence: null, status: "missing" }));
+    expect(of(o, "wages").now.why).toEqual({ key: "missing", lines: ["sales_rooms"] });
+  });
+
   it("rooms: no hotel system, no number of rooms, or a night without a figure", () => {
     const rooms = (over: Partial<KeyCounts>) =>
       of(input(ROWS, { counts: [counts("house", over), counts("kitchen")] }), "roomRate").now.why;

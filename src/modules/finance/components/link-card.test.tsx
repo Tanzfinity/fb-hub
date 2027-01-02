@@ -86,6 +86,7 @@ describe("one company", () => {
     const off = await card({}, { off: "business" });
     expect(off).not.toMatch(button(say.signInAgain));
     expect(off).toMatch(button(say.disconnect));
+    expect(off).not.toContain("each night");
     expect(await card(null)).toMatch(button(say.connect));
     expect(await card({}, { may_manage: false })).not.toContain("<button");
   });

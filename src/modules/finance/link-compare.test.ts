@@ -147,6 +147,19 @@ describe("the month here beside Xero, with the numbers of the drawing", () => {
     expect(at("net")!.xero).toBe(1_171_000);
   });
 
+  it("a property whose figures are inside accounts of the whole business: nobody says that nothing was entered", () => {
+    const whole = row("sales_food_drink", 14_000, { locationId: null, source: "accounts" });
+    const at = look([whole], XERO);
+    for (const key of ["sales", "wages", "ebitda", "net"] as const)
+      expect(at(key), key).toMatchObject({
+        here: { pence: null, word: "whole" },
+        difference: null,
+        why: null,
+      });
+    // a cost of the business itself holds no property
+    expect(look([row("admin", 100, { locationId: null })], XERO)("sales")!.here!.word).toBe("none");
+  });
+
   it("what one side does not have is not £0.00", () => {
     const at = look(
       TAVENTRA,
@@ -258,6 +271,7 @@ const link = (over: Partial<LinkReading> = {}): LinkReading => ({
   read_again_at: null,
   problem: null,
   blocked: null,
+  off: null,
   split: null,
   all_at: null,
   all_at_name: null,
@@ -408,6 +422,18 @@ describe("needs you", () => {
     ]);
     const gone = link({ problem: "split_gone", months: [] });
     expect(accountsNeeds({ hidden: false, links: [gone] }, "2026-12-01")).toEqual([stuck]);
+  });
+  it("a connection that stopped working is said to everybody who manages Finance, before anything else of it", () => {
+    const lost = { kind: "signIn", link: "l", company: "Oakmere Hotels Ltd", month: null, more: 0 };
+    const at = (over: Partial<LinkReading>) =>
+      accountsNeeds(
+        { hidden: false, links: [link({ status: "sign_in_again", ...over })] },
+        "2026-12-01",
+      );
+    expect(at({})[0]).toEqual(lost);
+    expect(at({ months: undefined })).toEqual([lost]);
+    // nobody can sign in again while it is switched off
+    expect(at({ off: "business", months: undefined })).toEqual([]);
   });
   it("somebody who can't see pay is told nothing, not even that there is something", () => {
     const hidden = link({ months: undefined });

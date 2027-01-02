@@ -23127,7 +23127,8 @@
       "lostOn": "Stopped working",
       "connectHint": "You sign in on Xero’s own page. Taventra Hub never sees your password.",
       "practiceHint": "This demo uses a practice Xero with made-up companies. Nothing goes to the real Xero.",
-      "connectedHint": "Taventra Hub reads the last 14 months each night. Nothing counts until somebody uses the figures.",
+      "connectedHint": "Taventra Hub reads the last 14 months each night. The profit and loss only changes when somebody uses the figures of a month.",
+      "offHint": "Nothing is read while this is switched off. What was read before is kept.",
       "againHint": "This connection has stopped working. Sign in again to go on with the same organisation.",
       "connect": "Connect to Xero",
       "signInAgain": "Sign in again",
@@ -23352,6 +23353,7 @@
         },
         "missing": "Missing",
         "nothingHere": "Nothing entered",
+        "inWhole": "In the whole business",
         "incomplete": "Not complete",
         "why": {
           "not_matched": "Some accounts are not matched yet",
@@ -23439,6 +23441,8 @@
         "usedOn": "From Xero, used on {when}",
         "removeBody": "{month} goes back to Taventra Hub’s own records, at every place that the accounts of this company are used. They stay on this list.",
         "needs": {
+          "signIn": "Xero needs a new sign-in",
+          "signInWord": "Sign in",
           "figures": "New figures from Xero",
           "unmatched": "Accounts are not matched",
           "stuck": "Figures from Xero can’t be used",

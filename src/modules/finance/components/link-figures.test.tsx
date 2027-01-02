@@ -133,6 +133,7 @@ const link = (over: Partial<LinkReading> = {}): LinkReading => ({
   read_again_at: null,
   problem: null,
   blocked: null,
+  off: null,
   split: null,
   all_at: null,
   all_at_name: null,
@@ -173,6 +174,13 @@ describe("the months of a company", () => {
     const text = await list(link({ status: "sign_in_again", months: [] }));
     expect(text).toContain("Sign in to Xero again");
     expect(text).not.toContain("Read now");
+  });
+  it("says which switch is off, and offers nothing that would be refused", async () => {
+    for (const status of ["connected", "sign_in_again"] as const) {
+      const text = await list(link({ off: "business", status, months: [] }));
+      expect(text).toContain("switched off for your business");
+      expect(text).not.toMatch(/Read now|Sign in to Xero again/);
+    }
   });
   it("tells a month that was closed on the figures here from one that is different since", async () => {
     const at = (now_source: ReadPart["now_source"]) =>

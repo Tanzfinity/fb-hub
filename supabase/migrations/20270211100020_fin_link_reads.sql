@@ -655,7 +655,7 @@ begin
   v_pay := coalesce(private.fin_sees_pay(p_org), false);
   return jsonb_build_object('hidden', not v_pay, 'links', (
     select coalesce(jsonb_agg(jsonb_build_object('link', l.id, 'company', l.company_id, 'company_name', c.name, 'provider', l.provider, 'external_name', l.external_name, 'status', l.status, 'use_figures', l.use_figures, 'used', l.used_at is not null,
-        'read_at', l.read_at, 'reading', l.read_worker is not null and l.reading_until > now(), 'read_again_at', l.asked_at + private.fin_link_read_every(), 'problem', l.read_problem, 'blocked', private.fin_link_blocked(l.id),
+        'read_at', l.read_at, 'reading', l.read_worker is not null and l.reading_until > now(), 'read_again_at', l.asked_at + private.fin_link_read_every(), 'problem', l.read_problem, 'blocked', private.fin_link_blocked(l.id), 'off', private.fin_link_off(p_org, l.provider),
         'split', case when l.split_id is not null then jsonb_build_object('id', l.split_id, 'name', l.split_name, 'options', (
                    select coalesce(jsonb_agg(jsonb_build_object('id', s.option_id, 'name', s.option_name, 'location', s.location_id) order by s.option_name, s.option_id), '[]') from private.fin_link_splits s where s.link_id = l.id)) end,
         'all_at', l.all_at, 'all_at_name', l.all_at_name)

@@ -82,7 +82,7 @@ export async function LinkMonths({
       </li>
     );
   };
-  const live = link.status === "connected";
+  const live = link.status === "connected" && link.off === null;
   const old = link.read_at !== null && isOld(link.read_at, new Date());
   const accounts = `/app/${ws.organisation.slug}${LINKS_PATH}`;
   const connect = can(ws, "integrations.manage");
@@ -111,7 +111,11 @@ export async function LinkMonths({
             ) : null}
           </Alert>
         ) : null}
-        {!live ? (
+        {link.off ? (
+          <Alert tone="warning" live={false}>
+            {(await getTranslations("finance.links"))(`off.${link.off}`)}
+          </Alert>
+        ) : !live ? (
           <Alert tone="warning" live={false}>
             {t("signIn")}{" "}
             {connect ? (

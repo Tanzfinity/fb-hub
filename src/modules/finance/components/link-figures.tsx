@@ -137,7 +137,12 @@ export function LinkFigures({
       : here.pence !== null
         ? { value: money(here.pence), unit: t("here") }
         : {
-            value: here.word === "none" ? t("nothingHere") : tf(`pl.words.${here.word}`),
+            value:
+              here.word === "none"
+                ? t("nothingHere")
+                : here.word === "whole"
+                  ? t("inWhole")
+                  : tf(`pl.words.${here.word}`),
             tone: "quiet",
             unit: t("here"),
           };

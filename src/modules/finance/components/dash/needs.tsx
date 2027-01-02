@@ -8,6 +8,7 @@ import { firstBelow } from "../../cash-flow";
 import { canApproveIt, loadToApprove } from "../../bill-load";
 import { againstWords, cellPounds, largestLine, pounds } from "../../dash-words";
 import { loadWaiting } from "../../link-figure-load";
+import { LINKS_PATH } from "../../links";
 import { formatMonth, monthOf } from "../../months";
 import { accountsNeeds, needsYou, type Need } from "../../needs-you";
 import { groupOf } from "../../overview";
@@ -121,7 +122,11 @@ export async function NeedsYou({
       })),
     ...accounts.map((n) => ({
       key: `accounts-${n.kind}-${n.link}`,
-      href: n.month ? checkHref(ws.organisation.slug, n.link, n.month) : `${base}/import`,
+      href: n.month
+        ? checkHref(ws.organisation.slug, n.link, n.month)
+        : n.kind === "signIn" && can(ws, "integrations.manage")
+          ? `/app/${ws.organisation.slug}${LINKS_PATH}`
+          : `${base}/import`,
       title: t(`links.figures.needs.${n.kind}`),
       meta: n.month
         ? t(n.more ? "links.figures.needs.more" : "links.figures.needs.meta", {
