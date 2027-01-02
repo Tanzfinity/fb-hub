@@ -77,7 +77,9 @@ export function cashStory(t: Say, f: CashFlow, weeks: CashWeek[]): Story {
       key: "bank",
       label: t("cash.figures.bank"),
       value: pounds(f.balance!.pence),
-      note: t("cash.figures.bankNote", { day: formatDate(f.balance!.on_day) }),
+      note: t(f.balance_from === "xero" ? "cash.figures.bankXero" : "cash.figures.bankNote", {
+        day: formatDate(f.balance!.on_day),
+      }),
     },
     {
       key: "lowest",
@@ -276,12 +278,21 @@ export function gapWords(t: Say, g: { gap: string; detail: string | null; n: num
     n: g.n,
     amount: g.gap === "vouchers_everywhere" ? exact(g.n) : pounds(g.n),
     detail: day
-      ? g.gap === "balance_old"
+      ? ["balance_old", "link_old", "link_typed"].includes(g.gap)
         ? formatDate(day)
         : formatMonth(`${day.slice(0, 7)}-01`)
       : (g.detail ?? ""),
   });
 }
+/** The page where something can be done about it, when that is not a question of the set-up. manages: may open the accounting software. */
+export const gapHref = (gap: string, finance: string, manages: boolean): string | null =>
+  gap === "budget"
+    ? `${finance}/budgets`
+    : gap === "link_typed" || gap === "link_back"
+      ? `${finance}/costs`
+      : gap.startsWith("link_") && gap !== "link_credits" && manages
+        ? `${finance}/setup/accounts`
+        : null;
 /** Which question of the set-up answers it. */
 export const GAP_STEP: Record<string, string> = {
   balance: "balance",

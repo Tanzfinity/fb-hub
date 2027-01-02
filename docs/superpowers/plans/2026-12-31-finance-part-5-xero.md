@@ -170,9 +170,10 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 
 **Files:** Create `components/link-figures.tsx`. Modify `finance/import/page.tsx`, `import/match.ts`, `needs-you.ts`.
 
-- [ ] Suggestions come from the existing `match.ts`, helped by Xero's account type. A person confirms the first time; confirmed matches stay.
-- [ ] Build drawing 1, right, and drawing 2: this month in Taventra, in Xero, the difference, and why (not matched, not in Xero yet, changed since).
-- [ ] Vitest for the reasons, with the drawing's numbers. The Overview says "Accounts from Xero, read 31/12/2026 02:14" and turns to "Out of date" after 3 days. Browser checks. Commit.
+- [x] Suggestions come from the existing `match.ts`, helped by Xero's account type. A person confirms the first time; confirmed matches stay.
+- [x] Build drawing 1, right, and drawing 2: this month in Taventra, in Xero, the difference, and why (not matched, not in Xero yet, changed since).
+- [x] Vitest for the reasons, with the drawing's numbers. The Overview says "Accounts from Xero, read 31/12/2026 02:14" and turns to "Out of date" after 3 days. Browser checks. Commit.
+- Done 02/01/2027, not live. Files: `link-compare.ts` (reasons, what may be used, where accounts came from), `link-figure-actions.ts`, `link-figure-load.ts`, `link-schemas.ts`, `components/link-split.tsx`, `link-months.tsx`, `link-month.tsx`, `link-figures.tsx`, `accounts-from.tsx`. Accounts are matched on the page of the month, not on the company's card: one place, and the comparison changes while you choose.
 
 ### Task 6: Bank balances and bills kept in Xero
 
@@ -180,8 +181,8 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 
 **Produces:** `fin_bank_accounts.link_id, external_id`; `private.fin_link_bills` (`link_id`, `external_id`, `supplier_name`, `number`, `bill_date`, `due_date`, `owed_pence`, `status`), open bills only.
 
-- [ ] Failing suite: C1 a balance read from Xero counts like a typed one and says where it came from; C2 a later typed balance wins for its day; C3 with bills in Xero, their open bills are in the cash flow once and no new bill can be typed for that company, with the reason; C4 changing the choice asks for a date and counts no bill on both sides; C5 the `finance.cash`, whole-business and pay rules of the cash flow stay as they are; C6 bills paid in Xero leave the list.
-- [ ] The label says "Balance in Xero", because the ledger can differ from the bank. Commit. **Review; pictures to the owner.**
+- [x] Failing suite: C1 a balance read from Xero counts like a typed one and says where it came from; C2 a later typed balance wins for its day; C3 with bills in Xero, their open bills are in the cash flow once and no new bill can be typed for that company, with the reason; C4 changing the choice asks for a date and counts no bill on both sides; C5 the `finance.cash`, whole-business and pay rules of the cash flow stay as they are; C6 bills paid in Xero leave the list.
+- [x] The label says "Balance in Xero", because the ledger can differ from the bank. Commit. **Review; pictures to the owner.**
 
 ### Task 7: Send approved bills as drafts
 

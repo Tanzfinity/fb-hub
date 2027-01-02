@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { callAccounts } from "@/modules/finance/link-call";
-import { afterSignIn, isState } from "@/modules/finance/links";
+import { afterSignIn, isState, UNKNOWN_SIGN_IN } from "@/modules/finance/links";
 
 /** Only ever to a page of this app: the address is a path that afterSignIn() builds, never one from the request. */
 const go = (path: string) =>
@@ -19,8 +19,8 @@ export async function GET(request: Request) {
   const state = q.get("state");
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims) return go("/sign-in");
-  if (!isState(state)) return go("/app");
+  if (!data?.claims) return go("/sign-in?notice=accounts_session");
+  if (!isState(state)) return go(UNKNOWN_SIGN_IN);
   const code = q.get("code");
   const answer = await callAccounts(
     supabase,

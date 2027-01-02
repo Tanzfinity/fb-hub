@@ -53,13 +53,26 @@ function fixOf(line: string, status: Gap, source: string): Fix {
 }
 
 /**
- * Whether the month of a property, or of the business itself (null), comes from its accounts. What a company's accounts do not
- * split (accounts_part, with or without costs that another company typed) is added to the properties: they are still asked.
+ * Whether the month of a property, or of the business itself (null), comes from its accounts. For the business also when they
+ * are only what a split leaves: see isWholeAccounts.
  */
 export const usesAccounts = (rows: MonthRow[], place: string | null) =>
-  rows.some(
-    (r) => r.location_id === place && /^accounts(?!_part)|^not_in_accounts$/.test(r.source),
+  rows.some((r) => r.location_id === place && /^accounts|^not_in_accounts$/.test(r.source));
+
+/**
+ * Whether accounts of the whole business count, which stand for its properties too. Not when they are only what a split in the
+ * accounting software leaves with the business: those are added to the properties (migration 20270211100020). Accounts without a
+ * line don't say which of the two they are; the accounts of a property never count beside those of the whole business.
+ */
+export const isWholeAccounts = (rows: MonthRow[]) => {
+  const own = rows.filter((r) => r.location_id === null);
+  if (!usesAccounts(own, null) || own.some((r) => r.source.startsWith("accounts_part")))
+    return false;
+  return (
+    own.some((r) => r.source === "accounts") ||
+    !rows.some((r) => r.location_id !== null && usesAccounts([r], r.location_id))
   );
+};
 
 /** A cost of the whole business that the accounts of a property have too (migration 20270110100040). */
 export const BESIDE_ACCOUNTS = "business_and_accounts";

@@ -5,6 +5,8 @@ import { TintBox } from "@/components/ui/tint-box";
 import { formatDateTime } from "@/core/time";
 import type { Links } from "../links";
 import { CheckButton, ConnectButton, DisconnectButton } from "./link-forms";
+import { LinkMoney } from "./link-money";
+import { LinkSplit } from "./link-split";
 
 /** One company and its accounting software: connected, to sign in again, or not connected. */
 export async function LinkCard({
@@ -63,6 +65,8 @@ export async function LinkCard({
           ]}
         />
       ) : null}
+      {link ? <LinkSplit orgSlug={orgSlug} company={company} links={links} /> : null}
+      {on && link && links.may_manage ? <LinkMoney orgSlug={orgSlug} company={company} /> : null}
       <BoxBody>
         <p className="text-muted-foreground text-sm">
           {t(
@@ -78,16 +82,16 @@ export async function LinkCard({
         {company.archived ? <p className="text-sm">{t("archived")}</p> : null}
         {links.may_manage ? (
           <div className="flex flex-wrap items-start gap-2">
-            {on && (!link || again) ? (
+            {on && link && !again ? (
+              <CheckButton orgSlug={orgSlug} link={link.id} name={company.name} />
+            ) : null}
+            {on ? (
               <ConnectButton
                 orgSlug={orgSlug}
                 company={company.id}
                 name={company.name}
-                again={again}
+                how={again || link?.sign_in_for.length ? "again" : link ? "renew" : "first"}
               />
-            ) : null}
-            {on && link && !again ? (
-              <CheckButton orgSlug={orgSlug} link={link.id} name={company.name} />
             ) : null}
             {link ? (
               <DisconnectButton

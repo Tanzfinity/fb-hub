@@ -15,6 +15,7 @@ import type { PermissionKey } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
+import { AccountsFrom } from "@/modules/finance/components/accounts-from";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { NothingSpentForm } from "@/modules/finance/components/nothing-spent-form";
 import { EarlierDaysByProperty } from "@/modules/finance/components/earlier-days";
@@ -279,6 +280,11 @@ export default async function FinancePage({
           ) : (
             <Alert tone="info">{tf("dash.closedThen", { month: formatMonth(month) })}</Alert>
           )}
+          {shown && (view === "month" || view === "business") ? (
+            <Suspense key={`from ${month} ${place}`} fallback={null}>
+              <AccountsFrom ws={ws} place={place ?? null} from={month} to={month} />
+            </Suspense>
+          ) : null}
           {view === "week" || view === "work" ? null : stillNeeded}
         </>
       )}

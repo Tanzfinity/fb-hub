@@ -10,6 +10,7 @@ import { TintBox } from "@/components/ui/tint-box";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, type Workspace } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
+import { AccountsFrom } from "@/modules/finance/components/accounts-from";
 import { CloseMonth } from "@/modules/finance/components/close-month";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
@@ -204,6 +205,9 @@ async function Figures({ ws, setup, place, month, span, part, now }: View) {
             .filter(Boolean)
             .join(" ")}
         </p>
+        <Suspense fallback={null}>
+          <AccountsFrom ws={ws} place={place} from={from} to={to} />
+        </Suspense>
       </div>
       <ProfitLossTable
         id="profit-and-loss"

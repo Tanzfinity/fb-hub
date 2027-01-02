@@ -8,6 +8,7 @@ import {
   missingByProperty,
   reasonFor,
   unanswered,
+  isWholeAccounts,
   usesAccounts,
   type MissingLine,
   type MonthRow,
@@ -64,8 +65,9 @@ describe("missingByProperty", () => {
   it("what a company's accounts do not split is not the accounts of the whole business", () => {
     for (const source of ["accounts_part", "accounts_part_and_costs"]) {
       const rows = [row({ location_id: null, line: "energy", status: "ok", source })];
-      expect(usesAccounts(rows, null)).toBe(false);
-      expect(unanswered(rows, []).find((m) => m.line === "tax")?.fix).toBe("below");
+      expect(isWholeAccounts(rows)).toBe(false);
+      // what was typed for that company would not count: depreciation and tax are matched in its accounts
+      expect(unanswered(rows, []).find((m) => m.line === "tax")?.fix).toBe("accounts");
       const setup = {
         whole_business: true,
         locations: [{ id: "a", name: "House", line_choices: [] }],
@@ -77,7 +79,7 @@ describe("missingByProperty", () => {
       expect(gaps.missing.get("a")?.map((m) => m.line)).toEqual(["rent"]);
     }
     for (const source of ["accounts", "not_in_accounts"])
-      expect(usesAccounts([row({ location_id: null, source })], null)).toBe(true);
+      expect(isWholeAccounts([row({ location_id: null, source })])).toBe(true);
   });
 
   it("a cost of the business that no company is said to pay counts, and is a gap", () => {
@@ -95,6 +97,22 @@ describe("missingByProperty", () => {
     expect(canBeNothing(list[0])).toBe(false);
     for (const key of ["noCompany", "noCompanyAsk"] as const)
       expect(messages.finance.start.why[key]).toContain("company");
+  });
+
+  it("what a split in Xero leaves with the business is added to the properties, and is not their accounts", () => {
+    const own = (over: Partial<MonthRow>) => row({ location_id: null, status: "ok", ...over });
+    const loose = own({
+      line: "accounts_not_matched",
+      status: "not_matched",
+      source: "accounts_not_matched",
+    });
+    const property = row({ line: "laundry", status: "ok", source: "accounts" });
+    expect(isWholeAccounts([own({ source: "accounts" }), property])).toBe(true);
+    expect(isWholeAccounts([loose])).toBe(true);
+    expect(isWholeAccounts([own({ source: "accounts_part" }), loose, property])).toBe(false);
+    // the part has nothing but accounts without a line
+    expect(isWholeAccounts([loose, property])).toBe(false);
+    expect(isWholeAccounts([property])).toBe(false);
   });
 
   it("depreciation that the accounts of the whole business do not have is matched, not typed", () => {

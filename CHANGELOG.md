@@ -2,6 +2,28 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: match the accounts and check the figures from Xero (02/01/2027, **not live**)
+
+- **Set-up → Xero:** for each company, choose how Xero splits its accounts: by property (a tracking category), everything at one property, or the whole company. "Read now" reads the last 14 months, at most once every 10 minutes.
+- **Set-up → Accounts:** each month that was read, and what there is to do. A month opens beside Taventra Hub's own figures: each line here, in Xero, the difference and why, such as accounts that are not matched, not in Xero yet, or changed since. All places together are Xero's own net profit.
+- Accounts get a suggested line from their name and place in Xero. Nothing counts until a person presses "Use these figures"; confirmed matches stay.
+- An amount that is not there says "Missing", never £0.00. With several companies, the business and one Xero are "Not like for like" and no difference is worked out.
+- A closed month never changes: the page says so and leads to opening it again. A month closed on Taventra Hub's own figures is not called different.
+- The Overview and the profit and loss say when the accounts were read, "Out of date" after 3 days and "No longer updated" after disconnecting. "Needs you" lists new figures and accounts that are not matched.
+- Without access to pay a person sees only when Xero was last read.
+- Fixed: what a split leaves with the whole company no longer makes the Overview hide the properties.
+- Put right: with a split in use, the Finance overview asked for budgeted costs of the business and then refused "Nothing was spent" (migration `20270211100025_fin_link_asked.sql`, suite 6/6).
+
+## Finance Part 5: bank balances and bills kept in Xero (02/01/2027, **not live**)
+
+- **Set-up → Xero → Bank balances and bills**, for each company: whether the cash flow reads its bank balances from Xero, and whether its bills are entered in Taventra Hub or in Xero, and from which day.
+- **Bank:** the balance at the end of the day before, labelled "Balance in Xero", because the books can differ from the bank. A balance that somebody types wins for its day. Credit cards are left out. An account without a balance in Xero has none: never £0.
+- **Bills:** unpaid bills in Xero are in the cash flow on their due day, and a part payment since the balance counts once. From the chosen day a bill of that company can't be typed in, and the form says why. No bill counts on both sides of that day.
+- A bill on a wages account is never in the forecast, and one whose account isn't matched yet counts as another cost with a notice. The cash flow stays for people with access to pay.
+- The forecast says what it can't know: bills not read yet, bills that can't be used, credit notes in Xero, and unpaid bills that stay in Xero when a business goes back to typing them.
+- Xero's balance sheet is for the end of a month, so the bank summary is read instead; the permission asked for when signing in changed with it. Xero itself has not been tried, and its documentation has no example of that report.
+- Migration `20270211100030`. Rollback: `docs/rollback/2027-02-11-fin-link-cash.sql`.
+
 ## Finance Part 5: reading the accounts from Xero, the part behind the screens (02/01/2027, **not live**)
 
 - Each night the last 14 months of every connected company are read from Xero. Nothing counts until a person uses the figures; the screens for that come next, so nothing is offered yet.
@@ -21,6 +43,13 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A demo signs in to a practice Xero that says it is one. No figures are read yet: that is stage 5B.
 - When Xero no longer accepts a connection, My work asks those who can to sign in again. Disconnecting works with Finance switched off, in Settings → Integrations.
 - Nothing is switched on: both systems are off in the database, and the function `fin-accounts` is not put live. Xero itself has not been tried; its calls are written from its documentation.
+- **Fixed after an independent review (02/01/2027):**
+  - The general connection functions in Settings refuse Xero and point to Finance. Before, somebody who looks after one property could switch it on again, or remove it, without two-step sign-in.
+  - After choosing the organisation the page no longer warns that the sign-in is over.
+  - When Xero refuses an organisation (the person lost access, or it is closed), "Check now" says "Sign in again". A colleague can also sign in again while it still works.
+  - A demo that is bought leaves its practice Xero behind. An archived business keeps no key.
+  - A new key is saved up to three times, and a slow renewal goes on with the key of whoever was faster.
+  - Coming back from Xero always says what happened, also when you were signed out meanwhile. Cancelling the choice says what stays in Xero. Settings no longer shows the box to a business that never connected anything.
 - Migration `20270211100010`. Rollback: `docs/rollback/2027-02-11-fin-links.sql`.
 - Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
 

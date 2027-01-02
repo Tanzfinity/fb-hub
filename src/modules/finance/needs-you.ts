@@ -1,3 +1,5 @@
+import { mayDo } from "./link-compare";
+import type { ReadMonth, Waiting } from "./link-read";
 import { againstOf, groupOf, type OverviewKey } from "./overview";
 import type { PlView } from "./profit-loss";
 
@@ -36,4 +38,47 @@ export function needsYou(places: NeedsPlace[], from: number): { list: Need[]; mo
     )
     .sort((a, b) => b.pence - a.pence);
   return { list: all.slice(0, MOST), more: Math.max(0, all.length - MOST) };
+}
+
+export type AccountsNeed = {
+  kind: "figures" | "unmatched";
+  link: string;
+  company: string;
+  /** The newest. */
+  month: string;
+  /** How many more months. */
+  more: number;
+};
+/**
+ * New figures that a person has to look at, and accounts in use without a line. Only months that have ended: the one that runs
+ * is different every day. Without pay access there are no months, so nothing is said.
+ */
+export function accountsNeeds(w: Waiting | null, now: string): AccountsNeed[] {
+  return (w?.links ?? []).flatMap((l) => {
+    const ended = (l.months ?? []).filter((m) => m.month < now);
+    const need = (kind: AccountsNeed["kind"], list: ReadMonth[]): AccountsNeed[] => {
+      const months = list.map((m) => m.month).sort();
+      return months.length
+        ? [
+            {
+              kind,
+              link: l.link,
+              company: l.company_name,
+              month: months.at(-1)!,
+              more: months.length - 1,
+            },
+          ]
+        : [];
+    };
+    return [
+      ...need(
+        "figures",
+        ended.filter((m) => mayDo(l, m) === "use"),
+      ),
+      ...need(
+        "unmatched",
+        ended.filter((m) => mayDo(l, m) === "match" && m.parts.some((p) => p.not_matched > 0)),
+      ),
+    ];
+  });
 }

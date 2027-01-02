@@ -8,8 +8,10 @@
 --  * private.fin_links: one line for a company and the organisation it is joined to. One live line for a company, and one for an organisation of Xero in
 --    the whole of Taventra Hub: whoever asks for it again is not told where it is. A practice organisation is the same in every demo.
 --  * The key of a link is in the Vault and nowhere else; a practice link has none. It changes at every use, so one worker at a time may renew it, for
---    60 seconds. It goes when the link ends, when the connection is removed in Settings, and when the business or the person who signed in is deleted
---    (the business then signs in again). Triggers do that, so no way of ending forgets it.
+--    60 seconds. It goes when the link ends, when the line of the connection goes, when the business is archived or deleted, and when the person who
+--    signed in is deleted (the business then signs in again). Triggers do that, so no way of ending forgets it. A suspended business keeps it, unused.
+--  * A demo that is bought is a real business: its practice links end and nothing of the practice stays switched on.
+--  * The general functions for connections (Settings) refuse these two systems: they ask neither Finance, the whole business nor two-step sign-in.
 --  * private.fin_link_off() is the one answer to "is this switched on?": platform, system, practice, business archived, Finance, the business's own switch.
 --    It is asked before a start, when somebody comes back, before every key and before every check.
 --  * Ending asks for none of these: a business that has switched Finance off can still disconnect.
@@ -158,6 +160,28 @@ $$;
 create trigger memberships_fin_links_left after update of deleted_at on public.memberships for each row when (new.deleted_at is not null and old.deleted_at is null) execute function private.tg_fin_link_member_gone();
 create trigger memberships_fin_links_gone after delete on public.memberships for each row execute function private.tg_fin_link_member_gone();
 
+-- A demo that is bought leaves the practice behind. A business that is archived keeps no key: if it comes back, it signs in again.
+create function private.tg_fin_link_business()
+returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if old.is_demo and not new.is_demo then
+    delete from private.fin_link_starts s where s.organisation_id = new.id and s.provider = 'mock_xero';
+    update private.fin_links l set status = 'disconnected', ended_at = now(), updated_at = clock_timestamp()
+    where l.organisation_id = new.id and l.provider = 'mock_xero' and l.status <> 'disconnected';
+    delete from public.integration_connections c where c.organisation_id = new.id and c.provider = 'mock_xero';
+  end if;
+  if new.archived_at is not null and old.archived_at is null then
+    delete from private.fin_link_starts s where s.organisation_id = new.id;
+    update private.fin_links l set status = 'sign_in_again', lost_at = now(), updated_at = clock_timestamp()
+    where l.organisation_id = new.id and l.status = 'connected' and l.key_secret_id is not null;
+  end if;
+  return null;
+end;
+$$;
+create trigger organisations_fin_links after update of is_demo, archived_at on public.organisations for each row
+  when (old.is_demo and not new.is_demo or new.archived_at is not null and old.archived_at is null) execute function private.tg_fin_link_business();
+
 -- Why nothing may be asked of this system for this business now; null: it may.
 create function private.fin_link_off(p_org uuid, p_provider text)
 returns text
@@ -291,7 +315,8 @@ declare s private.fin_link_starts;
 begin
   perform private.require_fin_links(p_org);
   select * into s from private.fin_link_starts x where x.id = p_start and x.organisation_id = p_org and x.user_id = (select auth.uid()) for update;
-  if s.id is null or s.found is null or s.chosen_at is not null or s.used_at < now() - interval '30 minutes' then
+  if s.chosen_at is not null then raise exception 'An organisation has been chosen already with this sign-in.' using errcode = '22023', hint = 'fin_link_chosen'; end if;
+  if s.id is null or s.found is null or s.used_at < now() - interval '30 minutes' then
     raise exception 'This sign-in is over. Connect again.' using errcode = '22023', hint = 'fin_link_over';
   end if;
   return s;
@@ -549,8 +574,31 @@ $q$);
   execute v;
 end $p$;
 
+-- The general functions for connections: these two belong to Finance ----------------------------------------------------------------------------------
+do $p$
+declare s text; v text;
+begin
+  -- every one that changes a connection asks this first; who may not manage it is told that, and nothing of this
+  s := pg_get_functiondef('private.require_integration_connection(uuid)'::regprocedure);
+  v := replace(s, E'  return v;\n', $q$  if v.provider in ('xero', 'mock_xero') then
+    raise exception 'This connection is managed in Finance: Settings, then Xero.' using errcode = 'P0001', hint = 'fin_link_finance';
+  end if;
+  return v;
+$q$);
+  if v = s then raise exception 'require_integration_connection has changed: read it again.'; end if;
+  execute v;
+  s := pg_get_functiondef('public.integration_save_connection(uuid,uuid,text,jsonb)'::regprocedure);
+  v := replace(s, E'  if v_kind is null then\n', $q$  if p_provider in ('xero', 'mock_xero') then
+    raise exception 'This connection is managed in Finance: Settings, then Xero.' using errcode = 'P0001', hint = 'fin_link_finance';
+  end if;
+  if v_kind is null then
+$q$);
+  if v = s then raise exception 'integration_save_connection has changed: read it again.'; end if;
+  execute v;
+end $p$;
+
 -- by name: public.fin_link_bill (a bill and its delivery) is not one of these
-revoke all on function private.tg_fin_link_side(), private.tg_fin_link_rules(), private.tg_fin_link_key_gone(), private.tg_fin_link_member_gone(), private.fin_link_off(uuid, text), private.fin_link_off_words(text, text),
+revoke all on function private.tg_fin_link_side(), private.tg_fin_link_rules(), private.tg_fin_link_key_gone(), private.tg_fin_link_member_gone(), private.tg_fin_link_business(), private.fin_link_off(uuid, text), private.fin_link_off_words(text, text),
   private.fin_link_check_on(uuid, text), private.fin_links_can(uuid), private.require_fin_links(uuid), private.require_fin_link(uuid, uuid), private.fin_link_waiting_start(uuid, uuid), private.fin_link_checks_a_day(),
   private.fin_link_tidy() from public, anon, authenticated, service_role;
 revoke all on function public.fin_link_start(uuid, uuid, text), public.fin_link_found(uuid, uuid), public.fin_link_choose(uuid, uuid, text), public.fin_links(uuid), public.fin_link_options(uuid, uuid, text, jsonb),

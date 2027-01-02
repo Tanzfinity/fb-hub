@@ -1,0 +1,27 @@
+import type { CompanyLink } from "./links";
+
+export type MoneyNotice =
+  | "signInBank"
+  | "signInBills"
+  | "signInBoth"
+  | "bankPermission"
+  | "bankUnreadable"
+  | "billsPermission"
+  | "billsUnreadable";
+
+/** What keeps the balances and the bills away. Signing in comes first: until then nothing else of it can be put right. */
+export function moneyNotices(l: CompanyLink): MoneyNotice[] {
+  const lacks = new Set(l.sign_in_for);
+  const notices: MoneyNotice[] = [];
+  if (lacks.size > 1) notices.push("signInBoth");
+  else if (lacks.has("bank")) notices.push("signInBank");
+  else if (lacks.has("bills")) notices.push("signInBills");
+  if (l.reads_bank && l.bank_problem && !lacks.has("bank"))
+    notices.push(l.bank_problem === "permission" ? "bankPermission" : "bankUnreadable");
+  if (l.bills_in === "provider" && l.bills_problem && !lacks.has("bills"))
+    notices.push(l.bills_problem === "permission" ? "billsPermission" : "billsUnreadable");
+  return notices;
+}
+
+/** A company whose bills are kept in its accounting software (public.fin_bills_kept). */
+export type KeptBills = { company: string; name: string; from: string };

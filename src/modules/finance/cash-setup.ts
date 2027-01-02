@@ -38,6 +38,8 @@ export type BankAccount = {
   overdraft_pence: number;
   on_day: string | null;
   pence: number | null;
+  /** Where the balance was read; null: it was typed. */
+  from: "xero" | null;
 };
 export type CashPlan = {
   id: string;
@@ -57,6 +59,8 @@ export type CashSetup = {
   accounts: BankAccount[];
   /** null: some account has no balance for the newest day, or there is none. */
   balance: { on_day: string; pence: number; has_day: boolean; overdraft: number } | null;
+  /** Every account of that balance was read there; null: one or more were typed. */
+  balance_from: "xero" | null;
   plans: CashPlan[];
   today: string;
   /** Who wrote their own tips down in Money held: some properties, all of several, or the only one (then the newest amount counts). */
