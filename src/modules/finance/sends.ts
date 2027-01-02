@@ -154,7 +154,10 @@ export type SendWord =
   | "byHand"
   | "gone";
 export function wordOf(s: Sending, needs: boolean): SendWord {
-  if (needs || s.state === "needs_you") return "needsYou";
+  // with sending off there is nothing to answer, except for one that may be there
+  if (needs || (s.state === "needs_you" && (s.sending_on || s.reason === "lost")))
+    return "needsYou";
+  if (s.state === "needs_you") return "notSent";
   if (s.state === "none") return s.block === null ? "waiting" : "notSent";
   if (s.state === "waiting") return s.block === null ? "waiting" : "notSent";
   if (s.state === "removed") return s.reason === "by_hand" ? "byHand" : "gone";

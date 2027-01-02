@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: approved bills go to Xero as drafts, and what happens there comes back (02/01/2027, **not live**)
+
+- **Settings → Xero → Send approved bills to Xero**, for each company, from a day that a person chooses. Off at first. A bill goes once it is approved, as a **draft**; Taventra Hub never approves or pays anything in Xero. It can't be on while the bills of that company are entered in Xero.
+- A business without approval, and bills from before the day, go only when a person presses "Send to Xero" on the bill or on a ticked list. Wages and what comes with them never go by themselves and are in no list: only somebody who sees pay can send one, from its own page.
+- **What goes:** supplier, number, dates, the amount without VAT and the VAT on the matched account, the part of the business, and the photos (ten for each bill, 10 MB each). Never the note, who approved it or a person's name.
+- **To the penny or not at all.** A rounding line of up to 10p is used where Xero works out the VAT differently. Anything that can't go exactly says why in a sentence and waits for a person.
+- **Never twice:** each bill carries a mark of our own, and after a lost answer the bill is looked for before anything else. If it can't be found after ten minutes, a person decides. One that somebody typed in Xero already is joined when supplier, number, day and total are the same; one that is only similar is asked about.
+- **"This bill in Xero"** on the page of a bill, and **"Bills and Xero"** under Bills: draft, approved, paid, or what needs somebody. "Open in Xero" opens the bill there. What needs a person is in My work as well.
+- **A payment recorded in Xero** becomes one payment here, "Recorded in Xero", also in parts. One that was marked as paid here already counts once: "Paid here and in Xero". Removed there, it is taken back here with that reason. "Mark as paid" asks "Is it recorded in Xero as well?" for a bill that is there.
+- **Where the two disagree** both sides are shown and a person puts one right or says "I have looked at it". A bill voided here takes its draft in Xero away, but never one that was approved, paid or changed there.
+- After disconnecting, the bill, the list to pay and the cash flow say since when nobody reads these bills.
+- Migration `20270211100040`. Rollback: `docs/rollback/2027-02-11-fin-link-sends.sql`. Xero itself has not been tried.
+
 ## Finance Part 5: match the accounts and check the figures from Xero (02/01/2027, **not live**)
 
 - **Set-up → Xero:** for each company, choose how Xero splits its accounts: by property (a tracking category), everything at one property, or the whole company. "Read now" reads the last 14 months, at most once every 10 minutes and 10 times a day.

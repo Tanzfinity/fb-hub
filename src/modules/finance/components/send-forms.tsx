@@ -54,7 +54,7 @@ export function SendAnswerForm({
   return (
     <ActionForm action={answerSend} className="gap-4">
       <Hidden values={{ orgSlug, bill, seen }} />
-      <Choices name="answer" legend={legend} options={options} className="" />
+      <Choices name="answer" legend={legend} options={options} className="max-w-xl" />
       <SubmitButton size="md" className="self-start">
         {t("saveAnswer")}
       </SubmitButton>

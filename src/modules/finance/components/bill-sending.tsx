@@ -121,6 +121,7 @@ function said(t: T, s: BillSending, voided: boolean, paidHere: boolean): string[
   const lines: string[] = [];
   if (s.state === "none" || s.state === "waiting")
     lines.push(s.block ? t(`block.${s.block}`) : t("onItsWay"));
+  if (s.state === "needs_you" && !s.sending_on) lines.push(t("block.off"));
   if (s.state === "removed") lines.push(t(s.reason === "by_hand" ? "byHandSaid" : "goneVoid"));
   if (s.state === "sent") {
     const there = s.status !== "voided" && s.status !== "deleted";

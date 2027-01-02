@@ -77,6 +77,8 @@ describe("one word", () => {
     [{ status: "paid" }, true, "needsYou"],
     [{ status: "voided" }, false, "deleted"],
     [{ state: "needs_you", reason: "same", status: null }, false, "needsYou"],
+    [{ state: "needs_you", reason: "same", status: null, sending_on: false }, false, "notSent"],
+    [{ state: "needs_you", reason: "lost", status: null, sending_on: false }, false, "needsYou"],
     [{ state: "waiting", status: null }, false, "waiting"],
     [{ state: "waiting", status: null, block: "not_approved" }, false, "notSent"],
     [{ state: "none", status: null }, false, "waiting"],

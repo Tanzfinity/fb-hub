@@ -198,13 +198,15 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 - VAT must equal the bill to the penny. If Xero's rounding differs, use its rounding line up to 10p; above that, "Needs you".
 - A change here after sending never overwrites Xero. The screen says what differs and links to the bill in Xero.
 
-- [ ] Failing suite: S1 not approved, voided, wages, another company: not sent; S2 two workers and one bill send once; S3 a time-out followed by a new try finds the first one; S4 a voided bill removes a draft in Xero but never an approved one, which says "Needs you"; S5 a date in Xero's locked period is "Needs you" before any call; S6 a supplier whose name is close to one in Xero asks once, then remembers; S7 credit notes go as credit notes; S8 switched off means nothing is queued, and switching on asks from which date.
-- [ ] Commit.
+- [x] Failing suite: S1 not approved, voided, wages, another company: not sent; S2 two workers and one bill send once; S3 a time-out followed by a new try finds the first one; S4 a voided bill removes a draft in Xero but never an approved one, which says "Needs you"; S5 a date in Xero's locked period is "Needs you" before any call; S6 a supplier whose name is close to one in Xero asks once, then remembers; S7 credit notes go as credit notes; S8 switched off means nothing is queued, and switching on asks from which date.
+- [x] Commit.
 
 ### Task 8: What happened in Xero comes back
 
-- [ ] Failing suite (same file): B1 a payment recorded in Xero becomes one payment in Taventra, method "Xero", once; B2 part payments; B3 a payment removed in Xero is reversed here with that reason; B4 a bill already marked paid here gets no second payment and shows "Paid here and in Xero"; B5 a draft deleted in Xero says so and can be sent again; B6 while bills are sent to Xero, "Mark as paid" asks "Is it recorded in Xero as well?".
-- [ ] Read with the nightly run, changed bills only. No webhooks: one read a night is enough and opens no public address. Build drawing 3. Browser checks. Commit. **Review; pictures to the owner.**
+- [x] Failing suite (same file): B1 a payment recorded in Xero becomes one payment in Taventra, method "Xero", once; B2 part payments; B3 a payment removed in Xero is reversed here with that reason; B4 a bill already marked paid here gets no second payment and shows "Paid here and in Xero"; B5 a draft deleted in Xero says so and can be sent again; B6 while bills are sent to Xero, "Mark as paid" asks "Is it recorded in Xero as well?".
+- [x] Read with the nightly run, changed bills only. No webhooks: one read a night is enough and opens no public address. Build drawing 3. Browser checks. Commit. **Review; pictures to the owner.**
+
+**Built on 02/01/2027, not live.** The rules are in `src/core/integrations/accounts/send.ts`, the round in `supabase/functions/_shared/fin-accounts/send.ts`, the screens in `src/modules/finance/sends.ts`, `send-actions.ts` and `components/bill-sending.tsx`, `bills-in-xero.tsx`, `link-send.tsx`. Pictures `5c-*.webp`. Different from the plan: the department split is not sent, because a connection knows one split and it is by property; equipment and building work is added in Xero by a person; wages are in no list to tick. The owner has still to see the pictures.
 
 ### Task 9: Example month, help and documents
 

@@ -23,6 +23,7 @@ export async function BillsInXero({
   const { counts: n, rows } = sends;
   const why = (r: SendRow): string | null => {
     if (r.pay || r.problem_pay) return t("payLook");
+    if (r.state === "needs_you" && !r.sending_on && r.reason !== "lost") return null;
     if (r.state === "needs_you")
       return t(
         `askShort.${
@@ -93,7 +94,7 @@ export async function BillsInXero({
         {await SendsUnread({ sends })}
         <p className="text-muted-foreground text-sm">
           {t("never")}
-          {sends.on ? "" : ` ${t("offNote")}`}
+          {sends.on || sends.unread ? "" : ` ${t("offNote")}`}
         </p>
       </BoxBody>
       {sends.to_send.length ? (
