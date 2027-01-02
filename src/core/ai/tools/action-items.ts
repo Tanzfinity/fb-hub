@@ -49,6 +49,15 @@ export const MASKED_ACTION_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Kinds that come from a company's accounting software. Xero's terms don't allow its data to be used for AI, so nothing of it is
+ * ever read to the assistant, not even how many there are. Every AI feature that reads the Action Centre leaves these out first.
+ */
+export const NOT_FOR_AI_KINDS: ReadonlySet<string> = new Set([
+  "accounts_sign_in",
+  "bill_in_accounts",
+]);
+
+/**
  * The person's open Action Centre items, optionally only the given kinds and one property
  * (items with no property, business-wide ones, are kept). At most 10 items are returned, most
  * urgent first; the counts cover all of them.
@@ -64,6 +73,7 @@ export async function readActionItems(
   ) as unknown as ActionRow[];
   const now = Date.now();
   const items = rows
+    .filter((i) => !NOT_FOR_AI_KINDS.has(i.kind))
     .filter((i) => !kinds || kinds.has(i.kind))
     .filter((i) => !loc || !i.location_id || i.location_id === loc)
     .filter((i) => !i.snoozed_until || Date.parse(i.snoozed_until) <= now)

@@ -70,7 +70,9 @@ begin
   if before -> 'balance' is distinct from after -> 'balance' or before -> 'gaps' is distinct from after -> 'gaps' then v := v || ' ' || (before -> 'balance')::text || (before -> 'gaps')::text || ' → ' || (after -> 'balance')::text || (after -> 'gaps')::text; end if;
   select z.* into v_bill from private.fin_bills z join private.fin_bill_payments p on p.bill_id = z.id and p.method = 'xero' where z.organisation_id = o;
   if pg_temp.gone(before -> 'owed', after -> 'owed') is distinct from v_bill.supplier_name || ' ' || v_bill.bill_date || ' ' || v_bill.net_pence + v_bill.vat_pence or pg_temp.gone(after -> 'owed', before -> 'owed') <> 'nothing' then v := v || ' owed: ' || pg_temp.gone(before -> 'owed', after -> 'owed') || ' → ' || pg_temp.gone(after -> 'owed', before -> 'owed'); end if;
-  if pg_temp.gone(before -> 'moves', after -> 'moves') !~ ('^bill ' || v_bill.supplier_name || ' \S+ -' || v_bill.net_pence + v_bill.vat_pence || ' \S+$') or pg_temp.gone(after -> 'moves', before -> 'moves') <> 'nothing' then v := v || ' cash flow: ' || pg_temp.gone(before -> 'moves', after -> 'moves') || ' → ' || pg_temp.gone(after -> 'moves', before -> 'moves'); end if;
+  if pg_temp.gone(before -> 'moves', after -> 'moves') !~ ('^bill ' || v_bill.supplier_name || ' \S+ -' || v_bill.net_pence + v_bill.vat_pence || ' \S+$') 
+    -- in the first days of a month: a month closed on accounts can still lack a bill here, so what its budget has more is expected (private.fin_cash_moves)
+    or not (pg_temp.gone(after -> 'moves', before -> 'moves') = 'nothing' or extract(day from private.org_today(o)) <= 3 and pg_temp.gone(after -> 'moves', before -> 'moves') ~ '^budget [^|]+(\| budget [^|]+)*$') then v := v || ' cash flow: ' || pg_temp.gone(before -> 'moves', after -> 'moves') || ' → ' || pg_temp.gone(after -> 'moves', before -> 'moves'); end if;
   if v = '' then passed := passed + 1; else fails := fails || ('4' || v); end if;
 
   -- 5 the bank is read; five bills, one in each state

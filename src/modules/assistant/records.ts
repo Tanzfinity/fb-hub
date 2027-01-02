@@ -1,6 +1,7 @@
 import "server-only";
 import type { Supabase } from "@/core/server-action";
 import type { Workspace } from "@/core/tenancy";
+import { NOT_FOR_AI_KINDS } from "@/core/ai/tools/action-items";
 import type { CopilotTopic } from "./constants";
 import { loaded } from "@/lib/supabase/loaded";
 
@@ -55,6 +56,7 @@ export async function loadCopilotRecords(
     (async () => {
       const { data } = await loaded(supabase.rpc("action_items", { p_organisation_id: org }));
       const items = ((data ?? []) as AttentionItem[] & { location_id?: string | null }[])
+        .filter((i) => !NOT_FOR_AI_KINDS.has(i.kind))
         .filter(
           (i) =>
             !locationId ||

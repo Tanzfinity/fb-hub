@@ -72,4 +72,13 @@ describe("loadCopilotRecords attention order", () => {
       "incident_open:c",
     ]);
   });
+
+  it("leaves out what comes from a company's accounting software", async () => {
+    const rows = [
+      row("accounts_sign_in", "x", 1),
+      row("bill_in_accounts", "y"),
+      row("task_overdue", "a"),
+    ];
+    expect(await attention(rows)).toEqual(["task_overdue:a"]);
+  });
 });

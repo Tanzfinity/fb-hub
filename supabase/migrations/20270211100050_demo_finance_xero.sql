@@ -10,6 +10,8 @@
 --      stock, which was an estimate without a count, is now as the accounts say, and a line of £0.00 is not in accounts.
 --    - both bank balances of today are read instead of typed: the same amounts on the same day.
 --    - one bill of last month (Cleaning materials, Oakmere Brasserie) is paid, because it was paid in the practice Xero. It is no longer owed, and not in the cash flow.
+--    - a demo that is built in the first days of some months expects a few hundred pounds more to go out: a month closed on accounts can still lack a bill here, so the
+--      cash flow also expects what its budget has more than what was entered. That is how Finance works for everybody.
 
 alter table private.fin_links add column practice_books jsonb check (practice_books is null or (provider = 'mock_xero' and jsonb_typeof(practice_books) = 'object'));
 comment on column private.fin_links.practice_books is 'Only of an example business: what its practice Xero answers (PracticeBooks in src/core/integrations/accounts/mock-xero.ts). Never of a real one.';
