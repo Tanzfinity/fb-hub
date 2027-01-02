@@ -50,7 +50,7 @@ const budgets = (g: MenuGate) =>
   g.modules.has("finance") && any(g, "finance.view", "finance.budget", "finance.approve_budget");
 const capex = (g: MenuGate) =>
   g.modules.has("finance") && any(g, "finance.view", "finance.capex", "finance.approve_capex");
-/** Set-up holds them (owner, 27/12/2026). */
+/** Finance settings holds them (owner, 27/12/2026). */
 const FINANCE_SETUP = [
   { key: "financeSales", path: "/finance/sales" },
   { key: "financeImport", path: "/finance/import" },
@@ -719,7 +719,7 @@ export function pagesOnce(input: {
       const label = own.find((q) => q.href === p.href)?.label;
       return label ? { ...p, label } : p;
     }),
-    // The page inside Set-up has its own name; the menu's entry may open the same address.
+    // The page inside Finance settings has its own name; the menu's entry may open the same address.
     ...own.flatMap((p) => [...(p.inside ?? []), p]),
     ...settings.filter((p) => !p.external),
   ].filter((p, i, all) => all.findIndex((q) => q.href === p.href) === i);

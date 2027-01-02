@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "@/components/ui/link";
+import { DateSteps } from "@/components/ui/date-steps";
 import { Alert } from "@/components/ui/feedback";
+import { londonToday } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { loadCalendarMonth } from "./actions";
 import { shiftMonth } from "./format";
@@ -59,7 +59,13 @@ export function CalendarMonth({
   /** Other query parameters to keep on the month links. */
   query: Record<string, string>;
   weekdays: { short: string; long: string }[];
-  labels: { previous: string; next: string; loading: string; loadFailed: string };
+  labels: {
+    previous: string;
+    next: string;
+    thisMonth: string;
+    loading: string;
+    loadFailed: string;
+  };
 }) {
   const [state, setState] = React.useState({ from: initial, view: initial, error: false });
   const [pending, setPending] = React.useState(false);
@@ -74,6 +80,7 @@ export function CalendarMonth({
     latest.current += 1;
   }, [initial]);
   const { view, error } = state;
+  const thisMonth = londonToday().slice(0, 7);
 
   const href = (m: string) => {
     const q = new URLSearchParams({ ...query, month: m });
@@ -103,26 +110,23 @@ export function CalendarMonth({
   };
   const prev = shiftMonth(view.month, -1);
   const next = shiftMonth(view.month, 1);
-  const navClass =
-    "text-muted-foreground hover:bg-surface-muted flex size-11 items-center justify-center rounded-md";
 
   return (
     <>
       {view.failed || error ? <Alert tone="warning">{labels.loadFailed}</Alert> : null}
-      <div className="flex items-center justify-between md:w-[calc((100%-1.25rem)*1.35/2.35)]">
-        <Link
-          href={href(prev)}
-          aria-label={labels.previous}
-          onClick={go(prev)}
-          className={navClass}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </Link>
-        <h3 className="text-sm font-bold">{view.title}</h3>
-        <Link href={href(next)} aria-label={labels.next} onClick={go(next)} className={navClass}>
-          <ChevronRight className="size-4" aria-hidden />
-        </Link>
-      </div>
+      <DateSteps
+        as="h3"
+        className="text-sm"
+        previous={{ href: href(prev), label: labels.previous, onClick: go(prev) }}
+        next={{ href: href(next), label: labels.next, onClick: go(next) }}
+        now={
+          view.month === thisMonth
+            ? null
+            : { href: href(thisMonth), label: labels.thisMonth, onClick: go(thisMonth) }
+        }
+      >
+        {view.title}
+      </DateSteps>
       <p role="status" className="sr-only">
         {pending ? labels.loading : ""}
       </p>

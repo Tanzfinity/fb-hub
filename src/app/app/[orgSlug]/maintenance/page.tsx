@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime, londonToday } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
@@ -72,7 +72,7 @@ export default async function MaintenancePage({
   const [{ data: jobs, error: jobsError }, people, { data: locations }, { data: assets }] =
     await Promise.all([
       query,
-      listPeople(ws),
+      listPeopleEver(ws),
       loaded(
         supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id),
       ),

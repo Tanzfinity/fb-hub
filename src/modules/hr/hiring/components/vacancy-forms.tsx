@@ -45,7 +45,7 @@ export function VacancyForm({
   const at = v ? (v.department_id ? `${v.location_id}/${v.department_id}` : v.location_id) : "";
   const listed = jobs.some((j) => j.id === v?.position_id);
   return (
-    <ActionForm action={saveVacancy} errorInView className="md:max-w-3xl">
+    <ActionForm action={saveVacancy} className="md:max-w-3xl">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={v?.id ?? ""} />
       <input type="hidden" name="seen" value={v?.version ?? ""} />

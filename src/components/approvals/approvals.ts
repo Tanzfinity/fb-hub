@@ -46,7 +46,7 @@ export type Approvals = {
     id: string;
     shiftLabel: string;
     locationId: string;
-    authorId: string;
+    authorId: string | null;
     submittedAt: string;
   }[];
   issues: {

@@ -757,7 +757,7 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
       cells: [
         stamp(s.submitted_at),
         s.category ?? t("allCategories"),
-        names(s.submitted_by),
+        names(s.submitted_by, Boolean(s.submitted_at)),
         s.items_counted ?? 0,
         missing,
         t(`status.${s.status}`),
@@ -774,7 +774,7 @@ export async function buildStock(ctx: BuildContext): Promise<ReportFile> {
         signed && Number(m.quantity_change) > 0 ? `+${qty(m)}` : signed ? `−${qty(m)}` : qty(m),
         m.reason ? t(`reason.${m.reason}`) : "",
         m.note ?? "",
-        names(m.recorded_by),
+        names(m.recorded_by, true),
       ],
       bad: bad ? [2] : undefined,
     };
@@ -930,7 +930,14 @@ export async function buildSpa(ctx: BuildContext): Promise<ReportFile> {
           .eq("organisation_id", org)
           .in("location_id", ids)
       : Promise.resolve(none),
-    supabase.from("memberships").select("id, user_id").eq("organisation_id", org),
+    fetchAll<{ id: string; user_id: string }>((a, b) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", org)
+        .order("id")
+        .range(a, b),
+    ),
     nameLookup(ctx),
     ids.length
       ? supabase.rpc("spa_booking_summary", {

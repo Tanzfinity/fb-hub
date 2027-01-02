@@ -1,3 +1,4 @@
+import { tellStuck } from "@/lib/stuck";
 import type { PageFile } from "./bill-pages";
 
 /**
@@ -47,7 +48,8 @@ export async function sendBill(
     const said = await hand(bill, paths);
     if (said.ok) return { state: "sent" };
     return said.retry ? { state: "later" } : { state: "refused", message: said.message ?? "" };
-  } catch {
+  } catch (error) {
+    tellStuck(error);
     return { state: "later" };
   }
 }

@@ -34,7 +34,7 @@ test("a demo opens without two-step sign-in, a real business asks", async ({ bro
   const demo = await as(browser, "owner");
   for (const [to, title] of [
     ["/staff/pay", "Pay & payroll"],
-    ["/staff/hr-setup", "HR set-up"],
+    ["/staff/hr-setup", "HR settings"],
     ["/finance", "Finance overview"],
   ]) {
     await demo.open(to);
@@ -69,7 +69,7 @@ const SWITCHES = [
     done: "Switched off. New vacancies open without an approval now.",
   },
 ];
-/** The box of an approval in HR set-up, switched on first when it is off (one person does that). */
+/** The box of an approval in HR settings, switched on first when it is off (one person does that). */
 async function approval(page: Page, s: (typeof SWITCHES)[number]) {
   const box = page.getByRole("region", { name: s.on });
   const turnOn = page.getByRole("checkbox", { name: s.tick });
@@ -78,7 +78,7 @@ async function approval(page: Page, s: (typeof SWITCHES)[number]) {
     await turnOn.check({ force: true });
     await page.locator("form", { has: turnOn }).getByRole("button", { name: "Save" }).click();
   }
-  await expect(box.getByText(/Only people who can open HR set-up/)).toBeVisible();
+  await expect(box.getByText(/Only people who can open HR settings/)).toBeVisible();
   return { box, turnOn };
 }
 

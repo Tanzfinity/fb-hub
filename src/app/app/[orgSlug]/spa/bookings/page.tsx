@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import { OtherPropertyLine } from "@/components/other-property-line";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DaySteps } from "@/components/ui/date-steps";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select } from "@/components/ui/form-controls";
-import Link from "@/components/ui/link";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { formatPence } from "@/core/money";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, londonToday } from "@/core/time";
+import { formatDate, londonToday } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import { BOOKING_WORDS, bookingWord, WORD_TONE } from "@/modules/spa/booking";
 import { BookingStatusButtons } from "@/modules/spa/components/booking-forms";
@@ -71,8 +71,6 @@ export default async function SpaBookingsPage({
   ]);
   const treatmentName = new Map(setup.treatments.map((tr) => [tr.id, tr.name]));
   const failed = list.failed || setup.failed;
-  const linkClass =
-    "text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline";
 
   return (
     <div className="flex flex-col gap-6">
@@ -177,17 +175,8 @@ export default async function SpaBookingsPage({
           {t("show")}
         </Button>
       </form>
-      <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-x-5">
-        <Link className={linkClass} href={href(addDays(date, -1))}>
-          {t("prevDay")}
-        </Link>
-        <Link className={linkClass} href={href(today)}>
-          {t("today")}
-        </Link>
-        <Link className={linkClass} href={href(addDays(date, 1))}>
-          {t("nextDay")}
-        </Link>
-      </nav>
+      {/* The date field is in the form above, with the other choices. */}
+      <DaySteps label={t("dateNav")} day={date} today={today} href={href} name={null} />
 
       {failed ? (
         <Alert tone="danger">{ts("loadFailed")}</Alert>

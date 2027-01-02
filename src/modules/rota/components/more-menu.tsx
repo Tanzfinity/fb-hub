@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { useCloseDetails } from "@/components/ui/use-close-details";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,25 +24,7 @@ export function MoreMenu({
   panelClassName?: string;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const d = ref.current;
-      if (d?.open && !d.contains(e.target as Node)) d.open = false;
-    };
-    const onKey = (e: KeyboardEvent) => {
-      const d = ref.current;
-      if (e.key === "Escape" && d?.open) {
-        d.open = false;
-        d.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  useCloseDetails(ref);
   return (
     <details ref={ref} className="group/more relative print:hidden">
       <summary

@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchAll, fetchInChunks } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ListRow, ListRows } from "@/components/ui/list-row";
@@ -15,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HistoryPage({
   params,
+  searchParams,
 }: PageProps<"/app/[orgSlug]/checklists/history">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
@@ -22,18 +26,28 @@ export default async function HistoryPage({
   const t = await getTranslations("checklists");
   const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/checklists`;
-  const since = isoDateDaysAgo(30);
+  // The last 30 days, or one month: back to when the business started.
+  const months = monthView({
+    month: (await searchParams).month,
+    since: ws.organisation.created_at,
+    path: `${base}/history`,
+  });
+  const { month } = months;
 
   const supabase = await createClient();
   const { data: runs } = await loaded(
-    supabase
-      .from("checklist_runs")
-      .select("id, template_id, location_id, run_date, status, completed_at, completed_by")
-      .eq("organisation_id", ws.organisation.id)
-      .gte("run_date", since)
-      .order("run_date", { ascending: false })
-      .order("started_at", { ascending: false })
-      .limit(200),
+    fetchAll((a, b) => {
+      const q = supabase
+        .from("checklist_runs")
+        .select("id, template_id, location_id, run_date, status, completed_at, completed_by")
+        .eq("organisation_id", ws.organisation.id)
+        .gte("run_date", month ? month.first : isoDateDaysAgo(30));
+      return (month ? q.lt("run_date", month.after) : q)
+        .order("run_date", { ascending: false })
+        .order("started_at", { ascending: false })
+        .order("id")
+        .range(a, b);
+    }),
   );
 
   const runIds = (runs ?? []).map((r) => r.id);
@@ -55,13 +69,17 @@ export default async function HistoryPage({
     ),
     loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
     loaded(
-      runIds.length
-        ? supabase
+      fetchInChunks(runIds, 100, (ids) =>
+        fetchAll((a, b) =>
+          supabase
             .from("checklist_responses")
             .select("run_id")
-            .in("run_id", runIds)
+            .in("run_id", ids)
             .eq("is_out_of_range", true)
-        : Promise.resolve({ data: [] as { run_id: string }[] }),
+            .order("id")
+            .range(a, b),
+        ),
+      ),
     ),
     loaded(
       userIds.length
@@ -75,9 +93,9 @@ export default async function HistoryPage({
           }),
     ),
     loaded(
-      runIds.length
-        ? supabase.from("checklist_verifications").select("run_id").in("run_id", runIds)
-        : Promise.resolve({ data: [] as { run_id: string }[] }),
+      fetchInChunks(runIds, 100, (ids) =>
+        supabase.from("checklist_verifications").select("run_id").in("run_id", ids),
+      ),
     ),
   ]);
   const countersigned = new Set((verified ?? []).map((v) => v.run_id));
@@ -96,21 +114,23 @@ export default async function HistoryPage({
         title={t("history")}
         description={t("historyDescription")}
       />
+      <MonthSteps view={months} />
       {!runs?.length ? (
-        <EmptyState title={t("noHistory")} />
+        <EmptyState title={month ? tc("months.none") : t("noHistory")} />
       ) : (
-        <ListRows title={t("historyLast30")} count={runs.length}>
+        <ListRows title={month ? monthWords(month.first) : t("historyLast30")} count={runs.length}>
           {runs.map((r) => (
             <ListRow
               key={r.id}
               href={`${base}/runs/${r.id}`}
               title={name.get(r.template_id) ?? "—"}
               fullTitle
+              phoneFit
               meta={
                 <>
                   {formatDate(r.run_date)} · {site.get(r.location_id)}
                   {r.completed_at
-                    ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? "" })}`
+                    ? ` · ${t("completedAtBy", { time: formatDateTime(r.completed_at), name: person.get(r.completed_by ?? "") ?? tc("formerColleague") })}`
                     : ""}
                 </>
               }

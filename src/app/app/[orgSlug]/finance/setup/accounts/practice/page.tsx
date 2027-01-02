@@ -24,6 +24,7 @@ export default async function PracticeSignInPage({
   const [{ orgSlug }, { state }] = await Promise.all([params, searchParams]);
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("finance.links.practicePage");
+  const tl = await getTranslations("finance.links");
   const gate = await financeGate(ws, "finance.manage", {
     title: t("title"),
     next: `/app/${ws.organisation.slug}${LINKS_PATH}`,
@@ -34,7 +35,10 @@ export default async function PracticeSignInPage({
   const back = "/api/finance/accounts/return";
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <PageHeader title={t("title")} />
+      <PageHeader
+        title={t("title")}
+        back={{ href: `/app/${ws.organisation.slug}${LINKS_PATH}`, label: tl("title") }}
+      />
       <Alert tone="info" live={false}>
         {t("notXero")}
       </Alert>

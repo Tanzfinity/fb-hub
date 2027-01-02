@@ -6,7 +6,7 @@ import { Field, Input, Select } from "@/components/ui/form-controls";
 import { OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
-import { displayName, type Person } from "@/core/people";
+import { displayName } from "@/core/people";
 import { formatDate } from "@/core/time";
 import { Tick } from "@/core/visitor/tick";
 import { recordPayment, reversePayment } from "../actions";
@@ -27,7 +27,7 @@ export async function PaymentsBox({
   payments: Payment[];
   balance: number;
   paid: number;
-  people: Person[];
+  people: { userId: string; name: string }[];
   today: string;
 }) {
   const t = await getTranslations("events.invoices.payments");

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, isoToLondonLocal, londonToday } from "@/core/time";
@@ -54,15 +52,16 @@ export default async function RotaHistoryPage({
   if (!current)
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader back={{ href: base, label: tr("title") }} title={t("title")} />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
     );
   const { startIso, endIso } = weekBounds(monday);
   const supabase = await createClient();
   const org = ws.organisation.id;
-  const [team, history, publications, overrides] = await Promise.all([
+  const [team, former, history, publications, overrides] = await Promise.all([
     listTeam(ws),
+    listFormerPeople(ws),
     supabase
       .from("shift_history")
       .select(
@@ -91,8 +90,8 @@ export default async function RotaHistoryPage({
       .lte("shift_date", addDays(monday, 6))
       .order("overridden_at", { ascending: false }),
   ]);
-  const byMember = new Map(team.map((p) => [p.membershipId, p.name]));
-  const byUser = new Map(team.map((p) => [p.userId, p.name]));
+  const byMember = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
+  const byUser = new Map([...former, ...team].map((p) => [p.userId, p.name]));
   const who = (m: string | null | undefined) =>
     m ? (byMember.get(m) ?? tr("someone")) : tr("openShift");
   const when = (v: Version) =>
@@ -108,32 +107,16 @@ export default async function RotaHistoryPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("description")} />
+      <PageHeader
+        back={{ href: `${base}?week=${monday}`, label: tr("title") }}
+        title={t("title")}
+        description={t("description")}
+      />
       <LinkTabs
         label={t("title")}
         tabs={TABS.map((k) => ({ href: link(monday, k), label: t(k), active: k === tab }))}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
-        </p>
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
-        <Link
-          href={`${base}?week=${monday}`}
-          className="text-accent-text inline-flex min-h-11 items-center text-sm font-semibold hover:underline sm:ml-auto"
-        >
-          {t("back")}
-        </Link>
-      </div>
+      <WeekSteps monday={monday} thisMonday={parseWeek(undefined, londonToday())} href={link} />
       {coversWholeProperty(ws, current.id) ? null : <Alert tone="info">{td("history")}</Alert>}
 
       {tab === "edits" ? (
@@ -265,7 +248,7 @@ export default async function RotaHistoryPage({
                     </p>
                     <p>“{o.reason}”</p>
                     <p className="text-muted-foreground text-sm">
-                      {byUser.get(o.overridden_by) ?? tr("someone")} ·{" "}
+                      {byUser.get(o.overridden_by ?? "") ?? tr("someone")} ·{" "}
                       {formatDateTime(o.overridden_at)} · {t(`context.${o.context}` as never)}
                     </p>
                   </li>

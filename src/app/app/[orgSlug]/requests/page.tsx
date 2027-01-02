@@ -8,7 +8,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import Link from "@/components/ui/link";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { loadMyRequests } from "@/modules/rota/requests/data";
 import { groupMyRequests } from "@/modules/rota/requests/logic";
@@ -118,6 +118,11 @@ export default async function MyRequestsPage({
               orgSlug={slug}
               today={data.today}
               closeHref={base}
+              typesHref={
+                can(ws, "rota.manage") && can(ws, "locations.access_all")
+                  ? `/app/${slug}/rota/leave`
+                  : undefined
+              }
               leaveYear={
                 data.balance?.hasBalance ? { from: data.balance.from, to: data.balance.to } : null
               }
@@ -156,7 +161,7 @@ export default async function MyRequestsPage({
         </TintBox>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <TintBox heading="h2" title={t("yours")} count={data.requests.length} tone="peach">
           {data.requests.length === 0 ? (
             <div className="border-border border-t">

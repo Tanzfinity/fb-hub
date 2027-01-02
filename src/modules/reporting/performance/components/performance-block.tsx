@@ -16,6 +16,7 @@ import { formatPence } from "@/core/money";
 import { change } from "../compare";
 import {
   MEASURES,
+  noFigures,
   type FigureState,
   type Measure,
   type MeasureKey,
@@ -95,6 +96,8 @@ export async function PerformanceBlock({
 }) {
   const t = await getTranslations("performance");
   const showLastYear = lastYear !== undefined;
+  const nothingLastYear = Boolean(lastYear && noFigures(lastYear));
+  const yearAgo = nothingLastYear ? null : lastYear;
   const measures = MEASURES.filter((m) => states[m.key] !== "hidden");
 
   const note = (m: Measure): string | null => {
@@ -137,8 +140,10 @@ export async function PerformanceBlock({
   const changes = (m: Measure) => (
     <span className="inline-flex flex-col gap-0.5 md:items-end">
       <ChangeBadge t={t} m={m} now={current} before={previous} label={t("vsPrevious")} />
-      {showLastYear ? (
-        <ChangeBadge t={t} m={m} now={current} before={lastYear} label={t("vsLastYear")} />
+      {nothingLastYear ? (
+        <span className="text-muted-foreground text-sm">{t("noLastYear")}</span>
+      ) : showLastYear ? (
+        <ChangeBadge t={t} m={m} now={current} before={yearAgo ?? null} label={t("vsLastYear")} />
       ) : null}
     </span>
   );
@@ -190,7 +195,7 @@ export async function PerformanceBlock({
                         </TableCell>
                         {showLastYear ? (
                           <TableCell className="text-muted-foreground text-right tabular-nums">
-                            {value(m, lastYear ?? null) ?? dash}
+                            {value(m, yearAgo ?? null) ?? dash}
                           </TableCell>
                         ) : null}
                         <TableCell className="text-right">{changes(m)}</TableCell>
@@ -220,7 +225,7 @@ export async function PerformanceBlock({
                   <p className="text-muted-foreground text-sm tabular-nums">
                     {t("cols.previous")}: {value(m, previous) ?? "—"}
                     {showLastYear
-                      ? ` · ${t("cols.lastYear")}: ${value(m, lastYear ?? null) ?? "—"}`
+                      ? ` · ${t("cols.lastYear")}: ${value(m, yearAgo ?? null) ?? "—"}`
                       : ""}
                   </p>
                   {x ? <p className="text-muted-foreground text-sm">{x}</p> : null}

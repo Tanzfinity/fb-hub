@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
-import { PreviousNext } from "@/components/ui/previous-next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Button } from "@/components/ui/button";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { TintBox } from "@/components/ui/tint-box";
@@ -31,7 +31,7 @@ import {
   createTimesheetsFromRota,
   reopenEntry,
 } from "@/modules/time/actions";
-import { loadTimesheetWeek } from "@/modules/time/data";
+import { loadTimesheetWeek, recentLeavers } from "@/modules/time/data";
 import { loadClockPhotos } from "@/modules/time/photo-data";
 import { seenEntry } from "@/modules/time/seen-entry";
 import { ClockPhotoStrip } from "@/modules/time/components/clock-photo-strip";
@@ -97,7 +97,7 @@ export default async function TimesheetsPage({
   // Taking back an approval needs pay access; the database asks for two-step sign-in as well.
   const mayReopen = can(ws, "pay.manage");
   const canReopen = mayReopen && twoStepOk(ws);
-  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team] =
+  const [data, rotaCost, clockedCost, fromRota, bandsRes, photos, exportsRes, team, leavers] =
     await Promise.all([
       loadTimesheetWeek(ws, current.id, monday),
       showCost ? supabase.rpc("labour_cost", costArgs) : null,
@@ -126,6 +126,7 @@ export default async function TimesheetsPage({
           })
         : null,
       listTeam(ws),
+      recentLeavers(ws, current.id),
     ]);
   const exportedAt = new Map((exportsRes?.data ?? []).map((x) => [x.entry_id, x.exported_at]));
   const youngOn = (membershipId: string, day: string) =>
@@ -228,15 +229,11 @@ export default async function TimesheetsPage({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-2 font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(addDays(monday, 6)) })}
-        </p>
-        <PreviousNext
-          previous={{ href: weekHref(keepView, addDays(monday, -7)), label: tr("previousWeek") }}
-          next={{ href: weekHref(keepView, addDays(monday, 7)), label: tr("nextWeek") }}
-        />
-      </div>
+      <WeekSteps
+        monday={monday}
+        thisMonday={parseWeek(undefined, today)}
+        href={(w) => weekHref(keepView, w)}
+      />
 
       {data.failed.any ? <Alert tone="danger">{t("loadFailed")}</Alert> : null}
 
@@ -274,6 +271,11 @@ export default async function TimesheetsPage({
                         {m.name}
                       </option>
                     ))}
+                  {leavers.map((m) => (
+                    <option key={m.membershipId} value={m.membershipId}>
+                      {t("add.left", { name: m.name, date: formatDate(m.lastDay) })}
+                    </option>
+                  ))}
                 </Select>
               </div>
               <div className="flex flex-col gap-1">

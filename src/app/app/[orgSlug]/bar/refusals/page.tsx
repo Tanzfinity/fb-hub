@@ -14,19 +14,28 @@ import { TintBox } from "@/components/ui/tint-box";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeopleEver, listTeam } from "@/core/people";
 import { FnbTabs } from "../../_hubs/fnb-tabs";
 import { ForbiddenError } from "@/core/permissions";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, isoToLondonLocal, nowMs } from "@/core/time";
-import { addRefusalNote, recordRefusal, reviewRefusal } from "@/modules/fnb/actions";
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { loaded } from "@/lib/supabase/loaded";
+import {
+  addRefusalNote,
+  recordRefusal,
+  reviewRefusal,
+  setRefusalTextMonths,
+} from "@/modules/fnb/actions";
 import { loadRefusals } from "@/modules/fnb/data";
 import {
   ID_TYPES,
   REFUSAL_AREAS,
   REFUSAL_PRODUCTS,
   REFUSAL_REASONS,
+  REFUSAL_TEXT_MONTHS,
   memberName,
 } from "@/modules/fnb/rules";
 
@@ -70,13 +79,29 @@ export default async function RefusalsPage({
   const { ws: here, limited } = workspaceAt(ws, limits, current.id);
   const view = can(here, "fnb.refusals_view");
   const now = nowMs();
-  const since = new Date(now - 30 * 24 * 60 * 60_000).toISOString();
+  // The last 30 days, or one month: back to when the business started.
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
+  const since = month ? month.from : new Date(now - 30 * 24 * 60 * 60_000).toISOString();
   const supabase = await createClient();
-  const [log, people, team] = await Promise.all([
-    loadRefusals(ws, supabase, current.id, since),
-    listPeople(ws),
+  const [log, people, team, former, setting] = await Promise.all([
+    loadRefusals(ws, supabase, current.id, since, month?.to),
+    listPeopleEver(ws),
     listTeam(ws),
+    listFormerPeople(ws),
+    loaded(
+      supabase
+        .from("organisations")
+        .select("refusal_text_months")
+        .eq("id", ws.organisation.id)
+        .single(),
+    ),
   ]);
+  const textMonths = setting.data?.refusal_text_months ?? 12;
   // The one a link names comes first, so it is never behind "Show more".
   const rows = [...log.rows].sort(
     (a, b) => Number(b.id === sp.refusal) - Number(a.id === sp.refusal),
@@ -193,16 +218,19 @@ export default async function RefusalsPage({
         </TintBox>
       ) : null}
 
+      <MonthSteps view={months} />
       <ListRows
         tone="mauve"
-        title={view ? t("refusals.list") : t("refusals.listOwn")}
+        title={month ? monthWords(month.first) : t(view ? "refusals.list" : "refusals.listOwn")}
         count={log.rows.length}
-        description={t("refusals.retention")}
+        description={t("refusals.retention", { months: textMonths })}
       >
-        {!log.failed && log.rows.length === 0 ? <EmptyState title={t("refusals.none")} /> : null}
+        {!log.failed && log.rows.length === 0 ? (
+          <EmptyState title={month ? tc("months.none") : t("refusals.none")} />
+        ) : null}
         {rows.map((r) => {
           const notes = log.notes.filter((n) => n.refusal_id === r.id);
-          const witness = memberName(team, r.witness_id);
+          const witness = memberName([...team, ...former], r.witness_id);
           const canNote = view || r.recorded_by === ws.user.id;
           return (
             <OpenRow
@@ -275,6 +303,29 @@ export default async function RefusalsPage({
           );
         })}
       </ListRows>
+
+      {can(ws, "org.manage") ? (
+        <TintBox heading="h2" title={t("refusals.keep.title")} tone="peach">
+          <BoxBody>
+            {/* Keyed on the saved value so the select shows it after the form resets. */}
+            <ActionForm key={textMonths} action={setRefusalTextMonths} className="max-w-3xl">
+              {hidden("orgSlug", slug)}
+              <Field id="ref-keep" label={t("refusals.keep.label")} hint={t("refusals.keep.hint")}>
+                <Select name="months" defaultValue={String(textMonths)}>
+                  {REFUSAL_TEXT_MONTHS.map((m) => (
+                    <option key={m} value={m}>
+                      {t("refusals.keep.months", { months: m })}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <SubmitButton size="md" variant="secondary" className="self-start">
+                {t("refusals.keep.save")}
+              </SubmitButton>
+            </ActionForm>
+          </BoxBody>
+        </TintBox>
+      ) : null}
     </div>
   );
 }

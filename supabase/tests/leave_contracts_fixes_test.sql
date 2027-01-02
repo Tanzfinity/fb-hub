@@ -357,9 +357,11 @@ begin
   if jsonb_array_length(j -> 'laterRequests') is distinct from 0 then
     raise exception 'LEAVE CONTRACTS FIXES TEST FAILED: F13 before %', j -> 'laterRequests';
   end if;
-  -- The first day of the next leave year.
+  -- In the next leave year, from its first day.
   bh := (date_trunc('year', (now() at time zone 'Europe/London')) + make_interval(months => (j ->> 'leaveYearStartMonth')::int - 1))::date;
   if bh <= (now() at time zone 'Europe/London')::date then bh := (bh + interval '1 year')::date; end if;
+  -- Their sickness above may still run into it: then the day after that.
+  bh := greatest(bh, (select max(l.ends_on) + 1 from public.leave_requests l where l.membership_id = mt));
   perform public.record_leave(org_a, mt, t_hol, bh, bh + 1);
   select f.facts into j from public.leave_entitlement_facts(org_a, array[mt]) f;
   if jsonb_array_length(j -> 'requests') <> n or jsonb_array_length(j -> 'laterRequests') <> 1

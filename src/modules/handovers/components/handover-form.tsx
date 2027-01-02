@@ -1,12 +1,12 @@
 "use client";
 
+import { FormError } from "@/components/forms/form-error";
 import { useKeptForm } from "@/components/forms/use-kept-form";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Field, Input, Select, Textarea } from "@/components/ui/form-controls";
-import { Alert } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/forms/submit-button";
 import type { ActionResult } from "@/core/action-result";
@@ -61,9 +61,7 @@ export function HandoverForm({
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="payload" value={payload} />
       {state.status === "error" && state.message ? (
-        <Alert tone="danger" key={state.at}>
-          {state.message}
-        </Alert>
+        <FormError key={state.at}>{state.message}</FormError>
       ) : null}
 
       <TintBox heading="h2" title={t("form.shiftTitle")} tone="peach">

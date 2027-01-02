@@ -194,7 +194,7 @@ export default async function PayFilePage({
             <BoxBody>
               <div className="flex flex-wrap gap-3">
                 {layout && !missing.length ? (
-                  <Button asChild>
+                  <Button asChild variant="secondary">
                     <a href={file("&columns=own")} download>
                       {t("own")}
                     </a>

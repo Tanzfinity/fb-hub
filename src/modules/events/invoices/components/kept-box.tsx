@@ -6,7 +6,7 @@ import { Field, Input } from "@/components/ui/form-controls";
 import { OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
-import { displayName, type Person } from "@/core/people";
+import { displayName } from "@/core/people";
 import { formatDate } from "@/core/time";
 import { keepDeposit, takeBackKept } from "../actions";
 import type { DepositAnswers } from "../data";
@@ -21,7 +21,7 @@ export async function KeptBox({
   orgSlug: string;
   invoiceId: string;
   answers: DepositAnswers;
-  people: Person[];
+  people: { userId: string; name: string }[];
   today: string;
 }) {
   const t = await getTranslations("events.invoices.kept");

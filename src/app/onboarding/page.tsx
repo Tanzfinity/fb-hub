@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { PagePerson } from "@/components/forms/page-person";
 import { Logo } from "@/components/brand/logo";
 import { Clock } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function OnboardingPage() {
-  await requireUser("/onboarding");
+  const user = await requireUser("/onboarding");
   const supabase = await createClient();
   const [{ data: allowed }, { data: demo }] = await Promise.all([
     loaded(supabase.rpc("can_create_organisation")),
@@ -31,6 +32,7 @@ export default async function OnboardingPage() {
       data-look="sunrise-colours"
       className="flex min-h-full flex-1 flex-col items-center px-4 py-10 sm:py-16"
     >
+      <PagePerson id={user.id} />
       <Link href="/" className="mb-8" aria-label="Taventra Hub home">
         <Logo />
       </Link>

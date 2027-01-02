@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { FinanceTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/feedback";
@@ -16,6 +17,7 @@ import { can, getWorkspace, type Workspace } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
 import { AddProperty } from "@/modules/finance/components/add-property";
 import { NothingSpentForm } from "@/modules/finance/components/nothing-spent-form";
+import { EarlierDaysByProperty } from "@/modules/finance/components/earlier-days";
 import { FootNote, MonthBar } from "@/modules/finance/components/month-bar";
 import { BusinessView } from "@/modules/finance/components/dash/business-view";
 import { MonthHead } from "@/modules/finance/components/dash/head";
@@ -175,17 +177,16 @@ export default async function FinancePage({
               <div className="flex flex-col gap-4">
                 {view === "week" ? (
                   <MonthBar
-                    title={tf("dash.week.title", { day: formatDate(monday) })}
-                    steps={{
-                      previous: {
-                        href: `${base}?view=week&week=${addDays(monday, -7)}&property=${place}`,
-                        label: tf("dash.week.previous"),
-                      },
-                      next: {
-                        href: `${base}?view=week&week=${addDays(monday, 7)}&property=${place}`,
-                        label: tf("dash.week.next"),
-                      },
-                    }}
+                    steps={
+                      <WeekSteps
+                        as="h2"
+                        monday={monday}
+                        thisMonday={mondayOf(today)}
+                        href={(w) => `${base}?view=week&week=${w}&property=${place}`}
+                      >
+                        {tf("dash.week.title", { day: formatDate(monday) })}
+                      </WeekSteps>
+                    }
                     properties={properties}
                     property={place ?? undefined}
                     hidden={{ view, week: monday }}
@@ -223,6 +224,17 @@ export default async function FinancePage({
       </div>
       <FinanceTabs ws={ws} />
       {setup.settings.set_up_at ? null : <SetupBox setup={setup} manage={manage} base={base} />}
+      {nothing ? null : (
+        // What has to be done lists the days of the month on the screen itself.
+        <Suspense key={view === "work" ? month : now} fallback={null}>
+          <EarlierDaysByProperty
+            {...{ ws, base }}
+            month={view === "work" ? month : now}
+            all={view === "work"}
+            named={setup.locations.length > 1}
+          />
+        </Suspense>
+      )}
       {nothing ? (
         setup.whole_business ? (
           <AddProperty ws={ws} />

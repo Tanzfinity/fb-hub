@@ -92,6 +92,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
+            variant="secondary"
             onClick={() =>
               saveCsv(t("linksFile"), [
                 ["Name", "Email", "Invitation link"],
@@ -152,6 +153,7 @@ export function ImportForm({ orgSlug }: { orgSlug: string }) {
           required
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={() => setChangedAt(Date.now())}
+          className="h-auto py-2 file:mr-3"
         />
       </Field>
       <SubmitButton className="self-start" variant="secondary">

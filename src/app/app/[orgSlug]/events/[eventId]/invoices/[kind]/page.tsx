@@ -101,7 +101,6 @@ export default async function WriteInvoicePage({ params, searchParams }: Props) 
           href: original ? `${p.events}/invoices/${original.id}` : p.tab,
           label: original?.number ?? p.event.title,
         }}
-        keepBack
         title={title}
       />
       {failed ? (

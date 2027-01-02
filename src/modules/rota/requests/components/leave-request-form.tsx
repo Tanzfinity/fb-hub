@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ChangeHere } from "@/components/site/change-here";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -29,6 +30,7 @@ export function LeaveRequestForm({
   types,
   defaultTypeId,
   closeHref,
+  typesHref,
   leaveYear,
 }: {
   orgSlug: string;
@@ -37,6 +39,8 @@ export function LeaveRequestForm({
   defaultTypeId: string;
   /** The page without the form: where a sent request goes, so the form closes. */
   closeHref: string;
+  /** Where the types are chosen, for whoever may choose them. */
+  typesHref?: string;
   /** The current leave year, for someone with a holiday balance. */
   leaveYear?: { from: string; to: string } | null;
 }) {
@@ -55,7 +59,14 @@ export function LeaveRequestForm({
       ? leaveYearNote({ startsOn: from, endsOn: end }, leaveYear)
       : null;
 
-  if (!types.length) return <p className="text-muted-foreground text-sm">{t("noTypes")}</p>;
+  if (!types.length)
+    return typesHref ? (
+      <ChangeHere link={t("openTypes")} href={typesHref}>
+        {t("noTypesYou")}
+      </ChangeHere>
+    ) : (
+      <p className="text-muted-foreground text-sm">{t("noTypes")}</p>
+    );
   return (
     <ActionForm
       action={requestLeave}

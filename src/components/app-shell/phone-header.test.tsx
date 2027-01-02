@@ -4,6 +4,9 @@ import { PhoneContext, PhoneHeader } from "./phone-header";
 import { PropertyName, PropertySelect } from "./shell-controls";
 
 const path = vi.hoisted(() => ({ current: "/app/x/tasks" }));
+vi.mock("@/components/forms/use-keep", () => ({
+  useKeep: () => (call: () => unknown) => call(),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => path.current,
   useSearchParams: () => new URLSearchParams(),

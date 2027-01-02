@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, useTransition } from "reac
 import { useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import { Alert } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { addDays, formatDate } from "@/core/time";
@@ -59,6 +60,7 @@ export function LeaveDialog({
   onSaved: (message: string | undefined) => void;
 }) {
   const t = useTranslations("rota.leaveWindow");
+  const keep = useKeep();
   const tw = useTranslations("rota.weekdays");
   const ref = useRef<HTMLDialogElement>(null);
   const ids = useId();
@@ -118,7 +120,7 @@ export function LeaveDialog({
     if (duration === "multi" && until <= from) return setError(t("errors.dates"));
     if (duration === "part" && endTime <= startTime) return setError(t("errors.times"));
     start(async () => {
-      const r = await previewLeave(when());
+      const r = await keep(() => previewLeave(when()), { repeatable: true });
       if (r.status !== "success" || !r.data) return setError(r.message || t("errors.generic"));
       const p = r.data as LeavePreview;
       setPreview(p);
@@ -156,15 +158,17 @@ export function LeaveDialog({
     if (!hoursOk) return setError(t("errors.hours"));
     if (confirmMissing) return setError(t("errors.confirm"));
     start(async () => {
-      const r = await saveLeave({
-        ...when(),
-        hours: hoursNumber,
-        note: isSick ? "" : note,
-        departmentId: dept || null,
-        pending: asPending,
-        overlap: preview?.shifts.length ? overlap : "keep",
-        confirmed,
-      });
+      const r = await keep(() =>
+        saveLeave({
+          ...when(),
+          hours: hoursNumber,
+          note: isSick ? "" : note,
+          departmentId: dept || null,
+          pending: asPending,
+          overlap: preview?.shifts.length ? overlap : "keep",
+          confirmed,
+        }),
+      );
       if (r.status === "success") return setDone({ message: r.message });
       setError(r.message || t("errors.generic"));
     });

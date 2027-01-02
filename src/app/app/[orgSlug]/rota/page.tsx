@@ -96,7 +96,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   const slug = ws.organisation.slug;
   const base = `/app/${slug}/rota`;
   const today = londonToday();
-  const monday = parseWeek(sp.week, today);
+  // The day's date box sends only the day: its week follows.
+  const monday = parseWeek(sp.week ?? sp.day, today);
   const { current } = await getCurrentProperty(ws);
 
   if (!current) {
@@ -246,6 +247,8 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         twx("noData")
       ),
   };
+  /** Who can be given work: not somebody who left and still has shifts here. */
+  const pickable = allPeople.filter((p) => !p.gone);
   // View options (all in the URL so they can be shared and printed).
   const view = sp.view === "day" ? "day" : "week";
   const group =
@@ -338,7 +341,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   if (manager) {
     for (const d of days) {
       const notes: Record<string, string> = {};
-      for (const p of allPeople) {
+      for (const p of pickable) {
         const leave = onLeave(p.membershipId, d);
         const working = allWeekShifts.filter(
           (s) => s.membership_id === p.membershipId && dayOf(s.starts_at) === d,
@@ -371,7 +374,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
     );
   const assignOptions = (s: RotaShift) => {
     const day = dayOf(s.starts_at);
-    const free = allPeople.filter(
+    const free = pickable.filter(
       (p) => onLeave(p.membershipId, day)?.status !== "approved" && !overlaps(p.membershipId, s),
     );
     const inDeptTeam = (id: string) => {
@@ -498,7 +501,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
   // min-h-6: at least 24px tall to tap (WCAG 2.5.8).
   const toolLink =
     "text-primary flex min-h-6 items-center gap-2 text-xs font-semibold hover:underline";
-  const boardPerson = (p: { membershipId: string; name: string }): BoardPerson => {
+  const boardPerson = (p: { membershipId: string; name: string; gone?: boolean }): BoardPerson => {
     const profile = data.profiles.get(p.membershipId);
     const self = p.membershipId === ws.membershipId;
     return {
@@ -509,6 +512,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       contracted: manager || self ? Number(contracted.get(p.membershipId) ?? 0) || null : null,
       employmentType: manager ? (profile?.employmentType ?? null) : null,
       isSelf: self,
+      gone: p.gone,
       group: personDept(p.membershipId),
       tagIds: manager ? (tagsOf.get(p.membershipId) ?? []) : [],
       defaultDepartment:
@@ -778,8 +782,16 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
         labels={viewLabels}
       />
       <RotaNav
+        monday={monday}
         prevHref={link({ week: addDays(monday, -7), day: addDays(selectedDay, -7) })}
         nextHref={link({ week: addDays(monday, 7), day: addDays(selectedDay, 7) })}
+        nowHref={
+          monday === parseWeek(undefined, today)
+            ? null
+            : link({ week: parseWeek(undefined, today), day: today })
+        }
+        hereHref={link({})}
+        day={view === "day" ? selectedDay : null}
       />
     </>
   );
@@ -792,7 +804,6 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
       dept={deptFilter}
       group={group}
       sort={sort}
-      thisWeekHref={monday !== parseWeek(undefined, today) ? base : null}
       clockHref={
         ws.enabledModules.has("time_attendance") && can(ws, "time.clock")
           ? `/app/${slug}/clock`
@@ -1042,7 +1053,7 @@ export default async function RotaPage({ params, searchParams }: PageProps<"/app
             orgSlug={slug}
             locationId={current.id}
             days={days}
-            people={allPeople}
+            people={pickable}
             departments={data.plannable}
             requireDepartment={!data.scope.all}
             defaultDate={days.includes(today) ? today : days[0]}

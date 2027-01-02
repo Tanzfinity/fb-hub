@@ -27,6 +27,7 @@ const APPROVE: ReadonlySet<string> = new Set([
   "refusal_review",
   "spa_online_request",
   "bill_to_approve",
+  "day_unsigned",
 ]);
 
 const TEAM: ReadonlySet<string> = new Set([
@@ -34,6 +35,7 @@ const TEAM: ReadonlySet<string> = new Set([
   "qualification_missing",
   "qualification_expired",
   "new_starter_checkin",
+  "starter_papers_unchecked",
   "six_months_soon",
   "one_to_one_due",
   "clock_in_missing",

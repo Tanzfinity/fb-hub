@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "next-intl";
 import messages from "@/messages/en-GB.json";
 
-/** Letters, the union statement, HR set-up and the policy pack: the gates and fields of their server actions. The SQL suites prove the rest. */
+/** Letters, the union statement, HR settings and the policy pack: the gates and fields of their server actions. The SQL suites prove the rest. */
 const state = vi.hoisted(() => ({
   permissions: new Set<string>(),
   modules: new Set<string>(),
@@ -158,7 +158,7 @@ describe("the union statement", () => {
   });
 });
 
-describe("HR set-up", () => {
+describe("HR settings", () => {
   const f = { seen: "3", months_right_to_work: "24", now_right_to_work: "36" };
   const same = Object.fromEntries(
     ["contracts", "accidents", "cases", "changes", "surveys", "questions", "applicants"].flatMap(

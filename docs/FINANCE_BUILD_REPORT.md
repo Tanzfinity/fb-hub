@@ -49,7 +49,7 @@ Three choices from the research:
 | **Bills and regular costs** | Rent, energy, insurance and the rest | **Missing** | New: bills, approvals, payments, monthly costs |
 | Events | Event sales, deposits held, money owed | Works. A final invoice shows only what is left to pay | Add deposits back, count the sale when the event happens |
 | Spa | Treatment sales, vouchers | Prices held, not what was paid | Count completed treatments only; record voucher price paid |
-| Rooms and hotel system | Rooms sold | Counts only, no money. Deleted after 400 days | Room sales from takings or import; keep monthly totals |
+| Rooms and hotel system | Rooms sold | Counts only, no money. Kept since 20270205100010 (deleted after 400 days before) | Room sales from takings or import; keep monthly totals |
 | Repairs | Repair costs | Works, but each cost is stored twice | Count once; let the contractor's bill replace it |
 | Equipment list | Link to CAPEX | No price or life | New purchase record linked to the item |
 | Guest refunds and gifts | Memo | Works | Show beside profit, never take off twice |

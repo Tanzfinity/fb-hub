@@ -11,6 +11,7 @@ import { saveTemperature } from "../actions";
 import { isInRange, parseTemperature } from "../format";
 import { queueFoodSafetyEntry, type TemperatureEntry } from "../outbox";
 import { PhotoField } from "./photo-field";
+import { tellStuck } from "@/lib/stuck";
 
 /**
  * Quick reading for one piece of equipment. When the number is outside the
@@ -64,7 +65,7 @@ export function TemperatureForm({
       photoPath,
     };
     const queue = () => {
-      queueFoodSafetyEntry(userId, { ...entry, photoPath: null });
+      queueFoodSafetyEntry(userId, entry);
       notice?.(tOff("savedOnDevice"));
       reset();
     };
@@ -72,12 +73,15 @@ export function TemperatureForm({
     startTransition(async () => {
       try {
         const result = await saveTemperature(entry);
-        if (result.status === "error") setError(result.message ?? null);
+        // The server could not save it now: kept on this device and sent again, as without a connection.
+        if (result.retry) queue();
+        else if (result.status === "error") setError(result.message ?? null);
         else {
           notice?.(result.message ?? t("logged"));
           reset();
         }
-      } catch {
+      } catch (error) {
+        tellStuck(error);
         queue(); // the connection dropped while sending
       }
     });

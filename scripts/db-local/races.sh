@@ -31,6 +31,9 @@
 #   R34 two people type the same new bill, each in their own way: one bill      R35 two bills are joined to one delivery: it is on one
 #   R36 a bill is paid twice at once: one payment  R37 a bill that a till paid is approved twice at once: one payment, on the day of the till
 #   R38 a demo that ran out is bought, and R39 kept, just before the job deletes it: it stays; R40 bought just after: it is gone, and the Console says so
+#   R41 one delivery is sent twice at the same moment: booked once      R42 two managers give one open shift to two people: one of them has it
+#   R43 two managers publish a week at once: one publication      R44 a leaver's shift is given to a colleague while the week is published: the colleague keeps it
+#   R45 erasing one person hits the time limit of the job: it is written down, and the next run takes the next person
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -46,8 +49,8 @@ g2="$(q 'select gen_random_uuid()')"
 p="$(q 'select gen_random_uuid()')"
 org=""
 cleanup() {
-  q "delete from private.platform_admins where user_id in ('$o1', '$o2'); delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where business_name = 'Race demo'; delete from auth.users where id = '$v'" >/dev/null || true
-  [[ -n "$org" ]] && q "delete from public.organisations where id = '$org'" >/dev/null || true
+  q "delete from private.platform_admins where user_id in ('$o1', '$o2'); alter table public.organisations disable trigger a_business_stays; delete from public.organisations where slug like 'race-demo-%-$sfx'; alter table public.organisations enable trigger a_business_stays; delete from private.demos where business_name = 'Race demo'; delete from auth.users where id = '$v'" >/dev/null || true
+  [[ -n "$org" ]] && q "alter table public.organisations disable trigger a_business_stays; delete from public.organisations where id = '$org'; alter table public.organisations enable trigger a_business_stays" >/dev/null || true
   q "delete from public.access_grants where email like 'race-%-$sfx@example.test';
      delete from auth.users where id in ('$o1', '$o2', '$g1', '$g2', '$p') or email like 'race-%-$sfx@example.test'" >/dev/null || true
 }
@@ -252,7 +255,9 @@ else
 fi
 # An own workspace that ran out is deleted while the owner says that they bought it, or keeps it: one of the two wins, and what was bought stays.
 run_out="update private.demos set bought_at = null, created_at = now() - interval '300 days', ends_at = private.uk_day_start(current_date - 120, true) where id = '$demo';
+  alter table public.organisations disable trigger real_stays_real; alter table public.organisations disable trigger a_same_business;
   update public.organisations o set is_demo = true, created_at = now() - interval '299 days', demo_expires_at = d.ends_at from private.demos d where d.id = '$demo' and o.id = d.organisation_id;
+  alter table public.organisations enable trigger real_stays_real; alter table public.organisations enable trigger a_same_business;
   delete from private.platform_audit_log where action = 'demo.bought' and organisation_id = (select organisation_id from private.demos where id = '$demo');
   update private.demos set delete_warned_at = now() - interval '20 days', keep_until = null where id = '$demo'"
 state="select (select count(*) from public.organisations where slug like 'race-demo-%-$sfx') || ' ' || (select count(*) from private.demos where id = '$demo')"
@@ -277,7 +282,7 @@ demo_race "R39 a demo that ran out is kept just before the job deletes it" "$(as
 q "$run_out" >/dev/null
 demo_race "R40 a demo is bought just after the job began to delete it" "$delete" "$(as "$o1") select public.admin_demo_bought('$demo')" "0 0 *not there any more*"
 q "delete from private.platform_admins where user_id in ('$o1', '$o2');
-   delete from public.organisations where slug like 'race-demo-%-$sfx'; delete from private.demos where id = '$demo'" >/dev/null
+   alter table public.organisations disable trigger a_business_stays; delete from public.organisations where slug like 'race-demo-%-$sfx'; alter table public.organisations enable trigger a_business_stays; delete from private.demos where id = '$demo'" >/dev/null
 
 site2="$(q "insert into public.locations (organisation_id, name) values ('$org', 'Site two') returning id")"
 q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
@@ -412,8 +417,57 @@ yes="select public.fin_decide_bill('$org', '$b1', '$seen', 'approve')"
 race "R37 a bill that a till paid is approved twice at once" "$o2" "$yes" "$o2" "$yes" \
   "select (select approval from private.fin_bills where id = '$b1') || ' ' || count(*) || ' ' || sum(amount_pence) || ' ' || bool_and(paid_on = current_date - 1) from private.fin_bill_payments where bill_id = '$b1'" "approved 1 2500 true"
 
+twice="$(q 'select gen_random_uuid()')"
+book="select public.st_book_delivery('$org', '$loc', null, 'DN 1', '[{\"item_id\": \"$item\", \"quantity\": 5}]', '$twice')"
+race "R41 one delivery is sent twice at the same moment" "$o1" "$book" "$o1" "$book" \
+  "select count(*) || ' ' || sum(quantity_change)::int from public.st_movements where batch_id = '$twice'" "1 5"
+open="$(q "insert into public.shifts (organisation_id, location_id, starts_at, ends_at) values ('$org', '$loc', now() + interval '20 days', now() + interval '20 days 6 hours') returning id")"
+race "R42 two managers give one open shift to two people" \
+  "$o1" "select public.assign_open_shift('$org', '$open', '$m1')" "$o2" "select public.assign_open_shift('$org', '$open', '$m2')" \
+  "select (membership_id = '$m1')::text from public.shifts where id = '$open'" true
+# Publishing opens the shifts of somebody who left. Two managers publish at once: one publication. And a shift that another manager gives to a colleague at that moment stays with the colleague.
+lv="$(q 'select gen_random_uuid()')"
+q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+   values ('$lv', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-l-$sfx@example.test', now(), now(), now())" >/dev/null
+m3="$(q "insert into public.memberships (organisation_id, user_id, role_id) select '$org', '$lv', id from public.roles where organisation_id = '$org' and key = 'owner' returning id")"
+gone="$(q "insert into public.shifts (organisation_id, location_id, membership_id, starts_at, ends_at) values ('$org', '$loc', '$m3', now() + interval '30 days', now() + interval '30 days 6 hours') returning id")"
+week="$(q "select date_trunc('week', (now() + interval '30 days') at time zone 'Europe/London')::date")"
+publish="select public.publish_rota_week('$org', '$loc', '$week')"
+publications="(select count(*) from public.rota_publications where location_id = '$loc' and week_start = '$week')"
+leaves="update public.memberships set status = 'suspended' where id = '$m3'"
+q "$(as "$o1") $publish" >/dev/null
+q "$leaves" >/dev/null
+race "R43 two managers publish a week at once" "$o1" "$publish" "$o2" "$publish" \
+  "select $publications || ' ' || (membership_id is null)::text from public.shifts where id = '$gone'" "2 true"
+q "update public.memberships set status = 'active' where id = '$m3'; update public.shifts set membership_id = '$m3' where id = '$gone'" >/dev/null
+q "$(as "$o1") $publish" >/dev/null
+q "$leaves" >/dev/null
+race "R44 a leaver's shift is given to a colleague while the week is published" "$o1" "update public.shifts set membership_id = '$m2' where id = '$gone'" "$o2" "$publish" \
+  "select (membership_id = '$m2')::text || ' ' || changed_since_publish::text from public.shifts where id = '$gone'" "true false"
+
+# The job that erases people hits its time limit: here a lock holds the first person, and the limit is one second. It is written down, and the next run takes the next person.
+for i in 1 2; do
+  q "insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, created_at, updated_at)
+     values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'race-e$i-$sfx@example.test', now(), now(), now());
+     insert into public.memberships (organisation_id, user_id, role_id, status, deleted_at) select '$org', u.id, r.id, 'suspended', now() from auth.users u, public.roles r where u.email = 'race-e$i-$sfx@example.test' and r.organisation_id = '$org' and r.key = 'team_member';
+     insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, retain_until) select '$org', m.id, m.user_id, 'Race erased $i', '2001-01-0$i' from public.memberships m join auth.users u on u.id = m.user_id where u.email = 'race-e$i-$sfx@example.test'" >/dev/null
+done
+db_psql -qAt -c "begin" -c "select 1 from public.memberships m join public.deleted_members d on d.membership_id = m.id where d.full_name = 'Race erased 1' and d.organisation_id = '$org' for update of m" -c "select pg_sleep(4)" -c "commit" >/dev/null 2>&1 &
+held=$!
+sleep 0.6
+first="$(db_psql -qAt -c "set statement_timeout = '1s'" -c "select private.purge_deleted_members(1)" 2>/dev/null || true)"
+second="$(db_psql -qAt -c "set statement_timeout = '30s'" -c "select private.purge_deleted_members(1)" 2>/dev/null || true)"
+wait "$held" || true
+made="$first $second $(q "select string_agg(full_name || ' ' || (erase_tried_on is not null)::text, ',') from public.deleted_members where organisation_id = '$org' and full_name like 'Race erased %'") $(q "select count(*) from private.app_faults where route = 'Erasing deleted people' and digest = '57014' and last_at > now() - interval '1 minute'")"
+if [[ "$made" == "0 1 Race erased 1 true 1" ]]; then
+  echo "PASS R45 erasing one person hits the time limit: written down, and the next run takes the next person"
+else
+  echo "FAIL R45 erasing one person hits the time limit ($made)"
+  fails=$((fails + 1))
+fi
+
 if ((fails > 0)); then
-  echo "$fails of 37 checks failed" >&2
+  echo "$fails of 42 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (37/37)"
+echo "RACE CHECKS PASSED (42/42)"

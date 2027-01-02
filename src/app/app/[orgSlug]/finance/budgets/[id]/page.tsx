@@ -128,7 +128,6 @@ export default async function BudgetPage({
         title={b.name}
         eyebrow={byline}
         back={{ href: list, label: t("budgets.back") }}
-        keepBack
         actions={
           b.whole ? (
             <>
@@ -145,7 +144,7 @@ export default async function BudgetPage({
                   {t("budgets.import.title")}
                 </a>
               ) : null}
-              <DownloadMenu href={`${base}/download?v=${b.version}`} name={b.name} quiet />
+              <DownloadMenu href={`${base}/download?v=${b.version}`} name={b.name} />
             </>
           ) : undefined
         }

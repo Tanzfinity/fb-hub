@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import { issueStaffClockPin, showMyClockPin, showStaffClockPin } from "../actions";
 
 /**
@@ -21,6 +22,7 @@ export function ClockPinCard({
   name?: string;
 }) {
   const t = useTranslations("time.pinCard");
+  const keep = useKeep();
   const [pin, setPin] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -28,8 +30,8 @@ export function ClockPinCard({
   const show = () =>
     start(async () => {
       const result = membershipId
-        ? await showStaffClockPin({ orgSlug, membershipId })
-        : await showMyClockPin({ orgSlug });
+        ? await keep(() => showStaffClockPin({ orgSlug, membershipId }), { repeatable: true })
+        : await keep(() => showMyClockPin({ orgSlug }), { repeatable: true });
       if (result.status === "success" && result.value) {
         setPin(result.value);
         setMessage(null);
@@ -41,7 +43,7 @@ export function ClockPinCard({
   const reissue = () => {
     if (!membershipId || !window.confirm(t("confirmIssue", { name: name ?? "" }))) return;
     start(async () => {
-      const result = await issueStaffClockPin({ orgSlug, membershipId });
+      const result = await keep(() => issueStaffClockPin({ orgSlug, membershipId }));
       if (result.status === "success" && result.value) {
         setPin(result.value);
         setMessage({ tone: "ok", text: result.message ?? t("issued") });

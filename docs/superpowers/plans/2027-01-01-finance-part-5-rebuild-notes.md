@@ -8,11 +8,11 @@ The first build (31/12/2026) passed its checks but was kept only on a cloud mach
 
 | Migration | Holds |
 |---|---|
-| `20270201100010_fin_links.sql` | `private.fin_links`, `fin_link_starts`; providers `xero` and `mock_xero` (both `enabled` false); one Vault key per company link, none for practice |
-| `20270201100020_fin_link_reads.sql` | `fin_link_reads`; a read becomes an import whose source is `link` through the existing import path |
-| `20270201100030_fin_link_cash.sql` | bank balances, `fin_link_bills`, cash flow |
-| `20270201100040_fin_link_sends.sql` | `fin_link_sends`, `fin_link_tax`; drafts out, what happened in Xero back |
-| `20270201100050_demo_finance_xero.sql` | the practice Xero of the example demo, only where the practice is switched on |
+| `20270211100010_fin_links.sql` | `private.fin_links`, `fin_link_starts`; providers `xero` and `mock_xero` (both `enabled` false); one Vault key per company link, none for practice |
+| `20270211100020_fin_link_reads.sql` | `fin_link_reads`; a read becomes an import whose source is `link` through the existing import path |
+| `20270211100030_fin_link_cash.sql` | bank balances, `fin_link_bills`, cash flow |
+| `20270211100040_fin_link_sends.sql` | `fin_link_sends`, `fin_link_tax`; drafts out, what happened in Xero back |
+| `20270211100050_demo_finance_xero.sql` | the practice Xero of the example demo, only where the practice is switched on |
 | `20270201100060_integrations_shared_demo.sql` | already live, already in this branch |
 
 Each with a rollback in `docs/rollback/` that gives back functions, grants, columns, constraints and triggers exactly, and a suite: `fin_links`, `fin_link_reads`, `fin_link_cash`, `fin_link_sends`, `fin_example_xero`, `fin_link_quiet`. Code: `src/core/integrations/accounts/` (`provider.ts` with a `BUILT` list that shows only what works, `xero.ts`, `send.ts`), `supabase/functions/fin-accounts` and `_shared/fin-accounts`, `src/modules/finance/` (`link-send`, `link-waiting`, `bill-send-actions`, `components/bill-in-xero*`).

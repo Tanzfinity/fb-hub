@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
@@ -6,20 +9,20 @@ import { ListRow } from "@/components/ui/list-row";
 import { TableScroll } from "@/components/ui/table-scroll";
 import { ListRows } from "../../_hubs/list-rows";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
-import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
-import { addDays, formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
+import { formatDate, formatDateTime, isoDateDaysAgo, londonToday } from "@/core/time";
 import { QuickWaste } from "@/modules/stock/components/quick-waste";
 import { GIVEN_REASONS, formatQuantity, isGiven } from "@/modules/stock/constants";
-import { loadStock, stockAccess } from "@/modules/stock/data";
+import { loadStock, requireStock, stockAccess } from "@/modules/stock/data";
 import {
   mondayOf,
   oftenWasted,
@@ -41,11 +44,19 @@ export default async function StockWastePage({
   const sp = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const base = `/app/${ws.organisation.slug}/stock`;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
   const { manager, here } = await stockAccess(ws, current?.id ?? null);
+  const tc = await getTranslations("common");
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: `/app/${ws.organisation.slug}/stock/waste`,
+  });
+  const { month } = months;
   const thisWeek = mondayOf(londonToday())!;
   const askedWeek = typeof sp.week === "string" ? mondayOf(sp.week) : null;
   const week = askedWeek && askedWeek <= thisWeek ? askedWeek : thisWeek;
@@ -54,18 +65,21 @@ export default async function StockWastePage({
       loadStock(ws, supabase, { locationId: current?.id ?? null }),
       loaded(
         current
-          ? supabase
-              .from("st_movements")
-              .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
-              .eq("organisation_id", ws.organisation.id)
-              .eq("location_id", current.id)
-              .eq("kind", "waste")
-              .order("occurred_at", { ascending: false })
-              .order("id")
-              .limit(30)
+          ? fetchRecent(month ? null : 30, (a, b) => {
+              const q = supabase
+                .from("st_movements")
+                .select("id, item_id, quantity_change, reason, note, recorded_by, occurred_at")
+                .eq("organisation_id", ws.organisation.id)
+                .eq("location_id", current.id)
+                .eq("kind", "waste");
+              return (month ? q.gte("occurred_at", month.from).lt("occurred_at", month.to) : q)
+                .order("occurred_at", { ascending: false })
+                .order("id")
+                .range(a, b);
+            })
           : Promise.resolve({ data: [] }),
       ),
-      listPeople(ws),
+      listPeopleEver(ws),
       // The last four weeks of waste here, for the often-wasted buttons (no costs).
       loaded(
         current
@@ -148,26 +162,15 @@ export default async function StockWastePage({
               </span>
             )
           }
-          action={
-            <nav aria-label={t("waste.weekNav")} className="flex gap-5">
-              <Link
-                href={`${base}/waste?week=${addDays(week, -7)}`}
-                className="inline-flex min-h-11 items-center underline underline-offset-4"
-              >
-                {t("waste.prevWeek")}
-              </Link>
-              {week < thisWeek ? (
-                <Link
-                  href={`${base}/waste?week=${addDays(week, 7)}`}
-                  className="inline-flex min-h-11 items-center underline underline-offset-4"
-                >
-                  {t("waste.nextWeek")}
-                </Link>
-              ) : null}
-            </nav>
-          }
         >
           <BoxBody>
+            <WeekSteps
+              label={t("waste.weekNav")}
+              monday={week}
+              thisMonday={thisWeek}
+              href={(w) => `${base}/waste?week=${w}`}
+              last={thisWeek}
+            />
             {weekFailed ? (
               <Alert tone="danger">{t("loadError")}</Alert>
             ) : (
@@ -228,13 +231,20 @@ export default async function StockWastePage({
         </TintBox>
       ) : null}
 
+      <MonthSteps view={months} />
       {[
-        { key: "waste", title: t("waste.recent"), rows: wasted },
+        {
+          key: "waste",
+          title: month ? monthWords(month.first) : t("waste.recent"),
+          rows: wasted,
+        },
         { key: "given", title: t("waste.given"), rows: given },
       ].map((list) =>
         list.key === "given" && !list.rows.length ? null : (
           <ListRows key={list.key} tone="cream" title={list.title} count={list.rows.length}>
-            {list.rows.length ? null : <EmptyState title={t("waste.none")} />}
+            {list.rows.length ? null : (
+              <EmptyState title={month ? tc("months.none") : t("waste.none")} />
+            )}
             {list.rows.map((m) => {
               const item = itemById.get(m.item_id);
               return (

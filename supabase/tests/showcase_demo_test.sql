@@ -99,7 +99,8 @@ begin
   select string_agg(coalesce(x #>> '{lines,stock_food,start_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_food,end_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_drink,start_state}', '?') || ' ' || coalesce(x #>> '{lines,stock_drink,end_state}', '?')
       || case when x #>> '{split,food_pence}' is null then ' no split' else '' end, ', ') into v_stock
   from jsonb_array_elements(public.fin_gross_profit(v_org, null, (date_trunc('month', v_day) - interval '1 month')::date) -> 'properties') x where x ->> 'location_id' is not null;
-  if v_stock is distinct from 'typed typed typed typed, typed typed typed typed' then v := v || ' stock ' || coalesce(v_stock, 'nothing'); end if;
+  -- a stocktake on the last day of the month counts instead of the typed value
+  if v_stock is null or v_stock !~ '^((typed|counted) ){3}(typed|counted), ((typed|counted) ){3}(typed|counted)$' then v := v || ' stock ' || coalesce(v_stock, 'nothing'); end if;
   if exists (select 1 from jsonb_array_elements(public.fin_money_held(v_org, null, v_day) -> 'kinds') k where k ->> 'kind' in ('spa_vouchers', 'tips', 'room_deposits', 'event_deposits') and coalesce((k ->> 'end_pence')::bigint, 0) = 0) then v := v || ' money held ' || (public.fin_money_held(v_org, null, v_day) ->> 'kinds'); end if;
   perform set_config('request.jwt.claims', '', true);
   if exists (select 1 from public.spa_vouchers w where w.organisation_id = v_org and w.paid_pence is null) or (select count(*) from public.spa_vouchers w where w.organisation_id = v_org) < 4 then v := v || ' vouchers'; end if;

@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
 import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
 import { addDays } from "@/core/time";
+import { publishedMessage } from "./published";
 import { shiftTimes } from "./week";
 import { loaded } from "@/lib/supabase/loaded";
 
@@ -122,13 +124,14 @@ export async function publishWeek(_: ActionResult, fd: FormData) {
     async ({ ws, supabase, t }) => {
       const parsed = weekSchema.safeParse(Object.fromEntries(fd));
       if (!parsed.success) return invalidInput();
-      const { data, error } = await supabase.rpc("publish_rota", {
+      const { data, error } = await supabase.rpc("publish_rota_week", {
         p_organisation_id: ws.organisation.id,
         p_location_id: parsed.data.locationId,
         p_week_start: parsed.data.week,
       });
       if (error) await throwDbError(error);
-      return { message: t("published", { count: data ?? 0 }) };
+      const tc = await getTranslations("common");
+      return { message: publishedMessage(t, data, tc("formerColleague")) };
     },
   );
 }

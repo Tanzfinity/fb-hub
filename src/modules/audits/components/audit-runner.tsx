@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Alert, Badge } from "@/components/ui/feedback";
+import { useKeep } from "@/components/forms/use-keep";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/images";
+import { tellStuck } from "@/lib/stuck";
+import { NotSavedList, type NotSaved } from "@/components/forms/not-saved";
 import { recordAnswer, submitAudit } from "../actions";
 import { groupBySection, scoreAudit, type AnswerResult } from "../constants";
 import { auditOutbox, type AuditOutboxEntry } from "../outbox";
@@ -59,6 +62,7 @@ export function AuditRunner({
   people: { userId: string; name: string }[];
 }) {
   const t = useTranslations("audits.runner");
+  const keep = useKeep();
   const ta = useTranslations("audits");
   const [answers, setAnswers] = useState<Record<string, State>>(() =>
     Object.fromEntries(
@@ -69,6 +73,7 @@ export function AuditRunner({
     Object.fromEntries(Object.entries(initialAnswers).map(([id, a]) => [id, a.note ?? ""])),
   );
   const [online, setOnline] = useState(true);
+  const [notSaved, setNotSaved] = useState<NotSaved[]>([]);
   const [queued, setQueued] = useState(0);
   const [summary, setSummary] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -90,8 +95,19 @@ export function AuditRunner({
     if (!navigator.onLine) return;
     const result = await auditOutbox.flush(userId, send);
     for (const r of result.rejected) {
-      if (r.entry.runId === runId) patch(r.entry.questionId, { status: "error", error: r.error });
+      if (r.entry.runId === runId)
+        patch(r.entry.questionId, { status: "error", error: r.error || t("refused") });
     }
+    // Answers of another run have no place on this page: say which were not saved.
+    const others = result.rejected.filter((r) => r.entry.runId !== runId);
+    if (others.length)
+      setNotSaved((was) => [
+        ...was,
+        ...others.map((r) => ({
+          label: r.entry.label ?? t("anotherAnswer"),
+          error: r.error || t("refused"),
+        })),
+      ]);
     const left = auditOutbox.read(userId);
     setAnswers((a) => {
       const next = { ...a };
@@ -103,7 +119,7 @@ export function AuditRunner({
       return next;
     });
     refreshQueue();
-  }, [userId, runId, send, refreshQueue]);
+  }, [userId, runId, t, send, refreshQueue]);
 
   useEffect(() => {
     // Follow the browser's connection state and send anything left from earlier.
@@ -148,22 +164,24 @@ export function AuditRunner({
       actionDueOn: fail ? next.actionDueOn : null,
       clientId: crypto.randomUUID(),
       answeredAt: new Date().toISOString(),
+      label: q.label,
     };
-    if (!navigator.onLine) {
+    // On this device until it can be saved: no connection, or the server asked to try again.
+    const keepForLater = () => {
       auditOutbox.add(userId, entry);
       patch(q.id, { ...next, status: "offline", error: undefined });
       refreshQueue();
-      return;
-    }
+    };
+    if (!navigator.onLine) return keepForLater();
     patch(q.id, { ...next, status: "saving", error: undefined });
     try {
       const result = await send(entry);
       if (result.ok) patch(q.id, { status: "saved" });
+      else if (result.retry) keepForLater();
       else patch(q.id, { status: "error", error: result.error });
-    } catch {
-      auditOutbox.add(userId, entry);
-      patch(q.id, { status: "offline" });
-      refreshQueue();
+    } catch (error) {
+      tellStuck(error);
+      keepForLater();
     }
   }
 
@@ -202,13 +220,14 @@ export function AuditRunner({
   function submit() {
     setSubmitError(null);
     startSubmit(async () => {
-      const result = await submitAudit({ orgSlug, runId, summary });
+      const result = await keep(() => submitAudit({ orgSlug, runId, summary }));
       if (result?.status === "error") setSubmitError(result.message ?? null);
     });
   }
 
   return (
     <div className="flex flex-col gap-4">
+      <NotSavedList title={t("notSaved")} rows={notSaved} />
       {!online ? (
         <Alert tone="warning" title={t("offlineTitle")}>
           {t("offlineBody")}

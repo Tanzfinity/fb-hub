@@ -1,5 +1,6 @@
 "use client";
 
+import { tellStuck } from "@/lib/stuck";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
@@ -77,7 +78,8 @@ export function BillForm({
           if (!path) return { status: "error", message: tb("send.pageRefused") };
           sent.current.set(page, path);
         }
-      } catch {
+      } catch (error) {
+        if (tellStuck(error)) throw error; // the form says it: signed out, or somebody else signed in
         return { status: "error", message: tb("pages.noSignal") };
       }
       fd.set("pages", JSON.stringify(pages.map((p) => sent.current.get(p))));
@@ -91,7 +93,7 @@ export function BillForm({
   }
 
   return (
-    <ActionForm action={save} className="gap-5" errorInView>
+    <ActionForm action={save} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={bill?.id ?? ""} />
       {/* The version this form was opened with, whatever is on the page by the time it is sent. */}

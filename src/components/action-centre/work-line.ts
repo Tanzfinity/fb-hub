@@ -84,6 +84,7 @@ const DATED: ReadonlySet<string> = new Set([
   "reg_licence_due",
   "warranty_expiring",
   "lost_item_due",
+  "starter_papers_unchecked",
 ]);
 
 /** A type's name inside a sentence; all capitals, such as TOIL, stay as they are. */

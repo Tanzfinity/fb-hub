@@ -18,7 +18,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -33,7 +33,7 @@ import {
   type StockUnit,
 } from "@/modules/stock/constants";
 import { formatUnitCost } from "@/modules/stock/cost";
-import { ITEM_COLUMNS, type StockItem, stockAccess } from "@/modules/stock/data";
+import { ITEM_COLUMNS, type StockItem, requireStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -61,6 +61,7 @@ export default async function StockItemPage({
   const { saved, tab } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   if (!uuidSchema.safeParse(itemId).success) notFound();
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;
@@ -99,7 +100,7 @@ export default async function StockItemPage({
             .order("name")
         : Promise.resolve({ data: null }),
     ),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
   const raw = row as StockItem;
   const item = {

@@ -12,7 +12,7 @@ import { Field, Select } from "@/components/ui/form-controls";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { BoxBody } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { createClient } from "@/lib/supabase/server";
@@ -66,12 +66,13 @@ export default async function AssignRoomsPage({
   if (!can(ws, "housekeeping.inspect"))
     return <HousekeepingLimitPage title={t("assign.title")} back={base} failed={cover.failed} />;
   const supabase = await createClient();
-  const [{ rooms, settings, failed }, { data: assignees }, team] = await Promise.all([
+  const [{ rooms, settings, failed }, { data: assignees }, team, former] = await Promise.all([
     loadBoard(ws, supabase, current.id),
     loaded(supabase.rpc("hk_assignees", { p_org: ws.organisation.id, p_location_id: current.id })),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
-  const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
+  const nameOf = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const shown = sortRooms(
     all ? rooms : filterRooms(rooms, "dirty", ws.membershipId, settings.inspectionRequired),
   );

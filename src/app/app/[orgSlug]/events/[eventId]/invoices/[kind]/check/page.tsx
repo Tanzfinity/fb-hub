@@ -52,7 +52,6 @@ export default async function CheckInvoicePage({ params }: Props) {
     <div className="flex flex-col gap-6">
       <PageHeader
         back={{ href: p.tab, label: p.event.title }}
-        keepBack
         title={title}
         actions={
           <Button asChild variant="secondary">

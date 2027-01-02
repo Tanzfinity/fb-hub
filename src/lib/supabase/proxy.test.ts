@@ -43,6 +43,49 @@ describe("updateSession", () => {
   });
 });
 
+describe("a page that was made for somebody else", () => {
+  const post = (headers: Record<string, string>, path = "/app/x/food-safety") =>
+    updateSession(new NextRequest(`https://hub.test${path}`, { method: "POST", headers }));
+
+  it("nothing of it is done as the person who is signed in now, also where they have no access", async () => {
+    for (const path of ["/app/x/food-safety", "/account/terms", "/admin/plans"]) {
+      const res = await post({ "next-action": "abc", "x-page-person": "u2" }, path);
+      expect(res.status).toBe(409);
+      expect(res.headers.get("content-type")).toBe("text/plain");
+      expect(await res.text()).toBe("OTHER_PERSON");
+    }
+  });
+
+  it("the person's own page goes on, and so does one that doesn't say", async () => {
+    for (const headers of [{ "x-page-person": "u1" }, {}] as Record<string, string>[])
+      expect((await post({ "next-action": "abc", ...headers })).status).toBe(200);
+  });
+
+  it("the id is only compared: signed out stays signed out, whatever it says", async () => {
+    s.claims = null;
+    expect((await post({ "next-action": "abc", "x-page-person": "u1" })).status).toBe(401);
+  });
+});
+
+describe("without a session", () => {
+  const post = (headers: Record<string, string>) =>
+    updateSession(new NextRequest("https://hub.test/app/x/tasks", { method: "POST", headers }));
+  beforeEach(() => void (s.claims = null));
+
+  it("a form of an open page is told so, and the page with what was typed stays", async () => {
+    const res = await post({ "next-action": "abc" });
+    expect(res.status).toBe(401);
+    // Next hands the text of an error on only for exactly this type.
+    expect(res.headers.get("content-type")).toBe("text/plain");
+    expect(await res.text()).toBe("SIGNED_OUT");
+  });
+
+  it("anything else goes to the sign-in page", async () => {
+    const res = await post({});
+    expect(res.headers.get("location")).toBe("https://hub.test/sign-in?next=%2Fapp%2Fx%2Ftasks");
+  });
+});
+
 /** Safari keeps a cookie written by a page for 7 days at most; one the server sets lasts as asked. */
 describe("a session the browser wrote itself", () => {
   const written =

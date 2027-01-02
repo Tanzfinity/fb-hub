@@ -27,16 +27,20 @@ export async function DepartmentLimitPage({
   back,
   area,
   failed,
+  children,
 }: {
   title: string;
   back?: { href: string; label: string };
   area: LimitMessage;
   failed: boolean;
+  /** What they can still read here. */
+  children?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader back={back} title={title} />
       <DepartmentLimit area={area} failed={failed} />
+      {children}
     </div>
   );
 }

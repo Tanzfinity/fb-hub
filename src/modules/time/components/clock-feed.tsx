@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, type Workspace } from "@/core/tenancy";
 import { isoToLondonLocal, londonLocalToIso, londonToday } from "@/core/time";
@@ -14,7 +14,7 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
   const { current } = await getCurrentProperty(ws);
   if (!current) return null;
   const supabase = await createClient();
-  const [{ data, error }, team] = await Promise.all([
+  const [{ data, error }, team, former] = await Promise.all([
     supabase
       .from("time_entries")
       .select("id, membership_id, clock_in_at, clock_out_at, shift_id")
@@ -24,9 +24,10 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
       .order("clock_in_at", { ascending: false })
       .limit(8),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   const t = await getTranslations("app.dashboard.clockFeed");
-  const name = new Map(team.map((m) => [m.membershipId, m.name]));
+  const name = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const hhmm = (iso: string) => isoToLondonLocal(iso).slice(11, 16);
   return (
     <Card>
@@ -42,7 +43,7 @@ export async function ClockFeed({ ws }: { ws: Workspace }) {
           <ul className="flex flex-col gap-1.5">
             {data.map((e) => (
               <li key={e.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">
+                <span className="min-w-0 break-words">
                   <span className="font-semibold">{name.get(e.membership_id) ?? t("someone")}</span>
                   <span className="text-muted-foreground">
                     {" "}

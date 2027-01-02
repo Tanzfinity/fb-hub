@@ -56,6 +56,7 @@ vi.mock("@/core/tenancy", () => ({
     organisation: { id: "o1", slug: "test", name: "Test" },
     user: { id: "u1", aal: state.seesPay ? "aal2" : "aal1" },
     membershipId: "m-me",
+    permissions: new Set(["locations.access_all"]),
     enabledModules: new Set([
       ...["allergens", "food_safety", "incidents", "rota", "time_attendance"],
       ...(state.seesPay ? ["hr_pay"] : []),
@@ -72,7 +73,10 @@ vi.mock("@/core/properties", () => ({
     properties: [{ id: "l1", name: "Hotel" }],
   }),
 }));
-vi.mock("@/core/people", () => ({ listTeam: async () => state.team }));
+vi.mock("@/core/people", () => ({
+  listTeam: async () => state.team,
+  listFormerPeople: async () => [],
+}));
 vi.mock("@/lib/site-origin", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => state.client }));
 vi.mock("@/modules/stock/components/dish-costing", () => ({
@@ -953,9 +957,9 @@ describe("timesheets", () => {
 
   it("does not say clocking is not set up when the clock's status fails to load", async () => {
     const clock = m.time.clock;
-    expect(await render(ClockPage, {})).toContain(clock.notSetUp);
+    expect(await render(ClockPage, {})).toContain("Clocking hasn");
     const out = await render(ClockPage, { clock_status: FAILED });
-    expect(out).not.toContain(clock.notSetUp);
+    expect(out).not.toContain("Clocking hasn");
     expect(out).toContain(clock.loadFailed);
   });
 

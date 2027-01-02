@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { joinWords } from "@/lib/join-words";
+import { plainWords } from "@/lib/plain-words";
 import { getTranslations } from "next-intl/server";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -16,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title") };
 }
 
+/** The newest notifications on the page. */
+const SHOWN = 50;
+
 export default async function NotificationsPage({
   params,
 }: PageProps<"/app/[orgSlug]/notifications">) {
@@ -23,23 +28,35 @@ export default async function NotificationsPage({
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("notifications");
   const supabase = await createClient();
-  const { data: items } = await loaded(
+  const count = () =>
     supabase
       .from("notifications")
-      .select("id, title, body, link, read_at, created_at")
-      .eq("organisation_id", ws.organisation.id)
-      .order("created_at", { ascending: false })
-      .limit(50),
-  );
-  const unread = (items ?? []).filter((n) => !n.read_at).length;
+      .select("id", { count: "exact", head: true })
+      .eq("organisation_id", ws.organisation.id);
+  const [{ data: items }, all, notRead] = await Promise.all([
+    loaded(
+      supabase
+        .from("notifications")
+        .select("id, kind, title, body, link, read_at, created_at")
+        .eq("organisation_id", ws.organisation.id)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(SHOWN),
+    ),
+    count(),
+    count().is("read_at", null),
+  ]);
+  const shown = items?.length ?? 0;
+  // The list stops at the newest; the numbers do not. If one cannot be read, it is left out.
+  const unread = notRead.count;
 
   return (
     <div className="flex w-full flex-col gap-6">
       <PageHeader
         title={t("title")}
-        description={t("unreadCount", { count: unread })}
+        description={unread === null ? undefined : t("unreadCount", { count: unread })}
         actions={
-          unread > 0 ? (
+          unread !== 0 ? (
             <ActionForm action={markAllNotificationsRead}>
               <input type="hidden" name="orgSlug" value={ws.organisation.slug} />
               <SubmitButton variant="secondary">{t("markAllRead")}</SubmitButton>
@@ -47,7 +64,14 @@ export default async function NotificationsPage({
           ) : undefined
         }
       />
-      <ListRows title={t("title")} count={items?.length ?? 0}>
+      <ListRows
+        title={t("title")}
+        count={
+          all.count !== null && all.count > shown
+            ? t("newestOf", { shown, total: all.count })
+            : shown
+        }
+      >
         {!items?.length ? (
           <EmptyState title={t("empty")} />
         ) : (
@@ -64,7 +88,10 @@ export default async function NotificationsPage({
                 </span>
               }
               fullTitle
-              meta={[formatDateTime(n.created_at), n.body].filter(Boolean).join(" · ")}
+              meta={joinWords([
+                formatDateTime(n.created_at),
+                n.kind === "briefing.published" && n.body ? plainWords(n.body) : n.body,
+              ])}
               status={n.read_at ? undefined : { label: t("unread"), tone: "accent" }}
             />
           ))

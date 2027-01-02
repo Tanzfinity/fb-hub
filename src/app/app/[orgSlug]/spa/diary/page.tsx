@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { OtherPropertyLine } from "@/components/other-property-line";
-import { PreviousNext } from "@/components/ui/previous-next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/app-shell/page-header";
+import { DaySteps, WeekSteps } from "@/components/ui/date-steps";
 import { SpaTabs } from "@/components/app-shell/section-tabs";
 import { Button } from "@/components/ui/button";
 import { Alert, EmptyState } from "@/components/ui/feedback";
@@ -59,8 +59,6 @@ function mondayOf(date: string) {
   const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
   return addDays(date, -((dow + 6) % 7));
 }
-
-const dateLink = "text-accent-text inline-flex min-h-11 items-center font-semibold hover:underline";
 
 /** The spa diary (board Spa 1): day or week, by therapist or by room. */
 export default async function SpaDiaryPage({
@@ -170,7 +168,6 @@ export default async function SpaDiaryPage({
     },
     appointments,
   );
-  const step = view === "week" ? 7 : 1;
   const defaultTurnover = setup.settings?.default_turnover_minutes ?? 0;
   const bookAt = (o: Record<string, string | undefined>) =>
     `${base}/diary?${new URLSearchParams(
@@ -329,26 +326,35 @@ export default async function SpaDiaryPage({
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-        <nav aria-label={t("dateNav")} className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="font-bold">
-            {view === "week"
-              ? t("weekOf", { date: formatDate(from) })
-              : formatLongDate(new Date(`${date}T12:00:00Z`))}
-          </span>
-          <PreviousNext
-            previous={{
-              href: href({ date: addDays(date, -step) }),
-              label: view === "week" ? t("prevWeek") : t("prevDay"),
-            }}
-            next={{
-              href: href({ date: addDays(date, step) }),
-              label: view === "week" ? t("nextWeek") : t("nextDay"),
-            }}
-          />
-          <Link className={dateLink} href={href({ date: today })}>
-            {t("today")}
-          </Link>
-        </nav>
+        {view === "week" ? (
+          <WeekSteps
+            label={t("dateNav")}
+            monday={from}
+            thisMonday={mondayOf(today)}
+            // The weekday stays, and this week means today, so that Day opens the day people expect.
+            href={(d) =>
+              href({
+                date:
+                  d === mondayOf(today) && d !== from
+                    ? today
+                    : addDays(d, (new Date(date).getUTCDay() + 6) % 7),
+              })
+            }
+            name="date"
+          >
+            {t("weekOf", { date: formatDate(from) })}
+          </WeekSteps>
+        ) : (
+          <DaySteps
+            label={t("dateNav")}
+            day={date}
+            today={today}
+            href={(d) => href({ date: d })}
+            name="date"
+          >
+            {formatLongDate(new Date(`${date}T12:00:00Z`))}
+          </DaySteps>
+        )}
         <div className="flex flex-wrap items-center gap-x-8">
           <LinkTabs
             label={t("viewLabel")}

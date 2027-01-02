@@ -15,6 +15,8 @@ import {
 import { getTodaysChecklists } from "@/components/overview/todays-checklists";
 import { gates } from "../_dashboard/gates";
 import {
+  type CheckHome,
+  hubChecks,
   hubPlan,
   lowStock,
   type HubGates,
@@ -53,7 +55,8 @@ export type HubData = {
   failed: boolean;
   checks: {
     summary: CountSummary;
-    rows: { id: string; name: string; done: boolean; overdue: boolean }[];
+    /** `own`: the checklist names this hub's department; without it, it is for the whole property. */
+    rows: { id: string; name: string; done: boolean; overdue: boolean; own: boolean }[];
   } | null;
   temperatures: CountSummary | null;
   /** The kitchen's equipment by name, with today's readings, newest first. */
@@ -151,6 +154,8 @@ export async function loadHub(
     eightySix,
     refusals,
     homes,
+    checkHomes,
+    departments,
   ] = await Promise.all([
     want.has("checks") ? getTodaysChecklists(org) : skip(),
     temps
@@ -300,6 +305,19 @@ export async function loadHub(
     temps
       ? supabase.rpc("fs_equipment_departments", { p_organisation_id: org })
       : skip<EquipmentHome[]>(),
+    want.has("checks")
+      ? supabase
+          .from("checklist_templates")
+          .select("id, department_id")
+          .eq("organisation_id", org)
+          .is("archived_at", null)
+          .not("department_id", "is", null)
+          .order("id")
+          .limit(1000)
+      : skip<CheckHome[]>(),
+    want.has("checks")
+      ? supabase.from("departments").select("id, kind").eq("organisation_id", org).limit(1000)
+      : skip<{ id: string; kind: string }[]>(),
   ]);
 
   const all: Result<unknown>[] = [
@@ -320,6 +338,8 @@ export async function loadHub(
     eightySix,
     refusals,
     homes,
+    checkHomes,
+    departments,
   ];
   const failed = log.failed || all.some((r) => !!r.error);
 
@@ -330,7 +350,12 @@ export async function loadHub(
     run_status: string | null;
     is_overdue: boolean;
   };
-  const checkRows = ((checks.data as CheckRow[] | null) ?? []).filter((c) => c.location_id === loc);
+  const checkRows = hubChecks(
+    kind,
+    ((checks.data as CheckRow[] | null) ?? []).filter((c) => c.location_id === loc),
+    checkHomes.data ?? [],
+    departments.data ?? [],
+  );
   type CleanRow = {
     task_id: string;
     title: string;
@@ -383,6 +408,7 @@ export async function loadHub(
             name: c.template_name,
             done: c.run_status === "completed",
             overdue: c.is_overdue,
+            own: c.own,
           })),
         }
       : null,

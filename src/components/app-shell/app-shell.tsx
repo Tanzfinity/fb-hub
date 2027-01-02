@@ -1,13 +1,12 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { can, canSeeSettings, type OrganisationSummary, type Workspace } from "@/core/tenancy";
+import { can, type OrganisationSummary, type Workspace } from "@/core/tenancy";
 import { newItemsFor, type NewItemKey } from "./new-menu-items";
 import { NewMenu } from "./new-menu";
 import { homeFor } from "@/core/home";
 import { HEADER_WORD } from "./header-classes";
 import { MyWorkLink } from "./my-work-link";
 import { Breadcrumbs } from "./breadcrumbs";
-import { settingsPages } from "@/core/settings-pages";
 import { menuPagesFor } from "@/core/department-menu";
 import { helpGuides } from "@/help/guides";
 import { withHelpAndSettings } from "./jump-filter";
@@ -22,7 +21,7 @@ import { initialsOf } from "./initials";
 import { PropertyName, PropertySelect } from "./shell-controls";
 import { Logo } from "@/components/brand/logo";
 import { AppHeader } from "./app-header";
-import { menuJumpPages } from "./menu-map";
+import { jumpPages } from "./jump-pages";
 import { loadMenus } from "./workspace-menus";
 import { PinsEditor } from "./pins-editor";
 import { RecentPageTracker } from "./recent-page-tracker";
@@ -39,6 +38,7 @@ import { MainColumn } from "./main-column";
 import { AreaTabs } from "./area-tabs";
 import { withServicePages } from "./nav-model";
 import { phoneTabs } from "./phone-tabs";
+import { staffPhoneSections } from "./section-pages";
 import { managerTiles } from "./phone-tiles-shape";
 import { NeedsProvider } from "./needs-provider";
 
@@ -81,9 +81,13 @@ export async function AppShell({
   // Phones: Home, My work, Rota and Menu. Staff-level people keep their own set (Today, Rota,
   // Checklists, Me), by level.
   const isStaff = workspace.workspaceLevel === "staff";
-  const tm = await getTranslations("app.menus");
+  const [tm, ts] = await Promise.all([
+    getTranslations("app.menus"),
+    getTranslations("app.sectionTabs"),
+  ]);
   const tabs = phoneTabs(
     nav,
+    menus,
     base,
     {
       home: tm("home"),
@@ -99,22 +103,11 @@ export async function AppShell({
     { level: workspace.workspaceLevel },
   );
 
-  const navJumpItems = menuJumpPages({ menus, settings, pages, settingsLabel: tm("settings") });
-  // Phase A2 (17/12/2026): the jump box also finds settings pages and help guides.
-  const [ts, thelp] = await Promise.all([getTranslations("settings"), getTranslations("help")]);
+  // The search box: the person's pages (with the settings), then the help guides.
+  const [pageItems, thelp] = await Promise.all([jumpPages(workspace), getTranslations("help")]);
   const jumpItems = withHelpAndSettings(
-    navJumpItems,
-    canSeeSettings(workspace)
-      ? settingsPages(workspace, {
-          organisation: ts("nav.organisation"),
-          colours: ts("nav.colours"),
-          locations: ts("nav.locations"),
-          people: ts("nav.people"),
-          roles: ts("nav.roles"),
-          modules: ts("nav.modules"),
-          integrations: ts("nav.integrations"),
-        })
-      : [],
+    pageItems,
+    [],
     helpGuides.map((g) => ({ slug: g.slug, title: thelp(`guides.${g.slug}.title`) })),
     { settings: t("jump.groupSettings"), help: t("jump.groupHelp") },
   );
@@ -300,7 +293,7 @@ export async function AppShell({
             ) : null}
             <RecentPageTracker
               orgSlug={workspace.organisation.slug}
-              hrefs={navJumpItems.map((i) => i.href)}
+              hrefs={pageItems.map((i) => i.href)}
             />
             <AppHeader
               logo={
@@ -366,6 +359,8 @@ export async function AppShell({
                       menus.find((m) => m.key === "fnb")?.columns.find((c) => c.key === "service")
                         ?.pages ?? [],
                     )}
+                    // Food safety and Stock pages hide their own tabs on a staff phone.
+                    sections={staffPhoneSections(base, (p) => can(workspace, p), ts)}
                     labels={{
                       overview: t.raw("nav.areaDashboard") as string,
                       // Keeps the {area} placeholder for the client to fill in.

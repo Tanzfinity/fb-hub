@@ -15,7 +15,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { LoadProblem } from "@/components/load-problem";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeople, listPeopleEver, withCurrent } from "@/core/people";
 import { formatPence } from "@/core/money";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
@@ -74,8 +74,10 @@ export default async function JobPage({
     { data: asset },
     { data: notes },
     people,
+    everyone,
     photo,
     { data: handover },
+    { data: issue },
     costs,
   ] = await Promise.all([
     loaded(supabase.from("locations").select("name").eq("id", job.location_id).maybeSingle()),
@@ -93,6 +95,7 @@ export default async function JobPage({
         .limit(200),
     ),
     listPeople(ws),
+    listPeopleEver(ws),
     job.photo_path
       ? supabase.storage.from("maintenance-photos").createSignedUrl(job.photo_path, 600)
       : Promise.resolve({ data: null }),
@@ -103,6 +106,12 @@ export default async function JobPage({
             .select("handover_id")
             .eq("id", job.source_id)
             .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ),
+    // Whoever can see the job can't always see the issue it came from: no link to a page they can't open.
+    loaded(
+      job.source_type === "incident" && job.source_id && ws.enabledModules.has("incidents")
+        ? supabase.from("incident_reports").select("id").eq("id", job.source_id).maybeSingle()
         : Promise.resolve({ data: null }),
     ),
     // What it cost is kept apart from the job: only the people who manage repairs here read it.
@@ -118,18 +127,18 @@ export default async function JobPage({
   const cost = costs.data?.find((c) => c.note_id === null)?.cost_pence ?? null;
   const noteCost = new Map((costs.data ?? []).map((c) => [c.note_id, c.cost_pence]));
 
+  const owners = await withCurrent(ws, people, job.assigned_to);
   const assignee = job.assigned_to === ws.user.id;
   const open = isOpen(job.status);
   const statusOptions = manager ? [...JOB_STATUSES] : assignee ? assigneeStatuses(job.status) : [];
   const photoUrl = photo.data?.signedUrl ?? null;
   const overdue = open && job.due_on !== null && job.due_on < londonToday();
-  const sourceHref =
-    job.source_type === "incident" && job.source_id
-      ? `/app/${slug}/issues/${job.source_id}`
-      : handover
-        ? `/app/${slug}/handovers/${handover.handover_id}`
-        : null;
-  const who = (id: string | null | undefined) => displayName(people, id) || t("someone");
+  const sourceHref = issue
+    ? `/app/${slug}/issues/${issue.id}`
+    : handover
+      ? `/app/${slug}/handovers/${handover.handover_id}`
+      : null;
+  const who = (id: string | null | undefined) => displayName(everyone, id) || t("someone");
 
   function describe(n: { kind: string; meta: unknown; author_id: string | null }) {
     const m = (n.meta ?? {}) as Meta;
@@ -287,9 +296,12 @@ export default async function JobPage({
                           </option>
                         ))}
                       </Select>
-                      <p className="text-muted-foreground text-sm">
-                        {open ? t("statusHints.waiting") : t("reopenHint")}
-                      </p>
+                      {/* The waiting words only for a job that is waiting. */}
+                      {open && job.status !== "waiting" ? null : (
+                        <p className="text-muted-foreground text-sm">
+                          {open ? t("statusHints.waiting") : t("reopenHint")}
+                        </p>
+                      )}
                     </div>
                     <div className="flex flex-col gap-2">
                       <Label htmlFor="job-cost">
@@ -357,7 +369,7 @@ export default async function JobPage({
                         defaultValue={job.assigned_to ?? ""}
                       >
                         <option value="">{t("unassigned")}</option>
-                        {people.map((p) => (
+                        {owners.map((p) => (
                           <option key={p.userId} value={p.userId}>
                             {p.name}
                           </option>

@@ -10,7 +10,7 @@ import { FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { departmentCover } from "@/core/department-kind";
 import { formatPence } from "@/core/money";
-import { listPeople } from "@/core/people";
+import { listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
 import { formatDate, londonToday } from "@/core/time";
@@ -76,7 +76,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
     loadCredits(supabase, org, invoice.id),
     loadPayments(supabase, org, invoice.id),
     loadDepositAnswers(supabase, org, invoice.id),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
   const now = booking.invoices.find((i) => i.invoice_id === invoice.id);
   const failed = booking.failed || credits.failed || payments.failed || answers.failed || !now;
@@ -91,7 +91,6 @@ export default async function InvoicePage({ params, searchParams }: Props) {
       <div className="print:hidden">
         <PageHeader
           back={{ href: `${events}/invoices`, label: t("title") }}
-          keepBack
           title={t("numbered", { kind: t(`kinds.${invoice.kind}`), number: invoice.number })}
           actions={
             <div className="flex flex-wrap gap-2">

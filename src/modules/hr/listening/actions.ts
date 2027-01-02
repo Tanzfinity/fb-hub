@@ -217,7 +217,7 @@ export async function deleteQuestion(_: ActionResult, fd: FormData) {
   });
 }
 
-/** HR set-up: the four switches. */
+/** HR settings: the four switches. */
 export async function saveListening(_: ActionResult, fd: FormData) {
   return runAction(fd, HR, async ({ ws, supabase, t }) => {
     const { error } = await supabase.rpc("hr_save_listening", {
@@ -228,7 +228,7 @@ export async function saveListening(_: ActionResult, fd: FormData) {
   });
 }
 
-/** HR set-up: surveys with their DPIA date, who sees a thank-you, and the help lines. */
+/** HR settings: surveys with their DPIA date, who sees a thank-you, and the help lines. */
 export async function saveListeningChoices(_: ActionResult, fd: FormData) {
   return runAction(fd, HR, async ({ ws, supabase, t }) => {
     const parsed = z

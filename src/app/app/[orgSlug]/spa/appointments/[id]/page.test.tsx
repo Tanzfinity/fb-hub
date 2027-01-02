@@ -256,7 +256,7 @@ describe("spa appointment page", () => {
     loadAppointment.mockResolvedValue({ ...item, failed: failing("consentForm") });
     const html = await render();
     expect(html).toContain("Could not load the consent form.");
-    expect(html).not.toContain("Publish a consent form in set-up first.");
+    expect(html).not.toContain("Publish a consent form in Spa settings first.");
     expect(html).not.toContain("RECORD_CONSENT");
   });
 

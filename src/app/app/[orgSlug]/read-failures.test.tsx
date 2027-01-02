@@ -53,7 +53,14 @@ vi.mock("@/core/tenancy", async (original) => ({
   }),
 }));
 vi.mock("@/components/app-shell/workspace-menus", () => ({ loadMenus: async () => ({}) }));
-vi.mock("@/core/people", () => ({ listTeam: async () => [], listPeople: async () => [] }));
+vi.mock("@/core/people", () => ({
+  listTeam: async () => [],
+  listPeople: async () => [],
+  listPeopleEver: async () => [],
+  listFormerPeople: async () => [],
+  withCurrent: async () => [],
+  displayName: () => "",
+}));
 
 type Results = Record<string, FakeResult>;
 type AnyPage = (props: never) => Promise<ReactNode>;
@@ -114,7 +121,7 @@ describe("one record", () => {
 const lists: [string, () => Promise<{ default: unknown }>, string][] = [
   ["Notifications", () => import("./notifications/page"), "notifications"],
   ["Checklist history", () => import("./checklists/history/page"), "checklist_runs"],
-  ["Clocking set-up", () => import("./rota/clocking/page"), "clock_settings"],
+  ["Clocking settings", () => import("./rota/clocking/page"), "clock_settings"],
   ["The poster", () => import("./rota/clocking/poster/page"), "clock_settings"],
   [
     "Modules by department",

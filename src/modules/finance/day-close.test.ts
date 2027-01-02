@@ -3,11 +3,13 @@ import {
   checksOf,
   dayTotals,
   nextStep,
+  restOfMonths,
   summaryOf,
   type DayFigures,
   type DayRow,
   type DaySale,
   type DayTill,
+  signBelow,
 } from "./day-close";
 
 const sale = (stream: DaySale["stream"], net: number | null, vat: number | null): DaySale => ({
@@ -306,5 +308,38 @@ describe("summaryOf", () => {
     const mine = [row("2026-11-12", { status: "handed_in", my_part: "counted" })];
     expect(summaryOf(mine, "2026-11-14", me).next).toBeNull();
     expect(summaryOf([], "2026-11-14", me).cashDifference).toBeNull();
+  });
+});
+
+describe("restOfMonths: earlier days that nobody signed (01/01/2027)", () => {
+  const day = (d: string) => ({ day: d, status: "draft" as const, mine: true });
+  it("counts the days that are not named, by month", () => {
+    expect(
+      restOfMonths({
+        days: [day("2026-11-29"), day("2026-11-30"), day("2026-12-01")],
+        months: [
+          { month: "2026-11-01", n: 2 },
+          { month: "2026-12-01", n: 31 },
+        ],
+      }),
+    ).toEqual([{ month: "2026-12-01", n: 30 }]);
+  });
+  it("is empty when every day is named", () => {
+    expect(
+      restOfMonths({ days: [day("2026-12-31")], months: [{ month: "2026-12-01", n: 1 }] }),
+    ).toEqual([]);
+  });
+});
+
+describe("signBelow", () => {
+  const days = ["2026-06-30", "2026-12-31", "2027-01-03", "2026-11-02"].map((day) => ({ day }));
+  const left = (month: string, listed = true) =>
+    signBelow(days, { month, now: "2027-01-01", listed }).map((d) => d.day);
+  it("leaves out the days that the list of earlier days names", () => {
+    expect(left("2027-01-01")).toEqual(["2026-06-30", "2027-01-03"]);
+    expect(left("2026-12-01")).toEqual(["2026-06-30", "2026-12-31", "2027-01-03"]);
+  });
+  it("keeps every day for people who don't get that list", () => {
+    expect(left("2027-01-01", false)).toHaveLength(4);
   });
 });

@@ -9,7 +9,7 @@ import { LinkTabs } from "@/components/ui/link-tabs";
 import { ListRow, ListRows } from "@/components/ui/list-row";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
 import { getCurrentProperty } from "@/core/properties";
@@ -63,7 +63,7 @@ export default async function IssuesPage({
   }
   const [{ data: issues, error: issuesError }, people, { data: locations }] = await Promise.all([
     query,
-    listPeople(ws),
+    listPeopleEver(ws),
     loaded(supabase.from("locations").select("id, name").eq("organisation_id", ws.organisation.id)),
   ]);
   const site = new Map((locations ?? []).map((l) => [l.id, l.name]));
@@ -118,8 +118,8 @@ export default async function IssuesPage({
         {issuesError ? null : sorted.length === 0 ? (
           <EmptyState
             icon={TriangleAlert}
-            title={view === "mine" ? t("noneMine") : t("none")}
-            body={t("noneBody")}
+            title={t(view === "mine" ? "noneMine" : view === "resolved" ? "noneResolved" : "none")}
+            body={t(view === "resolved" ? "noneResolvedBody" : "noneBody")}
           />
         ) : (
           <ListRows title={t(`views.${view}`)} count={sorted.length}>

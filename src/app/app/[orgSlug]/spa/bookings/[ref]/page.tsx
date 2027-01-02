@@ -144,6 +144,8 @@ export default async function SpaBookingPage({
           <ListRow
             key={l.id}
             href={`${base}/appointments/${l.id}`}
+            fullTitle
+            phoneFit
             title={`${londonTime(l.starts_at)}–${londonTime(l.ends_at)} · ${
               treatmentName.get(l.treatment_id ?? "") ?? t("unknownTreatment")
             }`}

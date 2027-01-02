@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { monthWords } from "@/core/month-view";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { DateSteps } from "@/components/ui/date-steps";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
@@ -69,7 +69,10 @@ export default async function RotaRangePage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader
+          back={{ href: base, label: (await getTranslations("rota"))("title") }}
+          title={t("title")}
+        />
         <Alert tone="info">{t("noProperty")}</Alert>
       </div>
     );
@@ -156,6 +159,10 @@ export default async function RotaRangePage({
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        back={{
+          href: `${base}?week=${mondayOf(days[0])}&dept=${encodeURIComponent(dept)}`,
+          label: tr("title"),
+        }}
         title={t(
           span === "month" ? "monthTitle" : span === "custom" ? "customTitle" : "fortnightTitle",
           {
@@ -185,22 +192,25 @@ export default async function RotaRangePage({
             show: tvs("show"),
           }}
         />
-        <Button asChild variant="secondary" size="sm">
-          <Link href={`${base}?week=${mondayOf(days[0])}&dept=${encodeURIComponent(dept)}`}>
-            <ArrowLeft aria-hidden />
-            {t("backToWeek")}
-          </Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href={href(shift(prev))} aria-label={t("previous")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link href={href(shift(next))} aria-label={t("next")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
+        <DateSteps
+          previous={{ href: href(shift(prev)), label: t(`previousOf.${span}`) }}
+          next={{ href: href(shift(next)), label: t(`nextOf.${span}`) }}
+          now={
+            days.includes(today) ? null : { href: href(shift(today)), label: t(`nowOf.${span}`) }
+          }
+          pick={
+            // A free range has its own two dates, under "Dates…".
+            span === "custom" ? undefined : { href: href({}), name: "start", value: days[0] }
+          }
+          className="text-sm"
+        >
+          {span === "month"
+            ? monthWords(days[0])
+            : tr("weekOf", {
+                start: formatDate(days[0]),
+                end: formatDate(days[days.length - 1]),
+              })}
+        </DateSteps>
         <Link
           href={href({ span: span === "month" ? "fortnight" : "month" })}
           className="text-primary text-sm font-semibold hover:underline"

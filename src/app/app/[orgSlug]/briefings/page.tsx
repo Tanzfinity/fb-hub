@@ -1,3 +1,6 @@
+import { monthView } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -20,26 +23,41 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The strip colour of each group, in the pictures' order. */
 const GROUP_TONE = { upcoming: "cream", today: "peach", earlier: "mauve" } as const;
 
-export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug]/briefings">) {
+export default async function BriefingsPage({
+  params,
+  searchParams,
+}: PageProps<"/app/[orgSlug]/briefings">) {
   const { orgSlug } = await params;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "briefings");
   const t = await getTranslations("briefings");
+  const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/briefings`;
   const publisher = can(ws, "briefings.publish");
   const today = londonToday();
 
+  const months = monthView({
+    month: (await searchParams).month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
+
   const supabase = await createClient();
   const [briefingsRes, mineRes, { data: locations }] = await Promise.all([
-    supabase
-      .from("briefings")
-      .select("id, location_id, briefing_date, title, requires_ack, archived_at, published_by")
-      .eq("organisation_id", ws.organisation.id)
-      .is("archived_at", null)
-      .gte("briefing_date", addDays(today, -14))
-      .order("briefing_date", { ascending: false })
-      .order("published_at", { ascending: false })
-      .limit(60),
+    fetchRecent(month ? null : 60, (a, b) => {
+      const q = supabase
+        .from("briefings")
+        .select("id, location_id, briefing_date, title, requires_ack, archived_at, published_by")
+        .eq("organisation_id", ws.organisation.id)
+        .is("archived_at", null)
+        .gte("briefing_date", month ? month.first : addDays(today, -14));
+      return (month ? q.lt("briefing_date", month.after) : q)
+        .order("briefing_date", { ascending: false })
+        .order("published_at", { ascending: false })
+        .order("id")
+        .range(a, b);
+    }),
     supabase
       .from("briefing_acknowledgements")
       .select("briefing_id")
@@ -86,10 +104,15 @@ export default async function BriefingsPage({ params }: PageProps<"/app/[orgSlug
       />
 
       <div id="briefings" className="flex scroll-mt-24 flex-col gap-6">
+        <MonthSteps view={months} />
         {briefingsRes.error ? (
           <Alert tone="danger">{t("loadError")}</Alert>
         ) : groups.length === 0 ? (
-          <EmptyState icon={Megaphone} title={t("none")} body={t("noneBody")} />
+          <EmptyState
+            icon={Megaphone}
+            title={month ? tc("months.none") : t("none")}
+            body={month ? undefined : t("noneBody")}
+          />
         ) : (
           groups.map((g) => (
             <ListRows

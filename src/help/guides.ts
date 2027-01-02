@@ -1585,6 +1585,26 @@ export const helpGuides: HelpGuide[] = [
     related: ["hire-somebody", "my-letters", "your-first-shift"],
   },
   {
+    slug: "how-long-records-are-kept",
+    section: "setup",
+    audience: "owners",
+    device: "desktop",
+    minutes: 4,
+    steps: [
+      { key: "stays" },
+      { key: "choose", shot: "hr-setup-keep" },
+      { key: "places" },
+      { key: "itself" },
+      { key: "people" },
+    ],
+    related: [
+      "set-up-hr",
+      "get-records-ready-for-an-inspection",
+      "send-event-invoices",
+      "take-event-enquiries-on-your-website",
+    ],
+  },
+  {
     slug: "my-work-and-search",
     routes: ["inbox", "search", "notifications", "approvals"],
     section: "gettingStarted",

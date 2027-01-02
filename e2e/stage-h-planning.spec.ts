@@ -126,7 +126,7 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
 
   await test.step("owner sets a staffing level and turns off swap approval", async () => {
     await page.goto(`/app/${slug}/rota/planning?tab=levels&new=1`);
-    await expect(page.getByRole("heading", { name: "Rota set-up" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rota settings" })).toBeVisible();
     // The staffing level form's day (opening hours below also list the days).
     await page.getByText("Fri", { exact: true }).first().click();
     await page.locator("#req-start").fill("18:00");
@@ -247,7 +247,11 @@ test("Stage H1b: rota planning, templates, swaps and leave balance", async ({ br
     const allowanceDays = (await sentence.textContent())!.match(/\(([\d.]+) days\)/)![1];
     const leftDays = phone.locator("dt", { hasText: "Left" }).locator("~ dd").nth(1);
     await expect(leftDays).toHaveText(`${allowanceDays} days`);
-    await phone.getByText("Can't make it? Offer this shift").first().click();
+    await phone
+      .getByText("Can't make it? Offer this shift")
+      .filter({ visible: true })
+      .first()
+      .click();
     await phone.getByLabel("Note (optional)").first().fill("Dentist");
     await phone.getByRole("button", { name: "Offer shift" }).first().click();
     await expect(phone.getByText(/Shift offered/)).toBeVisible();

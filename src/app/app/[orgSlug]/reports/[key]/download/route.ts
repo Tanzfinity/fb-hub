@@ -5,7 +5,13 @@ import { getTranslations } from "next-intl/server";
 import { getWorkspace } from "@/core/tenancy";
 import { deliverReport, formatOr400 } from "@/core/report-download";
 import { resolveScope } from "@/modules/reporting/reports/context";
-import { busyResponse, downloadOf, ReportBusy } from "@/modules/reporting/reports/covers";
+import {
+  busyResponse,
+  checkPeriod,
+  downloadOf,
+  ReportBusy,
+  ReportTooLong,
+} from "@/modules/reporting/reports/covers";
 import { canOpen, findReport } from "@/modules/reporting/reports/registry";
 
 /**
@@ -30,10 +36,17 @@ export async function GET(
   const scope = access.scope;
   let report;
   try {
+    checkPeriod(def.maxDays, scope.from, scope.to);
     report = await def.build({ ws, scope, generatedAt: new Date() });
   } catch (error) {
+    const t = await getTranslations("reportScreens.common");
+    if (error instanceof ReportTooLong)
+      return new Response(error.maxDays ? t("tooLong", { days: error.maxDays }) : t("tooMany"), {
+        status: 400,
+        headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
     if (!(error instanceof ReportBusy)) throw error;
-    return busyResponse((await getTranslations("reportScreens.common"))("busy"));
+    return busyResponse(t("busy"));
   }
   const { slug, detail } = downloadOf(key, scope, report.covers);
   return deliverReport(ws, def.exportKind, detail, report, format, slug);

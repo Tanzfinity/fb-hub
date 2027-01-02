@@ -19,7 +19,7 @@ export type ListeningSettings = {
 const MOST_LINES = 10;
 const PART = "border-border flex flex-col gap-4 border-t px-5 pt-4 pb-5";
 
-/** HR set-up, "Listening": every part starts off. */
+/** HR settings, "Listening": every part starts off. */
 export async function ListeningSetup({
   slug,
   version,

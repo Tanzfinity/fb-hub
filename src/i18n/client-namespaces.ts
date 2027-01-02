@@ -5,6 +5,7 @@
  * with `useTranslations` is missing here.
  */
 export const CLIENT_NAMESPACES = [
+  "actions",
   "absence",
   "access",
   "actionCentre",

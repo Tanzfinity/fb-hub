@@ -57,6 +57,7 @@ export function SpeakUpForm({
   const [text, setText] = useState(carriedWords);
   const [carried] = useState(() => carriedWords() !== "");
   useEffect(() => carryWords(""), []);
+  const ta = useTranslations("actions");
   const [nameless, setNameless] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ code?: string; reader: string; note?: string } | null>(null);
@@ -78,7 +79,7 @@ export function SpeakUpForm({
   function changePlace(id: string) {
     setError(null);
     start(async () => {
-      const result = await orLost(readersAt(orgSlug, id), t("errors.lost"));
+      const result = await orLost(readersAt(orgSlug, id), t("errors.lost"), ta);
       if (result.status !== "success") return setError(result.message ?? t("errors.details"));
       setLocationId(id);
       setAnswer(result.data as ReadersAnswer);
@@ -104,6 +105,7 @@ export function SpeakUpForm({
           nameless,
         }),
         t("errors.lostSending"),
+        ta,
       );
       if (result.status !== "success") return setError(result.message ?? t("errors.details"));
       clientId.current = null;

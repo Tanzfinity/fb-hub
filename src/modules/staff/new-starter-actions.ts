@@ -2,8 +2,8 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/core/action-result";
-import { invalidInput, runAction, throwDbError } from "@/core/server-action";
-import { CHECKIN_DAYS, RATINGS } from "./new-starters";
+import { ActionError, invalidInput, runAction, throwDbError } from "@/core/server-action";
+import { CHECKIN_DAYS, KEEP_MONTHS, RATINGS } from "./new-starters";
 
 const NEW_STARTERS = {
   namespace: "staff",
@@ -60,4 +60,34 @@ export async function recordNewStarterCheckin(_: ActionResult, fd: FormData) {
     if (error) await throwDbError(error);
     return { message: t("newStarters.checkinSaved") };
   });
+}
+
+/**
+ * How long a new starter's plan and check-ins are kept, in a business without HR & Payroll. With it, HR settings is the
+ * place for every keeping time, and the database refuses it here.
+ */
+export async function setNewStarterKeepMonths(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { ...NEW_STARTERS, permissions: ["org.manage" as const] },
+    async ({ ws, supabase, t }) => {
+      const parsed = z
+        .object({
+          months: z.coerce.number().refine((m) => KEEP_MONTHS.some((k) => k === m)),
+          now: z.coerce.number().int(),
+        })
+        .safeParse({ months: fd.get("months"), now: fd.get("now") });
+      if (!parsed.success) return invalidInput();
+      const { months, now } = parsed.data;
+      if (months < now && fd.get("understood") !== "on")
+        throw new ActionError(t("newStarters.keep.notUnderstood"));
+      const { error } = await supabase.rpc("ns_set_keep_months", {
+        p_org: ws.organisation.id,
+        p_months: months,
+        p_seen: now,
+      });
+      if (error) await throwDbError(error);
+      return { message: t("newStarters.keep.saved", { months }) };
+    },
+  );
 }

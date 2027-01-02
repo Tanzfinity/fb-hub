@@ -285,13 +285,27 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     membershipId === ws.membershipId ||
     (memberDepts.get(membershipId) ?? []).some((d) => scope.departmentIds.includes(d)) ||
     weekShifts.some((s) => s.membership_id === membershipId && inScope(s.department_id));
-  const people = team
+  // Shifts of somebody who left or is suspended keep a row with their name, so they can be moved.
+  const gone = await goneFromTeam(
+    supabase,
+    org,
+    weekShifts.flatMap((s) =>
+      s.membership_id &&
+      !team.some((m) => m.membershipId === s.membership_id) &&
+      (!manager || inScope(s.department_id))
+        ? [s.membership_id]
+        : [],
+    ),
+  );
+  const people: RotaPerson[] = team
     .filter(
       (m) =>
         (m.locationIds.includes(locationId) ||
           weekShifts.some((s) => s.membership_id === m.membershipId)) &&
         inTeam(m.membershipId),
     )
+    .map((m): RotaPerson => m)
+    .concat(gone)
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
   const spas = new Set((spaRes.data ?? []).map((s) => s.department_id));
   const departments = (departmentsRes.data ?? []).map((d) => ({ ...d, spa: spas.has(d.id) }));
@@ -444,6 +458,62 @@ export async function loadRotaWeek(ws: Workspace, locationId: string, monday: st
     /** Under-16 / under-18 bands this week (managers only; never a date of birth). */
     bands,
   };
+}
+
+/** A row on the rota. `gone`: they left or are suspended, so they can be given no more work. */
+export type RotaPerson = {
+  membershipId: string;
+  userId: string;
+  name: string;
+  locationIds: string[];
+  gone?: boolean;
+};
+
+/** The people behind these memberships who are not in the team any more, named as such. */
+export async function goneFromTeam(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  org: string,
+  membershipIds: string[],
+): Promise<RotaPerson[]> {
+  const ids = [...new Set(membershipIds)];
+  if (!ids.length) return [];
+  const { data: rows } = await loaded(
+    supabase
+      .from("memberships")
+      .select("id, user_id, status, ends_on")
+      .eq("organisation_id", org)
+      .in("id", ids),
+  );
+  const { data: profiles } = await loaded(
+    supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in(
+        "id",
+        (rows ?? []).map((r) => r.user_id),
+      ),
+  );
+  const t = await getTranslations("common");
+  const byUser = new Map((profiles ?? []).map((p) => [p.id, p.full_name]));
+  return ids.map((id) => {
+    const row = (rows ?? []).find((r) => r.id === id);
+    const name = (row && byUser.get(row.user_id)) || t("formerColleague");
+    // An erased person is called "Former colleague": nothing to add to that.
+    const label =
+      !row || name === t("formerColleague") ? "name" : row.ends_on ? "left" : "suspended";
+    return {
+      membershipId: id,
+      userId: row?.user_id ?? "",
+      name:
+        label === "left"
+          ? t("leftName", { name })
+          : label === "suspended"
+            ? t("suspendedName", { name })
+            : name,
+      locationIds: [],
+      gone: true,
+    };
+  });
 }
 
 /**

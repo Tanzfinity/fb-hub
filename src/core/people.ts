@@ -57,9 +57,83 @@ export const listPeople = cache(async (ws: Workspace): Promise<Person[]> => {
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 });
 
-export function displayName(people: Person[], userId: string | null | undefined) {
-  if (!userId) return "";
-  return people.find((p) => p.userId === userId)?.name ?? "";
+export type FormerPerson = { userId: string; membershipId: string; name: string };
+
+/**
+ * People who no longer work here, for the names on records only: never offer them in a picker.
+ * Somebody erased ten years after they were deleted is called "Former colleague".
+ */
+export const listFormerPeople = cache(async (ws: Workspace): Promise<FormerPerson[]> => {
+  const supabase = await createClient();
+  const { data: gone } = await loaded(
+    fetchAll((from, to) =>
+      supabase
+        .from("memberships")
+        .select("id, user_id")
+        .eq("organisation_id", ws.organisation.id)
+        .neq("status", "active")
+        .order("id")
+        .range(from, to),
+    ),
+  );
+  if (!gone?.length) return [];
+  const { data: profiles } = await loaded(
+    fetchInChunks(
+      gone.map((m) => m.user_id),
+      200,
+      (chunk) => supabase.from("profiles").select("id, full_name, preferred_name").in("id", chunk),
+    ),
+  );
+  const t = await getTranslations("common");
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  return gone.map((m) => {
+    const p = byId.get(m.user_id);
+    return {
+      userId: m.user_id,
+      membershipId: m.id,
+      name: p?.preferred_name || p?.full_name || t("unnamedColleague"),
+    };
+  });
+});
+
+/**
+ * Everyone who ever worked here, for the name of who did something on a record. Never for a list to
+ * choose from (see `listPeople` and `withCurrent`). The last entry, without an id, is "Former
+ * colleague": `displayName` gives it when a record has nobody any more, because they were erased.
+ */
+export async function listPeopleEver(ws: Workspace): Promise<{ userId: string; name: string }[]> {
+  const [people, former, t] = await Promise.all([
+    listPeople(ws),
+    listFormerPeople(ws),
+    getTranslations("common"),
+  ]);
+  return [...people, ...former, { userId: "", name: t("formerColleague") }];
+}
+
+/**
+ * The people to choose from, and whoever has the work now when they left: without them the list
+ * would show somebody else as chosen, and saving would give it to that person.
+ */
+export async function withCurrent(
+  ws: Workspace,
+  people: Person[],
+  userId: string | null | undefined,
+): Promise<{ userId: string; name: string }[]> {
+  if (!userId || people.some((p) => p.userId === userId)) return people;
+  const [everyone, t] = await Promise.all([listPeopleEver(ws), getTranslations("common")]);
+  return [{ userId, name: t("leftName", { name: displayName(everyone, userId) }) }, ...people];
+}
+
+/**
+ * The name of a person in the list. With `listPeopleEver` it is never empty, so ask it only about
+ * something that somebody did; with `listPeople` nobody and somebody who left are "".
+ */
+export function displayName(
+  people: { userId: string; name: string }[],
+  userId: string | null | undefined,
+) {
+  const nameOf = (id: string) => people.find((p) => p.userId === id)?.name;
+  return (userId ? nameOf(userId) : undefined) ?? nameOf("") ?? "";
 }
 
 export type TeamMember = Person & {

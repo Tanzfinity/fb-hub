@@ -111,7 +111,7 @@ describe("HealthByArea", () => {
 
   it("shows the four areas in board order with a bar and figure each", async () => {
     const html = renderToStaticMarkup(await HealthByArea({ ws: everything, health }));
-    expect(html).toContain("Operational Health by Area");
+    expect(html).toContain("Operational Health by area");
     const names = [...html.matchAll(/data-area="([^"]+)"/g)].map((m) => m[1]);
     expect(names).toEqual(["foodSafety", "cleaning", "staffing", "maintenance"]);
     expect(html).toContain("95%");

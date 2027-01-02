@@ -179,9 +179,9 @@ export async function WorkingToday({
                 node: (
                   <div
                     data-status={r.status}
-                    className="flex items-center justify-between gap-3 py-2"
+                    className="flex items-center justify-between gap-x-3 gap-y-1 py-2 max-sm:flex-col max-sm:items-start"
                   >
-                    <span className="min-w-0 truncate font-medium">
+                    <span className="max-w-full min-w-0 font-medium break-words">
                       {r.name}
                       {r.role ? (
                         <span className="text-muted-foreground font-normal"> · {r.role}</span>

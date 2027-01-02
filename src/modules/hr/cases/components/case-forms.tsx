@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
+import { useKeep } from "@/components/forms/use-keep";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
@@ -454,6 +455,7 @@ export function FileButtons({
   canRemove: boolean;
 }) {
   const t = useTranslations("hr.cases.files");
+  const keep = useKeep();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   function open() {
@@ -462,7 +464,7 @@ export function FileButtons({
       const fd = new FormData();
       fd.set("orgSlug", at.orgSlug);
       fd.set("fileId", id);
-      const result = await openCaseFile({}, fd);
+      const result = await keep(() => openCaseFile({}, fd), { repeatable: true });
       if (result.status === "success" && result.value) window.location.assign(result.value);
       else setError(result.message || t("notOpened"));
     });

@@ -1,10 +1,11 @@
 "use client";
 
 import { unstable_isUnrecognizedActionError } from "next/navigation";
-import Link from "@/components/ui/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { FORBIDDEN_DIGEST } from "@/core/permissions";
+import { roleAnswer } from "@/core/access-help";
+import { FORBIDDEN_ALLERGENS_DIGEST, isRefusal } from "@/core/permissions";
+import { NoAccess, useAccessHelp } from "./access-help";
 
 export type PageError = { error: Error & { digest?: string }; reset: () => void };
 
@@ -18,23 +19,20 @@ export const retryFor = (error: Error, reset: () => void, reload: () => void) =>
 /** What an error page says. The page around it differs: with or without the workspace menus. */
 export function ErrorMessage({ error, reset }: PageError) {
   const t = useTranslations("errors");
+  const access = useAccessHelp();
   // A refusal is not a fault: trying again would never help.
-  const forbidden = error.digest === FORBIDDEN_DIGEST;
+  if (isRefusal(error.digest))
+    return (
+      <NoAccess
+        title={t("forbiddenTitle")}
+        answer={roleAnswer(access?.help ?? null, error.digest === FORBIDDEN_ALLERGENS_DIGEST)}
+      />
+    );
   return (
     <>
-      <h1 className="text-3xl font-extrabold">{t(forbidden ? "forbiddenTitle" : "errorTitle")}</h1>
-      <p className="text-muted-foreground max-w-md">
-        {t(forbidden ? "forbiddenBody" : "errorBody")}
-      </p>
-      {forbidden ? (
-        <Button asChild>
-          <Link href="/app">{t("forbiddenHome")}</Link>
-        </Button>
-      ) : (
-        <Button onClick={retryFor(error, reset, () => window.location.reload())}>
-          {t("retry")}
-        </Button>
-      )}
+      <h1 className="text-3xl font-extrabold">{t("errorTitle")}</h1>
+      <p className="text-muted-foreground max-w-md">{t("errorBody")}</p>
+      <Button onClick={retryFor(error, reset, () => window.location.reload())}>{t("retry")}</Button>
     </>
   );
 }

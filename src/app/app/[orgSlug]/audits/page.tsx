@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
@@ -16,7 +19,7 @@ import { ClientIdField } from "@/components/forms/client-id-field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday } from "@/core/time";
@@ -51,20 +54,31 @@ export default async function AuditsPage({
 
   const supabase = await createClient();
   const { current, properties } = await getCurrentProperty(ws);
-  let runs = supabase
-    .from("au_runs")
-    .select(
-      "id, location_id, template_id, status, started_by, started_at, submitted_at, score_pct, passed, critical_failed",
+  const months = monthView({
+    month: view === "recent" ? sp.month : undefined,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
+  const runs = fetchRecent(month ? null : 100, (a, b) => {
+    let q = supabase
+      .from("au_runs")
+      .select(
+        "id, location_id, template_id, status, started_by, started_at, submitted_at, score_pct, passed, critical_failed",
+      )
+      .eq("organisation_id", ws.organisation.id);
+    if (current) q = q.eq("location_id", current.id);
+    if (month) q = q.gte("submitted_at", month.from).lt("submitted_at", month.to);
+    return (
+      view === "in_progress"
+        ? q.eq("status", "in_progress").order("started_at", { ascending: false })
+        : view === "awaiting"
+          ? q.eq("status", "submitted").order("submitted_at", { ascending: true })
+          : q.in("status", ["submitted", "approved"]).order("submitted_at", { ascending: false })
     )
-    .eq("organisation_id", ws.organisation.id)
-    .limit(100);
-  if (current) runs = runs.eq("location_id", current.id);
-  runs =
-    view === "in_progress"
-      ? runs.eq("status", "in_progress").order("started_at", { ascending: false })
-      : view === "awaiting"
-        ? runs.eq("status", "submitted").order("submitted_at", { ascending: true })
-        : runs.in("status", ["submitted", "approved"]).order("submitted_at", { ascending: false });
+      .order("id")
+      .range(a, b);
+  });
 
   const [{ data: schedule }, { data: runRows }, { data: templates }, people] = await Promise.all([
     loaded(supabase.rpc("au_schedule", { p_organisation_id: ws.organisation.id })),
@@ -76,7 +90,7 @@ export default async function AuditsPage({
         .eq("organisation_id", ws.organisation.id)
         .order("name"),
     ),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
 
   const today = londonToday();
@@ -240,12 +254,20 @@ export default async function AuditsPage({
         }))}
       />
 
+      {view === "recent" ? <MonthSteps view={months} /> : null}
       {(runRows ?? []).length === 0 ? (
         <TintBox heading="h2" tone="cream" title={t(`views.${view}`)} count={0}>
-          <EmptyState title={t(`none.${view}`)} body={t("noneBody")} />
+          <EmptyState
+            title={month ? tc("months.none") : t(`none.${view}`)}
+            body={month ? undefined : t("noneBody")}
+          />
         </TintBox>
       ) : (
-        <ListRows title={t(`views.${view}`)} tone="cream" count={runRows?.length}>
+        <ListRows
+          title={month ? monthWords(month.first) : t(`views.${view}`)}
+          tone="cream"
+          count={runRows?.length}
+        >
           {(runRows ?? []).map((run) => (
             <ListRow
               key={run.id}

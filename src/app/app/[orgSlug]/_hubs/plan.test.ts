@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hubPlan, lowStock, type HubGates } from "./plan";
+import { hubChecks, hubPlan, lowStock, type HubGates } from "./plan";
 
 const ALL: HubGates = {
   checks: true,
@@ -122,5 +122,32 @@ describe("lowStock", () => {
         { id: "d", name: "Ale", on_hand: 3, reorder_level: 3 },
       ]).map((i) => i.id),
     ).toEqual(["c", "b", "d"]);
+  });
+});
+
+describe("hubChecks", () => {
+  const checks = ["bar", "kitchen", "restaurant", "rooms", "gone"].map((template_id) => ({
+    template_id,
+  }));
+  const homes = [
+    { id: "bar", department_id: "d1" },
+    { id: "kitchen", department_id: "d2" },
+    { id: "restaurant", department_id: "d3" },
+    { id: "gone", department_id: "not-visible" },
+  ];
+  // Two with the same kind, and names say nothing: only the kind decides.
+  const departments = [
+    { id: "d1", kind: "bar" },
+    { id: "d2", kind: "kitchen" },
+    { id: "d3", kind: "foh" },
+  ];
+  const ids = (kind: "bar" | "restaurant") => hubChecks(kind, checks, homes, departments);
+
+  it("keeps the hub's own department and what belongs to no department", () => {
+    expect(ids("bar")).toEqual([
+      { template_id: "bar", own: true },
+      { template_id: "rooms", own: false },
+    ]);
+    expect(ids("restaurant").map((c) => c.template_id)).toEqual(["restaurant", "rooms"]);
   });
 });

@@ -22,10 +22,11 @@ const WORDS = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric",
 const monthWords = (m: string) => WORDS.format(new Date(`${m}T00:00:00Z`));
 const pounds = (p: number) => formatPence(p).replace(/\.00$/, "");
 
-/** From the first month of the year shown (a year back at most) to two years ahead. */
+/** From the first month of the year shown (a year back at most, also when an older year is open) to two years ahead. */
 function months(plan: Headcount) {
   const now = `${plan.today.slice(0, 7)}-01`;
-  const first = plan.year < now ? plan.year : now;
+  const back = monthOn(now, -11);
+  const first = plan.year > now ? now : plan.year < back ? back : plan.year;
   const list: string[] = [];
   for (let m = first; m <= monthOn(now, 24); m = monthOn(m, 1)) list.push(m);
   return { list, now };

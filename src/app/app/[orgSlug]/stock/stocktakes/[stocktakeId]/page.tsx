@@ -14,7 +14,7 @@ import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
 import { formatPence } from "@/core/money";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -22,7 +22,7 @@ import { fetchAll } from "@/lib/supabase/fetch-all";
 import { approveStocktake, cancelStocktake } from "@/modules/stock/actions";
 import { CountSheet } from "@/modules/stock/components/count-sheet";
 import { formatQuantity, latestCounts } from "@/modules/stock/constants";
-import { loadStock, stockAccess } from "@/modules/stock/data";
+import { loadStock, requireStock, stockAccess } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -37,6 +37,7 @@ export default async function StocktakePage({
   const { submitted } = await searchParams;
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   if (!uuidSchema.safeParse(stocktakeId).success) notFound();
   const t = await getTranslations("stock");
   const slug = ws.organisation.slug;
@@ -92,7 +93,7 @@ export default async function StocktakePage({
           ),
         ).then(({ data }) => data ?? []),
     loaded(supabase.from("locations").select("name").eq("id", take.location_id).maybeSingle()),
-    listPeople(ws),
+    listPeopleEver(ws),
   ]);
 
   // A count without its items would look finished.
@@ -224,10 +225,10 @@ export default async function StocktakePage({
                     <th scope="col" className="py-2 pr-3 font-medium">
                       {t("results.item")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">
+                    <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
                       {t("results.expected")}
                     </th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">
+                    <th scope="col" className="py-2 pr-3 text-right font-medium max-sm:hidden">
                       {t("results.counted")}
                     </th>
                     <th scope="col" className="py-2 pr-3 text-right font-medium">
@@ -256,11 +257,16 @@ export default async function StocktakePage({
                         ) : (
                           t("waste.archivedItem")
                         )}
+                        {/* Phones: the two counts under the name, so the difference fits. */}
+                        <span className="text-muted-foreground block text-sm tabular-nums sm:hidden">
+                          {t("results.expected")} {formatQuantity(r.expected)} ·{" "}
+                          {t("results.counted")} {formatQuantity(r.counted)}
+                        </span>
                       </th>
-                      <td className="py-2 pr-3 text-right tabular-nums">
+                      <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">
                         {formatQuantity(r.expected)}
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums">
+                      <td className="py-2 pr-3 text-right tabular-nums max-sm:hidden">
                         {formatQuantity(r.counted)}
                       </td>
                       <td
@@ -276,7 +282,7 @@ export default async function StocktakePage({
                         </td>
                       ) : null}
                       {manager ? (
-                        <td className="py-2 text-right tabular-nums">
+                        <td className="py-2 text-right whitespace-nowrap tabular-nums">
                           {r.value_pence !== null ? formatPence(r.value_pence) : "—"}
                         </td>
                       ) : null}

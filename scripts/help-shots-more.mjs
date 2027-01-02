@@ -61,6 +61,13 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     await settle(page);
   };
 
+  /** The daily close of a month with a day to sign: last month's, when this one is too new. */
+  const monthToSign = async (page) => {
+    if (await link(/^Sign /)(page).count()) return;
+    await press(page, link("Previous month"));
+    await link(/^Sign /)(page).waitFor();
+  };
+
   /** A small month of made-up accounts, up to the check: nothing is saved. */
   const checkAccounts = async (page) => {
     const rows = "Income\nRoom sales,42150\nExpenses\nSundries,212.40\nWages,15870";
@@ -457,7 +464,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         field("Expiring within"),
         field("Only people with gaps"),
         button("Show"),
-        link("Set up requirements"),
+        link("Qualification requirements"),
       ],
       { wide: true },
     ),
@@ -508,7 +515,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "takings",
       "/rota/takings",
-      [css("table input"), css("table input[type=number]"), button("Save takings")],
+      [css("table input:visible"), css("table input[type=number]:visible"), button("Save takings")],
       { ...brasserie, view: css("table") },
     ),
     shot("working-time", "/rota/people", [link(/^Edit/)], { ...brasserie, wide: true }),
@@ -870,7 +877,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "event-calendar",
       "/events/calendar",
-      [link("Week by room"), link("Next"), link(/New booking on 28/)],
+      [link("Week by room"), link("Next month"), link(/New booking on 28/)],
       {},
     ),
     shot("event-rooms", "/events/rooms", [link("Add a room"), row(/^Terrace Room/)]),
@@ -1102,7 +1109,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       shot(
         "finance-overview",
         "/finance?view=month&month=2026-11",
-        [link("Previous"), css("#finance-property")],
+        [link("Previous month"), css("#finance-property")],
         { ...two, wide: true, property: undefined },
       ),
       shot(
@@ -1194,6 +1201,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         ...two,
         ...brasserie,
         wide: true,
+        run: monthToSign,
         view: "first",
       }),
       shot(
@@ -1205,6 +1213,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
           ...brasserie,
           wide: true,
           run: async (page) => {
+            await monthToSign(page);
             await press(page, link(/^Sign /));
             await page.waitForURL(/daily-close\/[^/]+\/\d{4}-/);
             await press(page, link(/Next day/));
@@ -1216,13 +1225,23 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         "close-day",
         "/finance/daily-close",
         [heading("What the day should add up to"), heading("How it was paid")],
-        { ...two, ...brasserie, wide: true, run: (page) => press(page, link(/^Sign /)) },
+        {
+          ...two,
+          ...brasserie,
+          wide: true,
+          run: steps(monthToSign, (page) => press(page, link(/^Sign /))),
+        },
       ),
       shot(
         "close-sign",
         "/finance/daily-close",
         [heading("Before you sign"), button("Sign and close the day")],
-        { ...two, ...brasserie, wide: true, run: (page) => press(page, link(/^Sign /)) },
+        {
+          ...two,
+          ...brasserie,
+          wide: true,
+          run: steps(monthToSign, (page) => press(page, link(/^Sign /))),
+        },
       ),
       shot("close-bank", "/finance/daily-close", [text("Add what went to the bank")], {
         ...two,
@@ -1261,7 +1280,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         },
         view: "first",
       }),
-      shot("finance-sales-month", "/finance/sales", [link("Previous")], two),
+      shot("finance-sales-month", "/finance/sales", [link("Previous month")], two),
       shot(
         "finance-sales",
         "/finance/sales",
@@ -1325,7 +1344,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       shot(
         "finance-monthly",
         "/finance/costs?tab=monthly",
-        [link("Monthly costs", 1), link("Add a monthly cost")],
+        [link("Monthly costs"), link("Add a monthly cost")],
         two,
       ),
       shot(
@@ -1457,7 +1476,7 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     shot(
       "kitchen-page",
       "/kitchen",
-      [link("Record temperature"), link("Record a delivery"), link("Add to prep list")],
+      [link("Record a temperature"), link("Record a delivery"), link("Add to prep list")],
       { ...brasserie, wide: true },
     ),
     shot("bar-page", "/bar", [link(/set-up/i), link("Record a refusal"), link("Record waste")], {

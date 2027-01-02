@@ -5,7 +5,7 @@ import { assertLoaded } from "@/lib/supabase/loaded";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Workspace } from "@/core/tenancy";
 import { addDays, londonToday } from "@/core/time";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { loadHolidayBalances } from "@/modules/rota/entitlement-data";
 import {
   busyDays,
@@ -165,7 +165,7 @@ export async function loadMyRequests(ws: Workspace) {
   const org = ws.organisation.id;
   const me = ws.membershipId;
   const today = londonToday();
-  const [settingsRes, leave, availability, events, types, balances, blackouts, team] =
+  const [settingsRes, leave, availability, events, types, balances, blackouts, team, former] =
     await Promise.all([
       supabase
         .from("rota_settings")
@@ -214,6 +214,7 @@ export async function loadMyRequests(ws: Workspace) {
         .order("starts_on")
         .limit(10),
       listTeam(ws),
+      listFormerPeople(ws),
     ]);
   // Never "no blackout dates" or "no requests" when they could not be read.
   assertLoaded(settingsRes, leave, availability, events, types, blackouts);
@@ -244,7 +245,7 @@ export async function loadMyRequests(ws: Workspace) {
       : null,
     availabilityNeedsApproval: Boolean(settingsRes.data?.availability_needs_approval),
     blackouts: blackouts.data ?? [],
-    names: new Map(team.map((m) => [m.membershipId, m.name])),
+    names: new Map([...former, ...team].map((m) => [m.membershipId, m.name])),
   };
 }
 
@@ -285,8 +286,9 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
       : f.status === "decided"
         ? ["approved", "declined"]
         : [f.status];
-  const [team, assignmentsRes, departmentsRes, typesRes, locationsRes] = await Promise.all([
+  const [team, former, assignmentsRes, departmentsRes, typesRes, locationsRes] = await Promise.all([
     listTeam(ws),
+    listFormerPeople(ws),
     fetchAll((from, to) =>
       supabase
         .from("employee_assignments")
@@ -418,7 +420,7 @@ export async function loadRequestsForReview(ws: Workspace, f: ReviewFilters) {
     : [none, none, none, none, none];
 
   const items = toItems(leaveRows, avRows, (eventsRes.data ?? []) as EventRow[], typeName);
-  const name = new Map(team.map((m) => [m.membershipId, m.name]));
+  const name = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const others = (othersRes.data ?? []).map((o) => ({
     id: o.id,
     membershipId: o.membership_id,

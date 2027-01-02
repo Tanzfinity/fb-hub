@@ -41,6 +41,8 @@ begin
 
   perform pg_temp.as_user(uo, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org A', 'fin-a-' || sfx, '{hotel}', 'Site A'));
   perform pg_temp.as_user(ub, format('select id from public.create_organisation(%L, %L, %L, %L)', 'Fin Org B', 'fin-b-' || sfx, '{hotel}', 'Site B'));
+  -- the months below are fixed days: today is 10/01/2027 inside this transaction only
+  create or replace function private.org_today(org uuid) returns date language sql stable security definer set search_path = '' as $b$ select date '2027-01-10' $b$;
   select id into org from public.organisations where slug = 'fin-a-' || sfx;
   select id into org_b from public.organisations where slug = 'fin-b-' || sfx;
   select id into loc from public.locations where organisation_id = org;
@@ -134,7 +136,7 @@ begin
   if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') not like 'ERR:22023%' then v := v || ' two systems;'; end if;
   delete from public.sales_records where organisation_id = org and source <> 'manual';
   if pg_temp.close(uo, org, loc, '2026-05-01', 'locked') like 'ERR%' then v := v || ' complete month refused ' || pg_temp.close(uo, org, loc, '2026-05-01', 'locked'); end if;
-  if pg_temp.close(uo, org, loc, date_trunc('month', now())::date, 'locked') not like 'ERR:22023%' then v := v || ' this month;'; end if;
+  if pg_temp.close(uo, org, loc, date '2027-01-01', 'locked') not like 'ERR:22023%' then v := v || ' this month;'; end if;
   if pg_temp.close(uo, org, loc, '2026-07-01', 'finished') not like 'ERR:22023%' then v := v || ' unknown status;'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('P2' || v); end if;
 

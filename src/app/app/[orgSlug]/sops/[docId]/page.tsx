@@ -12,7 +12,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
@@ -60,7 +60,7 @@ export default async function SopPage({ params }: PageProps<"/app/[orgSlug]/sops
         .eq("document_id", doc.id)
         .order("version_no", { ascending: false }),
     ),
-    listPeople(ws),
+    listPeopleEver(ws),
     loaded(
       doc.current_version_id
         ? supabase

@@ -377,7 +377,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
                             <span className="text-muted-foreground w-12 shrink-0 tabular-nums">
                               {c.due_time ? c.due_time.slice(0, 5) : t("anyTime")}
                             </span>
-                            <span className="min-w-0 flex-1 truncate">{c.template_name}</span>
+                            <span className="min-w-0 flex-1 break-words">{c.template_name}</span>
                             <Badge
                               tone={
                                 c.run_status === "completed"
@@ -417,7 +417,7 @@ export default async function TodayPage({ params }: PageProps<"/app/[orgSlug]/to
                       key={`${c.task_id}-${c.period_start}`}
                       className="flex items-center gap-2 py-1 text-sm"
                     >
-                      <span className="min-w-0 flex-1 truncate">
+                      <span className="min-w-0 flex-1 break-words">
                         {c.title}
                         {c.area ? <span className="text-muted-foreground"> · {c.area}</span> : null}
                       </span>
@@ -670,9 +670,9 @@ function ListCard({
                     className="hover:bg-surface-muted -mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm"
                   >
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate font-medium">{r.label}</span>
+                      <span className="font-medium break-words">{r.label}</span>
                       {r.meta ? (
-                        <span className="text-muted-foreground truncate text-xs">{r.meta}</span>
+                        <span className="text-muted-foreground text-xs break-words">{r.meta}</span>
                       ) : null}
                     </span>
                     {r.badge ? <Badge tone="danger">{r.badge}</Badge> : null}

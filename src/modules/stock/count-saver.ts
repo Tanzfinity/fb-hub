@@ -1,3 +1,4 @@
+import { tellStuck } from "@/lib/stuck";
 import { formatQuantity, parseQuantity } from "./constants";
 
 export type CountRow = {
@@ -113,7 +114,8 @@ export class CountSaver {
           this.onRefused(answer.message);
           break;
         }
-      } catch {
+      } catch (error) {
+        if (tellStuck(error)) break;
         // No answer: once more with the same id.
       }
     }

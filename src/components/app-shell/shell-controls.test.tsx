@@ -2,6 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PropertyName, PropertySelect } from "./shell-controls";
 
+vi.mock("@/components/forms/use-keep", () => ({
+  useKeep: () => (call: () => unknown) => call(),
+}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/app/x/rota" }));
 vi.mock("@/core/property-actions", () => ({ setCurrentProperty: vi.fn() }));
 

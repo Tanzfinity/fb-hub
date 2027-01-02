@@ -120,7 +120,8 @@ export default async function PayBandsPage({
   return (
     <div className="flex flex-col gap-6">
       {header}
-      <StatTileRow>
+      {/* Four long sums do not fit side by side on a tablet: two rows of two there. */}
+      <StatTileRow className="sm:max-lg:grid-cols-2 sm:max-lg:divide-x-0">
         <StatTile
           icon={HandCoins}
           label={t("stats.bonuses")}

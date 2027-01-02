@@ -361,6 +361,7 @@ export default async function PeoplePage({
                 href={canManage && !isMe ? `${base}/${m.id}` : undefined}
                 title={name}
                 fullTitle
+                phoneFit
                 meta={meta}
                 trailing={isMe ? <Badge>{t("you")}</Badge> : null}
                 status={statusOf(m)}

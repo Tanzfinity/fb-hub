@@ -16,7 +16,7 @@ import { twoStepOk } from "@/core/two-step";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { workforcePeriod } from "@/core/workforce-report-file";
 import { getCurrentProperty } from "@/core/properties";
-import { displayName, listPeople, listTeam } from "@/core/people";
+import { displayName, listFormerPeople, listPeopleEver, listTeam } from "@/core/people";
 import { formatPence } from "@/core/money";
 import {
   addDays,
@@ -108,7 +108,7 @@ export default async function WorkforceReportsPage({
     turnoverCounts,
   ] = await Promise.all([
     listTeam(ws),
-    listPeople(ws),
+    listPeopleEver(ws),
     loaded(
       view === "attendance" && current
         ? supabase.rpc("attendance_summary", { p_location: current.id, p_from: from, p_to: to })
@@ -171,20 +171,28 @@ export default async function WorkforceReportsPage({
     ),
     loaded(
       view === "joiners"
-        ? supabase
-            .from("memberships")
-            .select("id, joined_at")
-            .eq("organisation_id", org)
-            .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
-            .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+        ? fetchAll((a, b) =>
+            supabase
+              .from("memberships")
+              .select("id, joined_at")
+              .eq("organisation_id", org)
+              .gte("joined_at", londonLocalToIso(`${from}T00:00`)!)
+              .lt("joined_at", londonLocalToIso(`${addDays(to, 1)}T00:00`)!)
+              .order("id")
+              .range(a, b),
+          )
         : none,
     ),
     loaded(
       view === "joiners"
-        ? supabase
-            .from("staff_profiles")
-            .select("membership_id, start_date, job_title")
-            .eq("organisation_id", org)
+        ? fetchAll((a, b) =>
+            supabase
+              .from("staff_profiles")
+              .select("membership_id, start_date, job_title")
+              .eq("organisation_id", org)
+              .order("membership_id")
+              .range(a, b),
+          )
         : none,
     ),
     loaded(
@@ -248,7 +256,8 @@ export default async function WorkforceReportsPage({
         leavers: counts.leavers,
       })
     : null;
-  const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
+  const former = await listFormerPeople(ws);
+  const nameOf = new Map([...former, ...team].map((m) => [m.membershipId, m.name]));
   const place = new Map((locations.data ?? []).map((l) => [l.id, l.name]));
   const deptName = new Map((departments.data ?? []).map((d) => [d.id, d.name]));
   const attendanceRows = attendance.data ?? [];
@@ -628,7 +637,7 @@ export default async function WorkforceReportsPage({
                   <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
                     <span>
                       <span className="font-semibold">
-                        {displayName(people, r.actor_id) || t("rotaChanges.system")}
+                        {r.actor_id ? displayName(people, r.actor_id) : t("rotaChanges.system")}
                       </span>{" "}
                       {t(`rotaChanges.action.${r.action}`)}
                       {shiftWhen(r.changes)
@@ -681,7 +690,7 @@ export default async function WorkforceReportsPage({
                     <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
                       <span>
                         <span className="font-semibold">
-                          {displayName(people, r.actor_id) || t("rotaChanges.system")}
+                          {r.actor_id ? displayName(people, r.actor_id) : t("rotaChanges.system")}
                         </span>{" "}
                         {t(`downloads.kind.${kind}`)}
                         {period ? ` · ${period}` : ""}

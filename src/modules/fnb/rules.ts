@@ -33,6 +33,9 @@ export const REFUSAL_REASONS = [
   "behaviour",
   "other",
 ] as const;
+/** How long the description and notes of a refusal can be kept (the database takes 3 to 72 months). */
+export const REFUSAL_TEXT_MONTHS = [3, 6, 12, 24, 36, 48, 72] as const;
+
 export const ID_TYPES = ["passport", "driving_licence", "pass_card", "other"] as const;
 
 export type TaskStatus = (typeof TASK_STATUSES)[number];

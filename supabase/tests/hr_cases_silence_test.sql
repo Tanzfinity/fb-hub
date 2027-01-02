@@ -245,11 +245,12 @@ begin
   passed := passed + 1;
 
   -- Q3 the Manager Assistant has no tool that reads them, and nothing else in the database does
-  -- (private.demo_hr writes one made-up case into the example business. It is left out only while it gives nothing back and nobody who signs in can run it)
+  -- (private.demo_hr writes one made-up case into the example business, and private.forget_person takes the name of somebody who is erased out of them. They are left out
+  -- only while they give nothing back and nobody who signs in can run them)
   select string_agg(p.oid::regprocedure::text, ', ') into v from pg_proc p
   where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.prosrc ~ 'hr_case|hr_changes|hr_can_open_case|hr_speak'
     and p.proname !~ '^(hr_|tg_hr_|rls_hr_)' and p.oid <> 'public.storage_purge_due(integer)'::regprocedure
-    and not (p.oid = 'private.demo_hr(uuid, uuid)'::regprocedure and p.prorettype = 'void'::regtype and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute'));
+    and not (p.oid in ('private.demo_hr(uuid, uuid)'::regprocedure, 'private.forget_person(uuid, uuid, uuid, uuid, uuid, text[], text[])'::regprocedure) and p.prorettype = 'void'::regtype and not has_function_privilege('anon', p.oid, 'execute') and not has_function_privilege('authenticated', p.oid, 'execute'));
   if v is not null then raise exception 'HR CASES SILENCE TEST FAILED: Q3 read by %', v; end if;
   if exists (select 1 from private.ai_core_tools x where x::text ~* 'hr_case|hr_changes|speak.up|hr\.cases') then raise exception 'HR CASES SILENCE TEST FAILED: Q3 an assistant tool'; end if;
   -- (aa_shared_demo only refuses a write in the example business: it reads which business the record is of, and writes nothing)

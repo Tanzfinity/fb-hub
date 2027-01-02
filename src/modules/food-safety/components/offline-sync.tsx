@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
+import { NotSavedList, type NotSaved } from "@/components/forms/not-saved";
 import { useNotice } from "@/components/forms/notices";
 import { saveCleaningSignoff, saveTemperature } from "../actions";
 import { OUTBOX_EVENT, foodSafetyOutbox, type FoodSafetyEntry } from "../outbox";
@@ -27,7 +28,7 @@ export function OfflineSync({ userId }: { userId: string }) {
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
   const [sending, setSending] = useState(false);
-  const [rejected, setRejected] = useState<{ label: string; error: string }[]>([]);
+  const [rejected, setRejected] = useState<NotSaved[]>([]);
 
   const refresh = useCallback(() => setQueued(foodSafetyOutbox.read(userId).length), [userId]);
 
@@ -46,7 +47,7 @@ export function OfflineSync({ userId }: { userId: string }) {
         ...r,
         ...result.rejected.map(({ entry, error }) => ({
           label: entry.kind === "temperature" ? entry.equipmentName : entry.title,
-          error,
+          error: error || t("refused"),
         })),
       ]);
     }
@@ -101,17 +102,7 @@ export function OfflineSync({ userId }: { userId: string }) {
           </span>
         </Alert>
       ) : null}
-      {rejected.length ? (
-        <Alert tone="danger" title={t("rejectedTitle")}>
-          <ul className="list-disc pl-5">
-            {rejected.map((r, i) => (
-              <li key={i}>
-                {r.label}: {r.error}
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      ) : null}
+      <NotSavedList title={t("rejectedTitle")} rows={rejected} />
     </div>
   );
 }

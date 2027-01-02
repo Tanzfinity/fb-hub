@@ -105,7 +105,7 @@ An independent review and pictures end each stage. At most 4 agents work at once
 
 ### Task 1: Connections and keys
 
-**Files:** Create `supabase/migrations/20270201100010_fin_links.sql`, `supabase/tests/fin_links_test.sql`.
+**Files:** Create `supabase/migrations/20270211100010_fin_links.sql`, `supabase/tests/fin_links_test.sql`.
 
 **Produces:**
 - `private.fin_links` (`organisation_id`, `company_id`, `connection_id`, `provider` in `xero, mock_xero`, `external_id`, `external_name`, `status` in `connected, sign_in_again, disconnected`, `can_send`, `reads_bank`, `bills_in` in `taventra, provider`, `use_figures` in `ask, open_months`, `key_expires_at`, `renewing_until`); one live link per company, one live link per `(provider, external_id)` across the platform.

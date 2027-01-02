@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { safeNextPath } from "@/lib/utils";
+import { OTHER_PERSON, PAGE_PERSON_HEADER, SIGNED_OUT } from "@/lib/signed-out";
 import { REQUESTED_PATH_HEADER, requestedPath } from "@/lib/requested-path";
 import {
   REMEMBER_COOKIE,
@@ -127,7 +128,18 @@ export async function updateSession(
   const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
   const isAuthPage = AUTH_PAGES.includes(path);
 
+  const isAction = request.method === "POST" && request.headers.has("next-action");
+
+  // The page was made for somebody else, who signed out since (a shared tablet): nothing of it may be saved under the name of the
+  // person who is signed in now. Before anything else is looked up, so "no access" can't be the answer, which would end the record.
+  const pagePerson = request.headers.get(PAGE_PERSON_HEADER);
+  if (user && isAction && pagePerson && pagePerson !== user.id)
+    return sayToAction(OTHER_PERSON, 409, response);
+
   if (!user && isProtected) {
+    // A form of a page that was open when the sign-in ended: an answer, not a redirect, so that the
+    // page stays with what was typed.
+    if (isAction) return sayToAction(SIGNED_OUT, 401, response);
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.search = "";
@@ -142,6 +154,16 @@ export async function updateSession(
   }
 
   return response;
+}
+
+/** An answer that reaches the page as the error of its action: Next hands the text on only for exactly this type (src/lib/stuck.ts). */
+function sayToAction(text: string, status: number, from: NextResponse) {
+  const said = new NextResponse(text, {
+    status,
+    headers: { "Content-Type": "text/plain", "Cache-Control": "private, no-store" },
+  });
+  from.cookies.getAll().forEach((cookie) => said.cookies.set(cookie));
+  return said;
 }
 
 function redirectWithCookies(url: URL, from: NextResponse) {

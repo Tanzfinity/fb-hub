@@ -108,6 +108,7 @@ const ICONS: Record<string, LucideIcon> = {
   bill_to_approve: ReceiptText,
   bill_question: ReceiptText,
   accounts_sign_in: Plug,
+  day_unsigned: ReceiptText,
   event_sheet_unissued: PartyPopper,
   event_task_mine: PartyPopper,
 };

@@ -13,7 +13,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate, formatDateTime } from "@/core/time";
@@ -85,7 +85,7 @@ export default async function BriefingPage({
       .select("user_id, acknowledged_at")
       .eq("briefing_id", b.id)
       .order("acknowledged_at"),
-    listPeople(ws),
+    listPeopleEver(ws),
     loaded(
       b.allow_replies
         ? supabase.rpc("briefing_replies", { p_briefing: b.id })

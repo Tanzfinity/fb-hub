@@ -12,6 +12,7 @@ import { Answer, type Headline } from "@/modules/finance/components/dash/headlin
 import { pounds } from "@/modules/finance/dash-words";
 import { loadCloseLeft } from "@/modules/finance/close-load";
 import { loadMonth } from "@/modules/finance/data";
+import { signBelow } from "@/modules/finance/day-close";
 import { exact } from "@/modules/finance/day-words";
 import { formatMonth } from "@/modules/finance/months";
 import { monthGaps } from "@/modules/finance/month-gaps";
@@ -100,7 +101,7 @@ export async function WorkView({ ws, setup, month, now, base }: Props) {
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <Suspense fallback={<Skeleton className="h-60 rounded-(--radius-box)" />}>
-        <DaysToDo {...{ ws, month, base }} />
+        <DaysToDo {...{ ws, month, now, base }} />
       </Suspense>
       <Suspense fallback={null}>
         <StockToCount {...{ ws, setup, base }} />
@@ -169,7 +170,7 @@ export async function WorkView({ ws, setup, month, now, base }: Props) {
 }
 
 /** The daily close of each property that uses it: days to sign, days that changed or are not closed, and what is not banked. */
-async function DaysToDo({ ws, month, base }: Pick<Props, "ws" | "month" | "base">) {
+async function DaysToDo({ ws, month, now, base }: Omit<Props, "setup">) {
   const t = await getTranslations("finance.close.todo");
   const left = await loadCloseLeft(ws, month);
   if (!left) return <Alert tone="warning">{t("failed")}</Alert>;
@@ -178,15 +179,16 @@ async function DaysToDo({ ws, month, base }: Pick<Props, "ws" | "month" | "base"
   const rows = left.flatMap((l) => {
     const here = `${base}/daily-close/${l.id}`;
     const list = `${base}/daily-close?month=${ym}&property=${l.id}`;
-    const mine = l.to_sign.filter((d) => d.mine);
-    const others = l.to_sign.length - mine.length;
+    const waiting = signBelow(l.to_sign, { month, now, listed: can(ws, "finance.close_day") });
+    const mine = waiting.filter((d) => d.mine);
+    const others = waiting.length - mine.length;
     // Those that wait for a signature are counted above.
     const open = l.open.filter((d) => !l.to_sign.some((x) => x.day === d));
     return [
       mine.length && { title: t("sign", { n: mine.length }), href: `${here}/${mine[0].day}` },
       others && {
         title: t("waits", { n: others }),
-        href: `${here}/${l.to_sign.find((d) => !d.mine)!.day}`,
+        href: `${here}/${waiting.find((d) => !d.mine)!.day}`,
       },
       l.changed.length && {
         title: t("changed", { n: l.changed.length }),

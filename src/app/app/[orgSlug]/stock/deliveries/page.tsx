@@ -1,3 +1,6 @@
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
@@ -11,7 +14,7 @@ import { StockTabs } from "@/components/app-shell/section-tabs";
 import { Alert, EmptyState } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime, londonToday } from "@/core/time";
@@ -19,7 +22,7 @@ import { DeliveryForm, type OrderToBook } from "@/modules/stock/components/deliv
 import { OpenOrders } from "@/modules/stock/components/open-orders";
 import { formatQuantity } from "@/modules/stock/constants";
 import { priceFor } from "@/modules/stock/cost";
-import { loadOpenOrders, loadStock } from "@/modules/stock/data";
+import { loadOpenOrders, loadStock, requireStock } from "@/modules/stock/data";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stock");
@@ -46,7 +49,16 @@ export default async function StockDeliveriesPage({
   const adding = sp.new === "delivery";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
+  const tc = await getTranslations("common");
+  const base = `/app/${ws.organisation.slug}/stock/deliveries`;
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: base,
+  });
+  const { month } = months;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
   const [{ items, suppliers, manager, here, failed }, { data: recent }, people, open] =
@@ -54,20 +66,23 @@ export default async function StockDeliveriesPage({
       loadStock(ws, supabase, { locationId: current?.id ?? null }),
       loaded(
         current
-          ? supabase
-              .from("st_movements")
-              .select(
-                "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
-              )
-              .eq("organisation_id", ws.organisation.id)
-              .eq("location_id", current.id)
-              .eq("kind", "delivery")
-              .order("occurred_at", { ascending: false })
-              .order("id")
-              .limit(150)
+          ? fetchRecent(month ? null : 150, (a, b) => {
+              const q = supabase
+                .from("st_movements")
+                .select(
+                  "id, item_id, quantity_change, supplier_id, reference, batch_id, recorded_by, occurred_at",
+                )
+                .eq("organisation_id", ws.organisation.id)
+                .eq("location_id", current.id)
+                .eq("kind", "delivery");
+              return (month ? q.gte("occurred_at", month.from).lt("occurred_at", month.to) : q)
+                .order("occurred_at", { ascending: false })
+                .order("id")
+                .range(a, b);
+            })
           : Promise.resolve({ data: [] as DeliveryRow[] }),
       ),
-      listPeople(ws),
+      listPeopleEver(ws),
       current ? loadOpenOrders(ws, supabase, current.id) : { orders: [], failed: false },
     ]);
   const itemById = new Map(items.map((i) => [i.id, i]));
@@ -79,7 +94,6 @@ export default async function StockDeliveriesPage({
     const key = row.batch_id ?? row.id;
     batches.set(key, [...(batches.get(key) ?? []), row]);
   }
-  const base = `/app/${ws.organisation.slug}/stock/deliveries`;
   const canBook = Boolean(current) && items.length > 0;
   const order = adding ? open.orders.find((o) => o.id === sp.order) : undefined;
   const booking: OrderToBook | undefined = order && {
@@ -97,7 +111,7 @@ export default async function StockDeliveriesPage({
         };
       }),
   };
-  const deliveries = [...batches.values()].slice(0, 20);
+  const deliveries = [...batches.values()].slice(0, month ? undefined : 20);
 
   return (
     <div className="flex flex-col gap-6">
@@ -161,8 +175,15 @@ export default async function StockDeliveriesPage({
           today={londonToday()}
         />
       ) : null}
-      <ListRows tone="peach" title={t("deliveries.recent")} count={deliveries.length}>
-        {deliveries.length === 0 ? <EmptyState title={t("deliveries.none")} /> : null}
+      <MonthSteps view={months} />
+      <ListRows
+        tone="peach"
+        title={month ? monthWords(month.first) : t("deliveries.recent")}
+        count={deliveries.length}
+      >
+        {deliveries.length === 0 ? (
+          <EmptyState title={month ? tc("months.none") : t("deliveries.none")} />
+        ) : null}
         {deliveries.map((rows) => {
           const first = rows[0];
           return (

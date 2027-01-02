@@ -1,3 +1,4 @@
+import { checkPeriod } from "@/modules/reporting/reports/covers";
 import { Suspense } from "react";
 import { ChevronDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -24,6 +25,7 @@ async function ProblemCount({ def, ctx }: { def: ReportDef; ctx: BuildContext })
   const t = await getTranslations("reportScreens.common");
   let count: number;
   try {
+    checkPeriod(def.maxDays, ctx.scope.from, ctx.scope.to);
     count = problemCount(await def.build(ctx));
   } catch {
     return <span className="text-muted-foreground font-medium">{t("countFailed")}</span>;

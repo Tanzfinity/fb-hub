@@ -9,6 +9,9 @@
 -- Self-rolling-back. success → "SPA BOOKING TESTS PASSED (n/n)". Development database only.
 do $t$
 declare
+  -- Every booking is at least two weeks ahead on whatever day this runs: whole weeks of 52, so the
+  -- weekdays and the clock change stay where the tests need them.
+  later int := 364 * greatest(0, ceil((current_date + 14 - date '2027-03-01') / 364.0)::int);
   v_guess text;
   -- uo: owner; um: manager (spa.book, not spa.manage); ut: therapist in Spa; uk: Kitchen member; ub: other business
   uo uuid := gen_random_uuid(); um uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
@@ -17,17 +20,17 @@ declare
   org_a uuid; org_b uuid; loc uuid; loc2 uuid; loc_b uuid; dep_spa uuid; dep_kit uuid;
   mm uuid; mt uuid; mk uuid; mt2 uuid;
   room1 uuid; room2 uuid; room_c uuid; room_th uuid; tr1 uuid; tr2 uuid; tr_c uuid; tr_th uuid; eq1 uuid;
-  eq2 uuid; ap uuid; d date := date '2027-03-01'; d2 date := date '2027-03-02';
-  d3 date := date '2027-03-03'; d4 date := date '2027-03-04'; pkg uuid; bk uuid; ref text;
+  eq2 uuid; ap uuid; d date := date '2027-03-01' + later; d2 date := date '2027-03-02' + later;
+  d3 date := date '2027-03-03' + later; d4 date := date '2027-03-04' + later; pkg uuid; bk uuid; ref text;
   c_k text := json_build_object('sub', gen_random_uuid(), 'role', 'authenticated', 'aal', 'aal1')::text;
   vo1 uuid; vo2 uuid; vo3 uuid; code1 text; code2 text; code3 text; bk2 uuid; bk3 uuid; bk4 uuid;
-  wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30'; rd date := date '2027-07-05'; bkx uuid;
+  wl uuid; bk5 uuid; bkr uuid; wl_old uuid; wl_new uuid; pt date := date '2027-05-30' + later; rd date := date '2027-07-05' + later; bkx uuid;
   n int; ok boolean; npass int := 0; s text; j jsonb; tbl text;
   -- review fixes (22/12/2026)
   uv uuid := gen_random_uuid(); mv uuid; role_v uuid; c_v text; loc3 uuid; room_i2 uuid; eq3 uuid; ap2 uuid;
   vo4 uuid; code4 text; vo5 uuid; code5 text; vo6 uuid; code6 text; bk6 uuid; bk7 uuid; bk8 uuid; wl2 uuid;
-  d5 date := date '2027-04-05'; d6 date := date '2027-04-06'; d7 date := date '2027-04-07';
-  rd2 date := date '2027-07-12';
+  d5 date := date '2027-04-05' + later; d6 date := date '2027-04-06' + later; d7 date := date '2027-04-07' + later;
+  rd2 date := date '2027-07-12' + later;
   pkg_c uuid; bkc uuid; i int; nfail int := 0;
   c_o text := json_build_object('sub', uo, 'role', 'authenticated', 'aal', 'aal1')::text;
   c_m text := json_build_object('sub', um, 'role', 'authenticated', 'aal', 'aal1')::text;
@@ -566,7 +569,7 @@ begin
   perform set_config('request.jwt.claims', c_m, true);
   set local role authenticated;
   if not pg_temp.fails(format('select public.spa_issue_voucher(%L, %L)', org_a,
-       jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', '2027-12-31')), '42501') then
+       jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', date '2027-12-31' + later)), '42501') then
     raise exception 'SPA BOOKING TEST FAILED: V1 spa.book issued a voucher';
   end if;
   reset role;
@@ -577,12 +580,12 @@ begin
     raise exception 'SPA BOOKING TEST FAILED: V1 voucher already expired accepted';
   end if;
   j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'purpose', 'multi',
-    'expires_on', '2027-12-31', 'buyer_name', 'Pat Buyer'));
+    'expires_on', date '2027-12-31' + later, 'buyer_name', 'Pat Buyer'));
   vo1 := (j ->> 'id')::uuid; code1 := j ->> 'code';
   j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr2, 'location_id', loc,
-    'expires_on', '2027-12-31'));
+    'expires_on', date '2027-12-31' + later));
   vo2 := (j ->> 'id')::uuid; code2 := j ->> 'code';
-  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 4000, 'expires_on', '2027-12-31'));
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 4000, 'expires_on', date '2027-12-31' + later));
   vo3 := (j ->> 'id')::uuid; code3 := j ->> 'code';
   reset role;
   if code1 !~ '^[2-9A-HJKMNP-Z]{8}$' then raise exception 'SPA BOOKING TEST FAILED: V1 code %', code1; end if;
@@ -602,7 +605,7 @@ begin
   perform setseed(0.42);
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 100, 'expires_on', '2027-12-31'));
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 100, 'expires_on', date '2027-12-31' + later));
   reset role;
   if j ->> 'code' = v_guess or j ->> 'code' !~ '^[2-9A-HJKMNP-Z]{8}$' then
     raise exception 'SPA BOOKING TEST FAILED: V1 the next code could be worked out (%)', j ->> 'code';
@@ -955,7 +958,7 @@ begin
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
   j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr2, 'location_id', loc,
-    'expires_on', '2027-12-31'));
+    'expires_on', date '2027-12-31' + later));
   vo4 := (j ->> 'id')::uuid; code4 := j ->> 'code';
   j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Tess Voucher', 'payment', 'desk',
     'voucher_code', code4, 'lines', jsonb_build_array(
@@ -1034,7 +1037,7 @@ begin
   -- spa_voucher_on_cancel; one session cannot show that race, so this checks the sequential result.)
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', '2027-12-31'));
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 5000, 'expires_on', date '2027-12-31' + later));
   vo5 := (j ->> 'id')::uuid; code5 := j ->> 'code';
   j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Two Lines', 'payment', 'desk', 'voucher_code', code5,
     'lines', jsonb_build_array(
@@ -1055,7 +1058,7 @@ begin
   -- I4 A room charge part-paid by voucher goes on the posting list for what is left, and can be marked posted
   perform set_config('request.jwt.claims', c_o, true);
   set local role authenticated;
-  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 1000, 'expires_on', '2027-12-31'));
+  j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'value', 'value_pence', 1000, 'expires_on', date '2027-12-31' + later));
   vo6 := (j ->> 'id')::uuid; code6 := j ->> 'code';
   j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Room Part', 'payment', 'room_charge',
     'guest_stay_ref', '305', 'voucher_code', code6, 'lines', jsonb_build_array(jsonb_build_object('treatment_id', tr2,
@@ -1183,12 +1186,12 @@ begin
   set local role authenticated;
   for i in 0 .. 19 loop
     j := public.spa_issue_voucher(org_a, jsonb_build_object('kind', 'treatment', 'treatment_id', tr_c, 'location_id', loc,
-      'expires_on', '2027-12-31'));
+      'expires_on', date '2027-12-31' + later));
     begin
       j := public.spa_book_booking(org_a, loc, jsonb_build_object('guest_name', 'Pair ' || i, 'payment', 'desk',
         'package_id', pkg_c, 'voucher_code', j ->> 'code', 'lines', jsonb_build_array(jsonb_build_object('guest_label', 'Pair',
           'treatment_id', tr_c, 'therapist_ids', jsonb_build_array(mt, mt2), 'room_id', room_c,
-          'starts_at', ((date '2027-09-01' + i) + time '12:00') at time zone 'Europe/London'))));
+          'starts_at', ((date '2027-09-01' + later + i) + time '12:00') at time zone 'Europe/London'))));
       bkc := (j ->> 'booking_id')::uuid;
       if coalesce((select sum(r.amount_pence) from public.spa_voucher_redemptions r where r.booking_id = bkc), 0) <= 0 then
         nfail := nfail + 1;

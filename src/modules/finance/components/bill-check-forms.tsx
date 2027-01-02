@@ -55,7 +55,7 @@ export function CheckForm({
     Math.max(0, bill.net_pence - checked.total.billed) ||
     Math.min(0, bill.net_pence - checked.least);
   return (
-    <ActionForm action={saveCheck} errorInView>
+    <ActionForm action={saveCheck}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="bill" value={bill.id} />
       <input type="hidden" name="seen" value={bill.seen} />

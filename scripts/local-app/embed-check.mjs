@@ -63,7 +63,7 @@ await staff.locator('button[type="submit"]').first().click();
 await staff.waitForURL((u) => !u.pathname.startsWith("/sign-in"));
 // Work in the property that has the spa, as if chosen in the header.
 const [org, property] = sql(
-  "select organisation_id, location_id from public.spa_treatments limit 1",
+  `select organisation_id, location_id from public.spa_treatments where organisation_id = (select id from public.organisations where slug = '${spa.business}') limit 1`,
 ).split("|");
 await staff.context().addCookies([{ name: `fbhub-property-${org}`, value: property, url: base }]);
 await staff.goto(`${base}/app/${spa.business}/spa/setup/online`);

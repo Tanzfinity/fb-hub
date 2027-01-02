@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { WeekSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
@@ -12,7 +10,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { addDays, formatDate, formatDateTime, londonToday, nowMs } from "@/core/time";
@@ -78,87 +76,100 @@ export default async function WeekPlanPage({
   const whole = coversWholeProperty(ws, current.id);
   const td = await getTranslations("rota.departmentLimits");
   const pmsOn = ws.enabledModules.has("pms") && can(ws, "pms.view");
-  const [budget, forecasts, comments, events, settings, lock, team, pms, meals, dailyCovers, mine] =
-    await Promise.all([
-      loaded(
-        supabase
-          .from("rota_budgets")
-          .select("hours_budget, cost_budget_pence, updated_at")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .eq("week_start", monday)
-          .maybeSingle(),
-      ),
-      loaded(
-        supabase
-          .from("rota_forecasts")
-          .select("day, covers, sales_pence, note")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .gte("day", monday)
-          .lte("day", days[6]),
-      ),
+  const [
+    budget,
+    forecasts,
+    comments,
+    events,
+    settings,
+    lock,
+    team,
+    former,
+    pms,
+    meals,
+    dailyCovers,
+    mine,
+  ] = await Promise.all([
+    loaded(
       supabase
-        .from("rota_comments")
-        .select("id, day, membership_id, body, author_id, created_at")
+        .from("rota_budgets")
+        .select("hours_budget, cost_budget_pence, updated_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .eq("week_start", monday)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("rota_forecasts")
+        .select("day, covers, sales_pence, note")
         .eq("organisation_id", org)
         .eq("location_id", current.id)
         .gte("day", monday)
-        .lte("day", days[6])
-        .order("created_at"),
-      loaded(
-        supabase
-          .from("rota_events")
-          .select("kind, name, starts_on, ends_on")
+        .lte("day", days[6]),
+    ),
+    supabase
+      .from("rota_comments")
+      .select("id, day, membership_id, body, author_id, created_at")
+      .eq("organisation_id", org)
+      .eq("location_id", current.id)
+      .gte("day", monday)
+      .lte("day", days[6])
+      .order("created_at"),
+    loaded(
+      supabase
+        .from("rota_events")
+        .select("kind, name, starts_on, ends_on")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .lte("starts_on", days[6])
+        .gte("ends_on", monday),
+    ),
+    loaded(
+      supabase
+        .from("rota_settings")
+        .select("covers_per_labour_hour")
+        .eq("organisation_id", org)
+        .maybeSingle(),
+    ),
+    loaded(
+      supabase
+        .from("rota_week_locks")
+        .select("locked_at")
+        .eq("organisation_id", org)
+        .eq("location_id", current.id)
+        .eq("week_start", monday)
+        .maybeSingle(),
+    ),
+    listTeam(ws),
+    listFormerPeople(ws),
+    // Hotel figures for the week, read-only beside the forecast (same round trip).
+    pmsOn
+      ? getFigures(org, [current.id], monday, days[6]).then(
+          (rows) => ({ rows, failed: false }),
+          () => ({ rows: [] as PmsDailyFigures[], failed: true }),
+        )
+      : Promise.resolve(null),
+    // The boxes below save over what is stored, so they never open empty after a failed read.
+    loadForecastMeals(org, current.id, monday, days[6]).then((m) => {
+      if (!m) throw new Error("The meal forecast could not be loaded");
+      return m;
+    }),
+    whole ? null : loadDailyCovers(supabase, ws, current.id, monday, days[6]),
+    whole
+      ? null
+      : supabase
+          .from("employee_assignments")
+          .select("membership_id")
           .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .lte("starts_on", days[6])
-          .gte("ends_on", monday),
-      ),
-      loaded(
-        supabase
-          .from("rota_settings")
-          .select("covers_per_labour_hour")
-          .eq("organisation_id", org)
-          .maybeSingle(),
-      ),
-      loaded(
-        supabase
-          .from("rota_week_locks")
-          .select("locked_at")
-          .eq("organisation_id", org)
-          .eq("location_id", current.id)
-          .eq("week_start", monday)
-          .maybeSingle(),
-      ),
-      listTeam(ws),
-      // Hotel figures for the week, read-only beside the forecast (same round trip).
-      pmsOn
-        ? getFigures(org, [current.id], monday, days[6]).then(
-            (rows) => ({ rows, failed: false }),
-            () => ({ rows: [] as PmsDailyFigures[], failed: true }),
-          )
-        : Promise.resolve(null),
-      // The boxes below save over what is stored, so they never open empty after a failed read.
-      loadForecastMeals(org, current.id, monday, days[6]).then((m) => {
-        if (!m) throw new Error("The meal forecast could not be loaded");
-        return m;
-      }),
-      whole ? null : loadDailyCovers(supabase, ws, current.id, monday, days[6]),
-      whole
-        ? null
-        : supabase
-            .from("employee_assignments")
-            .select("membership_id")
-            .eq("organisation_id", org)
-            .in("department_id", [...ws.departmentIds]),
-    ]);
+          .in("department_id", [...ws.departmentIds]),
+  ]);
   const myPeople = new Set((mine?.data ?? []).map((a) => a.membership_id));
   const about = whole ? team : team.filter((p) => myPeople.has(p.membershipId));
   const coversOn = new Map((dailyCovers?.data ?? []).map((f) => [f.day, f.covers]));
   const fc = new Map((forecasts.data ?? []).map((f) => [f.day, f]));
-  const names = new Map(team.map((p) => [p.membershipId, p.name]));
-  const authors = new Map(team.map((p) => [p.userId, p.name]));
+  const names = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
+  const authors = new Map([...former, ...team].map((p) => [p.userId, p.name]));
   const ratio = settings.data?.covers_per_labour_hour ?? null;
   const dayName = (d: string) =>
     `${tw(String(((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7) + 1))} ${formatDate(d)}`;
@@ -172,19 +183,7 @@ export default async function WeekPlanPage({
         back={{ href: `${base}?week=${monday}`, label: tr("backToRota") }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, -7))} aria-label={tr("previousWeek")}>
-            <ChevronLeft aria-hidden />
-          </Link>
-        </Button>
-        <p className="font-semibold">
-          {tr("weekOf", { start: formatDate(monday), end: formatDate(days[6]) })}
-        </p>
-        <Button asChild variant="secondary" size="icon">
-          <Link href={link(addDays(monday, 7))} aria-label={tr("nextWeek")}>
-            <ChevronRight aria-hidden />
-          </Link>
-        </Button>
+        <WeekSteps monday={monday} thisMonday={parseWeek(undefined, londonToday())} href={link} />
         {lock.data ? <Badge tone="warning">{t("locked")}</Badge> : null}
       </div>
       {(events.data ?? []).length ? (

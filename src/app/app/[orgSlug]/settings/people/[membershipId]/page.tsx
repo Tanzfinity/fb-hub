@@ -153,10 +153,18 @@ export default async function MemberPage({
   // The reason for leaving comes only from the function that checks who may set the date.
   const { data: dates } =
     tab === "leaving"
-      ? await supabase
-          .rpc("member_dates_list", { p_org: workspace.organisation.id })
-          .eq("membership_id", member.id)
-          .maybeSingle()
+      ? await loaded(
+          supabase
+            .rpc("member_dates_list", { p_org: workspace.organisation.id })
+            .eq("membership_id", member.id)
+            .maybeSingle(),
+        )
+      : { data: null };
+
+  // Payroll stops on approved hours or paid leave without a rate, so it is said before the person is gone.
+  const { data: unpriced } =
+    tab === "leaving"
+      ? await loaded(supabase.rpc("hours_without_rate", { p_membership: member.id }).maybeSingle())
       : { data: null };
 
   return (
@@ -457,6 +465,15 @@ export default async function MemberPage({
             tone="cream"
           >
             <BoxBody>
+              {unpriced ? (
+                <Alert tone="warning">
+                  {t("deleteNoRate", {
+                    name,
+                    count: unpriced.days,
+                    date: formatDate(unpriced.first_day),
+                  })}
+                </Alert>
+              ) : null}
               <ActionForm action={deleteMember}>
                 <input type="hidden" name="orgSlug" value={slug} />
                 <input type="hidden" name="membershipId" value={member.id} />

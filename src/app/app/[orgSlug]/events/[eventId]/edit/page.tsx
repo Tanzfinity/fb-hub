@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/app-shell/page-header";
 import { Alert } from "@/components/ui/feedback";
 import { createClient } from "@/lib/supabase/server";
 import { loaded } from "@/lib/supabase/loaded";
-import { listPeople } from "@/core/people";
+import { listPeople, withCurrent } from "@/core/people";
 import { uuidSchema } from "@/core/schemas";
 import { departmentCover } from "@/core/department-kind";
 import { getWorkspace, requireModule, requirePermission } from "@/core/tenancy";
@@ -78,7 +78,7 @@ export default async function EditEventPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} keepBack title={t("edit")} />
+      <PageHeader back={{ href: `${base}/${e.id}`, label: e.title }} title={t("edit")} />
       {closed ? (
         <Alert tone="info">{t("closedHint")}</Alert>
       ) : (
@@ -89,7 +89,7 @@ export default async function EditEventPage({
               <EventForm
                 orgSlug={ws.organisation.slug}
                 spaces={spaces}
-                people={people}
+                people={await withCurrent(ws, people, e.coordinator_id)}
                 // Answers that could not be read are left out, so saving cannot overwrite them.
                 fields={answersRead.failed ? [] : fields}
                 answers={answersRead.answers}

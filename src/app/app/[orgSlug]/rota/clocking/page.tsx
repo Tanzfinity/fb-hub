@@ -43,7 +43,10 @@ export default async function ClockingSetupPage({
   if (!current) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader
+          back={{ href: `/app/${slug}/rota/timesheets`, label: t("backToTimesheets") }}
+          title={t("title")}
+        />
         <Alert tone="info">{tr("noProperty")}</Alert>
       </div>
     );

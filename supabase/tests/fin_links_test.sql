@@ -1,4 +1,4 @@
--- Taventra Hub · Finance Part 5, 1/5: a company's accounting software is connected, kept and disconnected (20270201100010).
+-- Taventra Hub · Finance Part 5, 1/5: a company's accounting software is connected, kept and disconnected (20270211100010).
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, tasks 1 and 3; faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- LOCAL HARNESS AND CI ONLY: it moves the mark of the shared demo and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.

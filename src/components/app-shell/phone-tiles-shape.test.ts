@@ -69,7 +69,7 @@ describe("the staff tiles", () => {
       "Clock",
       "Tasks",
       "Briefings",
-      "Handovers",
+      "Shift handovers",
       "Requests",
       "Allergy check",
       "SOPs",

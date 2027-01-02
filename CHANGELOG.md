@@ -8,12 +8,122 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A demo signs in to a practice Xero that says it is one. No figures are read yet: that is stage 5B.
 - When Xero no longer accepts a connection, My work asks those who can to sign in again. Disconnecting works with Finance switched off, in Settings → Integrations.
 - Nothing is switched on: both systems are off in the database, and the function `fin-accounts` is not put live. Xero itself has not been tried; its calls are written from its documentation.
-- Migration `20270201100010`. Rollback: `docs/rollback/2027-02-01-fin-links.sql`.
+- Migration `20270211100010`. Rollback: `docs/rollback/2027-02-11-fin-links.sql`.
 - Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
+
+## Help pictures for the eight ideas (02/01/2027; live since 02/01/2027)
+
+- 290 of the 335 help pictures were taken again, so they show the new words, arrows, tabs and buttons. Some others could not be taken from the demo on the day (it had nothing to show there) and keep their earlier picture.
+- The picture script now knows that a demo is never asked for two-step sign-in, and steps back a month when the daily close of this month has nothing to sign yet.
+
+## Unsigned days, check-ins and papers nobody checked (01/01/2027; live since 02/01/2027)
+
+- **Daily close:** days of earlier months that nobody signed are listed on the Daily close page, on the Finance overview and in My work, each with a link to the day. Before, on the 1st the page said that nothing was waiting while 31 December was not signed. Only people who may sign see them, for their properties. It goes back six months and leaves out months that are closed, days before daily close was switched on and days the property was shut.
+- **New starters:** each business chooses how long a new starter's buddy and check-ins are kept, 3 to 72 months, in HR settings or, without HR & Payroll, at the bottom of New starters. Nothing changes until a business chooses. A person under "Kept for longer" keeps their check-ins too.
+- **Right-to-work papers** that a new starter sent and nobody checked are in My work and the Action Centre from 14 days before they are deleted, for people who may see them. The line is gone as soon as they are checked.
+- Migrations `20270210100010` to `20270210100030`. Rollbacks: `docs/rollback/2027-02-10-papers-reminder.sql`, `…-new-starter-keeping-time.sql`, `…-unsigned-days.sql`, in this order. The app needs the migrations first.
+
+## Found by the independent review of the eight ideas (01/01/2027; live since 02/01/2027)
+
+- **Rota:** a link that leaves unsaved shifts asks first. Before, an arrow to another week dropped them without a word; only closing the page asked. The HACCP plan editor asks in the same way.
+- **Rota, day view:** the date box opens the day that was chosen, not the Monday of its week. "This week" is under More no longer: it is beside the date.
+- **Spa diary:** "This week", then Day, opens today.
+- **Daily close:** a day that was handed in before the first day of the daily close is listed too, because it holds its month open. "To do" no longer lists the same day twice.
+- **New starters:** the keeping time is not saved when somebody else changed it since the page opened, so a shorter time is never saved without its warning.
+
+## Eight small ideas, stream C: tabs, bottom bar and buttons (01/01/2027; live since 02/01/2027)
+
+- **Staff phones:** Food safety and Stock pages have one row of tabs instead of two. It starts with the section's own pages and holds every page the two rows had, each once, and the open page is marked. Managers and computers stay as they were.
+- **Bottom bar on a phone:** the lit button is the one the page belongs to. Every rota page lights Rota (also Timesheets, Rota set-up, My requests, Team requests and Clock in and out, unless Clock has a button of its own); Me is lit only on a person's own pages and Menu only on All pages and while the menu is open. A page that belongs to none of the buttons lights nothing.
+- **Buttons:** Publish rota has the business's main colour, like every other main button. So have Show in the rota's view list and Save in the choice of header background. Download is the plain second button everywhere: Finance, a report's page, the payroll file and the invitation links had it in the main colour.
+
+## One way to move between dates and one way back (01/01/2027; live since 02/01/2027)
+
+- **Dates:** every page that goes by day, week, month or year has the same control: an arrow, the date or period, an arrow, and "Today", "This week", "This month" or "Latest" only when you are somewhere else. Before, it was arrows on one page and "Previous / Next", "Earlier" or "Previous week" on others. On the pages that go by day or week, the date opens a date field. Addresses, limits and filters are as they were.
+- **Where:** rota (week, day, two weeks, month, dates), week plan, rota changes, takings, timesheets, short-notice changes, spa diary and bookings, events calendar, the Home calendar, performance summary, waste, headcount, Finance, and every list with months (checklist history, handovers, briefings, audits, refusals, stocktakes, deliveries).
+- **Back:** on a computer the path at the top is the way back, on a phone the back link. Never both, never none. The path now names the record a page belongs to ("Events › Summer party › Function sheet"), and goes back to the month or tab you came from. Pages that had no back link on a phone have one: a day of the daily close, gross profit, cash flow set-up, the management report, rota changes, the two-week and month rota, and the clock-in poster.
+- Back links have the name of the page ("Tasks"), not "Back to tasks".
+
+## One word per action, and clear messages (01/01/2027; live since 02/01/2027)
+
+- **One name for one thing:** "Report an issue", "Record a temperature" and "Shift handover" ("Write a shift handover") on every button, page, menu and message. "Set-up" is only the first-time guide of Finance; whatever can be changed later is "Settings" (rota, clocking, HR, Finance, bills, daily close, rooms, spa, cash flow). Addresses stay the same, and the earlier words still find the page and the help guide.
+- **Two report pages, two names:** the list of reports is "Reports" in the menu and on the page; the page that compares periods and properties is "Trends and comparisons".
+- **A page that says no** tells whoever can change it where: Roles for roles, People for the Head Chef role (allergen records), Modules for a module that is off, not in the plan or not on for their departments. Anyone else is told to ask their manager. An address of a module that is off gets the same answer whatever the record, so a hidden record is never given away.
+- **Empty pages** (Food & Beverage hubs, Reports, clocking, till counts, leave types, departments) link to the right settings for whoever can open them.
+- **Assistant settings** show "Everyday answers" and "Longer analysis", not the names of AI models.
+- No database changes. Messages that come from the database still say "set-up".
+
+## Temperature limits can be read again (01/01/2027, live 01/01/2027)
+
+- **Food safety:** the limits beside a fridge, freezer or hot-holding unit showed a code word instead of the temperatures. They say, for example, "5°C or below" again, on the temperatures, records and equipment pages.
+
+## Faults found by the end-to-end check (01/01/2027, live 01/01/2027)
+
+- **Shared tablets:** when somebody signs in while a page of a colleague is still open in another tab, nothing from that page is saved under the wrong name. The page says so, and answers waiting on the device (checklists, temperatures, cleaning, audits, counts, bills) wait until that colleague signs in again. The colleague's page is locked until they are back, so nobody can go on answering on it.
+- **Payroll:** a missing pay rate of somebody who left or was deleted can be added from the payroll check ("Add the pay rate"), also for a "Former colleague". Before, their hours stopped payroll for good. It needs pay access and two-step sign-in, as for anybody else, and is in the HR access log. "Delete person" warns when approved hours or paid leave have no rate yet.
+- **No access is not a fault:** stock pages show the normal no-access page to people who may not see stock, the cash flow file answers "not found" without the permission, and the Regulatory Library console opens without two-step sign-in and asks for it only where it is needed.
+- **Links:** a repair job or a handover no longer links to an issue or a task that the person can't open.
+- **Typing early:** text typed in a form before the page has started is no longer lost.
+- Words in the Finance set-up that were out of date, and "a Taventra Hub workspace". A page that somebody may not open is no longer written in the log as an error.
+- Migration `20270209100010`. Rollback: `docs/rollback/2027-02-09-hours-without-rate.sql`. The app needs the migration first.
+
+## Reports of old years stay (01/01/2027, live 01/01/2027)
+
+- The figures of reports no longer shrink for as long as a business uses Taventra Hub (owner, 01/01/2027). When a deleted person is erased after 10 years, their hours, shifts, approved leave and pay rates stay under "Former colleague". Their name, contact details, documents, notes and photos are gone, in the records of others, in the audit log and for somebody who still works in another business too. Who approved an allergen sheet and issued event sheets keep the name.
+- Refusals and the 86 list stay. Only the descriptions and notes of refusals go, after 12 months; each business can choose 3 to 72 months on the Refusals log.
+- Event enquiries and the spa waiting list still lose the guest's details, and the reports keep counting them.
+- Reports take periods of more than ten years and name colleagues who have left. A report that shows a shorter time at once says so instead of failing.
+- "Previous month" opens any month since the business started: checklist history, refusals, handovers, briefings, audits, stocktakes, stock deliveries, waste and food deliveries.
+- A report never shows part of the records as if it were all of them (more than 100,000 rows).
+- The hours report over 20 years adds up breaks once: about a third faster, with the same figures.
+- Migrations `20270206100010` to `20270206100040`. Rollbacks: `docs/rollback/2027-02-06-*.sql`, in the opposite order.
+
+## Faults found by the code check (01/01/2027, live 01/01/2027)
+
+- **Rota:** a shift of somebody who left no longer stops the week from being published. The board shows their row with "(left)" so the shifts can be moved. Publishing turns the coming ones that nobody can work into open shifts and says whose they were. Swaps of those shifts are closed, and the colleague is told. Two managers who publish at once make one publication.
+- **Names:** records keep the name of who did the work after that person left. Somebody who was erased is called "Former colleague". Lists to choose from still have active people only.
+- **Tasks:** a task of somebody who left can be completed, cancelled or given to somebody else ("Give to", for people who may manage tasks). The next copy of a repeating task is then free to take.
+- **Lost connection:** saving without a connection keeps the page and what was typed. If the request had already left, the message says it may have been saved and to look first. Answers, readings and sign-offs that could not be saved wait on the device.
+- **Page open during a release, or signed out meanwhile:** the form says so and keeps what was typed, with a way to load the page again or to sign in. A photo of a reading or a cleaning check goes with the record; one that isn't uploaded stays in the form. An answer that is refused for good no longer holds up the ones behind it, and the page says which it was.
+- **Hours:** missing time can be added for somebody who left in the last 60 days, up to their last day.
+- **Booked once:** a delivery sent twice is booked once, and an open shift is given to one person only, also when two managers do it at the same moment.
+- A task made from a handover keeps the handover's department; the Done tab has the latest first; a checklist run counts the latest answer; notes on a sick pay estimate are shown in the payroll export.
+- Two Finance checks count days from the business's own day. Test suites that depended on the date were corrected.
+- Migrations `20270207100010` to `20270207100080`. Rollbacks: `docs/rollback/2027-02-07-*.sql`, in reverse order. The app needs the migrations first.
+
+## Faults found by the screen check (01/01/2027, live 01/01/2027)
+
+- **Printing:** no table is cut on A4 any more. The HACCP plan, the HACCP and suppliers report and every other report print all their columns, upright and sideways; a table with more than 12 columns prints in parts. The printed rota shows whole job titles. The demo notice stays off the paper.
+- **Forms:** a save that is refused is shown, also when the message is above the screen on a phone, and the keyboard focus stays near the button that was used.
+- **Phones:** whole names, statuses and prices on Handovers, Equipment, Checklist history, Housekeeping, Staff, People, Today, Who's working today and a spa booking; whole times in Opening hours; the difference column of a stocktake; the rota's print preview; the top of Help. My requests, Rota, a range of weeks and Pay bands no longer scroll sideways. The draft of a HACCP plan has a way back.
+- **Tabs:** choosing a tab keeps the place on the page (Hiring, Pay bands, HR integration and every page with tabs of its own).
+- **Search** finds pages by the words people use ("holiday", "wages", "fridge", "shift swap"), before Help articles, and the Search page lists pages too. Only pages the person may open.
+- **Bar and Restaurant** show their own department's checklists and those that name no department, not the Kitchen's or Reception's.
+- **Notifications** count them all, not only the 50 on the page. The notice of a briefing no longer shows ** and - marks.
+- A checklist of another department can be read, as the page says. A maintenance job says "Waiting for a part…" only when it is waiting. Resolved issues have their own words when there are none. The Performance summary says "No figures last year" in place of £0.00 and a red change.
+- The week's rota shows whole meal names; a missing number of guests is a dash, in words for screen readers. Small words corrected.
+- Migration `20270208100010`. Rollback: `docs/rollback/2027-02-08-briefing-notice-words.sql`.
+
+## Nothing is deleted by accident (01/01/2027, live 01/01/2027)
+
+- A real business, a property, a department and a person's place in a business can't be deleted by a mistake in our own code. Ended demos still go, and a deleted person is still erased after 10 years.
+- Hotel figures (rooms and guests a day, no names) are no longer deleted after 400 days: Finance counts old months from them.
+- New Help guide, "How long records are kept", and a list of everything the app deletes by itself (`docs/WHAT_IS_DELETED.md`). A test fails when a new clean-up is not on the list.
+- Fixed: copies of the example business could not be built in the first days of a month.
+- Fixed: "Kept for longer" on a person didn't keep closed cases and plans that name them. And a new starter's plan was deleted the same night when no start date was entered.
+- Migrations `20270205100010` to `20270205100030`. Rollbacks: `docs/rollback/2027-02-05-*.sql`.
+
+## Invitation links open again (01/01/2027)
+
+- Somebody who is not signed in can open an invitation link again. Since 29/12/2026 it showed "Something went wrong". Nothing changed for people who were already signed in, and invitations already sent work again until they run out.
 
 ## My work number every 5 minutes (31/12/2026, live the same day)
 
 - The red My work number and the numbers on the tabs are kept for 5 minutes instead of 1 (owner, 31/12/2026), to spare the database. Pages that show the list itself still read it fresh and update the number at once, and so does the first page after Approvals. After a failure it is tried again after 1 minute.
+
+## Printed allergen chart shows all 14 allergens (01/01/2027, live the same day)
+
+- On A4 the printed chart lost allergens on the right (7 of 14 upright, 2 sideways) and the end of the note about the dash. It now prints as two tables of 7 allergens, upright and sideways, with the allergen names and the part number on every sheet. The screen and the download do not change.
 
 ## Lighter access checks for My work (31/12/2026, live the same day)
 

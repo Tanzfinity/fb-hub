@@ -14,6 +14,8 @@ import type { ActionResult } from "@/core/action-result";
 import { completeRun, recordResponse } from "../actions";
 import { addToOutbox, flushOutbox, readOutbox, type OutboxEntry } from "../outbox";
 import { compressImage } from "@/lib/images";
+import { tellStuck } from "@/lib/stuck";
+import { NotSavedList, type NotSaved } from "@/components/forms/not-saved";
 
 export type RunnerItem = {
   id: string;
@@ -95,6 +97,7 @@ export function ChecklistRunner({
     ),
   );
   const [online, setOnline] = useState(true);
+  const [notSaved, setNotSaved] = useState<NotSaved[]>([]);
   const [queued, setQueued] = useState(0);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const {
@@ -115,8 +118,19 @@ export function ChecklistRunner({
     const result = await flushOutbox(userId, (entry) => recordResponse(entry));
     if (result.sent > 0) setSyncMessage(t("synced", { count: result.sent }));
     for (const r of result.rejected) {
-      if (r.entry.runId === runId) patch(r.entry.itemId, { status: "error", error: r.error });
+      if (r.entry.runId === runId)
+        patch(r.entry.itemId, { status: "error", error: r.error || t("refused") });
     }
+    // Answers of another run have no place on this page: say which were not saved.
+    const others = result.rejected.filter((r) => r.entry.runId !== runId);
+    if (others.length)
+      setNotSaved((was) => [
+        ...was,
+        ...others.map((r) => ({
+          label: r.entry.label ?? t("anotherAnswer"),
+          error: r.error || t("refused"),
+        })),
+      ]);
     setAnswers((a) => {
       const next = { ...a };
       for (const [id, s] of Object.entries(next)) {
@@ -156,6 +170,7 @@ export function ChecklistRunner({
       clientId: crypto.randomUUID(),
       respondedAt: new Date().toISOString(),
       ...value,
+      label: item.label,
     };
     const local = {
       valueBool: value.valueBool ?? null,
@@ -168,22 +183,23 @@ export function ChecklistRunner({
       ((item.min !== null && local.valueNumber < item.min) ||
         (item.max !== null && local.valueNumber > item.max));
 
-    if (!navigator.onLine) {
+    // On this device until it can be saved: no connection, or the server asked to try again.
+    const keepForLater = () => {
       addToOutbox(userId, entry);
       patch(item.id, { ...local, outOfRange, status: "offline", error: undefined });
       refreshQueue();
-      return;
-    }
+    };
+    if (!navigator.onLine) return keepForLater();
     patch(item.id, { ...local, outOfRange, status: "saving", error: undefined });
     try {
       const result = await recordResponse(entry);
       if (result.ok)
         patch(item.id, { status: "saved", outOfRange: result.outOfRange || outOfRange });
+      else if (result.retry) keepForLater();
       else patch(item.id, { status: "error", error: result.error });
-    } catch {
-      addToOutbox(userId, entry);
-      patch(item.id, { status: "offline" });
-      refreshQueue();
+    } catch (error) {
+      tellStuck(error);
+      keepForLater();
     }
   }
 
@@ -213,6 +229,7 @@ export function ChecklistRunner({
 
   return (
     <div className="flex flex-col gap-4">
+      <NotSavedList title={t("notSaved")} rows={notSaved} />
       {!online ? (
         <Alert tone="warning" title={t("offlineTitle")}>
           {t("offlineBody")}

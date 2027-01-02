@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { ShowMoreRows } from "@/components/ui/show-more";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { Button } from "@/components/ui/button";
+import { DateSteps } from "@/components/ui/date-steps";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, Badge } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
@@ -23,7 +21,7 @@ import {
 } from "@/components/ui/data-table";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
-import { listTeam } from "@/core/people";
+import { listFormerPeople, listTeam } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import {
@@ -82,6 +80,7 @@ export default async function ShiftNoticePage({
   if (!can(ws, "rota.manage")) notFound();
   const t = await getTranslations("shiftNotice");
   const tr = await getTranslations("rota");
+  const tm = await getTranslations("common.months");
   const { current } = await getCurrentProperty(ws);
   if (!current)
     return (
@@ -91,13 +90,14 @@ export default async function ShiftNoticePage({
       </div>
     );
   const today = londonToday();
-  const from = parseWeek(sp.from, addDays(today, -(PERIOD_DAYS - 7)));
+  const latest = parseWeek(undefined, addDays(today, -(PERIOD_DAYS - 7)));
+  const from = parseWeek(sp.from, latest);
   const to = addDays(from, PERIOD_DAYS);
   const showAll = sp.show === "all";
   const base = `/app/${ws.organisation.slug}/rota`;
   const canSetWindow = can(ws, "locations.access_all");
   const supabase = await createClient();
-  const [notices, settings, hours, team] = await Promise.all([
+  const [notices, settings, hours, team, former] = await Promise.all([
     fetchAll<NoticeRow>((a, b) =>
       supabase
         .from("rota_change_notices")
@@ -123,14 +123,15 @@ export default async function ShiftNoticePage({
       p_weeks: 12,
     }),
     listTeam(ws),
+    listFormerPeople(ws),
   ]);
   const windowHours = settings.data?.notice_window_hours ?? DEFAULT_WINDOW_HOURS;
   const failed = Boolean(notices.error || settings.error);
   const rows = notices.data ?? [];
   const summary = summariseNotices(rows, windowHours);
   const shown = showAll ? rows : rows.filter((r) => isShort(r.notice_minutes, windowHours));
-  const byMember = new Map(team.map((p) => [p.membershipId, p.name]));
-  const byUser = new Map(team.map((p) => [p.userId, p.name]));
+  const byMember = new Map([...former, ...team].map((p) => [p.membershipId, p.name]));
+  const byUser = new Map([...former, ...team].map((p) => [p.userId, p.name]));
   const nameOf = (id: string) => byMember.get(id) ?? t("someone");
   const hoursRows = [...(hours.data ?? [])].sort(
     (a, b) => b.average_weekly_hours - a.average_weekly_hours,
@@ -171,21 +172,14 @@ export default async function ShiftNoticePage({
       />
 
       {view === "hours" ? null : (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="secondary" size="icon">
-            <Link href={link(addDays(from, -PERIOD_DAYS))} aria-label={t("previous")}>
-              <ChevronLeft aria-hidden />
-            </Link>
-          </Button>
-          <p className="font-semibold">
-            {t("period", { start: formatDate(from), end: formatDate(addDays(to, -1)) })}
-          </p>
-          <Button asChild variant="secondary" size="icon">
-            <Link href={link(addDays(from, PERIOD_DAYS))} aria-label={t("next")}>
-              <ChevronRight aria-hidden />
-            </Link>
-          </Button>
-        </div>
+        <DateSteps
+          previous={{ href: link(addDays(from, -PERIOD_DAYS)), label: t("previous") }}
+          next={{ href: link(addDays(from, PERIOD_DAYS)), label: t("next") }}
+          now={from === latest ? null : { href: link(latest), label: tm("latest") }}
+          pick={{ href: link(from), name: "from", value: from, week: true }}
+        >
+          {t("period", { start: formatDate(from), end: formatDate(addDays(to, -1)) })}
+        </DateSteps>
       )}
 
       {view === "hours" ? null : failed ? (

@@ -2,6 +2,7 @@
 -- Self-rolling-back. success → "DELETED PEOPLE TESTS PASSED". Development database only.
 do $t$
 declare
+  runs int[];
   uo uuid := gen_random_uuid(); ug uuid := gen_random_uuid(); ut uuid := gen_random_uuid();
   ux uuid := gen_random_uuid(); uz uuid := gen_random_uuid();
   sfx text := substr(md5(random()::text), 1, 8);
@@ -142,6 +143,32 @@ begin
   end if;
   passed := passed + 1;
 
-  raise exception 'DELETED PEOPLE TESTS PASSED (%/10)', passed;
+  -- D11 The nightly job takes one person per run. Who can't be erased is tried once a night and doesn't hold up the next one
+  if not exists (select 1 from cron.job where jobname = 'purge-deleted-people' and command like '%purge_deleted_members(1)%') then raise exception 'DELETED PEOPLE TEST FAILED: D11 the job'; end if;
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  select gen_random_uuid(), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'dp-one-' || i || '-' || substr(org_a::text, 1, 8) || '@example.test', '{"full_name":"DP One"}', now(), now() from generate_series(1, 2) i;
+  insert into public.memberships (organisation_id, user_id, role_id, status, deleted_at)
+  select org_a, u.id, r.id, 'suspended', now() from auth.users u, public.roles r where u.email like 'dp-one-%-' || substr(org_a::text, 1, 8) || '@example.test' and r.organisation_id = org_a and r.key = 'team_member';
+  insert into public.deleted_members (organisation_id, membership_id, user_id, full_name, retain_until)
+  select org_a, m.id, m.user_id, 'DP One', current_date - 1 from public.memberships m join auth.users u on u.id = m.user_id where m.organisation_id = org_a and u.email like 'dp-one-%';
+  update public.deleted_members set erase_tried_on = null where membership_id = mg;
+  select array_agg(z.n order by z.i) into runs from (select i, private.purge_deleted_members(1) as n from generate_series(1, 4) i) z;
+  if runs <> '{0,1,1,0}' or not exists (select 1 from public.deleted_members where membership_id = mg and erase_tried_on = (now() at time zone 'Europe/London')::date)
+     or exists (select 1 from public.deleted_members where organisation_id = org_a and full_name = 'DP One') then
+    raise exception 'DELETED PEOPLE TEST FAILED: D11 erased per run %', runs;
+  end if;
+  passed := passed + 1;
+
+  -- D12 Erasing somebody that takes longer than the job may ("canceling statement", 57014) is a failure like any other: written down, and the next person is taken
+  create or replace function pg_temp.dp_stop() returns trigger language plpgsql as $s$ begin if old.id = nullif(current_setting('dp.stuck', true), '')::uuid then raise exception 'too long' using errcode = '57014'; end if; return old; end; $s$;
+  update public.deleted_members set erase_tried_on = null where membership_id = mg;
+  begin n := private.purge_deleted_members(1); exception when query_canceled then n := -1; end;
+  if n <> 0 or not exists (select 1 from public.deleted_members where membership_id = mg and erase_tried_on = (now() at time zone 'Europe/London')::date)
+     or not exists (select 1 from private.app_faults where route = 'Erasing deleted people' and digest = '57014' and on_day = (now() at time zone 'Europe/London')::date) then
+    raise exception 'DELETED PEOPLE TEST FAILED: D12 a cancelled erasure (%)', n;
+  end if;
+  passed := passed + 1;
+
+  raise exception 'DELETED PEOPLE TESTS PASSED (%/12)', passed;
 end;
 $t$;

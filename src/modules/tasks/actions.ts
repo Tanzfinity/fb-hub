@@ -26,6 +26,15 @@ const taskSchema = z.object({
   recurrence: z.enum(["none", "daily", "weekly"]).default("none"),
 });
 
+/** "user:<id>", "role:<id>" or "" (nobody yet), as the form sends it; null when it is none of these. */
+function readAssignee(value: string) {
+  if (value === "") return { assignee_id: null, assigned_role_id: null };
+  const [kind, id] = value.split(":");
+  if (!uuidSchema.safeParse(id).success) return null;
+  if (kind === "user") return { assignee_id: id, assigned_role_id: null };
+  return kind === "role" ? { assignee_id: null, assigned_role_id: id } : null;
+}
+
 export async function createTask(_: ActionResult, fd: FormData) {
   let destination: string | null = null;
   const result = await runAction(
@@ -44,13 +53,10 @@ export async function createTask(_: ActionResult, fd: FormData) {
       let assigneeId: string | null = ws.user.id;
       let roleId: string | null = null;
       if (can(ws, "tasks.manage")) {
-        const [kind, id] = d.assignee.split(":");
-        if (kind === "user" && uuidSchema.safeParse(id).success) assigneeId = id;
-        else if (kind === "role" && uuidSchema.safeParse(id).success) {
-          assigneeId = null;
-          roleId = id;
-        } else if (d.assignee === "") assigneeId = null;
-        else return invalidInput();
+        const to = readAssignee(d.assignee);
+        if (!to) return invalidInput();
+        assigneeId = to.assignee_id;
+        roleId = to.assigned_role_id;
       }
 
       let locationId: string | null = null;
@@ -116,6 +122,29 @@ export async function setTaskStatus(_: ActionResult, fd: FormData) {
     }
     return { message: status.data === "cancelled" ? t("cancelled") : t("reopened") };
   });
+}
+
+/** Gives an open task to somebody else, a role, or nobody yet (also when its person left). */
+export async function giveTask(_: ActionResult, fd: FormData) {
+  return runAction(
+    fd,
+    { namespace: NS, module: "tasks", permissions: ["tasks.manage"] },
+    async ({ ws, supabase, t }) => {
+      const id = uuidSchema.safeParse(fd.get("taskId"));
+      const to = readAssignee(String(fd.get("assignee") ?? ""));
+      if (!id.success || !to) return invalidInput();
+      const { data, error } = await supabase
+        .from("tasks")
+        .update(to)
+        .eq("id", id.data)
+        .eq("organisation_id", ws.organisation.id)
+        .eq("status", "open")
+        .select("id");
+      if (error) await throwDbError(error);
+      if (!data?.length) return invalidInput();
+      return { message: t("given") };
+    },
+  );
 }
 
 export async function addTaskComment(_: ActionResult, fd: FormData) {

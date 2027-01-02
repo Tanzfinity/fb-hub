@@ -10,6 +10,7 @@ import { useNotice } from "@/components/forms/notices";
 import { saveCleaningSignoff } from "../actions";
 import { queueFoodSafetyEntry, type CleaningEntry } from "../outbox";
 import { PhotoField } from "./photo-field";
+import { tellStuck } from "@/lib/stuck";
 
 /**
  * Sign-off for one cleaning period, with an optional photo. A late sign-off
@@ -66,16 +67,19 @@ export function CleaningSignoff({
       photoPath,
     };
     const queue = () => {
-      queueFoodSafetyEntry(userId, { ...entry, photoPath: null });
+      queueFoodSafetyEntry(userId, entry);
       setQueued(true);
     };
     if (!navigator.onLine) return queue();
     startTransition(async () => {
       try {
         const result = await saveCleaningSignoff(entry);
-        if (result.status === "error") setError(result.message ?? null);
+        // The server could not save it now: kept on this device and sent again, as without a connection.
+        if (result.retry) queue();
+        else if (result.status === "error") setError(result.message ?? null);
         else notice?.(result.message ?? t("signedOff"));
-      } catch {
+      } catch (error) {
+        tellStuck(error);
         queue();
       }
     });

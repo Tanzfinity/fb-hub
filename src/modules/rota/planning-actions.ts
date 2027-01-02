@@ -31,22 +31,14 @@ export async function assignShift(_: ActionResult, fd: FormData) {
     if (!parsed.success) throw new ActionError(t("errors.choosePerson"));
     // The database checks the person is in the shift's department team, is free
     // then, and that this manager plans that department.
-    const { data, error } = await supabase
-      .from("shifts")
-      .update({ membership_id: parsed.data.membershipId })
-      .eq("id", parsed.data.shiftId)
-      .eq("organisation_id", ws.organisation.id)
-      .is("membership_id", null)
-      .select("id");
+    // In one step: theirs is the shift, and anyone else who asked for it hears it has been filled.
+    const { data: assigned, error } = await supabase.rpc("assign_open_shift", {
+      p_org: ws.organisation.id,
+      p_shift: parsed.data.shiftId,
+      p_membership: parsed.data.membershipId,
+    });
     if (error) await throwDbError(error);
-    if (!data?.length) throw new ActionError(t("errors.alreadyFilled"));
-    // Anyone who asked to take this open shift hears it has been filled.
-    await supabase
-      .from("shift_claims")
-      .update({ status: "declined" })
-      .eq("shift_id", parsed.data.shiftId)
-      .eq("organisation_id", ws.organisation.id)
-      .eq("status", "pending");
+    if (!assigned) throw new ActionError(t("errors.alreadyFilled"));
     return { message: t("shiftAssigned") };
   });
 }

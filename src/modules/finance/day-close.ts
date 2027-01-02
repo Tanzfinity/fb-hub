@@ -1,4 +1,5 @@
 import type { PayType } from "./close";
+import { addMonths, monthOf } from "./months";
 
 /** One property's day: what public.fin_day() returns, and the sums that its screen shows. Whole pence; null is not known, never 0. */
 
@@ -266,6 +267,30 @@ export type CloseLeft = {
   not_banked_pence: number;
   to_sign: { day: string; mine: boolean }[];
 };
+/** What public.fin_unsigned_days() returns: one for each property with days of earlier months that nobody signed. */
+export type UnsignedDays = {
+  id: string;
+  name: string;
+  total: number;
+  /** How many of them this person can sign; the others wait for somebody else. */
+  mine: number;
+  /** The oldest day that this person can sign, otherwise the oldest. */
+  first: string;
+  /** The five oldest. */
+  days: { day: string; status: Exclude<DayStatus, "closed">; mine: boolean }[];
+  months: { month: string; n: number }[];
+};
+/** The days that are not named, by month. */
+export function restOfMonths({ days, months }: Pick<UnsignedDays, "days" | "months">) {
+  const named = new Map<string, number>();
+  for (const { day } of days) {
+    const month = `${day.slice(0, 7)}-01`;
+    named.set(month, (named.get(month) ?? 0) + 1);
+  }
+  return months
+    .map((m) => ({ month: m.month, n: m.n - (named.get(m.month) ?? 0) }))
+    .filter((m) => m.n > 0);
+}
 
 export type NextStep =
   | "fill"
@@ -341,4 +366,21 @@ export function summaryOf(
         ? { day: open.day, step: "open" as const }
         : null,
   };
+}
+
+/**
+ * Days that wait for a signature, without those of the other ended months that "Earlier days not signed" lists above, for people who
+ * may sign. That list holds the last six ended months (private.fin_unsigned_rows) and leaves out the month on the screen.
+ */
+export function signBelow<T extends { day: string }>(
+  waiting: T[],
+  { month, now, listed }: { month: string; now: string; listed: boolean },
+) {
+  const first = addMonths(now, -6);
+  return listed
+    ? waiting.filter((d) => {
+        const m = monthOf(d.day);
+        return m === month || m < first || m >= now;
+      })
+    : waiting;
 }

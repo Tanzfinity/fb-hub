@@ -11,6 +11,7 @@ import { uuidSchema } from "@/core/schemas";
 import { canOpenDepartment } from "@/core/department-access";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatTime } from "@/core/time";
+import { ChecksToRead } from "@/modules/daily-operations/components/checks-to-read";
 import {
   TemplateBuilder,
   type TemplateBuilderInitial,
@@ -45,7 +46,17 @@ export default async function EditTemplatePage({
   const wrongDepartment =
     tpl.department_id !== null &&
     !canOpenDepartment(ws, { id: tpl.department_id, location_id: tpl.location_id });
-  if (wrongProperty || wrongDepartment)
+  // Everyone who sees the checklist may read its checks; RLS decides, as when completing it.
+  if (wrongProperty || wrongDepartment) {
+    const { data: checks } = await loaded(
+      tpl.current_version_id
+        ? supabase
+            .from("checklist_items")
+            .select("id, kind, label, required, min_value, max_value, unit, guidance")
+            .eq("version_id", tpl.current_version_id)
+            .order("position")
+        : Promise.resolve({ data: [] as never[] }),
+    );
     return (
       <DepartmentLimitPage
         back={{
@@ -55,8 +66,11 @@ export default async function EditTemplatePage({
         title={tpl.name}
         area={wrongProperty ? "checklists" : "checklistDepartment"}
         failed={wrongProperty && limits.failed}
-      />
+      >
+        <ChecksToRead checks={checks ?? []} />
+      </DepartmentLimitPage>
     );
+  }
 
   const [
     { data: items },

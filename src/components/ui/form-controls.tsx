@@ -2,6 +2,8 @@ import * as React from "react";
 import { Label as LabelPrimitive } from "radix-ui";
 import { cn } from "@/lib/utils";
 
+import { ControlledInput, ControlledTextarea } from "./controlled-boxes";
+
 export { Select } from "./select";
 
 export function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
@@ -14,8 +16,10 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
 }
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
+  // Driven by state: also keeps what is typed while the page is still starting.
+  const Box = props.value !== undefined && props.onChange ? ControlledInput : "input";
   return (
-    <input
+    <Box
       className={cn(
         "border-input bg-surface text-foreground placeholder:text-muted-foreground aria-invalid:border-danger focus-visible:border-primary flex h-11 w-full rounded-sm border-[1.5px] px-4 text-base transition-colors disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 sm:text-[15px]",
         className,
@@ -72,12 +76,10 @@ export function Field({
   );
 }
 
-export function Textarea({
-  className,
-  ...props
-}: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const Box = props.value !== undefined && props.onChange ? ControlledTextarea : "textarea";
   return (
-    <textarea
+    <Box
       className={cn(
         "border-input bg-surface text-foreground placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-danger flex min-h-28 w-full rounded-sm border-[1.5px] px-4 py-3 text-base disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-2 sm:text-[15px]",
         className,

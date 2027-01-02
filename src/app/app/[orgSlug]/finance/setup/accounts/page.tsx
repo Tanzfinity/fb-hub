@@ -26,6 +26,7 @@ export default async function AccountsSetupPage({
   const [{ orgSlug }, query] = await Promise.all([params, searchParams]);
   const ws = await getWorkspace(orgSlug);
   const t = await getTranslations("finance.links");
+  const tf = await getTranslations("finance");
   const slug = ws.organisation.slug;
   const base = `/app/${slug}${LINKS_PATH}`;
   const gate = await financeGate(ws, "finance.manage", { title: t("title"), next: base });
@@ -39,6 +40,7 @@ export default async function AccountsSetupPage({
       <PageHeader
         title={t("title")}
         description={t("description")}
+        back={{ href: `/app/${slug}/finance/setup`, label: tf("setup.title") }}
         actions={<SetupSwitch ws={ws} at="accounts" />}
       />
       <FinanceTabs ws={ws} />

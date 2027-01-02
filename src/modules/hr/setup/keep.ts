@@ -24,6 +24,7 @@ export const KEEP_BUILT = [
   "surveys",
   "questions",
   "applicants",
+  "new_starters",
 ] as const;
 export type KeepKind = (typeof KEEP_BUILT)[number];
 

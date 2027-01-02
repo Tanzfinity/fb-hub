@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
-import type { Person } from "@/core/people";
 import { isoToLondonLocal } from "@/core/time";
 import { saveEvent } from "../actions";
 import { EVENT_TYPES, LAYOUTS, type EventType, type Layout } from "../constants";
@@ -57,7 +56,7 @@ export async function EventForm({
   orgSlug: string;
   values: EventFormValues;
   spaces: Space[];
-  people: Person[];
+  people: { userId: string; name: string }[];
   fields?: EventField[];
   answers?: Record<string, string>;
   /** Templates to choose from on a new booking; null on an existing booking. */

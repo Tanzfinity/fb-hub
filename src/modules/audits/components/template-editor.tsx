@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { Alert } from "@/components/ui/feedback";
+import { useKeep } from "@/components/forms/use-keep";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
 import { BoxBody, OpenRow, OpenRows } from "@/components/ui/open-row";
@@ -47,6 +48,7 @@ export function TemplateEditor({
   canAllProperties: boolean;
 }) {
   const t = useTranslations("audits.templates");
+  const keep = useKeep();
   const ta = useTranslations("audits");
   // The page may be refreshed underneath: this stays with the fields as they were filled in.
   const [seen] = useState(initial.seen);
@@ -94,25 +96,27 @@ export function TemplateEditor({
   function save() {
     setError(null);
     startSave(async () => {
-      const result = await saveTemplate({
-        orgSlug,
-        templateId: initial.templateId,
-        seen,
-        locationId: locationId || null,
-        name,
-        description,
-        category,
-        passMark: Number(passMark),
-        frequency,
-        questions: rows.map((q) => ({
-          section: q.section,
-          label: q.label,
-          guidance: q.guidance?.trim() || null,
-          weight: q.weight,
-          critical: q.critical,
-          photo_on_fail: q.photo_on_fail,
-        })),
-      });
+      const result = await keep(() =>
+        saveTemplate({
+          orgSlug,
+          templateId: initial.templateId,
+          seen,
+          locationId: locationId || null,
+          name,
+          description,
+          category,
+          passMark: Number(passMark),
+          frequency,
+          questions: rows.map((q) => ({
+            section: q.section,
+            label: q.label,
+            guidance: q.guidance?.trim() || null,
+            weight: q.weight,
+            critical: q.critical,
+            photo_on_fail: q.photo_on_fail,
+          })),
+        }),
+      );
       if (result?.status === "error") setError(result.message ?? null);
     });
   }

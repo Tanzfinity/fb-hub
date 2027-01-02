@@ -84,7 +84,7 @@ export async function buildTemperatureLog(ctx: BuildContext): Promise<ReportFile
         bad ? t("outOfRange") : t("inRange"),
         missingAction ? t("noAction") : (r.action_taken ?? ""),
         r.note ?? "",
-        names(r.recorded_by),
+        names(r.recorded_by, true),
       ],
       bad: bad ? [2, 4, ...(missingAction ? [5] : [])] : undefined,
     };
@@ -276,7 +276,7 @@ export async function buildCleaning(ctx: BuildContext): Promise<ReportFile> {
           task.area ?? "",
           t(`frequency.${task.frequency}`),
           t(`outcome.${outcome}`),
-          s ? names(s.signed_by) : "",
+          s ? names(s.signed_by, true) : "",
           s ? stamp(s.signed_at) : "",
           s?.note ?? "",
         ],

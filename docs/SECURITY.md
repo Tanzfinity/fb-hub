@@ -168,6 +168,7 @@ _Last updated: 01/12/2026_
 - `leave_types` and `bank_holidays`: rota members read; only managers with `rota.manage` **and** `locations.access_all` change them (organisation-wide). `record_leave()` checks `can_manage_member` and refuses your own leave; leave a manager recorded can only be withdrawn by a manager of that person.
 - No sickness type and no reason field for absences: health information is special category data and is not collected (owner decision "collect less").
 - `payroll_checks()`, `labour_cost_actual()` and the new `payroll_export()` need `pay.manage` with an `aal2` session (`private.hr_can()`); `labour_cost()` and `labour_cost_actual()` also need access to the property (`can_access_location`, from 26/12/2026); figures are totals or per person for the payroll provider only. The CSV route refuses (409) while any blocking check remains.
+- **People who left (01/01/2027):** `/staff/pay/left/[membershipId]` opens the pay of somebody who left or was deleted, through the same `pay_*` functions, checks and access log as a staff page (`pay.manage`, `aal2`, a person the caller covers). `hours_without_rate()` tells somebody who may delete a person (`people.manage`) how many days of approved hours or paid leave have no rate, never a rate or an amount; it answers nothing when HR & Pay or Time & Attendance is off.
 - `time_entries.auto_approved` has no client grant; only the clock-out path of the timesheet trigger sets it, and only when the property has switched automatic approval on. `add_time_for_shift()` needs `time.manage` for the property and `can_manage_member`, refuses your own shift and shifts already timed.
 
 ## 1q. Availability approval, workforce reports and birthdays (Stage H3c, 03/12/2026)
@@ -679,6 +680,47 @@ An internal review, not a penetration test: it checks the rules in §2 across th
   - the stock item cap in the Assistant;
   - maintenance asset lists.
 - An independent penetration test needs budget approval (LAUNCH_REMINDERS §2).
+
+### 1zz. Nothing is deleted by accident (live 01/01/2027)
+
+- **What:** triggers on `organisations`, `locations`, `departments` and `memberships` (20270205100010) refuse to delete a real business, a property or department of one, or a person's place in one, for every role, the service role and the table's owner included. 337 tables go with a business and 124 with a property. The four tables can't be emptied with `TRUNCATE`, and a real row can't change its business or the day it was made.
+- **What may go:** a demo that was not bought; rows made in the same transaction; a deleted person whose kept-until date has passed and who isn't on hold (`private.purge_deleted_members`).
+- **A real business can't become a demo**, because ended demos are deleted at night.
+- **What it doesn't stop:** our own code deleting or emptying another table (time entries, job positions, events), with the service role. And somebody with the owner's database password can switch a trigger off. Only a copy elsewhere helps against that: plan `2027-01-01-data-safety-and-backups.md`, stage 2.
+- **Closing a business on purpose** needs a migration written for it that switches `a_business_stays` off and on again around one named business, with the owner's written yes, until stage 4 exists.
+- **Clean-ups:** each is listed in `docs/WHAT_IS_DELETED.md`. Suites: `business_stays_test.sql` 14/14, `clean_ups_listed_test.sql` 3/3.
+
+### 1aaa. The figures of reports stay, the person doesn't (live 01/01/2027)
+
+- **What:** `private.purge_deleted_members` first calls `private.keep_nameless` (20270206100010). It makes a new suspended membership with a new id, on a new account without an email or a password, called "Former colleague". What reports count moves to it (of leave, only what was approved). `private.forget_person` then walks every table of that business through the catalogue, tables made later too, and replaces or empties the old user and membership id in id, list, JSON and text columns; names go by an explicit list of columns. In JSON a name goes only where the key says that it is a person's name, and a single word (a pet name) only next to the person's own id, so an ingredient, dish or supplier with the same name doesn't change. Then the real membership, the invitations (by account or email address) and, if nobody else needs it, the account are deleted. Free text, photos and payroll details don't move.
+- **The audit log** (`private.blank_person_audit`, last): `actor_id` is emptied for everything the person did, because one id on all lines would lead from a nameless clock-in to an approval with a name. Lines about the person keep only times, places and states; in all others ids and names go.
+- **Names kept on purpose:** `allergen_dish_versions.approved_by_name` and `ev_sheet_versions.snapshot` (approved and issued records don't change). Their ids are emptied, so nothing nameless leads to them.
+- **Somebody who works in another business too** keeps the account; this business is cleaned in the same way, the other one isn't touched.
+- **One new account for each person and business.** Two businesses can't be matched, and nothing links the new id to the old one. It can still be guessed in a small team, so it is treated as personal data: the same RLS, `hr.view` / `pay.manage` with two-step sign-in, and Finance's smallest group of 5.
+- **The guards that it has to pass** (every row check that can refuse a change: locked weeks, approved hours, immutable records and the like) open only while `taventra.erasing_person` is set by the clean-up. Each asks for the setting itself, not through a function: some run as whoever saves, and `service_role` may not open the schema `private`. For a connection of the app (`authenticator`) the answer is always no, whatever is set. No signed-in person can run the clean-up. A new guard needs the same line, and a new column with a name has to be listed; `erase_walk_test.sql` W1 and W2 fail otherwise.
+- **Somebody with direct database access as `postgres`** can switch these guards off, as they can any trigger.
+- **One person per run** (`purge_deleted_members(1)`, 32 runs between 01:00 and 05:00 UTC): each is a transaction of its own, so a save waits for one erasure at most. Who can't be erased is written down and tried again the next night (`deleted_members.erase_tried_on`), and doesn't hold up the others, also when it hit the job's time limit (races R45).
+- **Counts without guests:** `private.ev_enquiries_past` and `private.spa_waitlist_past` hold numbers only, with RLS on and no grants; the report functions add them after their own checks.
+- **Refusals:** `organisations.refusal_text_months` (3 to 72, starts at 12) is changed with `org.manage`. Only the description and notes go.
+- **Too long a period is refused, never cut:** `fetchAll` returns an error above 100,000 rows instead of a part.
+- **Breaks in the hours report:** `private.break_totals` adds them up once, for callers with `reports.view`; the report joins them to the clock-ins the caller can see under RLS, so nobody sees more.
+- Suites: `reports_stay_test.sql` 24/24; `erase_walk_test.sql` 12/12 (local and CI only) gives somebody a hand in every table, erases them and searches every text, JSON and id column.
+
+### 1zzb. Work of people who left (live 01/01/2027)
+
+- **Giving work** to a person is checked when they are given it, in the database: a shift needs somebody who works at that property on that day (`private.member_works_on()`), a task an active member who may see it. What was given before they left doesn't stop later changes by others.
+- **`publish_rota_week()`** is `SECURITY DEFINER` with an empty `search_path`; it checks `rota.manage`, the property and the caller's departments, and names only people whose shifts the caller may manage. **`assign_open_shift()`** runs as the caller, so RLS and the triggers of the rota decide; it locks the shift and its claims.
+- **Names of leavers** come from `listFormerPeople()` in `src/core/people.ts`, read as the signed-in person: RLS on `memberships` and `profiles` decides, and nobody sees a name that they could not read before.
+- **Lost connection:** `keepOnLoss()` (`src/components/forms/connection.ts`) never says "nothing was lost, try again" when the request may have arrived, unless sending it again is harmless. Redirects and "not found" pass through. `direct-calls.test.ts` fails when a component calls a server action without it.
+- **Signed out:** the proxy answers a server action without a session with 401 `SIGNED_OUT` instead of a redirect, so the open form keeps what was typed (`src/lib/stuck.ts`). Nothing is done and nothing else is said; pages still go to sign-in.
+- **Somebody else signed in (shared tablet):** every server action of a workspace, console, terms or set-up page carries the id of the person the page was made for (`x-page-person`, added by `src/lib/page-person.ts`). When that isn't the signed-in person, the proxy answers 409 `OTHER_PERSON` before any action code runs: nothing is written, and what waits on the device stays there until its person is back. The id is only compared; who a record belongs to always comes from the session. It guards against a mix-up, not an attack: a request without the header is handled as before. Kept bills check the session before their pages are uploaded. The page itself locks as soon as another tab belongs to somebody else (`src/lib/device-person.ts`, an id in the browser's storage), so nobody answers on it under the first person's name; it opens again when that person is back. Where storage is blocked, only the server's check is left. Not covered: photos and documents sent straight to storage (the record with them is refused), forms sent before the page has loaded its JavaScript, and the two-step sign-in settings.
+- Suites: `leavers_test.sql` 33/33, `scripts/db-local/races.sh` R41 to R44.
+
+### 1zzc. Unsigned days, check-ins and papers nobody checked (01/01/2027; live since 02/01/2027)
+
+- **Days of earlier months that nobody signed** (`fin_unsigned_days()`, Action Centre kind `day_unsigned`): only for people who may sign (`finance.close_day` and `finance.view`, by property, two-step sign-in like the page). My work leaves out a day that the same person counted or handed in when a second person must sign. No amounts are in the answer.
+- **Keeping time of check-ins:** one setting, `private.hr_retention` (kind `new_starters`, 3 to 72 months). With HR & Payroll it is changed in HR set-up, with its permission and two-step sign-in. Without it, `ns_set_keep_months()` needs `org.manage`, and refuses while HR & Payroll is on. A hold on the person keeps the check-ins.
+- **Papers that nobody checked** (kind `starter_papers_unchecked`): from 14 days before they go, for people with `hr.view` for that person and two-step sign-in, never for the person. The title, which goes into a notice when the item is given to somebody, has no name. The line under it has the name and the last day; nothing says what the papers are. The Manager Assistant gets neither. The times themselves did not change.
 
 ## 2. Rules (mandatory)
 

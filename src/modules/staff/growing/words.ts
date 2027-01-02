@@ -47,7 +47,7 @@ export function positionFromForm(fd: FormData) {
   return { skills, next: fd.getAll("next").map(String) };
 }
 
-/** Key figures from HR set-up: `figures_<position id>`, one box for each. */
+/** Key figures from HR settings: `figures_<position id>`, one box for each. */
 export function figuresFromForm(fd: FormData) {
   const out: Record<string, string[]> = {};
   for (const [k, v] of fd.entries())

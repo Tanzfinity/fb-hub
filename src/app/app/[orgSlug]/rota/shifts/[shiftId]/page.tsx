@@ -14,7 +14,7 @@ import { uuidSchema } from "@/core/schemas";
 import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { isoToLondonLocal } from "@/core/time";
 import { deleteShift } from "@/modules/rota/actions";
-import { candidateContext, managerScope } from "@/modules/rota/data";
+import { candidateContext, goneFromTeam, managerScope } from "@/modules/rota/data";
 import { rankCandidates } from "@/modules/rota/planning";
 import { worksBeyond } from "@/modules/rota/visitors-away";
 import { assignShift } from "@/modules/rota/planning-actions";
@@ -117,12 +117,19 @@ export default async function ShiftPage({
   const nameOf = new Map(team.map((m) => [m.membershipId, m.name]));
   const backWeek = parseWeek(sp.week, monday);
   const base = `/app/${ws.organisation.slug}/rota`;
-  const people = team
+  // Whoever has the shift now, also when they left: the form must not show somebody else.
+  const gone =
+    shift.membership_id && !team.some((m) => m.membershipId === shift.membership_id)
+      ? await goneFromTeam(supabase, ws.organisation.id, [shift.membership_id])
+      : [];
+  const people: { membershipId: string; name: string }[] = team
     .filter(
       (m) =>
         (m.locationIds.includes(shift.location_id) && inTeam(m.membershipId)) ||
         m.membershipId === shift.membership_id,
     )
+    .map((m): { membershipId: string; name: string } => m)
+    .concat(gone)
     .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 
   return (

@@ -112,12 +112,12 @@ describe("a department manager's menu", () => {
       clock: "Clock",
       me: "Me",
     };
-    const tabs = phoneTabs(spa, BASE, labels, { level: "department" });
+    const tabs = phoneTabs(spa, menusOf(spa, null), BASE, labels, { level: "department" });
     expect(tabs[0]).toMatchObject({ href: BASE, label: "Home" });
     expect(activePhoneTab(tabs, BASE)).toBe(0);
     expect(activePhoneTab(tabs, `${BASE}/departments/${OWN}`)).toBe(0);
-    expect(activePhoneTab(tabs, `${BASE}/departments/another`)).toBe(tabs.length - 1);
-    expect(activePhoneTab(tabs, `${BASE}/tasks/1`)).toBe(tabs.length - 1);
+    expect(activePhoneTab(tabs, `${BASE}/departments/another`)).toBe(-1);
+    expect(activePhoneTab(tabs, `${BASE}/tasks/1`)).toBe(-1);
     const lit = flattenNav(spa).filter((i) => isNavItemActive(i, `${BASE}/departments/${OWN}`));
     expect(lit.map((i) => i.href)).toEqual([BASE]);
   });

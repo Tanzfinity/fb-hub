@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/feedback";
 import { Label } from "@/components/ui/form-controls";
 import { createClient } from "@/lib/supabase/client";
 import { useNotice } from "@/components/forms/notices";
+import { useKeep } from "@/components/forms/use-keep";
 import { setIngredientSpec } from "../actions";
 import { SPEC_MAX_BYTES, SPEC_MIME_TYPES } from "../constants";
 
@@ -32,6 +33,7 @@ export function SpecUpload({
   ingredientId: string;
 }) {
   const t = useTranslations("allergens.ingredient");
+  const keep = useKeep();
   const notice = useNotice();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -53,10 +55,11 @@ export function SpecUpload({
       fd.set("orgSlug", orgSlug);
       fd.set("ingredientId", ingredientId);
       fd.set("specPath", path);
-      const result = await setIngredientSpec({}, fd);
+      const result = await keep(() => setIngredientSpec({}, fd));
       if (result.status === "error") {
         // Not recorded, so nothing refers to the new file. Best effort.
-        await bucket.remove([path]).catch(() => {});
+        // No answer: it may have been saved, and then the record needs its file.
+        if (!result.retry) await bucket.remove([path]).catch(() => {});
         return setError(result.message ?? t("specFailed"));
       }
       if (result.message) notice?.(result.message);

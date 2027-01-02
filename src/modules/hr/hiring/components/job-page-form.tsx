@@ -26,7 +26,7 @@ export function JobPageForm({
   const [questions, setQuestions] = useState<string[]>(page.questions ?? []);
   const ready = READY_QUESTIONS.map((k) => t(`ready.${k}`)).filter((q) => !questions.includes(q));
   return (
-    <ActionForm action={saveJobPage} errorInView className="md:max-w-3xl">
+    <ActionForm action={saveJobPage} className="md:max-w-3xl">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="seen" value={page.version} />
       <CheckboxTile

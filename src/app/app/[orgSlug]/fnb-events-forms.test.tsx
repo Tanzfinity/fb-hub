@@ -9,7 +9,7 @@ import { fakeSupabase, type FakeResult } from "@/test/fake-supabase";
  * Food and Beverage, Stock and Events pages keep their forms behind a button (`?new=…`), a row or a
  * tab. Each one must still be there and send the action and fields it always sent.
  */
-const state = vi.hoisted(() => ({ client: {} as unknown, may: true }));
+const state = vi.hoisted(() => ({ client: {} as unknown, may: true, without: "" }));
 const names = vi.hoisted(
   () => (list: string) => Object.fromEntries(list.split(" ").map((n) => [n, n])) as object,
 );
@@ -49,7 +49,7 @@ vi.mock("@/components/forms/action-form", () => ({
 }));
 vi.mock("@/modules/fnb/actions", () =>
   names(
-    "addPrepTask buildPrepList closePrepList setPrepTaskStatus savePrepTask savePrepItem archivePrepItem markEightySix backEightySix recordRefusal reviewRefusal addRefusalNote",
+    "addPrepTask buildPrepList closePrepList setPrepTaskStatus savePrepTask savePrepItem archivePrepItem markEightySix backEightySix recordRefusal reviewRefusal addRefusalNote setRefusalTextMonths",
   ),
 );
 vi.mock("@/modules/stock/actions", () =>
@@ -63,11 +63,16 @@ vi.mock("@/modules/events/actions", () =>
   ),
 );
 vi.mock("@/core/tenancy", () => ({
-  can: () => state.may,
+  can: (_: unknown, key: string) => state.may && key !== state.without,
   requireModule: () => {},
   requirePermission: () => {},
   getWorkspace: async () => ({
-    organisation: { id: "o1", slug: "test", name: "Test" },
+    organisation: {
+      id: "o1",
+      slug: "test",
+      name: "Test",
+      created_at: "2007-03-14T10:00:00Z",
+    },
     user: { id: "u1" },
     membershipId: "m1",
     departmentIds: new Set(),
@@ -89,6 +94,9 @@ vi.mock("@/core/kitchen-boards", () => ({
 vi.mock("@/core/people", () => ({
   displayName: () => "Rhys Lewis",
   listPeople: async () => [{ userId: "u2", name: "Rhys Lewis" }],
+  listPeopleEver: async () => [{ userId: "u9", name: "Mina Ford" }],
+  listFormerPeople: async () => [{ membershipId: "m9", userId: "u9", name: "Mina Ford" }],
+  withCurrent: async (_: unknown, people: unknown[]) => people,
   listTeam: async () => [{ membershipId: "m2", userId: "u2", name: "Rhys Lewis" }],
 }));
 vi.mock("@/core/department-kind", () => ({
@@ -151,6 +159,7 @@ const sends = (html: string, action: string) =>
 beforeEach(() => {
   vi.clearAllMocks();
   state.may = true;
+  state.without = "";
 });
 
 const list = { id: "p1", period: "all_day", closed_at: null, list_date: "2026-12-23" };
@@ -297,6 +306,27 @@ describe("kitchen prep, 86 and refusals", () => {
       ...["orgSlug", "locationId", "occurredAt", "area", "product"],
       ...["reason", "idType", "description", "witnessId"],
     ]);
+  });
+
+  it("opens the refusals of a month twenty years back, and lets the business choose how long the words stay", async () => {
+    const old = await render(RefusalsPage, {}, { month: "2007-07" });
+    expect(old).toContain("July 2007");
+    expect(old).toContain(m.common.months.none);
+    expect(old).toContain("?month=2007-06");
+    expect(old).toContain("?month=2007-08");
+    expect(sends(old, "setRefusalTextMonths")).toEqual(["orgSlug", "months"]);
+    state.without = "org.manage";
+    expect(sends(await render(RefusalsPage), "setRefusalTextMonths")).toBeUndefined();
+  });
+
+  it.each([
+    ["stocktakes", StocktakesPage],
+    ["stock deliveries", DeliveriesPage],
+  ])("opens the %s of a month twenty years back", async (_, Page) => {
+    const old = await render(Page, {}, { month: "2007-07" });
+    expect(old).toContain("July 2007");
+    expect(old).toContain(m.common.months.none);
+    expect(old).toContain("?month=2007-06");
   });
 });
 

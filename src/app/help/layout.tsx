@@ -16,7 +16,7 @@ export default async function HelpLayout({ children }: LayoutProps<"/help">) {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:gap-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link href="/" className="shrink-0">
-              <Logo />
+              <Logo className="max-sm:gap-1.5 max-sm:[&_.font-display]:text-base max-sm:[&_svg]:size-7" />
             </Link>
             <Link
               href="/help"

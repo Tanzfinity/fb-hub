@@ -5,7 +5,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { ActionRow, OpenRow, OpenRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatPence } from "@/core/money";
-import { getWorkspace, requireModule } from "@/core/tenancy";
+import { can, getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDate } from "@/core/time";
 import { createClient } from "@/lib/supabase/server";
 import type { MyBenefit } from "@/modules/hr/benefits";
@@ -108,7 +108,11 @@ export default async function MyBenefitsPage({ params }: PageProps<"/app/[orgSlu
               <EmptyState title={t("my.none")} />
             )}
           </TintBox>
-          {list.length ? <p className="text-muted-foreground">{t("my.ask")}</p> : null}
+          {list.length ? (
+            <p className="text-muted-foreground">
+              {t(can(ws, "hr.view") ? "my.askYou" : "my.ask")}
+            </p>
+          ) : null}
         </>
       )}
     </div>

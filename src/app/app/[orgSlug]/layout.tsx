@@ -2,8 +2,12 @@ import "@/app/raised.css";
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { PagePerson } from "@/components/forms/page-person";
 import { NoticeProvider } from "@/components/forms/notices";
+import { AccessHelpProvider } from "@/components/site/access-help";
+import { accessHelp } from "@/core/access-help";
 import { getWorkspace } from "@/core/tenancy";
 import { readBusinessColours } from "@/core/business-colours/choice";
 import { businessStyle } from "@/core/business-colours/style";
@@ -51,6 +55,13 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
     redirect(`/account/terms?next=${encodeURIComponent(next)}`);
   }
 
+  // For the pages that say "no": only the names of modules this person could switch on.
+  const help = accessHelp(workspace);
+  const names = await getTranslations("moduleNames");
+  const moduleNames = Object.fromEntries(
+    Object.keys(help.off ?? {}).map((m) => [m, names(m as "stock")]),
+  );
+
   // The business's own colours, from the row that is already here: no extra call, and in the page
   // itself, so nothing flashes. Only values our own function worked out, never stored text.
   const colours = businessStyle(readBusinessColours(workspace.organisation.app_colours));
@@ -61,6 +72,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
       {...(colours ? { "data-colours": "" } : {})}
       className="flex min-h-full flex-1 flex-col"
     >
+      <PagePerson id={workspace.user.id} />
       {colours ? <style dangerouslySetInnerHTML={{ __html: colours.css }} /> : null}
       <AppShell
         workspace={workspace}
@@ -70,7 +82,11 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         scopeAll={mode === "all"}
         unreadCount={workspace.unreadCount}
       >
-        <NoticeProvider>{children}</NoticeProvider>
+        <NoticeProvider>
+          <AccessHelpProvider help={help} moduleNames={moduleNames}>
+            {children}
+          </AccessHelpProvider>
+        </NoticeProvider>
       </AppShell>
     </div>
   );

@@ -56,9 +56,9 @@ export default async function TemperaturesPage({
   const canRecord = can(ws, "food_safety.record");
   const base = `/app/${ws.organisation.slug}`;
   const limitWords = {
-    range: t("limits.range"),
-    below: t("limits.below"),
-    above: t("limits.above"),
+    range: t.raw("limits.range") as string,
+    below: t.raw("limits.below") as string,
+    above: t.raw("limits.above") as string,
   };
 
   const header = (

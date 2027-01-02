@@ -1,4 +1,8 @@
-import { stockAccess } from "@/modules/stock/data";
+import { loaded } from "@/lib/supabase/loaded";
+import { monthView, monthWords } from "@/core/month-view";
+import { MonthSteps } from "@/components/app-shell/month-steps";
+import { fetchRecent } from "@/lib/supabase/fetch-all";
+import { requireStock, stockAccess } from "@/modules/stock/data";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { TintBox } from "@/components/ui/tint-box";
@@ -15,7 +19,7 @@ import { Alert, EmptyState } from "@/components/ui/feedback";
 import { Label, Select } from "@/components/ui/form-controls";
 import Link from "@/components/ui/link";
 import { createClient } from "@/lib/supabase/server";
-import { displayName, listPeople } from "@/core/people";
+import { displayName, listPeopleEver } from "@/core/people";
 import { getCurrentProperty } from "@/core/properties";
 import { getWorkspace, requireModule } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
@@ -32,31 +36,54 @@ export default async function StocktakesPage({
   searchParams,
 }: PageProps<"/app/[orgSlug]/stock/stocktakes">) {
   const { orgSlug } = await params;
-  const adding = (await searchParams).new === "stocktake";
+  const sp = await searchParams;
+  const adding = sp.new === "stocktake";
   const ws = await getWorkspace(orgSlug);
   requireModule(ws, "stock");
+  requireStock(ws);
   const t = await getTranslations("stock");
   const tc = await getTranslations("common");
   const base = `/app/${ws.organisation.slug}/stock`;
+  const months = monthView({
+    month: sp.month,
+    since: ws.organisation.created_at,
+    path: `${base}/stocktakes`,
+  });
+  const { month } = months;
   const supabase = await createClient();
   const { current } = await getCurrentProperty(ws);
   const { here } = await stockAccess(ws, current?.id ?? null);
-  const [{ data: takes, error }, people] = await Promise.all([
+  const [{ data: takes, error }, people, { data: openTakes }] = await Promise.all([
     current
-      ? supabase
-          .from("st_stocktakes")
-          .select(
-            "id, category, status, started_by, started_at, submitted_at, approved_at, items_counted, items_not_counted",
-          )
-          .eq("organisation_id", ws.organisation.id)
-          .eq("location_id", current.id)
-          .order("started_at", { ascending: false })
-          .order("id")
-          .limit(50)
+      ? fetchRecent(month ? null : 50, (a, b) => {
+          const q = supabase
+            .from("st_stocktakes")
+            .select(
+              "id, category, status, started_by, started_at, submitted_at, approved_at, items_counted, items_not_counted",
+            )
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id);
+          return (month ? q.gte("started_at", month.from).lt("started_at", month.to) : q)
+            .order("started_at", { ascending: false })
+            .order("id")
+            .range(a, b);
+        })
       : Promise.resolve({ data: [], error: null }),
-    listPeople(ws),
+    listPeopleEver(ws),
+    // In an earlier month the open one is not in the list.
+    loaded(
+      current && month
+        ? supabase
+            .from("st_stocktakes")
+            .select("id, status")
+            .eq("organisation_id", ws.organisation.id)
+            .eq("location_id", current.id)
+            .eq("status", "in_progress")
+            .limit(1)
+        : Promise.resolve({ data: null }),
+    ),
   ]);
-  const open = takes?.find((s) => s.status === "in_progress");
+  const open = openTakes?.[0] ?? takes?.find((s) => s.status === "in_progress");
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,10 +146,18 @@ export default async function StocktakesPage({
         </TintBox>
       ) : null}
 
+      <MonthSteps view={months} />
       {error ? null : (
-        <ListRows tone="peach" title={t("stocktakes.title")} count={takes?.length ?? 0}>
+        <ListRows
+          tone="peach"
+          title={month ? monthWords(month.first) : t("stocktakes.title")}
+          count={takes?.length ?? 0}
+        >
           {takes?.length ? null : (
-            <EmptyState title={t("stocktakes.noneTitle")} body={t("stocktakes.noneBody")} />
+            <EmptyState
+              title={month ? tc("months.none") : t("stocktakes.noneTitle")}
+              body={month ? undefined : t("stocktakes.noneBody")}
+            />
           )}
           {(takes ?? []).map((s) => (
             <ListRow

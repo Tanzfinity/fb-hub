@@ -1,11 +1,13 @@
 import Link from "@/components/ui/link";
 import { getTranslations } from "next-intl/server";
-import { CalendarDays, Clock, Download, Printer, UserRound } from "lucide-react";
+import { Clock, Download, Printer, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/form-controls";
+import { DateSteps } from "@/components/ui/date-steps";
 import { DepartmentIcon } from "@/components/ui/department-icon";
 import { AutoSubmitSelect } from "@/components/forms/auto-submit-select";
 import { deptClass } from "@/core/department-colours";
+import { addDays, formatDate } from "@/core/time";
 import { cn } from "@/lib/utils";
 import { pillParam } from "../head";
 import { moreItem } from "./more-item";
@@ -18,21 +20,48 @@ import { headButton } from "./head-button";
  * the URL, so a view can be bookmarked, shared or printed as seen.
  */
 
-/** Previous and Next week. */
-export async function RotaNav({ prevHref, nextHref }: { prevHref: string; nextHref: string }) {
+const withoutWeek = (href: string) => {
+  const [path, query] = href.split("?");
+  const q = new URLSearchParams(query);
+  q.delete("week");
+  return `${path}?${q}`;
+};
+
+/** The week between its two arrows, in the size of the head's other buttons. */
+export async function RotaNav({
+  monday,
+  prevHref,
+  nextHref,
+  nowHref,
+  hereHref,
+  day: selected,
+}: {
+  monday: string;
+  prevHref: string;
+  nextHref: string;
+  /** This week, when another one is on show. */
+  nowHref: string | null;
+  /** The address on show; choosing a date changes only its week. */
+  hereHref: string;
+  /** The day on show in the day view: there the date box chooses a day, and its week follows. */
+  day: string | null;
+}) {
   const t = await getTranslations("rota");
-  const tv = await getTranslations("rota.view");
+  const day = (d: string) => formatDate(d).slice(0, 5);
   return (
-    <>
-      <Link href={prevHref} aria-label={t("previousWeek")} className={headButton}>
-        <span aria-hidden>‹</span>
-        {tv("previous")}
-      </Link>
-      <Link href={nextHref} aria-label={t("nextWeek")} className={headButton}>
-        {tv("next")}
-        <span aria-hidden>›</span>
-      </Link>
-    </>
+    <DateSteps
+      previous={{ href: prevHref, label: t("previousWeek") }}
+      next={{ href: nextHref, label: t("nextWeek") }}
+      now={nowHref ? { href: nowHref, label: t("thisWeek") } : null}
+      pick={
+        selected
+          ? { href: withoutWeek(hereHref), name: "day", value: selected }
+          : { href: hereHref, name: "week", value: monday, week: true }
+      }
+      className="col-span-2 text-sm"
+    >
+      {t("weekOf", { start: day(monday), end: day(addDays(monday, 6)) })}
+    </DateSteps>
   );
 }
 
@@ -56,7 +85,6 @@ export async function RotaMoreLinks({
   dept,
   group,
   sort,
-  thisWeekHref,
   clockHref,
   downloads,
 }: {
@@ -68,8 +96,6 @@ export async function RotaMoreLinks({
   dept: string;
   group: string;
   sort: string;
-  /** Back to the current week, when another week is shown. */
-  thisWeekHref: string | null;
   /** Clock in and out, for people who clock (time and attendance on). */
   clockHref: string | null;
   /** The week's CSV and Excel downloads (rota managers). */
@@ -95,12 +121,6 @@ export async function RotaMoreLinks({
           `${base}/range?${new URLSearchParams({ start: week, span: "month", dept }).toString()}`,
           false,
         )}
-        {thisWeekHref ? (
-          <Link href={thisWeekHref} className={moreItem}>
-            <CalendarDays aria-hidden />
-            {t("thisWeek")}
-          </Link>
-        ) : null}
       </MoreSection>
       {view === "week" ? (
         <MoreSection title={tv("moreArrange")}>

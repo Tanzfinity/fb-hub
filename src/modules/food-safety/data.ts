@@ -11,18 +11,18 @@ export async function loadNames(supabase: Supabase, ids: (string | null | undefi
 /** As `loadNames`, and whether the read failed (so a record never looks as if nobody made it). */
 export async function loadNamesResult(supabase: Supabase, ids: (string | null | undefined)[]) {
   const unique = [...new Set(ids.filter((id): id is string => !!id))];
-  if (!unique.length) return { names: new Map<string, string>(), failed: false };
+  const t = await getTranslations("common");
+  // "" is for a record whose person was erased: it has no id any more.
+  const names = new Map([["", t("formerColleague")]]);
+  if (!unique.length) return { names, failed: false };
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, preferred_name")
     .in("id", unique);
-  const t = await getTranslations("common");
-  return {
-    names: new Map(
-      (data ?? []).map((p) => [p.id, p.preferred_name || p.full_name || t("unnamedColleague")]),
-    ),
-    failed: Boolean(error),
-  };
+  if (!error) for (const id of unique) names.set(id, t("formerColleague"));
+  for (const p of data ?? [])
+    names.set(p.id, p.preferred_name || p.full_name || t("unnamedColleague"));
+  return { names, failed: Boolean(error) };
 }
 
 /** Short-lived links to photo evidence (RLS: only photos on records the caller can see). */

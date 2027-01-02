@@ -52,7 +52,7 @@ export default async function CasePage({ params }: PageProps<"/app/[orgSlug]/sta
   if (!twoStepOk(ws)) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title={t("title")} />
+        <PageHeader back={back} title={t("title")} />
         <MfaRequired next={back.href} />
       </div>
     );
@@ -88,7 +88,6 @@ export default async function CasePage({ params }: PageProps<"/app/[orgSlug]/sta
     <div className="flex flex-col gap-6">
       <PageHeader
         back={back}
-        keepBack
         title={t("caseTitle", { kind: t(`kinds.${c.kind}`).toLowerCase() })}
         eyebrow={[
           t("openedOn", { date: formatDate(c.opened_on) }),

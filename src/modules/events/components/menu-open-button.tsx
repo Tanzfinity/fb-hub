@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
+import { useKeep } from "@/components/forms/use-keep";
 import { menuLink } from "../actions";
 
 /**
@@ -25,6 +26,7 @@ export function MenuOpenButton({
   variant?: "secondary" | "ghost";
 }) {
   const [pending, start] = useTransition();
+  const keep = useKeep();
   const [failed, setFailed] = useState(false);
 
   function open() {
@@ -33,7 +35,7 @@ export function MenuOpenButton({
     const tab = window.open("", "_blank");
     if (tab) tab.opener = null;
     start(async () => {
-      const result = await menuLink({ orgSlug, menuId });
+      const result = await keep(() => menuLink({ orgSlug, menuId }), { repeatable: true });
       const url = (result.data as { url?: string } | undefined)?.url;
       if (result.status === "success" && url) {
         if (tab) tab.location.href = url;

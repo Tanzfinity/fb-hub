@@ -4,7 +4,9 @@ import { can, type Workspace } from "@/core/tenancy";
 import { workforceReportAccess } from "@/core/workforce-reports";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { EVENTS_CALENDAR } from "./menu-map";
+import { foodSafetyPages, stockPages, type SectionPage } from "./section-pages";
 import { SectionTabList, type SectionTab } from "./section-tab-list";
 
 /** Tabs for "Workforce": people, skills, onboarding steps, pay and the HR access log. */
@@ -66,24 +68,36 @@ export async function AllergenTabs({ ws }: { ws: Workspace }) {
   return <SectionTabList tabs={tabs} label={t("allergensLabel")} />;
 }
 
-/** Tabs for "Food safety": temperatures, cleaning and deliveries, then set-up and records for managers. */
-export async function FoodSafetyTabs({ ws }: { ws: Workspace }) {
+/**
+ * The tabs of a section that a staff phone has in the row above the page instead (area-tabs.tsx):
+ * the same pages, so a phone shows them once.
+ */
+async function OwnTabs({
+  ws,
+  pages,
+  label,
+}: {
+  ws: Workspace;
+  pages: SectionPage[];
+  label: "foodSafetyLabel" | "stockLabel";
+}) {
   const t = await getTranslations("app.sectionTabs");
-  const base = `/app/${ws.organisation.slug}/food-safety`;
-  const tabs: SectionTab[] = [
-    { href: base, label: t("fsTemperatures"), exact: true },
-    { href: `${base}/cleaning`, label: t("fsCleaning") },
-    { href: `${base}/deliveries`, label: t("fsDeliveries") },
-  ];
-  if (can(ws, "food_safety.record") || can(ws, "food_safety.manage")) {
-    tabs.push({ href: `${base}/haccp`, label: t("fsHaccp") });
-    tabs.push({ href: `${base}/suppliers`, label: t("fsSuppliers") });
-  }
-  if (can(ws, "food_safety.manage")) {
-    tabs.push({ href: `${base}/equipment`, label: t("fsEquipment") });
-    tabs.push({ href: `${base}/records`, label: t("fsRecords") });
-  }
-  return <SectionTabList tabs={tabs} label={t("foodSafetyLabel")} />;
+  return (
+    <SectionTabList
+      label={t(label)}
+      className={cn("-mt-3 -mb-1", ws.workspaceLevel === "staff" && "hidden md:block")}
+      tabs={pages.map((p, i) => ({
+        href: `/app/${ws.organisation.slug}${p.path}`,
+        label: t(p.word),
+        exact: i === 0,
+      }))}
+    />
+  );
+}
+
+/** Tabs for "Food safety": temperatures, cleaning and deliveries, then set-up and records for managers. */
+export function FoodSafetyTabs({ ws }: { ws: Workspace }) {
+  return <OwnTabs ws={ws} pages={foodSafetyPages((p) => can(ws, p))} label="foodSafetyLabel" />;
 }
 
 /** Tabs for "Maintenance": open jobs, mine, closed, and the equipment register, in one row. */
@@ -214,20 +228,8 @@ export async function AuditsTabs({ ws }: { ws: Workspace }) {
 }
 
 /** Tabs for "Stock": levels, waste, deliveries, stocktakes and (managers) the order list and suppliers. */
-export async function StockTabs({ ws }: { ws: Workspace }) {
-  const t = await getTranslations("app.sectionTabs");
-  const base = `/app/${ws.organisation.slug}/stock`;
-  const tabs: SectionTab[] = [
-    { href: base, label: t("stItems"), exact: true },
-    { href: `${base}/waste`, label: t("stWaste") },
-    { href: `${base}/deliveries`, label: t("stDeliveries") },
-    { href: `${base}/stocktakes`, label: t("stStocktakes") },
-  ];
-  if (can(ws, "stock.manage")) {
-    tabs.push({ href: `${base}/order`, label: t("stOrder") });
-    tabs.push({ href: `${base}/suppliers`, label: t("stSuppliers") });
-  }
-  return <SectionTabList tabs={tabs} label={t("stockLabel")} />;
+export function StockTabs({ ws }: { ws: Workspace }) {
+  return <OwnTabs ws={ws} pages={stockPages((p) => can(ws, p))} label="stockLabel" />;
 }
 
 /** New website enquiries at the current property; 0 when they cannot be counted. */

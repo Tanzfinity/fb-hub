@@ -1,3 +1,4 @@
+import { joinWords } from "@/lib/join-words";
 import { propertyLimits } from "@/core/property-limits";
 import { workspaceAt } from "@/core/department-limits";
 import { DepartmentLimit } from "@/components/department-limit";
@@ -119,7 +120,8 @@ export default async function EquipmentPage({
                 href={`${base}/equipment/${a.id}`}
                 title={a.name}
                 fullTitle
-                meta={[
+                phoneFit
+                meta={joinWords([
                   t(`categories.${a.category}`),
                   a.location_detail,
                   a.next_service_on && !serviceOverdue
@@ -129,9 +131,7 @@ export default async function EquipmentPage({
                     ? t("register.warrantyUntil", { date: formatDate(a.warranty_until) })
                     : null,
                   a.archived_at ? t("register.archived") : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                ])}
                 trailing={
                   jobs ? (
                     <Badge tone="warning">{t("register.openJobs", { count: jobs })}</Badge>
