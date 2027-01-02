@@ -12,7 +12,8 @@ export const loadWaiting = cache(async (ws: Workspace): Promise<Waiting | null> 
   if (!can(ws, "finance.manage")) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_link_waiting", { p_org: ws.organisation.id });
-  if (error?.code === "42501") return null;
+  // not there before its migration is: then nothing is connected either
+  if (error?.code === "42501" || error?.code === "PGRST202") return null;
   if (error)
     throw new Error(`The figures from the accounting software did not load (${error.code})`);
   return data as unknown as Waiting;

@@ -35,6 +35,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ rpc: state.rpc, functions: { invoke: state.invoke } }),
 }));
 
+const { PAGE_IS_OLD } = await import("./links");
 const actions = await import("./link-figure-actions");
 const ID = "7d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f";
 const say = messages.finance.links.figures;
@@ -181,6 +182,16 @@ describe("use these figures", () => {
     expect((await run("applyFigures", USE)).message).toBe("Look again.");
     state.rpc.mockResolvedValue({ data: null, error: { code: "XX000", message: "wages 2100" } });
     expect((await run("applyFigures", USE)).message).not.toContain("2100");
+  });
+  it("says that the page is old, so that the form can show it as it is now", async () => {
+    const at = async (message: string) => {
+      state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message } });
+      return (await run("applyFigures", USE)).data;
+    };
+    expect(await at("This has changed since you opened the page. Look at it again.")).toBe(
+      PAGE_IS_OLD,
+    );
+    expect(await at("A month that is closed stays as it is.")).toBeUndefined();
   });
   it.each([
     ["choices", "no list", errors.matches],

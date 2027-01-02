@@ -1,6 +1,7 @@
 // What was read from a company's accounting software, as the pages see it (public.fin_link_waiting, fin_link_read_accounts),
 // and what they send back (fin_use_read). Pure. Amounts are whole pence and what they do to the profit: a cost is negative.
 import type { AccountsProviderKey, Section } from "@/core/integrations/accounts/provider";
+import type { Links } from "./links";
 import type { Area } from "./statement";
 import { matchOf, suggest, type Match, type MatchLine } from "./import/match";
 
@@ -70,6 +71,8 @@ export type LinkReading = {
     | null;
   /** Why nothing of it can be used as it is split, in words. */
   blocked: string | null;
+  /** Which switch is off (private.fin_link_off): nothing is read until it is on, and nobody can ask for it. */
+  off: Links["off"];
   split: {
     id: string;
     name: string;

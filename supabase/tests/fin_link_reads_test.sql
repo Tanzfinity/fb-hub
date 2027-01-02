@@ -182,8 +182,10 @@ begin
     if x.k <> 'company' and pg_temp.save(l, m1, xs) <> 'gone' then v := v || ' saved with off: ' || x.k; end if;
     perform pg_temp.done(l);
     if pg_temp.claim(l) <> '' then v := v || ' claimed with off: ' || x.k; end if;
+    if x.k not in ('module', 'company') and pg_temp.waiting(uo, a) #>> '{links,0,off}' is distinct from x.k then v := v || ' the page is not told: ' || x.k; end if;
     execute x.on_;
   end loop;
+  if pg_temp.waiting(uo, a) -> 'links' -> 0 -> 'off' is distinct from 'null' then v := v || ' the page says off'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('2' || v); end if;
 
   -- 3 the same figures twice are one read: D1. Nothing counts before a person says so

@@ -25,9 +25,12 @@ export type ActionContext = {
 export class ActionError extends Error {
   /** True when the failure may pass (a timeout or lost connection), so a queued record should be kept. */
   readonly retry: boolean;
-  constructor(message: string, options?: { retry?: boolean }) {
+  /** For the form: what kind of refusal it is, when it can do something about it. */
+  readonly data?: string;
+  constructor(message: string, options?: { retry?: boolean; data?: string }) {
     super(message);
     this.retry = options?.retry ?? false;
+    this.data = options?.data;
   }
 }
 
@@ -83,6 +86,7 @@ export async function runAction(
         status: "error",
         message: error.message,
         ...(error.retry ? { retry: true } : {}),
+        ...(error.data ? { data: error.data } : {}),
         at: Date.now(),
       };
     }

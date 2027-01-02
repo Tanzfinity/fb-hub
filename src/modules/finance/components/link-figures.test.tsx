@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
 import type { Workspace } from "@/core/tenancy";
+import { londonToday } from "@/core/time";
+import { addMonths, monthOf } from "../months";
 import { hereOf } from "../link-compare";
 import type { LinkReading, ReadAccount, ReadMonth, ReadPart } from "../link-read";
 
@@ -133,6 +135,7 @@ const link = (over: Partial<LinkReading> = {}): LinkReading => ({
   read_again_at: null,
   problem: null,
   blocked: null,
+  off: null,
   split: null,
   all_at: null,
   all_at_name: null,
@@ -174,6 +177,13 @@ describe("the months of a company", () => {
     expect(text).toContain("Sign in to Xero again");
     expect(text).not.toContain("Read now");
   });
+  it("says which switch is off, and offers nothing that would be refused", async () => {
+    for (const status of ["connected", "sign_in_again"] as const) {
+      const text = await list(link({ off: "business", status, months: [] }));
+      expect(text).toContain("switched off for your business");
+      expect(text).not.toMatch(/Read now|Sign in to Xero again/);
+    }
+  });
   it("tells a month that was closed on the figures here from one that is different since", async () => {
     const at = (now_source: ReadPart["now_source"]) =>
       list(
@@ -181,8 +191,24 @@ describe("the months of a company", () => {
           months: [month({ state: "locked", parts: [part({ state: "locked", now_source })] })],
         }),
       );
-    expect(await at(null)).toContain("Closed with Taventra Hub’s own figures");
+    expect(await at(null)).toContain("Closed without these accounts");
     expect(await at("link")).toContain("Closed, different");
+  });
+  it("does not ask to check a month that isn't over, and says why it can wait", async () => {
+    const now = monthOf(londonToday());
+    const text = await list(link({ months: [month({ month: now })] }));
+    expect(text).toContain("This month isn’t over, so the accounts may still change");
+    expect(text).not.toContain("To check");
+    expect(await list(link({ months: [month({ month: addMonths(now, -1) })] }))).toContain(
+      "To check",
+    );
+  });
+  it("does not say that the last reading failed while a new one is running", async () => {
+    const failed = await list(link({ problem: "failed" }));
+    expect(failed).toContain("couldn’t be read to the end");
+    const again = await list(link({ problem: "failed", reading: true }));
+    expect(again).toContain("Xero is being read at the moment");
+    expect(again).not.toContain("couldn’t be read to the end");
   });
   it("a spreadsheet that counts is named before it is replaced", async () => {
     const months = [month({ parts: [part({ state: "replaces", now_source: "file" })] })];

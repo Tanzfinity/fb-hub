@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Field, Input, Select } from "@/components/ui/form-controls";
+import { FreshForm } from "./fresh-form";
 import { saveLinkMoney, sortAccounts } from "../link-money-actions";
 import type { AccountsToSort } from "../link-money";
 import type { CompanyLink } from "../links";
@@ -22,7 +22,7 @@ export function SortAccountsForm({
 }) {
   const t = useTranslations("finance.links.money.sort");
   return (
-    <ActionForm action={sortAccounts} className="gap-4">
+    <FreshForm action={sortAccounts} className="gap-4">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="company" value={sort.company} />
       {sort.accounts.map((a) => (
@@ -45,7 +45,7 @@ export function SortAccountsForm({
         {t("save")}
         <span className="sr-only">, {name}</span>
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }
 
@@ -65,7 +65,7 @@ export function LinkMoneyForm({
   const [chosen, setChosen] = useState<string>(link.bills_in);
   const bank = link.reads_bank ? "yes" : "no";
   return (
-    <ActionForm action={saveLinkMoney} className="gap-5">
+    <FreshForm action={saveLinkMoney} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="link" value={link.id} />
       <input type="hidden" name="seen" value={link.seen} />
@@ -120,6 +120,6 @@ export function LinkMoneyForm({
           , {t("title")}, {name}
         </span>
       </SubmitButton>
-    </ActionForm>
+    </FreshForm>
   );
 }

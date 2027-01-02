@@ -3,6 +3,9 @@ import type { AccountsProviderKey } from "@/core/integrations/accounts/provider"
 
 export const LINKS_PATH = "/finance/setup/accounts";
 
+/** The answer of an action when somebody changed the same thing after the page was opened. See components/fresh-form.tsx. */
+export const PAGE_IS_OLD = "page_is_old";
+
 export type CompanyLink = {
   id: string;
   provider: AccountsProviderKey;

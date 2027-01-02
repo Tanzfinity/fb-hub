@@ -114,6 +114,11 @@ describe("where the bank balances and the bills come from", () => {
     state.invoke.mockResolvedValue({ data: null, error: new Error("down") });
     expect(await run(both)).toMatchObject({ status: "success", message: say.savedLater });
   });
+  it("read a moment ago: saved, and when it can be read again, not that Xero failed", async () => {
+    const message = "The accounts were read a moment ago. You can read them again at 10:20.";
+    state.invoke.mockResolvedValue({ data: { error: "refused", message }, error: null });
+    expect(await run(both)).toMatchObject({ status: "success", message: `Saved. ${message}` });
+  });
   it("switching back asks nothing of Xero, and needs no day", async () => {
     expect((await run({ ...THERE, bank: "no" })).message).toBe(say.saved);
     expect((await run({ ...THERE, bills: "taventra", from: "" })).message).toBe(say.savedBillsHere);

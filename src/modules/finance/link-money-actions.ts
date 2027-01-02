@@ -47,6 +47,9 @@ export async function saveLinkMoney(_: ActionResult, fd: FormData): Promise<Acti
     // It is saved whatever comes of the reading: the night reads it too.
     if ((bank && v.bank === "yes") || (bills && there)) {
       const answer = await callAccounts(supabase, { action: "read", org, link: v.link });
+      // asked a moment ago, or often enough today: that says when it is read
+      if (answer?.error === "refused" && answer.message)
+        return { message: t("links.money.savedBut", { why: answer.message }) };
       return { message: t(answer?.read ? "links.money.savedRead" : "links.money.savedLater") };
     }
     return { message: t(bills ? "links.money.savedBillsHere" : "links.money.saved") };

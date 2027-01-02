@@ -11,7 +11,8 @@ export const loadLinks = cache(async (ws: Workspace): Promise<Links | null> => {
   if (!can(ws, "finance.manage")) return null;
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_links", { p_org: ws.organisation.id });
-  if (error?.code === "42501") return null;
+  // not there before its migration is
+  if (error?.code === "42501" || error?.code === "PGRST202") return null;
   if (error) throw new Error(`The accounting software did not load (${error.code})`);
   return data as unknown as Links;
 });
@@ -21,7 +22,7 @@ export async function loadAccountsToSort(ws: Workspace): Promise<AccountsToSort[
   if (!can(ws, "finance.cash")) return [];
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("fin_link_accounts", { p_org: ws.organisation.id });
-  if (error?.code === "42501") return [];
+  if (error?.code === "42501" || error?.code === "PGRST202") return [];
   if (error) throw new Error(`The bank accounts did not load (${error.code})`);
   return data as unknown as AccountsToSort[];
 }

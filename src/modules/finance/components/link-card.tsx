@@ -78,7 +78,9 @@ export async function LinkCard({
             again
               ? "againHint"
               : link
-                ? "connectedHint"
+                ? on
+                  ? "connectedHint"
+                  : "offHint"
                 : practice
                   ? "practiceHint"
                   : "connectHint",
