@@ -240,6 +240,7 @@ describe("what is read from Xero", () => {
       "link_skipped",
       "link_credits",
       "link_typed",
+      "link_twice",
       "link_back",
       "link_accounts",
       "link_beside",
@@ -279,6 +280,7 @@ describe("what is read from Xero", () => {
     expect(gapHref("link_old", "/f", false)).toBeNull();
     expect(gapHref("link_credits", "/f", true)).toBeNull();
     expect(gapHref("link_typed", "/f", false)).toBe("/f/costs");
+    expect(gapHref("link_twice", "/f", false)).toBe("/f/costs");
     expect(gapHref("budget", "/f", false)).toBe("/f/budgets");
     expect(gapHref("pay_day", "/f", true)).toBeNull();
   });

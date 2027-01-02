@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: last review of the money (02/01/2027, **not live**)
+
+- **A bill sent to Xero no longer drops out of the cash flow when the company starts to keep its bills there.** One that is still a draft in Xero, or that has a day before the change there, counted in neither place. It now counts here until it is among the bills read from Xero, and there after that.
+- **A bill typed in both, with a day on each side of the change, is asked about** in the cash flow: it would count twice.
+
 ## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)
 
 - **Example month:** `docs/FINANCE_EXAMPLE_MONTH.md` has the same month in a practice Xero, worked out by hand: what matches, what differs and why, the bank, and a bill that is sent and paid. `fin_example_xero_test.sql` must give the same pounds.

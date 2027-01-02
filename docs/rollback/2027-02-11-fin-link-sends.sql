@@ -54,7 +54,26 @@ $q$, $q$    ('accounts_sign_in',             array['mine']),
 $q$),
     -- a company that moved its bills to Xero later: one that was sent there and counts here, by its day here, doesn't count a second time as a bill of Xero
     (15, 'private.fin_link_bill_parts(uuid,integer)', $q$z.link_id = k.id and z.bill_date >= k.bills_from)$q$, $q$z.link_id = k.id and z.bill_date >= k.bills_from
-    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent' and c.voided_at is null and c.bill_date < k.bills_from))$q$)) y(n, fn, was, becomes) order by n desc loop
+    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent' and c.voided_at is null and c.bill_date < k.bills_from))$q$),
+    -- and one of that day or later that went there, and is not among the bills that are read there (a draft, or it has an earlier day there), goes on counting here
+    (16, 'private.fin_cash_moves(uuid,uuid)', $q$  v_parts private.fin_link_part[] := '{}';$q$, $q$  v_here constant uuid[] := array(select h from private.fin_link_still_here(p_company) h);   -- but not these: they went there, and don't count there yet
+  v_parts private.fin_link_part[] := '{}';$q$),
+    (17, 'private.fin_cash_moves(uuid,uuid)', $q$f.paid_on >= v_open and b.bill_date < v_kept$q$, $q$f.paid_on >= v_open and (b.bill_date < v_kept or b.id = any (v_here))$q$),
+    (18, 'private.fin_cash_moves(uuid,uuid)', $q$not b.is_credit and b.bill_date < v_kept and$q$, $q$not b.is_credit and (b.bill_date < v_kept or b.id = any (v_here)) and$q$),
+    (19, 'private.fin_cash_moves(uuid,uuid)', $q$f.bill_date >= v_kept and f.voided_at$q$, $q$f.bill_date >= v_kept and f.id <> all (v_here) and f.voided_at$q$),
+    (20, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and b.bill_date between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and b.bill_date between$q$),
+    (21, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and f.paid_on between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and f.paid_on between$q$),
+    (22, 'private.fin_cash_moves(uuid,uuid)', $q$b.bill_date < v_kept and k.due between$q$, $q$(b.bill_date < v_kept or b.id = any (v_here)) and k.due between$q$),
+    -- what went there counts once, here or there: only the others are asked about. And one that is typed in both, with a day on each side of the change, counts twice
+    (23, 'private.fin_cash_gaps(uuid,uuid,private.fin_cash_move[],text[],bigint)', $q$ = p_company group by k.bills_from
+$q$, $q$ = p_company
+      and (c.is_credit or not exists (select 1 from private.fin_link_sends q where q.link_id = k.id and q.bill_id = c.id and q.state = 'sent' and not private.fin_send_gone(q.there))) group by k.bills_from
+    union all select 25, 'link_twice', string_agg(distinct c.supplier_name, ', '), count(distinct c.id) from k join private.fin_bills c on c.organisation_id = p_org and c.voided_at is null and not c.is_credit and c.bill_date between k.bills_from - 31 and k.bills_from - 1
+      and coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) = p_company and private.fin_line_figure(c.line) is distinct from 'wages' and not exists (select 1 from private.fin_lines y where y.key = c.line and y.section = 'below')
+      join private.fin_link_bills z on z.link_id = k.id and z.bill_date >= k.bills_from and z.total_pence = c.net_pence + c.vat_pence and private.fin_supplier_key(z.supplier_name) = private.fin_supplier_key(c.supplier_name)
+        and case when nullif(btrim(c.reference), '') is null or z.number is null then z.bill_date - c.bill_date <= 6 else z.bill_date - c.bill_date <= 31 and lower(btrim(c.reference)) = lower(z.number) end
+      where k.bills_in = 'provider' and not exists (select 1 from private.fin_link_sends q where q.link_id = k.id and q.bill_id = c.id and q.state = 'sent') having count(*) > 0
+$q$)) y(n, fn, was, becomes) order by n desc loop
     s := pg_get_functiondef(x.fn::regprocedure);
     if (length(s) - length(replace(s, x.becomes, ''))) <> length(x.becomes) then raise exception '% has changed: read it again (%).', x.fn, x.n; end if;
     execute replace(s, x.becomes, x.was);
@@ -65,7 +84,7 @@ do $p$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')
-    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there', 'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now', 'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
+    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_foreign', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_taken', 'fin_send_is_there', 'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now', 'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'fin_link_still_here', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
     execute format('drop function %s', f);
   end loop;
 end $p$;

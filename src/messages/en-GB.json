@@ -14215,7 +14215,7 @@
           },
           "there": {
             "title": "If you type your bills in Xero",
-            "body": "Then nothing is sent. Choose <b>In Xero</b> under <b>Where do you enter this company’s bills?</b> and the day it starts. The cash flow reads the unpaid ones, and from that day nobody can type this company’s bills here, so that none counts twice."
+            "body": "Then nothing is sent. Choose <b>In Xero</b> under <b>Where do you enter this company’s bills?</b> and the day it starts. The cash flow reads the unpaid ones, and from that day nobody can type this company’s bills here, so that none counts twice. A bill that you sent before counts from here until it is approved in Xero, and from Xero after that."
           },
           "never": {
             "title": "What Taventra Hub never does",
@@ -26388,6 +26388,7 @@
         "link_skipped": "{n, plural, one {1 bill in Xero} other {# bills in Xero}} that can’t be used: without a date, or not in pounds.",
         "link_credits": "Credit notes in Xero that are not used on a bill yet. They would lower what you pay.",
         "link_typed": "{n, plural, one {1 bill is} other {# bills are}} typed in here with a date from {detail} on. Those bills are kept in Xero, so what is typed here is not counted.",
+        "link_twice": "{detail}: {n, plural, one {a bill} other {# bills}} typed in here and in Xero look the same but have different dates. If {n, plural, one {it is one bill, it counts} other {they are the same bills, they count}} twice. Give the bill here the date that it has in Xero.",
         "link_back": "{n, plural, one {1 unpaid bill is} other {# unpaid bills are}} only in Xero, because your bills are kept here again. Type {n, plural, one {it} other {them}} in to count {n, plural, one {it} other {them}}.",
         "link_accounts": "{detail}: say whether {n, plural, one {this account is} other {these accounts are}} in Xero too. Until then the same money could count twice.",
         "link_beside": "{detail} is not in Xero, and its last balance is {n} days old.",
