@@ -3,7 +3,7 @@
 -- D9, "a spreadsheet does what it did", is fin_import_test.sql and fin_example_month_test.sql, unchanged.
 -- LOCAL HARNESS AND CI ONLY: it moves the mark of the shared demo and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINK READS TESTS PASSED (26/26)".
+-- Self-rolling-back. success → "FINANCE LINK READS TESTS PASSED (27/27)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -37,7 +37,15 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object('id', 'x-' || w[1], 'name', initcap(w[1]), 'section', w[2], 'option', nullif(w[3], '-'), 'pence', w[4])), '[]') from unnest(string_to_array(nullif(p, ''), ', ')) y cross join lateral string_to_array(y, ' ') w $b$;
     create function pg_temp.net(p text) returns bigint language sql as $b$
       select coalesce(sum(case when w[2] in ('income', 'other_income') then 1 else -1 end * w[4]::bigint), 0)::bigint from unnest(string_to_array(nullif(p, ''), ', ')) y cross join lateral string_to_array(y, ' ') w $b$;
-    create function pg_temp.claim(p_link uuid, p_worker text default 'w1') returns text language sql as $b$ select pg_temp.svc(format('select public.fin_link_claim(%L, %L)', p_worker, p_link)) $b$;
+    create function pg_temp.job(p_job uuid, p_worker text default 'w1') returns text language sql as $b$ select pg_temp.svc(format('select public.fin_link_claim(%L, null, %L)', p_worker, p_job)) $b$;
+    -- null: the night, as the schedule does it: a job for who needs one, then the job is claimed
+    create function pg_temp.claim(p_link uuid, p_worker text default 'w1') returns text language plpgsql as $b$
+    begin
+      if p_link is not null then return pg_temp.svc(format('select public.fin_link_claim(%L, %L)', p_worker, p_link)); end if;
+      update private.fin_links set job_at = job_at - interval '5 minutes' where job_id is not null;
+      if private.fin_link_night() = 0 then return ''; end if;
+      return pg_temp.job((select z.job_id from private.fin_links z where z.job_at = now() order by z.id limit 1), p_worker);
+    end $b$;
     create function pg_temp.save(p_link uuid, p_month date, p text, p_own bigint default null, p_worker text default 'w1') returns text language sql as $b$
       select pg_temp.svc(format('select public.fin_link_save_read(%L, %L, %L, %L, %L)', p_link, p_worker, p_month, pg_temp.rows(p), coalesce(p_own, pg_temp.net(p)))) $b$;
     create function pg_temp.done(p_link uuid, p_problem text default null, p_worker text default 'w1') returns text language sql as $b$ select pg_temp.svc(format('select public.fin_link_read_done(%L, %L, %L)', p_link, p_worker, p_problem)) $b$;
@@ -109,7 +117,8 @@ begin
   insert into public.locations (organisation_id, name) values (a, 'Brasserie') returning id into bras;
   insert into public.locations (organisation_id, name) values (c, 'C two') returning id into c2; insert into public.locations (organisation_id, name) values (c, 'C three') returning id into c3;
   insert into private.fin_companies (organisation_id, name) values (a, 'Alpha Ltd') returning id into u;
-  insert into private.app_settings (key, value) values ('integrations_enabled', 'on'), ('integrations_allow_mocks', 'on') on conflict (key) do update set value = 'on';
+  insert into private.app_settings (key, value) values ('integrations_enabled', 'on'), ('integrations_allow_mocks', 'on'), ('functions_base_url', 'on') on conflict (key) do update set value = 'on';
+  update private.app_settings set value = 'https://functions.example' where key = 'functions_base_url';
   update private.integration_providers set enabled = true where key in ('xero', 'mock_xero');
   l := pg_temp.link(a, u, uo, 'alpha-' || sfx);
   insert into private.fin_companies (organisation_id, name) values (d, 'Demo Ltd') returning id into u; ld := pg_temp.link(d, u, ud, 'practice', 'mock_xero');
@@ -483,7 +492,7 @@ begin
   if v = '' then passed := passed + 1; else fails := fails || ('24' || v); end if;
 
   -- 25 nothing is scheduled by this part, and nothing calls anybody
-  select string_agg(z.jobname, ', ') into r from cron.job z where z.command ~ 'fin_link_(claim|save|read)|fin-accounts'; if r is null then passed := passed + 1; else fails := fails || ('25 scheduled: ' || r); end if;
+  select string_agg(z.jobname, ', ') into r from cron.job z where z.command ~ 'fin_link_(claim|save|read|night)|fin-accounts'; if r is null then passed := passed + 1; else fails := fails || ('25 scheduled: ' || r); end if;
 
   -- 26 14 months of 400 accounts: read and kept in under 2 seconds, and the page opens in under 2
   v := '';
@@ -499,6 +508,33 @@ begin
   raise notice 'saved in % s, opened / used in % s', r, q;
   if v = '' then passed := passed + 1; else fails := fails || ('26' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception E'FINANCE LINK READS TESTS FAILED (%/26):\n%', passed, array_to_string(fails, E'\n'); end if;
-  raise exception 'FINANCE LINK READS TESTS PASSED (%/26)', passed;
+  -- 27 the night: the schedule leaves a job with an id of its own; whoever calls the function presents only that id and nothing secret. A wrong, used or old id
+  --    does nothing, and many calls make no more work than one
+  v := '';
+  update private.fin_links set read_on = (now() at time zone 'Europe/London')::date; update private.fin_links set read_on = null, tried_on = null, tries = 0, reading_until = null, read_worker = null, job_id = null, job_at = null where id in (ld, ls);
+  select coalesce(max(z.id), 0) into n from net.http_request_queue z;
+  if private.fin_link_night() <> 2 then v := v || ' jobs'; end if;
+  if private.fin_link_night() <> 0 then v := v || ' a second job while the first waits'; end if;
+  select string_agg(z.url || ' ' || z.headers || ' ' || convert_from(z.body, 'UTF8'), ', ' order by z.id) into r from net.http_request_queue z where z.id > n;
+  if (select count(*) from net.http_request_queue z where z.id > n) <> 2 or (select count(*) from private.fin_links z where z.job_id is not null and strpos(r, format('{"job": "%s", "action": "nightly"}', z.job_id)) > 0) <> 2 or r ~* 'bearer|key|author' then v := v || ' asked: ' || r; end if;
+  select z.job_id into u from private.fin_links z where z.id = ld; select z.job_id into i from private.fin_links z where z.id = ls;
+  if pg_temp.job(gen_random_uuid()) <> '' then v := v || ' a wrong id'; end if;
+  if pg_temp.svc('select public.fin_link_claim(''w1'')') <> '' or pg_temp.svc('select public.fin_link_claim(''w1'', null, null)') <> '' then v := v || ' no id'; end if;
+  r := pg_temp.job(u); if r not like '{%' or r::jsonb ->> 'link' <> ld::text then v := v || ' the id: ' || r; end if;
+  foreach r in array array['a', 'b', 'c'] loop if pg_temp.job(u, r) <> '' then v := v || ' used ' || r; end if; end loop;
+  perform pg_temp.done(ld, 'busy'); update private.fin_links set reading_until = null where id = ld; if pg_temp.job(u) <> '' then v := v || ' used, and free again'; end if;
+  if (select z.tries from private.fin_links z where z.id = ld) <> 1 then v := v || ' calls that count as tries'; end if;
+  update private.fin_links set job_at = now() - interval '5 minutes' where id = ls; if pg_temp.job(i) <> '' then v := v || ' old'; end if;
+  if private.fin_link_night() <> 2 or pg_temp.job(i) <> '' then v := v || ' an old id after a new one'; end if;
+  select z.job_id into i from private.fin_links z where z.id = ls;
+  update private.app_settings set value = 'off' where key = 'integrations_enabled'; if pg_temp.job(i) <> '' then v := v || ' switched off since'; end if; if private.fin_link_night() <> 0 then v := v || ' a job while it is off'; end if;
+  update private.app_settings set value = 'on' where key = 'integrations_enabled';
+  -- a person who reads at this moment keeps the company
+  update private.fin_links set job_at = null, job_id = null; perform private.fin_link_night(); select z.job_id into i from private.fin_links z where z.id = ls; perform pg_temp.claim(ls, 'person'); if pg_temp.job(i) <> '' then v := v || ' two readers'; end if; perform pg_temp.done(ls, null, 'person');
+  delete from private.app_settings where key = 'functions_base_url'; update private.fin_links set job_at = null, job_id = null, read_on = null, reading_until = null; if private.fin_link_night() <> 0 or exists (select 1 from private.fin_links z where z.job_id is not null) then v := v || ' without an address'; end if;
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop if has_function_privilege(r, 'private.fin_link_night()', 'execute') then v := v || ' called by ' || r; end if; end loop;
+  if v = '' then passed := passed + 1; else fails := fails || ('27' || v); end if;
+
+  if cardinality(fails) > 0 then raise exception E'FINANCE LINK READS TESTS FAILED (%/27):\n%', passed, array_to_string(fails, E'\n'); end if;
+  raise exception 'FINANCE LINK READS TESTS PASSED (%/27)', passed;
 end $t$;

@@ -26,7 +26,11 @@ const claim = (more: object = {}) => ({
 });
 type Answer = unknown | ((args: Record<string, unknown>, nth: number) => unknown);
 
-function setup(answers: Record<string, Answer>, transport: Transport = practiceTransport) {
+function setup(
+  answers: Record<string, Answer>,
+  transport: Transport = practiceTransport,
+  more: Partial<Deps> = {},
+) {
   const calls: [string, string, Record<string, unknown>][] = [];
   const rpc = (who: string) => async (name: string, args: Record<string, unknown>) => {
     const nth = calls.filter(([, n]) => n === name).length;
@@ -50,7 +54,6 @@ function setup(answers: Record<string, Answer>, transport: Transport = practiceT
   const asked = vi.fn<Transport>(transport);
   const deps: Deps = {
     user: async (t) => (t === "person" ? "user-1" : null),
-    isSchedule: async (t) => t === "service",
     asUser: () => rpc("user"),
     asService: () => rpc("service"),
     xero: { clientId: "CLIENT", clientSecret: "CLIENT-SECRET" },
@@ -58,12 +61,13 @@ function setup(answers: Record<string, Answer>, transport: Transport = practiceT
     transport: asked,
     sleep: async () => {},
     log,
+    ...more,
   };
-  const send = async (body: object, token = "service") => {
+  const send = async (body: object, token: string | null = null) => {
     const res = await handleAccounts(
       new Request("https://x.example", {
         method: "POST",
-        headers: { authorization: `Bearer ${token}` },
+        headers: token ? { authorization: `Bearer ${token}` } : {},
         body: JSON.stringify(body),
       }),
       deps,
@@ -74,37 +78,63 @@ function setup(answers: Record<string, Answer>, transport: Transport = practiceT
   return { send, calls, of, log, asked };
 }
 const once = (c: object) => (_: unknown, nth: number) => (nth === 0 ? c : null);
-const night = { action: "nightly" };
+const JOB = "00000000-0000-4000-8000-00000000000e";
+const night = { action: "nightly", job: JOB };
 const now = { action: "read", org: ORG, link: LINK };
 const no = (code: string, message: string) => Object.assign(new Error(message), { name: code });
 const net = (rows: ReadRow[]) => netProfit(rows.map((r) => ({ ...r, pence: BigInt(r.pence) })));
 
 describe("who may start a reading", () => {
-  it("the schedule only the night's, a person only their own", async () => {
+  it("a person only their own, with a session", async () => {
     const { send, calls } = setup({});
-    expect((await send(night, "person")).status).toBe(403);
-    expect((await send(night, "stranger")).status).toBe(401);
-    expect((await send(now, "service")).status).toBe(403);
-    expect((await send({ ...now, action: "splits" }, "service")).status).toBe(403);
+    for (const body of [now, { ...now, action: "splits" }])
+      for (const token of [null, "stranger", "service"])
+        expect((await send(body, token)).status).toBe(401);
     expect(calls).toEqual([]);
+  });
+  it("the night needs nothing secret: only the id of a job, and a session changes nothing", async () => {
+    const { send, calls } = setup({ fin_link_claim: null });
+    for (const body of [{ action: "nightly" }, { ...night, job: "1 or 1=1" }])
+      expect((await send(body)).status).toBe(400);
+    expect(calls).toEqual([]);
+    for (const token of [null, "person"])
+      expect(await send(night, token)).toEqual({ status: 200, body: { skipped: true } });
+    for (const [who, name, args] of calls) {
+      expect([who, name]).toEqual(["service", "fin_link_claim"]);
+      expect(args).toMatchObject({ p_job: JOB, p_link: null });
+    }
+  });
+  it("a job that is wrong, used or old: nothing is asked of Xero and nothing is said", async () => {
+    const { send, asked, log } = setup({ fin_link_claim: null });
+    expect((await send({ ...night, link: LINK, org: ORG })).body).toEqual({ skipped: true });
+    expect(asked).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+  it("is answered at once and read afterwards", async () => {
+    let work: Promise<unknown> | undefined;
+    const { send, of } = setup({ fin_link_claim: claim() }, practiceTransport, {
+      later: (w) => void (work = w),
+    });
+    expect(await send(night)).toEqual({ status: 202, body: { accepted: true } });
+    await work;
+    expect(of("fin_link_read_done")).toHaveLength(1);
+  });
+  it("says nothing of how it went to whoever called", async () => {
+    const { send } = setup({ fin_link_claim: claim() }, async () => ({ status: 500, text: "" }));
+    expect(await send(night)).toEqual({ status: 200, body: { done: true } });
+    const broken = setup({});
+    expect(await broken.send(night)).toEqual({ status: 200, body: { skipped: true } });
   });
 });
 
 describe("the night", () => {
-  it("reads one company after the other, each month asked for, as the service role", async () => {
-    const { send, calls, of } = setup({
-      fin_link_claim: (_: unknown, nth: number) => (nth < 2 ? claim() : null),
-    });
-    expect((await send(night)).body).toEqual({ read: 2, failed: 0 });
+  it("one job, one company: each month asked for, as the service role", async () => {
+    const { send, calls, of } = setup({ fin_link_claim: claim() });
+    expect((await send(night)).body).toEqual({ done: true });
     expect(new Set(calls.map(([who]) => who))).toEqual(new Set(["service"]));
-    expect(of("fin_link_claim")[0].p_link).toBeNull();
+    expect(of("fin_link_claim")).toHaveLength(1);
     const saved = of("fin_link_save_read");
-    expect(saved.map((s) => s.p_month)).toEqual([
-      "2026-12-01",
-      "2026-11-01",
-      "2026-12-01",
-      "2026-11-01",
-    ]);
+    expect(saved.map((s) => s.p_month)).toEqual(["2026-12-01", "2026-11-01"]);
     expect(saved[1]).toMatchObject({ p_link: LINK, p_own_pence: "485165", p_problem: null });
     expect((saved[1].p_rows as ReadRow[])[0]).toEqual({
       id: "66666666-0000-4000-8000-000000000001",
@@ -113,19 +143,15 @@ describe("the night", () => {
       option: null,
       pence: "922005",
     });
-    expect(of("fin_link_read_done")).toEqual(
-      [0, 1].map((i) => ({
-        p_link: LINK,
-        p_worker: of("fin_link_claim")[i].p_worker,
-        p_problem: null,
-      })),
-    );
+    expect(of("fin_link_read_done")).toEqual([
+      { p_link: LINK, p_worker: of("fin_link_claim")[0].p_worker, p_problem: null },
+    ]);
   });
   it("a split: its own net profit is asked for without it, and archived options are known", async () => {
     const { send, of, asked } = setup({
       fin_link_claim: once(claim({ split: DEPARTMENT, months: ["2026-11"] })),
     });
-    expect((await send(night)).body).toEqual({ read: 1, failed: 0 });
+    expect((await send(night)).body).toEqual({ done: true });
     const urls = asked.mock.calls.map(([c]) => c.url);
     expect(urls.filter((u) => u.includes("TrackingCategories"))[0]).toContain(
       "includeArchived=true",
@@ -160,7 +186,7 @@ describe("the night", () => {
     const { send, of } = setup({ fin_link_claim: once(claim()) }, async (r) =>
       r.url.includes("fromDate=2026-12") ? { status: 200, text: "{}" } : practiceTransport(r),
     );
-    expect((await send(night)).body).toEqual({ read: 1, failed: 0 });
+    expect((await send(night)).body).toEqual({ done: true });
     expect(of("fin_link_save_read").map((s) => [s.p_problem, s.p_rows === null])).toEqual([
       ["unreadable", true],
       [null, false],
@@ -177,20 +203,20 @@ describe("the night", () => {
         if (!answer) throw new Error("SECRET");
         return answer;
       });
-      expect((await send(night)).body).toEqual({ read: 0, failed: 1 });
+      expect((await send(night)).body).toEqual({ done: true });
       expect(of("fin_link_save_read")).toHaveLength(1);
       expect(of("fin_link_read_done")[0].p_problem).toBe(why);
       expect(JSON.stringify(log.mock.calls)).not.toMatch(/SECRET|Food|4851|485165/);
     }
   });
-  it("one company's fault doesn't keep the next away", async () => {
-    const { send, of } = setup({
-      fin_link_claim: (_: unknown, nth: number) => [claim(), claim({ link: ORG })][nth] ?? null,
-      fin_link_take_key: (args: Record<string, unknown>) =>
-        args.p_link === LINK ? [{ state: "sign_in_again", key: null, external_id: B }] : ready(),
+  it("a sign-in that is over: said, and no month is asked for", async () => {
+    const { send, of, asked } = setup({
+      fin_link_claim: claim(),
+      fin_link_take_key: [{ state: "sign_in_again", key: null, external_id: B }],
     });
-    expect((await send(night)).body).toEqual({ read: 1, failed: 1 });
-    expect(of("fin_link_read_done").map((d) => d.p_problem)).toEqual(["sign_in_again", null]);
+    await send(night);
+    expect(of("fin_link_read_done").map((d) => d.p_problem)).toEqual(["sign_in_again"]);
+    expect(asked).not.toHaveBeenCalled();
   });
   it("removed inside Xero: the database is told with which key", async () => {
     const { send, of } = setup({
@@ -212,21 +238,22 @@ describe("the night", () => {
   });
   it("Taventra Hub's own id is missing: said, and the company is let go", async () => {
     const s = setup({ fin_link_claim: once(claim({ provider: "quickbooks" })) });
-    expect((await s.send(night)).body).toEqual({ read: 0, failed: 1 });
+    await s.send(night);
     expect(s.of("fin_link_read_done")[0].p_problem).toBe("not_set_up");
   });
   it("stops in time", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       const { send, of } = setup({
-        fin_link_claim: () => claim(),
+        fin_link_claim: claim({ months: ["2026-12", "2026-11", "2026-10"] }),
         fin_link_save_read: () => {
           vi.setSystemTime(Date.now() + 70_000);
           return "changed";
         },
       });
-      expect((await send(night)).body).toEqual({ read: 1, failed: 0 });
-      expect(of("fin_link_claim")).toHaveLength(1);
+      await send(night);
+      expect(of("fin_link_save_read")).toHaveLength(2);
+      expect(of("fin_link_read_done")[0].p_problem).toBe("busy");
     } finally {
       vi.useRealTimers();
     }

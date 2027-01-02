@@ -45,7 +45,6 @@ function setup(answers: Answers, more: Partial<Deps> = {}) {
   );
   const deps: Deps = {
     user: async (t) => (t === "person" ? "user-1" : null),
-    isSchedule: async (t) => t === "service",
     asUser: (t) => rpc(`user ${t}`),
     asService: () => rpc("service"),
     xero: { clientId: "CLIENT", clientSecret: "CLIENT-SECRET" },
@@ -73,11 +72,12 @@ const BEGUN = { slug: "oak", start: START, provider: "xero", options: null };
 
 describe("R4 who may call it", () => {
   const start = { action: "start", org: ORG, company: COMPANY, slug: "oak" };
-  it("nobody without a session, and the schedule does nothing of a person's", async () => {
+  it("nobody without a session; a key of ours is no session", async () => {
     const { send, calls } = setup({});
     expect((await send(start, null)).status).toBe(401);
     expect((await send(start, "stranger")).status).toBe(401);
-    expect((await send(start, "service")).status).toBe(403);
+    expect((await send(start, "service")).status).toBe(401);
+    expect((await send("{", null)).status).toBe(401);
     expect(calls).toEqual([]);
   });
   it("only the four actions, with fields of the right shape", async () => {
