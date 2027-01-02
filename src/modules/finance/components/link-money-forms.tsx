@@ -4,10 +4,50 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ActionForm } from "@/components/forms/action-form";
 import { SubmitButton } from "@/components/forms/submit-button";
-import { Field, Input } from "@/components/ui/form-controls";
-import { saveLinkMoney } from "../link-money-actions";
+import { Field, Input, Select } from "@/components/ui/form-controls";
+import { saveLinkMoney, sortAccounts } from "../link-money-actions";
+import type { AccountsToSort } from "../link-money";
 import type { CompanyLink } from "../links";
 import { Choices } from "./setup-forms";
+
+/** Once for each account that was typed: the same one as in Xero, or not. All at once, because one account can't be two. */
+export function SortAccountsForm({
+  orgSlug,
+  sort,
+  name,
+}: {
+  orgSlug: string;
+  sort: AccountsToSort;
+  name: string;
+}) {
+  const t = useTranslations("finance.links.money.sort");
+  return (
+    <ActionForm action={sortAccounts} className="gap-4">
+      <input type="hidden" name="orgSlug" value={orgSlug} />
+      <input type="hidden" name="company" value={sort.company} />
+      {sort.accounts.map((a) => (
+        <Field key={a.id} id={`is-${a.id}`} label={a.name} hint={a.gone ? t("gone") : undefined}>
+          <Select name={`is_${a.id}`} required defaultValue="">
+            <option value="" disabled>
+              {t("pick")}
+            </option>
+            {sort.there.map((x) => (
+              <option key={x.id} value={x.id}>
+                {t("same", { name: x.name })}
+              </option>
+            ))}
+            <option value="not">{t("not")}</option>
+            <option value="closed">{t("closed")}</option>
+          </Select>
+        </Field>
+      ))}
+      <SubmitButton size="md" className="self-start">
+        {t("save")}
+        <span className="sr-only">, {name}</span>
+      </SubmitButton>
+    </ActionForm>
+  );
+}
 
 /** Both choices in one form: what is switched on is read at once, and Xero is not read twice within minutes. */
 export function LinkMoneyForm({

@@ -40,6 +40,8 @@ export type BankAccount = {
   pence: number | null;
   /** Where the balance was read; null: it was typed. */
   from: "xero" | null;
+  /** Read from the accounting software from now on, also when its last balance was typed. */
+  read: boolean;
 };
 export type CashPlan = {
   id: string;
@@ -61,6 +63,8 @@ export type CashSetup = {
   balance: { on_day: string; pence: number; has_day: boolean; overdraft: number } | null;
   /** Every account of that balance was read there; null: one or more were typed. */
   balance_from: "xero" | null;
+  /** Typed accounts that could be one in the accounting software: no balance until somebody says which. */
+  to_sort: string[];
   plans: CashPlan[];
   today: string;
   /** Who wrote their own tips down in Money held: some properties, all of several, or the only one (then the newest amount counts). */

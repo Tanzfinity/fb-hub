@@ -98,9 +98,9 @@ describe("RezLynx adapter", () => {
       calls.push({
         url: r.url,
         action: r.headers.SOAPAction.replace(/"/g, ""),
-        body: r.body ?? "",
+        body: String(r.body ?? ""),
       });
-      return answer(r.headers.SOAPAction.replace(/"/g, ""), r.body ?? "");
+      return answer(r.headers.SOAPAction.replace(/"/g, ""), String(r.body ?? ""));
     };
     return { post, transport, calls };
   }

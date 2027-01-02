@@ -87,7 +87,7 @@ const contacts = [
 ];
 
 /** The bills of the file, with every day moved by as much as today is from the day that they were written for. */
-function practiceBills(status: string, from: string) {
+function practiceBills(status: string, from: string, before = "9999") {
   const DAY = 86_400_000;
   const today = Date.parse(new Date().toISOString().slice(0, 10));
   const move = today - Date.parse(billsFile.writtenFor);
@@ -97,7 +97,10 @@ function practiceBills(status: string, from: string) {
       new Date(Math.round((Date.parse(d) + move) / DAY) * DAY).toISOString().slice(0, 19),
     );
   const bills = JSON.parse(moved) as { Status: string; DateString: string }[];
-  return bills.filter((b) => b.Status === status && b.DateString.slice(0, 10) >= from);
+  return bills.filter((b) => {
+    const on = b.DateString.slice(0, 10);
+    return b.Status === status && on >= from && on < before;
+  });
 }
 
 const ok = (body: unknown) => ({ status: 200, text: JSON.stringify(body) });
@@ -130,17 +133,18 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
   if (method === "GET" && pathname.endsWith("/CreditNotes")) return ok({ CreditNotes: [] });
   if (method === "GET" && pathname.endsWith("/Reports/BankSummary")) return ok(bankSummary.answer);
   if (method === "GET" && pathname.endsWith("/Invoices")) {
-    const from = /DateTime\((\d{4}),(\d{2}),(\d{2})\)/.exec(searchParams.get("where") ?? "");
+    const where = searchParams.get("where") ?? "";
+    const [from, before] = [...where.matchAll(/DateTime\((\d{4}),(\d{2}),(\d{2})\)/g)].map((d) =>
+      d.slice(1).join("-"),
+    );
     const status = searchParams.get("Statuses");
-    if (from && searchParams.get("page") === "1") {
-      const since = from.slice(1).join("-");
-      return ok({
-        Invoices: status
-          ? practiceBills(status, since)
-          : [...practiceBills("AUTHORISED", since), ...practiceBills("PAID", since)],
-      });
-    }
-    return ok({ Invoices: [] });
+    if (!from || searchParams.get("page") !== "1") return ok({ Invoices: [] });
+    // without a status: somebody looks for a bill that could be there already
+    return ok({
+      Invoices: status
+        ? practiceBills(status, from, before)
+        : [...practiceBills("AUTHORISED", from), ...practiceBills("PAID", from)],
+    });
   }
   return { status: 404, text: "" };
 };
@@ -155,6 +159,8 @@ export type PracticeSent = {
   due_date: string | null;
   total_pence: string;
   vat_pence: string;
+  accounts: string[];
+  gone: boolean;
   /** Whole days since it went. */
   days: number;
   today: string;
@@ -162,13 +168,13 @@ export type PracticeSent = {
 
 /** A day later somebody there approves it, two days later it is paid: so a demo shows what comes back. */
 function practiceSent(s: PracticeSent): There {
-  const paid = s.days >= 2 && !s.credit;
+  const paid = s.days >= 2 && !s.credit && !s.gone;
   const total = BigInt(s.total_pence);
   const on = new Date(Date.parse(s.today) - (s.days - 2) * 86_400_000).toISOString().slice(0, 10);
   return {
     id: s.id,
     credit: s.credit,
-    status: paid ? "paid" : s.days >= 1 ? "approved" : "draft",
+    status: s.gone ? "deleted" : paid ? "paid" : s.days >= 1 ? "approved" : "draft",
     contact: null,
     supplier: s.supplier,
     number: s.number,
@@ -179,7 +185,7 @@ function practiceSent(s: PracticeSent): There {
     owed: paid ? BigInt(0) : total,
     paid: paid ? total : BigInt(0),
     credited: BigInt(0),
-    accounts: [],
+    accounts: s.accounts,
     text: [],
     print: "practice",
     payments: paid ? [{ id: `practice-${s.id}`, on, pence: total }] : [],
@@ -221,10 +227,11 @@ export function createMockXero(
         due_date: d.dueDate,
         total_pence: d.total.toString(),
         vat_pence: d.vat.toString(),
+        accounts: d.lines.map((l) => l.account.id),
+        gone: false,
         days: 0,
         today: d.billDate,
       }),
-      accounts: d.lines.map((l) => l.account.id),
       text: d.lines.map((l) => l.text),
     }),
     attach: async () => {},

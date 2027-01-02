@@ -238,7 +238,7 @@ export function sameBill(
     else if (
       who !== "other" &&
       number === "unknown" &&
-      (day || (sum && days(t.billDate, b.billDate) <= 31))
+      (day || (sum && days(t.billDate, b.billDate) <= 7))
     )
       ask.push(t);
     else if (who !== "other" && day && sum) ask.push(t);

@@ -88,7 +88,13 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
     if (status >= 500) throw new IntegrationError("fault", `${part}: ${status}`);
     throw new IntegrationError(status === 403 ? "config" : "validation", `${part}: ${status}`);
   }
-  async function get(part: string, url: string, keys: Keys, org?: string): Promise<unknown> {
+  async function get(
+    part: string,
+    url: string,
+    keys: Keys,
+    org?: string,
+    changedSince?: string,
+  ): Promise<unknown> {
     const answer = await call(part, {
       url,
       method: "GET",
@@ -96,6 +102,7 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
         Authorization: `Bearer ${keys.access}`,
         Accept: "application/json",
         ...(org ? { "xero-tenant-id": org } : {}),
+        ...(changedSince ? { "If-Modified-Since": `${changedSince}T00:00:00` } : {}),
       },
     });
     if (org && answer.status === 403) throw new NotOpen("config", `${part}: 403`);
@@ -459,32 +466,46 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
         .filter(
           (a) => a.Type === "BANK" && a.Status !== "ARCHIVED" && a.BankAccountType !== "CREDITCARD",
         )
-        .map((a) => ({ id: text(a.AccountID, part), name: text(a.Name, part) }));
+        .map((a) => ({
+          id: text(a.AccountID, part),
+          name: text(a.Name, part),
+          // [A] the documentation doesn't say in which currency the report shows this one: then there is no balance
+          pounds: (a.CurrencyCode ?? "GBP") === "GBP",
+        }));
       if (accounts.length === 0) return [];
       // the bank summary and not the balance sheet: that one is for the end of a month
       const url = `${API}/Reports/BankSummary?fromDate=${day}&toDate=${day}`;
       const closing = readBankSummary(await get("bank summary", url, keys, org));
-      return accounts.map((a): BankBalance => ({ ...a, pence: closing.get(a.id) ?? null }));
+      return accounts.map(({ id, name, pounds }): BankBalance => {
+        const pence = closing.get(id) ?? null;
+        return { id, name, pence: pounds ? pence : null };
+      });
     },
 
     async bills(keys, org, from, paidFrom) {
       const part = "bills";
       const found = new Map<string, Bill>();
       let skipped = 0;
+      const on = (d: string) => `DateTime(${d.replaceAll("-", ",")})`;
       // open ones first: one that is paid between the two questions is then paid, and not lost
-      for (const [status, since] of [
-        ["AUTHORISED", from],
-        ["PAID", from > paidFrom ? from : paidFrom],
-      ]) {
+      const questions: { status: string; since: string; before?: string }[] = [
+        { status: "AUTHORISED", since: from },
+        { status: "PAID", since: from > paidFrom ? from : paidFrom },
+      ];
+      // an older bill that was paid in the last months: that payment may be later than the balance
+      if (from < paidFrom) questions.push({ status: "PAID", since: from, before: paidFrom });
+      for (const { status, since, before } of questions) {
         for (let page = 1; ; page++) {
           if (page > MOST_PAGES) throw wrong(`${part}: too many`);
           const q = new URLSearchParams({
-            where: `Type=="ACCPAY" AND Date>=DateTime(${since.replaceAll("-", ",")})`,
+            where: `Type=="ACCPAY" AND Date>=${on(since)}${before ? ` AND Date<${on(before)}` : ""}`,
             Statuses: status,
+            // by a thing that never changes: by the last change, a bill could move to a page that was read already
+            order: "InvoiceID",
             page: String(page),
             pageSize: String(PAGE),
           });
-          const body = await get(part, `${API}/Invoices?${q}`, keys, org);
+          const body = await get(part, `${API}/Invoices?${q}`, keys, org, before);
           const some = list(isObject(body) ? body.Invoices : null, part);
           for (const one of some) {
             // the question was not understood: these are not bills, or not approved ones

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/feedback";
 import { BoxBody, FactRows } from "@/components/ui/open-row";
 import { TintBox } from "@/components/ui/tint-box";
 import { formatDateTime } from "@/core/time";
+import type { AccountsToSort } from "../link-money";
 import type { Links } from "../links";
 import { CheckButton, ConnectButton, DisconnectButton } from "./link-forms";
 import { LinkMoney } from "./link-money";
@@ -13,10 +14,12 @@ export async function LinkCard({
   orgSlug,
   company,
   links,
+  sort,
 }: {
   orgSlug: string;
   company: Links["companies"][number];
   links: Links;
+  sort?: AccountsToSort;
 }) {
   const t = await getTranslations("finance.links");
   const link = company.link;
@@ -66,7 +69,9 @@ export async function LinkCard({
         />
       ) : null}
       {link ? <LinkSplit orgSlug={orgSlug} company={company} links={links} /> : null}
-      {on && link && links.may_manage ? <LinkMoney orgSlug={orgSlug} company={company} /> : null}
+      {on && link && links.may_manage ? (
+        <LinkMoney orgSlug={orgSlug} company={company} sort={sort} />
+      ) : null}
       <BoxBody>
         <p className="text-muted-foreground text-sm">
           {t(

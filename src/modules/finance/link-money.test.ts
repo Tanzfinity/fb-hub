@@ -36,7 +36,7 @@ vi.mock("@/core/tenancy", async () => {
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ rpc: state.rpc, functions: { invoke: state.invoke } }),
 }));
-const { saveLinkMoney } = await import("./link-money-actions");
+const { saveLinkMoney, sortAccounts } = await import("./link-money-actions");
 
 const ID = "7d3f1c52-8f0e-4c5f-9a1b-2f6f0c1d2e3f";
 const SEEN = "2027-01-04 10:00:00+00";
@@ -128,6 +128,45 @@ describe("where the bank balances and the bills come from", () => {
     state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Look again." } });
     expect((await run(both)).message).toBe("Look again.");
     expect(state.invoke).not.toHaveBeenCalled();
+  });
+});
+
+describe("which typed account is which one in Xero", () => {
+  const [A, B, X] = ["a", "b", "c"].map((c) => ID.replace(/^./, c));
+  const answer = (values: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ orgSlug: "acme", company: ID, ...values })) fd.set(k, v);
+    return sortAccounts({}, fd);
+  };
+  const all = { [`is_${A}`]: X, [`is_${B}`]: "not" };
+  it("needs the right to the cash flow and two-step sign-in, not the right to connect", async () => {
+    expect((await answer(all)).status).toBe("error");
+    state.permissions = new Set(["finance.cash"]);
+    state.aal = "aal1";
+    expect((await answer(all)).status).toBe("error");
+    expect(state.rpc).not.toHaveBeenCalled();
+    state.aal = "aal2";
+    expect((await answer(all)).message).toBe(say.sort.saved);
+  });
+  it("sends every answer at once, and nothing until all are chosen", async () => {
+    state.permissions = new Set(["finance.cash"]);
+    for (const bad of [{}, { ...all, [`is_${B}`]: "" }, { ...all, [`is_${B}`]: "maybe" }])
+      expect((await answer(bad)).message).toBe(say.sort.choose);
+    expect(state.rpc).not.toHaveBeenCalled();
+    await answer({ ...all, [`is_${B}`]: "closed" });
+    expect(state.rpc).toHaveBeenCalledExactlyOnceWith("fin_link_sort_accounts", {
+      p_org: "org-1",
+      p_company: ID,
+      p_answers: [
+        { account: A, is: "there", there: X },
+        { account: B, is: "closed", there: null },
+      ],
+    });
+  });
+  it("shows the database's own words", async () => {
+    state.permissions = new Set(["finance.cash"]);
+    state.rpc.mockResolvedValue({ data: null, error: { code: "22023", message: "Look again." } });
+    expect((await answer(all)).message).toBe("Look again.");
   });
 });
 

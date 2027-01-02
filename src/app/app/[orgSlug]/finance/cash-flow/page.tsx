@@ -21,6 +21,7 @@ import {
   cashStory,
   GAP_STEP,
   gapHref,
+  gapLink,
   gapWords,
   moveName,
   scenarios,
@@ -129,7 +130,7 @@ export default async function CashFlowPage({
       ) : null}
 
       {!flow ? <Alert tone="warning">{tf("busy")}</Alert> : null}
-      {flow && form === "balance" && flow.accounts.length ? (
+      {flow && form === "balance" && flow.accounts.length && !flow.to_sort.length ? (
         <TintBox heading="h2" tone="mauve" title={t("newBalance")}>
           <BoxBody>
             <BalanceForm
@@ -169,7 +170,20 @@ export default async function CashFlowPage({
           ) : null}
         </TintBox>
       ) : null}
-      {flow && !flow.balance && form !== "balance" ? (
+      {flow?.to_sort.length ? (
+        <TintBox heading="h2" tone="mauve" title={t("sort.title")}>
+          <BoxBody>
+            <p className="max-w-3xl">{t("sort.body", { names: flow.to_sort.join(", ") })}</p>
+            {can(ws, "finance.manage") ? (
+              <Button asChild size="lg" className="self-start">
+                <Link href={`${finance}/setup/accounts`}>{t("sort.action")}</Link>
+              </Button>
+            ) : (
+              <p className="max-w-3xl">{t("sort.ask")}</p>
+            )}
+          </BoxBody>
+        </TintBox>
+      ) : flow && !flow.balance && form !== "balance" ? (
         <TintBox heading="h2" tone="mauve" title={t("start.title")}>
           <BoxBody>
             <p className="max-w-3xl">{t("start.body")}</p>
@@ -401,9 +415,7 @@ function Forecast({
                         href={href}
                         className="text-accent-text inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
                       >
-                        {t(
-                          `cash.missing.${!page ? "answer" : page.endsWith("/costs") ? "costs" : page.endsWith("/accounts") ? "accounts" : "budget"}`,
-                        )}
+                        {t(`cash.missing.${gapLink(page)}`)}
                         <span className="sr-only">: {gapWords(t, g)}</span>
                       </Link>
                     ) : null}

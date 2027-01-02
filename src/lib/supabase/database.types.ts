@@ -3512,6 +3512,14 @@ export type Database = {
         Args: { p_org: string; p_link: string };
         Returns: boolean;
       };
+      fin_link_accounts: {
+        Args: { p_org: string };
+        Returns: Json;
+      };
+      fin_link_sort_accounts: {
+        Args: { p_org: string; p_company: string; p_answers: Json };
+        Returns: undefined;
+      };
       fin_link_split: {
         Args: { p_org: string; p_link: string; p_seen: string; p_split: Json };
         Returns: string;

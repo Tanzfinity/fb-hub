@@ -257,6 +257,7 @@ const NEEDED = [
   "budget",
   "whole_budget",
   "no_company",
+  "link_accounts",
   "link_not_read",
   "link_back",
 ] as const;

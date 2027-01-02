@@ -31,7 +31,7 @@ export const accountSchema = z.object({
   closed: tick,
 });
 
-/** One box for every account: "balance_<id>". */
+/** One box for every account: "balance_<id>". "read_<id>": it is read from the accounting software, and can stay empty. */
 export const balancesSchema = z
   .looseObject({ company, day: day("balanceDay"), hasDay: z.enum(["yes", "no"], "balanceHasDay") })
   .transform((v, ctx) => {
@@ -39,6 +39,7 @@ export const balancesSchema = z
     for (const [key, value] of Object.entries(v)) {
       const account = z.uuid().safeParse(key.replace(/^balance_/, ""));
       if (!key.startsWith("balance_") || !account.success) continue;
+      if (v[`read_${account.data}`] && String(value).trim() === "") continue;
       const pence = parseBalance(value);
       if (pence === null) {
         ctx.addIssue({ code: "custom", message: "balance" });
