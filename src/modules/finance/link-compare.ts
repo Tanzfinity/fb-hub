@@ -1,12 +1,6 @@
 // One month of a company beside what its accounting software says, and why the two differ. Pure.
 // Every amount is whole pence and what it does to the profit: a cost is negative. An amount that is not there is null, never £0.
-import type {
-  ReadChoices,
-  ReadAccount,
-  ReadMonth,
-  ReadPart,
-  LinkReading,
-} from "./link-read";
+import type { ReadChoices, ReadAccount, ReadMonth, ReadPart, LinkReading } from "./link-read";
 import { canUse, choiceKey, isOld } from "./link-read";
 import type { Split } from "@/core/integrations/accounts/provider";
 import { LEFT_OUT, type MatchLine } from "./import/match";
@@ -164,6 +158,8 @@ export function compare(
     line !== null && line !== LEFT_OUT && GROUPS[g].includes(lineSection(line));
   const unmatched = sum((l) => l === null);
   const open = unmatched !== null;
+  /** The most that accounts without a line can explain. */
+  const loose = mine.reduce((n, a) => n + (lineOf(a) === null ? Math.abs(a.amount_pence) : 0), 0);
   const row = (key: Compared, xero: number | null, mineHere: HereCell | null): ComparedRow => {
     const known = !unlike && xero !== null && mineHere?.pence != null;
     return {
@@ -200,7 +196,7 @@ export function compare(
       const r = row(key, sum(inGroup(key)), here[key]);
       // nothing on either side says nothing
       if (r.xero === null && r.here!.word === "none" && key !== "sales") continue;
-      rows.push(unlike ? r : { ...r, why: whyOf(key, r, part.now_source, open) });
+      rows.push(unlike ? r : { ...r, why: whyOf(key, r, part.now_source, open ? loose : null) });
     }
   }
   return rows;
@@ -210,12 +206,14 @@ function whyOf(
   key: Group,
   { here, xero, difference }: ComparedRow,
   source: ReadPart["now_source"],
-  open: boolean,
+  /** null: every account has a line. */
+  loose: number | null,
 ): Why | null {
   if (difference === 0 || (xero === null && here!.pence === null)) return null;
   if (xero === null && here!.pence === 0) return null;
   // an account without a line could be the whole difference
-  if (open) return "not_matched";
+  if (loose !== null && (difference === null || Math.abs(difference) <= loose))
+    return "not_matched";
   if (xero === null) return "not_in_xero";
   if (here!.word === "none") return "only_xero";
   if (difference === null) return null;
@@ -238,6 +236,10 @@ export function addsUp(m: Pick<ReadMonth, "parts" | "own_pence">) {
     agrees: any && parts.reduce((n, p) => n + (p.pence ?? 0), 0) === m.own_pence,
   };
 }
+
+/** Closed with accounts that are different now. A month closed on Taventra Hub's own figures is only another set of figures. */
+export const differsSince = (m: Pick<ReadMonth, "parts">) =>
+  m.parts.some((p) => p.state === "locked" && p.now_source !== null);
 
 /** By how much a closed month is different since; null: nobody can say in one amount. */
 export const closedDifference = (m: Pick<ReadMonth, "parts">) => {

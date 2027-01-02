@@ -3,6 +3,7 @@ import {
   addsUp,
   closedDifference,
   compare,
+  differsSince,
   hasWages,
   hereOf,
   isUnlike,
@@ -124,6 +125,17 @@ describe("the month here beside Xero, with the numbers of the drawing", () => {
     expect(at("other")).toMatchObject({ difference: 930_000, why: "not_matched" });
     expect(at("ebitda")).toMatchObject({ xero: null, difference: null, why: "not_matched" });
     expect(at("net")!.xero).toBe(1_181_000);
+  });
+
+  it("an account without a line is not the reason of a difference that is larger than it", () => {
+    const at = look(
+      TAVENTRA,
+      XERO.map((a) => (a.name === "Linen hire" ? { ...a, line: null } : a)).map((a) =>
+        a.name === "Food purchases" ? { ...a, amount_pence: -100 } : a,
+      ),
+    );
+    expect(at("stock")!.why).toBe("more_cost_here");
+    expect(at("other")!.why).toBe("not_matched");
   });
 
   it("an account that is left out stands apart, and the net profit is still Xero's", () => {
@@ -257,6 +269,11 @@ describe("does it add up", () => {
   it("accounts that have no successor are no part of it", () => {
     const m = month({ parts: [...month().parts, part({ location: "old", state: "ends" })] });
     expect(addsUp(m).parts).toHaveLength(3);
+  });
+  it("a month closed on Taventra Hub's own figures is not different since", () => {
+    const of = (now_source: ReadPart["now_source"]) =>
+      differsSince({ parts: [part({ state: "locked", now_source, difference_pence: 4_500 })] });
+    expect([of(null), of("link"), of("file")]).toEqual([false, true, true]);
   });
   it("a closed month is £45 different, or only different when no amount says it", () => {
     const of = (...d: (number | null)[]) =>

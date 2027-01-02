@@ -5,7 +5,7 @@ import { formatPence } from "@/core/money";
 import type { Workspace } from "@/core/tenancy";
 import { londonToday } from "@/core/time";
 import { loadRows } from "../data";
-import { closedDifference, hereOf, isUnlike, mayDo } from "../link-compare";
+import { closedDifference, differsSince, hereOf, isUnlike, mayDo } from "../link-compare";
 import { loadReadAccounts } from "../link-figure-load";
 import type { LinkReading, ReadMonth } from "../link-read";
 import { formatMonth, monthOf } from "../months";
@@ -95,7 +95,7 @@ export async function LinkMonth({
       {notes}
       {locked.length ? (
         <Alert tone="warning" live={false} title={t("lockedTitle")}>
-          {t(by === null ? "lockedPlain" : "locked", {
+          {t(!differsSince(month) ? "lockedOwn" : by === null ? "lockedPlain" : "locked", {
             places: locked.map(nameOf).join(", "),
             amount: formatPence(Math.abs(by ?? 0)),
           })}{" "}
@@ -126,7 +126,7 @@ export async function LinkMonth({
         own={month.own_pence}
         accounts={accounts}
         closed={(link.months ?? [])
-          .filter((m) => m.state === "locked" && m.month !== month.month)
+          .filter((m) => m.state === "locked" && m.month !== month.month && differsSince(m))
           .map((m) => ({
             month: m.month,
             href: checkHref(ws.organisation.slug, link.link, m.month),

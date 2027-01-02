@@ -60,6 +60,8 @@ export async function LinkSplit({
       <div className="border-border border-t">
         {live && links.may_manage ? (
           <OpenRow
+            // saved: the row closes, and the form starts again
+            key={company.link.seen}
             phoneFit
             title={t("split.title")}
             meta={t("split.meta")}
@@ -67,8 +69,6 @@ export async function LinkSplit({
             openLabel={t("split.change")}
           >
             <SplitForm
-              // a saved choice starts the form again
-              key={company.link.seen}
               orgSlug={orgSlug}
               link={company.link.id}
               seen={company.link.seen}

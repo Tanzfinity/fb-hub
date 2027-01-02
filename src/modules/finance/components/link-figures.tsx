@@ -86,11 +86,7 @@ export function LinkFigures({
   const linesAt = (location: string | null) =>
     places.find((p) => p.location === location)?.lines ?? [];
   const [start] = useState(() =>
-    startingMatches(
-      // A month that can't be changed is shown by what is saved, never by a guess.
-      may ? accounts : accounts.filter((a) => a.line !== null),
-      (location) => linesAt(location).map((l) => l.key),
-    ),
+    startingMatches(accounts, (location) => linesAt(location).map((l) => l.key)),
   );
   const [choices, setChoices] = useState<ReadChoices>(start);
   const [shown, setShown] = useState(
@@ -171,7 +167,22 @@ export function LinkFigures({
         ? t("saveMatches", { count: changed.length })
         : tf("import.people.save");
 
-  const before = may !== null || closed.length > 0;
+  const closedRows = closed.map((m) => (
+    <ActionRow
+      key={m.month}
+      title={t("closedMonth", { month: formatMonth(m.month) })}
+      meta={
+        m.difference === null
+          ? t("closedMetaPlain")
+          : t("closedMeta", { amount: formatPence(Math.abs(m.difference)) })
+      }
+    >
+      <RowLink href={m.href}>
+        {t("seeWhy")}
+        <span className="sr-only">, {formatMonth(m.month)}</span>
+      </RowLink>
+    </ActionRow>
+  ));
   return (
     <ActionForm id={USE_FORM} action={applyFigures} className="gap-5">
       <input type="hidden" name="orgSlug" value={orgSlug} />
@@ -211,6 +222,11 @@ export function LinkFigures({
                 ))}
               </Select>
             </div>
+          ) : null}
+          {!may && suggested ? (
+            <p className="border-border border-t px-5 py-3">
+              {t("suggested", { count: suggested })}. {t("suggestedHint")}
+            </p>
           ) : null}
           {place.unlike ? (
             <p className="border-border border-t px-5 py-3">{t("unlike", { company })}</p>
@@ -269,15 +285,15 @@ export function LinkFigures({
               ]}
             />
           </TintBox>
-          {before ? (
+          {may ? (
             <TintBox heading="h2" tone="cream" title={t("beforeTitle")}>
               <OpenRows>
-                {may && open ? (
+                {open ? (
                   <ToMatch title={t("open", { count: open })} meta={t("openMeta")} alert>
                     {t("toMatch")}
                   </ToMatch>
                 ) : null}
-                {may && suggested ? (
+                {suggested ? (
                   <ToMatch title={t("suggested", { count: suggested })} meta={t("suggestedMeta")}>
                     {t("toCheck")}
                   </ToMatch>
@@ -322,22 +338,18 @@ export function LinkFigures({
                   : null}
                 {fresh ? <ActionRow title={t("replaces")} meta={t("replacesMeta")} /> : null}
                 {may && running ? <ActionRow title={t("running")} meta={t("runningMeta")} /> : null}
-                {closed.map((m) => (
-                  <ActionRow
-                    key={m.month}
-                    title={t("closedMonth", { month: formatMonth(m.month) })}
-                    meta={
-                      m.difference === null
-                        ? t("closedMetaPlain")
-                        : t("closedMeta", { amount: formatPence(Math.abs(m.difference)) })
-                    }
+                {closedRows.length > 1 ? (
+                  <OpenRow
+                    flush
+                    phoneFit
+                    title={t("closedMonths", { count: closedRows.length })}
+                    meta={t("closedMonthsMeta")}
                   >
-                    <RowLink href={m.href}>
-                      {t("seeWhy")}
-                      <span className="sr-only">, {formatMonth(m.month)}</span>
-                    </RowLink>
-                  </ActionRow>
-                ))}
+                    <div className="divide-border divide-y">{closedRows}</div>
+                  </OpenRow>
+                ) : (
+                  closedRows
+                )}
               </OpenRows>
             </TintBox>
           ) : null}

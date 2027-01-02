@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/feedback";
 import { Field, Select } from "@/components/ui/form-controls";
+import { FactRows } from "@/components/ui/open-row";
 import type { Split } from "@/core/integrations/accounts/provider";
 import { findSplits, saveSplit } from "../link-figure-actions";
 import { startingPlaces } from "../link-compare";
@@ -128,9 +129,18 @@ export function SplitForm({
           </p>
           {problem ? <Alert tone="warning">{problem}</Alert> : null}
           {splits?.length === 0 ? <Alert tone="warning">{t("none")}</Alert> : null}
+          {!split && saved.split ? (
+            <FactRows
+              phoneFit
+              facts={saved.split.options.map((o) => ({
+                label: o.name,
+                value: places.find((p) => p.id === o.location)?.name ?? t("rest"),
+              }))}
+            />
+          ) : null}
           {!finding && !split ? (
             <Button type="button" variant="secondary" className="self-start" onClick={find}>
-              {t("find")}
+              {t(saved.split && !problem ? "changeParts" : "find")}
             </Button>
           ) : null}
           {splits && splits.length > 1 ? (
@@ -173,10 +183,14 @@ export function SplitForm({
           ) : null}
         </div>
       ) : null}
-      <p className="text-muted-foreground text-sm">{t("again")}</p>
-      <SubmitButton size="md" className="self-start">
-        {t("save")}
-      </SubmitButton>
+      {how !== "split" || split ? (
+        <>
+          <p className="text-muted-foreground text-sm">{t("again")}</p>
+          <SubmitButton size="md" className="self-start">
+            {t("save")}
+          </SubmitButton>
+        </>
+      ) : null}
     </ActionForm>
   );
 }

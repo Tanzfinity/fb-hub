@@ -7,6 +7,7 @@ import { ShowMoreRows } from "@/components/ui/show-more";
 import { TintBox } from "@/components/ui/tint-box";
 import { can, type Workspace } from "@/core/tenancy";
 import { formatDateTime } from "@/core/time";
+import { differsSince } from "../link-compare";
 import { isOld, type LinkReading, type ReadMonth } from "../link-read";
 import { LINKS_PATH } from "../links";
 import { formatMonth } from "../months";
@@ -31,12 +32,18 @@ export async function LinkMonths({
   const months = link.months ?? [];
   const settled = (m: ReadMonth) =>
     m.problem === null &&
-    (m.state === "empty" || (m.state === "same" && !m.parts.some((p) => p.not_matched > 0)));
+    (m.state === "empty" ||
+      (m.state === "locked" && !differsSince(m)) ||
+      (m.state === "same" && !m.parts.some((p) => p.not_matched > 0)));
   const first = months.filter((m) => !settled(m));
   const rest = months.filter(settled);
   const row = (m: ReadMonth) => {
     const open = m.parts.reduce((n, p) => n + p.not_matched, 0);
-    const state = m.problem ? "problem" : m.state;
+    const state = m.problem
+      ? "problem"
+      : m.state === "locked" && !differsSince(m)
+        ? "closed"
+        : m.state;
     const meta =
       state === "waiting" && m.parts.some((p) => p.state === "replaces")
         ? m.parts.some((p) => p.now_source === "file")
@@ -46,25 +53,26 @@ export async function LinkMonths({
           ? t("stateMeta.sameOpen", { count: open })
           : t(`stateMeta.${state}`);
     return (
-      <ListRow
-        key={m.month}
-        href={checkHref(ws.organisation.slug, link.link, m.month)}
-        title={formatMonth(m.month)}
-        fullTitle
-        phoneFit
-        meta={meta}
-        status={{
-          label: t(`state.${state}`),
-          tone:
-            state === "waiting"
-              ? "warning"
-              : state === "same"
-                ? "success"
-                : state === "empty"
-                  ? "neutral"
-                  : "danger",
-        }}
-      />
+      <li key={m.month}>
+        <ListRow
+          href={checkHref(ws.organisation.slug, link.link, m.month)}
+          title={formatMonth(m.month)}
+          fullTitle
+          phoneFit
+          meta={meta}
+          status={{
+            label: t(`state.${state}`),
+            tone:
+              state === "waiting"
+                ? "warning"
+                : state === "same"
+                  ? "success"
+                  : state === "empty" || state === "closed"
+                    ? "neutral"
+                    : "danger",
+          }}
+        />
+      </li>
     );
   };
   const live = link.status === "connected";
