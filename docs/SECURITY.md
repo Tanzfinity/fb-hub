@@ -532,6 +532,13 @@ Each point was first shown to fail in a test, then fixed.
 - **Pay through Xero:** wages and employer costs never go by themselves and are in no list to tick. A bill in Xero on an account for wages, or on one that is not matched, is never described to somebody without pay access. Known limit: the question itself tells them that a similar bill exists, never its amount or supplier.
 - **Known limit:** the name of an account in Xero is shown as it is there. A business that names an account after a person shows that name to people with pay access.
 
+### Incidents, AI and demos (02/01/2027; not live)
+
+- **If keys or data from Xero may have got out:** stop first (`integrations_enabled` to `off`), then change the app's secret in Xero's developer site, and end the connections concerned. Xero's developer terms are said to ask for notice **within 24 hours** of finding out [S: a search summary, the terms themselves could not be opened]. That is shorter than the 72 hours for the Information Commission, so Xero comes first, and the businesses concerned are told at the same time. Write down when it was found. Who tells Xero: the owner.
+- **Keys:** an access key lasts 30 minutes, the one that renews it 60 days and it changes at each use [V-m]. A business whose Xero isn't read for 60 days has to sign in again. The app's own id and secret are secrets of the Edge Function, which only the owner saves.
+- **Not for AI.** Xero's terms don't allow its data to be used for AI [S]. No AI feature calls Finance or reads its tables. The one way in was the Action Centre, which says "Sign in to Xero again" and how many bills need somebody: both kinds are left out, counts too, before any AI feature sees the list (`NOT_FOR_AI_KINDS`). `fin_link_quiet_test.sql` follows every database function that the AI features, the briefings and the search call; `accounts-quiet.test.ts` fails when they call one that the suite doesn't know.
+- **The practice Xero of the example** keeps its books with the connection (`fin_links.practice_books`, only ever for `mock_xero`). `fin_link_practice_books` gives them to the service role, for demos only. They are made up.
+
 ## 1aw. HR documents list, right-to-work checks and leaving reasons (29/12/2026; live 30/12/2026)
 
 - `hr_documents_overview()` uses the rule of the profile: `private.hr_can(org, 'hr.view')` (two-step sign-in), and only people in the caller's reach. It returns kinds and dates, never titles, paths or files, and writes one `view_document_list` line to the HR access log.

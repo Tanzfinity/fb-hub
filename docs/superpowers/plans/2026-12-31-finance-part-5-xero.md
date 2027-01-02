@@ -210,10 +210,10 @@ Amounts are `bigint` pence read from the text of the number, never through a flo
 
 ### Task 9: Example month, help and documents
 
-- [ ] Add a practice Xero to `docs/FINANCE_EXAMPLE_MONTH.md` by hand first; the suite must match. Add it to the Oakmere builder; the rebuild waits for the owner.
-- [ ] Help guides "Connect Xero", "Check your figures against Xero", "Bills in Xero"; CHANGELOG, DATABASE_SCHEMA, ARCHITECTURE, SECURITY (keys, 24-hour notice to Xero), ROADMAP and the shared checklist, ACTIVATION §9, `/integrations` stays "In development" until Task 10 passes.
-- [ ] COMPLIANCE_CHECKLIST, privacy notice and sub-processors: each business tells Taventra to read and send its own Xero data; supplier names can be sole traders. A solicitor decides whether Xero is listed.
-- [ ] A test that no Manager Assistant, briefing or search tool returns a figure from `fin_links`, `fin_link_reads` or an import whose source is `link`.
+- [x] Add a practice Xero to `docs/FINANCE_EXAMPLE_MONTH.md` by hand first; the suite must match. Add it to the Oakmere builder; the rebuild waits for the owner.
+- [x] Help guides "Connect Xero", "Check your figures against Xero", "Bills in Xero"; CHANGELOG, DATABASE_SCHEMA, ARCHITECTURE, SECURITY (keys, 24-hour notice to Xero), ROADMAP and the shared checklist, ACTIVATION §9, `/integrations` stays "In development" until Task 10 passes.
+- [ ] COMPLIANCE_CHECKLIST, privacy notice and sub-processors: each business tells Taventra to read and send its own Xero data; supplier names can be sole traders. A solicitor decides whether Xero is listed. (02/01/2027: drafted in `docs/legal/xero-wording-draft.md`; open until a solicitor has answered.)
+- [x] A test that no Manager Assistant, briefing or search tool returns a figure from `fin_links`, `fin_link_reads` or an import whose source is `link`.
 - [ ] All SQL suites on 17 and 16, format, lint, typecheck, tests, build; 14 months of 400 accounts saved in under 2 seconds locally.
 - [ ] Two independent reviews: money (twice, splits, pennies) and access (keys, sign-in, pay). Each finding gets a test that failed first.
 
