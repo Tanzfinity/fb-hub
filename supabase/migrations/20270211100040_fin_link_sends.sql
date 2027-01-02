@@ -673,7 +673,12 @@ end;
 $$;
 create function public.fin_send_again(p_org uuid, p_bill uuid)
 returns integer
-language sql security definer set search_path = '' as $$ select public.fin_send_bills(p_org, array[p_bill]); $$;
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.require_fin_send(p_org, p_bill);
+  return public.fin_send_bills(p_org, array[p_bill]);
+end;
+$$;
 
 -- The answer to a question. p_seen: the question as it was on the page.
 create function public.fin_send_answer(p_org uuid, p_bill uuid, p_seen text, p_answer jsonb)
