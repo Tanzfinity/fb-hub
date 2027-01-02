@@ -535,6 +535,11 @@ begin
   i := pg_temp.bill(a, co, uo, 'Linen typed', 'L-1', 296000, 59200, '{"bill_date": "2026-12-16", "line": "laundry", "area": "rooms"}'); if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' one typed: ' || pg_temp.r(uo, s); end if;
   perform pg_temp.bill(a, co, uo, 'Linen other', 'L-9', 100, 0, '{"bill_date": "2026-12-16", "line": "laundry", "area": "rooms"}'); if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' another bill: ' || pg_temp.r(uo, s); end if;
   update private.fin_bills z set voided_at = now(), void_reason = 'not ours' where z.id = i; if pg_temp.r(uo, s) <> house || ' 2026-12-01 2' then v := v || ' voided: ' || pg_temp.r(uo, s); end if;
+  -- one of them is typed here, and then the bills are kept there again: that one is a cost here, and one of the two is asked for, not both and not none
+  i := pg_temp.bill(a, co, uo, 'LINEN THERE', 'L-1', 296000, 59200, '{"bill_date": "2026-12-18", "line": "laundry", "area": "rooms"}'); perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}'); update private.fin_links z set bills_read_at = now() where z.id = l;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 355200, '[]', now()), (l, a, 'only2', 'Linen There', 'L-2', '2026-12-17', 355200, 59200, 0, '[]', now());
+  if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' typed here and kept there again: ' || pg_temp.r(uo, s); end if;
+  perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' and back: ' || pg_temp.r(uo, s); end if; update private.fin_bills z set voided_at = now(), void_reason = 'not ours' where z.id = i;
   insert into private.fin_imports (organisation_id, location_id, month, file_name, source) values (a, house, '2026-12-01', 'a.csv', 'file') returning id into i; if pg_temp.r(uo, s) <> 'none' then v := v || ' a spreadsheet: ' || pg_temp.r(uo, s); end if; delete from private.fin_imports z where z.id = i;
   -- paid and more than six months back: the reading doesn't have it any more, and its cost is still only there
   delete from private.fin_link_left z where z.organisation_id = a; perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}'); update private.fin_links z set bills_read_at = now() where z.id = l;
@@ -680,7 +685,7 @@ begin
   begin
     update private.fin_links z set can_send = false, send_from = null, reads_bank = true, bills_in = 'provider', bills_from = '2026-12-01', bills_read_at = now() where z.id = l;
     insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, bill_date, total_pence, vat_pence, owed_pence, read_at) select l, a, case when y % 2 = 0 then 'mMM-' || y else 'kept-' || y end, 'Many ' || y, '2026-12-11', 100, 0, 100, now() from generate_series(1, 3000) y;
-    insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at) select co, a, 'xero:older', 'left-' || y, '2026-12-12', 100000 + y, now() from generate_series(1, 3000) y;
+    insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, supplier_mark, left_at) select co, a, 'xero:older', 'left-' || y, '2026-12-12', 100000 + y, md5(y::text), now() from generate_series(1, 3000) y;
     t0 := clock_timestamp(); r := pg_temp.r(uo, format('select sum(x.bills) from public.fin_link_left_out(%L, %L, %L) x', a, '2026-12-01', '2026-12-31')); if r is distinct from '4500' or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' left out: ' || (clock_timestamp() - t0) || ' ' || left(r, 100); end if;
     t0 := clock_timestamp(); perform count(*) from private.fin_cash_moves(a, co); if clock_timestamp() - t0 > interval '6 seconds' then v := v || ' cash flow slow with old statistics: ' || (clock_timestamp() - t0); end if;
     raise exception 'back' using errcode = 'ZZ001';

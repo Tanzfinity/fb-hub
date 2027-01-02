@@ -116,7 +116,7 @@ create table private.fin_link_tax (
 );
 comment on table private.fin_link_tax is 'The kind of "no VAT" for a bill without VAT, by account. 20% and 5% need no choice.';
 create index fin_link_tax_org_idx on private.fin_link_tax (organisation_id);
--- Bills that were only in the accounting software when a company kept its bills here again, disconnected, or moved the first day there on, and paid ones that the reading no longer asks for. Without the supplier, number or account: only enough
+-- Bills that were only in the accounting software when a company kept its bills here again, disconnected, or moved the first day there on, and paid ones that the reading no longer asks for. Without the supplier's name, number or account: only enough
 -- to say which months are without them, until they are typed here or those accounts are used.
 create table private.fin_link_left (
   company_id uuid not null,
@@ -125,6 +125,7 @@ create table private.fin_link_left (
   external_id text not null check (char_length(external_id) between 1 and 200),
   bill_date date not null,
   total_pence bigint not null check (total_pence between 1 and 100000000000),
+  supplier_mark text not null check (char_length(supplier_mark) = 32),   -- md5 of the supplier's key: enough to know a bill of the same supplier again
   left_at timestamptz not null,
   primary key (company_id, books, external_id),
   foreign key (company_id, organisation_id) references private.fin_companies (id, organisation_id) on delete cascade
@@ -1008,13 +1009,13 @@ begin
   -- never read: nobody knows what was there
   if old.bills_read_at is null or v_to <= old.bills_from then return new; end if;
   delete from private.fin_link_left x where x.company_id = old.company_id and x.books = old.provider || ':' || old.external_id
-    and x.bill_date >= greatest(old.bills_from, date_trunc('month', private.org_today(old.organisation_id)) - interval '6 months');
-  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at)
-  select old.company_id, old.organisation_id, old.provider || ':' || old.external_id, b.external_id, b.bill_date, b.total_pence, now() from private.fin_link_bills b
+    and x.bill_date >= greatest(old.bills_from, date_trunc('month', private.org_today(old.organisation_id)) - interval '6 months')
+    and not exists (select 1 from private.fin_link_bills b where b.link_id = old.id and b.external_id = x.external_id);
+  -- left_at stays the first time: what was typed here since then was typed for it
+  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, supplier_mark, left_at)
+  select old.company_id, old.organisation_id, old.provider || ':' || old.external_id, b.external_id, b.bill_date, b.total_pence, md5(private.fin_supplier_key(b.supplier_name)), now() from private.fin_link_bills b
   where b.link_id = old.id and b.bill_date >= old.bills_from and b.bill_date < v_to
-    and not exists (select 1 from private.fin_bills c where c.organisation_id = old.organisation_id and c.voided_at is null and not c.is_credit and c.bill_date = b.bill_date and c.net_pence + c.vat_pence = b.total_pence
-      and private.fin_supplier_key(c.supplier_name) = private.fin_supplier_key(b.supplier_name) and coalesce(c.company_id, private.fin_company_of(old.organisation_id, c.location_id)) = old.company_id)
-  on conflict (company_id, books, external_id) do update set bill_date = excluded.bill_date, total_pence = excluded.total_pence, left_at = excluded.left_at;
+  on conflict (company_id, books, external_id) do update set bill_date = excluded.bill_date, total_pence = excluded.total_pence, supplier_mark = excluded.supplier_mark;
   return new;
 end;
 $$;
@@ -1023,8 +1024,8 @@ create function private.tg_fin_link_bills_left()
 returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, left_at)
-  select l.company_id, l.organisation_id, l.provider || ':' || l.external_id, b.external_id, b.bill_date, b.total_pence, now() from gone b join private.fin_links l on l.id = b.link_id
+  insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, supplier_mark, left_at)
+  select l.company_id, l.organisation_id, l.provider || ':' || l.external_id, b.external_id, b.bill_date, b.total_pence, md5(private.fin_supplier_key(b.supplier_name)), now() from gone b join private.fin_links l on l.id = b.link_id
   where l.status <> 'disconnected' and l.bills_in = 'provider' and b.bill_date >= l.bills_from and b.bill_date < date_trunc('month', private.org_today(l.organisation_id)) - interval '6 months'
   on conflict (company_id, books, external_id) do nothing;
   return null;
@@ -1048,29 +1049,34 @@ begin
   return query
   with m as materialized (select g::date as month, (g + interval '1 month')::date as next from generate_series(date_trunc('month', p_from), least(p_to, private.org_today(p_org)), interval '1 month') g),
   k as materialized (select l.*, l.provider || ':' || l.external_id as books from private.fin_links l where l.organisation_id = p_org and l.status <> 'disconnected' and l.bills_in = 'provider'),
-  -- there and here: a bill that was sent or joined. These lists are looked up with NOT IN, which keeps one hashed list however few rows the database thinks there are
-  s as materialized (select l.company_id, l.provider || ':' || l.external_id as books, q.external_id, c.id as bill from private.fin_link_sends q join private.fin_links l on l.id = q.link_id cross join lateral (select y.id, y.voided_at from private.fin_bills y where y.id = q.bill_id offset 0) c
+  -- there and here: a bill that was sent or joined. Lists are looked up with IN and NOT IN as one hashed list, and compared by sorting, so that it stays quick however few rows the
+  -- database thinks there are
+  s as materialized (select l.company_id, l.provider || ':' || l.external_id as books, q.external_id, c.id as bill, date_trunc('month', c.bill_date)::date as month, c.pence
+    from private.fin_link_sends q join private.fin_links l on l.id = q.link_id cross join lateral (select y.id, y.voided_at, y.bill_date, y.net_pence + y.vat_pence as pence from private.fin_bills y where y.id = q.bill_id offset 0) c
     where q.organisation_id = p_org and q.state = 'sent' and q.external_id is not null and c.voided_at is null),
-  w as materialized (select z.company_id, m.month, z.total_pence, count(*) as n, min(z.left_at) as left_at from private.fin_link_left z join m on z.bill_date >= m.month and z.bill_date < m.next
-    where z.organisation_id = p_org and (z.company_id, z.books, z.external_id) not in (select s.company_id, s.books, s.external_id from s)
+  b as (
+    select r.*, min(r.left_at) over (partition by r.company_id, r.books, r.external_id) as since from (
+      select k.company_id, k.books, z.external_id, z.bill_date, z.total_pence as pence, md5(private.fin_supplier_key(z.supplier_name)) as mark, null::timestamptz as left_at, true as read
+      from k join private.fin_link_bills z on z.link_id = k.id and z.bill_date >= k.bills_from where k.bills_read_at is not null
+      union all select z.company_id, z.books, z.external_id, z.bill_date, z.total_pence, z.supplier_mark, z.left_at, false from private.fin_link_left z where z.organisation_id = p_org) r),
+  f as materialized (select b.company_id, m.month, b.pence, b.mark, b.books, b.since from b join m on b.bill_date >= m.month and b.bill_date < m.next
+    where (b.company_id, b.books, b.external_id) not in (select s.company_id, s.books, s.external_id from s)
       -- kept there (again), in the same books: what is read counts, and the reading has no paid bill of more than six months back
-      and not exists (select 1 from k where k.company_id = z.company_id and k.books = z.books and z.bill_date >= k.bills_from
-        and (z.bill_date >= date_trunc('month', private.org_today(p_org)) - interval '6 months' or (k.id, z.external_id) in (select y.link_id, y.external_id from private.fin_link_bills y where y.organisation_id = p_org)))
-    group by 1, 2, 3),
-  -- typed here since then, with the same total: that cost is here
-  c as materialized (select coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) as company_id, date_trunc('month', c.bill_date)::date as month, c.net_pence + c.vat_pence as pence, c.created_at from private.fin_bills c
-    where c.organisation_id = p_org and c.voided_at is null and not c.is_credit and exists (select 1 from w)
-      and c.id not in (select s.bill from s where ((s.company_id, s.books, s.external_id) in (select y.company_id, y.books, y.external_id from private.fin_link_left y where y.organisation_id = p_org)) is true)),
+      and (b.read or not exists (select 1 from k where k.company_id = b.company_id and k.books = b.books and b.bill_date >= k.bills_from
+        and (b.bill_date >= date_trunc('month', private.org_today(p_org)) - interval '6 months' or (k.id, b.external_id) in (select y.link_id, y.external_id from private.fin_link_bills y where y.organisation_id = p_org))))),
+  -- typed here as well: the same total and month, from the same supplier or since it was left there. Each takes one off
+  c as materialized (select c.*, (c.company_id, c.month, c.pence, c.mark) in (select f.company_id, f.month, f.pence, f.mark from f) as known
+    from (select c.id, coalesce(c.company_id, private.fin_company_of(p_org, c.location_id)) as company_id, date_trunc('month', c.bill_date)::date as month, c.net_pence + c.vat_pence as pence, c.created_at, md5(private.fin_supplier_key(c.supplier_name)) as mark
+      from private.fin_bills c where c.organisation_id = p_org and c.voided_at is null and not c.is_credit and exists (select 1 from f)) c
+    where c.id not in (select s.bill from s where ((s.company_id, s.month, s.pence, s.books) in (select f.company_id, f.month, f.pence, f.books from f)) is true)),
   n as (
-    select k.company_id, m.month, case when k.bills_read_at is not null then (select count(*) from private.fin_link_bills z where z.link_id = k.id and z.bill_date >= greatest(k.bills_from, m.month) and z.bill_date < m.next
-      and (k.company_id, k.books, z.external_id) not in (select s.company_id, s.books, s.external_id from s)) end as bills
-    from k join m on m.next > k.bills_from
+    select k.company_id, m.month, null::bigint as bills from k join m on m.next > k.bills_from where k.bills_read_at is null
     union all
-    select c.company_id, c.month, greatest(0, sum(c.n) - count(*) filter (where c.created_at >= c.left_at))
-    from (select x.*, min(x.at) over (partition by x.company_id, x.month, x.pence) as left_at from (
-      select w.company_id, w.month, w.total_pence as pence, w.n, w.left_at as at, null::timestamptz as created_at from w
-      union all select c.company_id, c.month, c.pence, null, null, c.created_at from c) x) c
-    where c.left_at is not null group by c.company_id, c.month, c.pence),
+    select x.company_id, x.month, greatest(0, count(*) filter (where not x.typed) - count(*) filter (where x.typed and (x.known or x.created_at >= x.since)))
+    from (select u.*, min(u.at) over w as since, bool_or(not u.typed) over w as there from (
+        select f.company_id, f.month, f.pence, f.since as at, false as typed, false as known, null::timestamptz as created_at from f
+        union all select c.company_id, c.month, c.pence, null, true, c.known, c.created_at from c) u window w as (partition by u.company_id, u.month, u.pence)) x
+    where x.there group by x.company_id, x.month, x.pence),
   t as materialized (select n.company_id, n.month, sum(n.bills) as bills from n where n.bills is distinct from 0 group by 1, 2)
   select p.location_id, t.month, sum(t.bills)::integer from t
   -- a company without a property: its costs are the business's
