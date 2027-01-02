@@ -50,6 +50,7 @@ function setup(answers: Answers, more: Partial<Deps> = {}) {
     xero: { clientId: "CLIENT", clientSecret: "CLIENT-SECRET" },
     siteUrl: "https://hub.example",
     transport,
+    photo: async () => null,
     sleep: async () => {},
     log,
     ...more,

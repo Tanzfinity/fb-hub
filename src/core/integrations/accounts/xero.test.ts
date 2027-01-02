@@ -670,8 +670,8 @@ describe("the practice Xero", () => {
     const split = await mock.bills(keys, B, long, today);
     expect(new Set(split.bills.map((b) => b.id)).size).toBe(bills.length);
   });
-  it("says what works so far; sending bills comes later", () =>
-    expect(BUILT).toEqual(["connect", "figures", "bank", "bills"]));
+  it("says what works", () =>
+    expect(BUILT).toEqual(["connect", "figures", "bank", "bills", "send"]));
 });
 
 describe("sending a draft", () => {

@@ -11,6 +11,7 @@ import {
   type Split,
 } from "../../../../src/core/integrations/accounts/provider.ts";
 import { withKeys, type KeyStore } from "../../../../src/core/integrations/accounts/session.ts";
+import { toThere } from "./send.ts";
 
 /**
  * public.fin_link_claim(). months: YYYY-MM, the most needed first. split: the category of a split. bank_day: read the balances
@@ -27,7 +28,11 @@ export type Claimed = {
   bank_day: string | null;
   bills_from: string | null;
   paid_from: string;
+  /** Bills that were sent from here and are not finished there; since: all that changed after it is asked for as well. */
+  sent?: { bills: string[]; credits: string[]; since: string | null; asked_at: string } | null;
 };
+/** One that is no longer there: {"status": "deleted"} and nothing else. */
+export type SentRow = ReturnType<typeof toThere> | { id: string; status: "deleted" };
 /** Pence as text: a number of JavaScript would round what is very large. */
 export type ReadRow = Omit<AccountAmount, "pence"> & { pence: string };
 
@@ -76,14 +81,24 @@ export type ReadDeps = {
     skipped: number,
     why: Problem | null,
   ) => Promise<string>;
+  saveSent: (rows: SentRow[] | null, askedAt: string, why: Problem | null) => Promise<string>;
   sleep?: (ms: number) => Promise<void>;
 };
 
 /** null: every month was asked for. "stopped": the database said "gone". Otherwise why it stopped; what was read until then is kept. */
 export async function readLink(
-  { split: category, options, months, provider: key, bank_day, bills_from, paid_from }: Claimed,
+  {
+    split: category,
+    options,
+    months,
+    provider: key,
+    bank_day,
+    bills_from,
+    paid_from,
+    sent,
+  }: Claimed,
   until: number,
-  { provider, store, checked, save, saveBank, saveBills, sleep }: ReadDeps,
+  { provider, store, checked, save, saveBank, saveBills, saveSent, sleep }: ReadDeps,
 ): Promise<string | null> {
   const first = await withKeys(
     provider,
@@ -111,6 +126,29 @@ export async function readLink(
 
   // the cash flow of today first: the months change little from one night to the next
   const money: (() => Promise<string>)[] = [];
+  if (sent)
+    money.push(() =>
+      withKeys(
+        provider,
+        store,
+        async (k, org): Promise<SentRow[]> => {
+          const found = await provider.sent(k, org, sent);
+          const rows: SentRow[] = found.map(toThere);
+          // one that was asked for and is not in the answer: only asking for itself says that it is gone
+          for (const credit of [false, true])
+            for (const id of credit ? sent.credits : sent.bills)
+              if (!found.some((f) => f.id === id)) {
+                const there = await provider.one(k, org, { id, credit });
+                rows.push(there ? toThere(there) : { id, status: "deleted" });
+              }
+          return rows;
+        },
+        sleep,
+      ).then(
+        (rows) => saveSent(rows, sent.asked_at, null),
+        (e) => saveSent(null, sent.asked_at, whyNot(e)),
+      ),
+    );
   if (bills_from)
     money.push(() =>
       withKeys(

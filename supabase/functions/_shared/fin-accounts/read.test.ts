@@ -46,6 +46,7 @@ function setup(
       fin_link_save_read: "changed",
       fin_link_save_bank: "saved",
       fin_link_save_bills: "saved",
+      fin_link_save_sent: "saved",
       fin_link_read_done: true,
       ...answers,
     };
@@ -65,6 +66,7 @@ function setup(
     xero: { clientId: "CLIENT", clientSecret: "CLIENT-SECRET" },
     siteUrl: "https://hub.example",
     transport: asked,
+    photo: async () => null,
     sleep: async () => {},
     log,
     ...more,

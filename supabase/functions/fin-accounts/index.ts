@@ -1,9 +1,9 @@
 // Taventra Hub · fin-accounts Edge Function: a company's accounting software. NOT DEPLOYED (01/01/2027).
 //
-// The web app calls it with the person's own session: start, return, check, tell_ended, splits, read. It asks Supabase itself
-// who the session belongs to. private.fin_link_night() calls it through pg_net with "nightly" and the id of a job, as pms-sync is
-// called: pg_net sends no token, so deploy it with JWT verification OFF. An id works once and for 5 minutes (fin_link_claim,
-// service role only); any other does nothing. The night is answered at once (pg_net waits 5 seconds) and read afterwards.
+// The web app calls it with the person's own session: start, return, check, tell_ended, splits, read, send. It asks Supabase itself
+// who the session belongs to. private.fin_link_night() calls it through pg_net with "nightly", and private.fin_send_round() with "sending", and the id of a job, as pms-sync is
+// called: pg_net sends no token, so deploy it with JWT verification OFF. An id works once and for 5 minutes (fin_link_claim
+// and fin_send_open, service role only); any other does nothing. The night is answered at once (pg_net waits 5 seconds) and read afterwards.
 // What it does is in ../_shared/fin-accounts/handler.ts, where it is tested.
 //
 // Secrets the owner saves in Supabase, never in code or chat: XERO_CLIENT_ID, XERO_CLIENT_SECRET and SITE_URL (the https
@@ -75,6 +75,15 @@ Deno.serve(async (req) => {
         text: await answer.text(),
         headers: Object.fromEntries(answer.headers),
       };
+    },
+    photo: async (path) => {
+      const { data, error } = await service.storage.from("bill-files").download(path);
+      if (error) {
+        const status = (error as { originalError?: { status?: number } }).originalError?.status;
+        if (status === 400 || status === 404) return null;
+        throw new Error("storage");
+      }
+      return { type: data.type, bytes: new Uint8Array(await data.arrayBuffer()) };
     },
     later: typeof EdgeRuntime === "undefined" ? undefined : (work) => EdgeRuntime!.waitUntil(work),
     log: (fields) => console.log(JSON.stringify(fields)),

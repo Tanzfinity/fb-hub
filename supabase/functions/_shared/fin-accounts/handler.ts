@@ -6,7 +6,10 @@
 // Nothing that came from outside is logged or sent back: codes of ours, and the database's own words.
 import { IntegrationError } from "../../../../src/core/integrations/errors.ts";
 import type { Transport } from "../../../../src/core/integrations/types.ts";
-import { createMockXero } from "../../../../src/core/integrations/accounts/mock-xero.ts";
+import {
+  createMockXero,
+  type PracticeSent,
+} from "../../../../src/core/integrations/accounts/mock-xero.ts";
 import {
   FIRST_OPTIONS,
   packKeys,
@@ -16,6 +19,7 @@ import {
 } from "../../../../src/core/integrations/accounts/provider.ts";
 import { LinkEnded, withKeys } from "../../../../src/core/integrations/accounts/session.ts";
 import { readLink, type Claimed } from "./read.ts";
+import { sendRound, type Opened, type Photo } from "./send.ts";
 import { createXero } from "../../../../src/core/integrations/accounts/xero.ts";
 
 export type Rpc = (
@@ -32,6 +36,8 @@ export type Deps = {
   /** https://… of the app: the one place a sign-in comes back to. */
   siteUrl: string | null;
   transport: Transport;
+  /** A page of a bill, as the service role; null: there is no such file. */
+  photo: (path: string) => Promise<Photo | null>;
   sleep?: (ms: number) => Promise<void>;
   /** Goes on with this after the answer. Without it the answer waits. */
   later?: (work: Promise<unknown>) => void;
@@ -73,6 +79,7 @@ export async function handleAccounts(req: Request, deps: Deps): Promise<Response
   if (req.method !== "POST") return reply(405, { error: "method" });
   const body = await readBody(req);
   if (body?.action === "nightly") return night(body, deps);
+  if (body?.action === "sending") return sending(body, deps);
   const token = /^Bearer (\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
   const user = token ? await deps.user(token) : null;
   if (!token || !user) return reply(401, { error: "unauthorised" });
@@ -148,10 +155,16 @@ async function night(body: Record<string, unknown>, deps: Deps): Promise<Respons
     return reply(200, { skipped: true });
   }
   if (!claimed) return reply(200, { skipped: true });
-  const work = readClaimed(claimed, worker, Date.now() + NIGHT_MS, 30, { ours, deps }).then(
-    (problem) => say(problem ?? "ok"),
-    () => say("failed"),
+  return goOn(
+    readClaimed(claimed, worker, Date.now() + NIGHT_MS, 30, { ours, deps }).then(
+      (problem) => say(problem ?? "ok"),
+      () => say("failed"),
+    ),
+    deps,
   );
+}
+
+async function goOn(work: Promise<unknown>, deps: Deps): Promise<Response> {
   if (deps.later) {
     deps.later(work);
     return reply(202, { accepted: true });
@@ -159,6 +172,82 @@ async function night(body: Record<string, unknown>, deps: Deps): Promise<Respons
   await work;
   return reply(200, { done: true });
 }
+
+/** Every few minutes, for a company with something to send: called as the night is, by the id of a job. */
+async function sending(body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  if (typeof body.job !== "string" || !UUID.test(body.job))
+    return reply(400, { error: "bad_request" });
+  const ours = deps.asService();
+  const say = (why: string) => deps.log({ fn: "fin-accounts", action: "sending", outcome: why });
+  const worker = crypto.randomUUID();
+  let opened: Opened | null;
+  try {
+    opened = await ask<Opened | null>(ours, "fin_send_open", {
+      p_worker: worker,
+      p_link: null,
+      p_job: body.job,
+    });
+  } catch {
+    say("claim_failed");
+    return reply(200, { skipped: true });
+  }
+  if (!opened) return reply(200, { skipped: true });
+  return goOn(
+    sendOpened(opened, worker, null, Date.now() + NIGHT_MS, 30, { ours, deps }).then(
+      (problem) => say(problem ?? "ok"),
+      () => say("failed"),
+    ),
+    deps,
+  );
+}
+
+/** null: done to the end. Else why not. The company is given back in any case. */
+async function sendOpened(
+  opened: Opened,
+  worker: string,
+  bills: string[] | null,
+  until: number,
+  mostWait: number,
+  { ours, deps }: { ours: Rpc; deps: Deps },
+): Promise<string | null> {
+  let problem: string | null;
+  try {
+    problem = await sendRound(opened, worker, bills, until, {
+      provider: providerFor(
+        opened.provider,
+        deps,
+        opened.slug,
+        mostWait,
+        practiceSent(opened.link, ours),
+      ),
+      store: storeOf(opened.link, ours),
+      ask: (name, args) => ask(ours, name, args),
+      photo: deps.photo,
+      billUrl: (bill) =>
+        deps.siteUrl && SLUG.test(opened.slug)
+          ? new URL(`/app/${opened.slug}/finance/costs/${bill}`, deps.siteUrl).href
+          : null,
+      sleep: deps.sleep,
+    });
+  } catch (e) {
+    problem = e instanceof NotSetUp ? "not_set_up" : "failed";
+    deps.log({
+      fn: "fin-accounts",
+      action: "sending",
+      why: e instanceof IntegrationError ? `${e.code} ${e.detail ?? ""}`.trim() : problem,
+    });
+  }
+  await ask(ours, "fin_send_close_round", {
+    p_link: opened.link,
+    p_worker: worker,
+    p_problem: problem,
+  });
+  return problem;
+}
+
+/** The practice keeps nothing: the database says what was sent to it. */
+const practiceSent = (link: string, ours: Rpc) => () =>
+  ask<PracticeSent[]>(ours, "fin_link_practice_sent", { p_link: link });
 
 /** One word for the screen; what exactly went wrong stays in our log, without data. */
 function problemOf(e: unknown): string {
@@ -181,8 +270,14 @@ function field(body: Record<string, unknown>, name: string, shape: RegExp): stri
 
 type Context = { user: string; mine: Rpc; ours: Rpc; deps: Deps };
 
-function providerFor(key: string, deps: Deps, slug = "-", mostWait = 5): AccountsProvider {
-  if (key === "mock_xero") return createMockXero(PRACTICE_PATH(slug));
+function providerFor(
+  key: string,
+  deps: Deps,
+  slug = "-",
+  mostWait = 5,
+  known?: () => Promise<PracticeSent[]>,
+): AccountsProvider {
+  if (key === "mock_xero") return createMockXero(PRACTICE_PATH(slug), known);
   if (key !== "xero" || !deps.xero || !deps.siteUrl) throw new NotSetUp();
   return createXero({
     ...deps.xero,
@@ -337,6 +432,37 @@ const ACTIONS: Record<string, Action> = {
     const problem = await readClaimed(claimed, worker, until, 5, { ours, deps });
     return problem ? { error: problem } : { read: true };
   },
+
+  /** "Send to Xero" and the answers to a question: these bills now, since somebody waits. What is left goes with the next round. */
+  async send(body, { mine, ours, deps }) {
+    const org = field(body, "org", UUID);
+    const bills = body.bills;
+    if (
+      !Array.isArray(bills) ||
+      bills.length === 0 ||
+      bills.length > 50 ||
+      !bills.every((b) => typeof b === "string" && UUID.test(b))
+    )
+      throw new BadRequest("bills");
+    const links = await ask<{ link: string }[]>(mine, "fin_send_now", {
+      p_org: org,
+      p_bills: bills,
+    });
+    const until = Date.now() + PERSON_MS;
+    let error: string | null = null;
+    for (const { link } of links) {
+      const worker = crypto.randomUUID();
+      const opened = await ask<Opened | null>(ours, "fin_send_open", {
+        p_worker: worker,
+        p_link: link,
+        p_job: null,
+      });
+      // somebody else is sending for this company: these go with them
+      if (!opened) error ??= "busy";
+      else error = (await sendOpened(opened, worker, bills, until, 5, { ours, deps })) ?? error;
+    }
+    return error ? { error } : { sent: true };
+  },
 };
 
 /** Shorter than the time a function may take, so that it can still say how far it came. */
@@ -354,7 +480,13 @@ async function readClaimed(
   let problem: string | null;
   try {
     problem = await readLink(claimed, until, {
-      provider: providerFor(claimed.provider, deps, "-", mostWait),
+      provider: providerFor(
+        claimed.provider,
+        deps,
+        "-",
+        mostWait,
+        practiceSent(claimed.link, ours),
+      ),
       store: storeOf(claimed.link, ours),
       checked: (name) => ask(ours, "fin_link_checked", { p_link: claimed.link, p_name: name }),
       save: (month, rows, own, unreadable) =>
@@ -380,6 +512,14 @@ async function readClaimed(
           p_worker: worker,
           p_bills: rows,
           p_skipped: skipped,
+          p_problem: why,
+        }),
+      saveSent: (rows, askedAt, why) =>
+        ask<string>(ours, "fin_link_save_sent", {
+          p_link: claimed.link,
+          p_worker: worker,
+          p_rows: rows,
+          p_asked_at: askedAt,
           p_problem: why,
         }),
       sleep: deps.sleep,

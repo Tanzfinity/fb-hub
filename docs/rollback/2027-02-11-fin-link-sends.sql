@@ -1,0 +1,94 @@
+-- Roll back 20270211100040_fin_link_sends.sql.
+-- Drafts that were sent stay in Xero, and Taventra Hub no longer knows which bills they were: sending switched on again after this would look for each one first.
+-- Payments that came from Xero stay, as "Other" with the reference "Xero". What a person said about suppliers, accounts and VAT is deleted.
+drop trigger fin_links_rules_of_sending on private.fin_links;
+drop trigger fin_links_sending_after on private.fin_links;
+update private.fin_bill_payments set method = 'other', reference = coalesce(reference, 'Xero') where method = 'xero';
+
+-- the texts of the migration, the other way round and the last one first
+do $p$
+declare s text; x record;
+begin
+  for x in select * from (values
+    (1, 'private.fin_link_lacks(private.fin_links)', $q$array['accounting.invoices.read', 'accounting.invoices'])) x(n, part, lacks)$q$, $q$array['accounting.invoices.read', 'accounting.invoices']),
+    (3, 'send', l.can_send and not l.scopes @> array['accounting.invoices', 'accounting.contacts', 'accounting.attachments'])) x(n, part, lacks)$q$),
+    (2, 'public.fin_link_options(uuid,uuid,text,jsonb)', $q$v_from date; v_today$q$, $q$v_from date; v_send date; v_today$q$),
+    (3, 'public.fin_link_options(uuid,uuid,text,jsonb)', $q$when x.key = 'bills_from' then$q$, $q$when x.key = 'send_from' then (o -> 'can_send')::text is not distinct from 'true' and jsonb_typeof(x.value) = 'string' when x.key = 'bills_from' then$q$),
+    (4, 'public.fin_link_options(uuid,uuid,text,jsonb)', $q$  update private.fin_links x set can_send = $q$, $q$  -- from which day is asked each time it is switched on
+  if (o -> 'can_send')::text is not distinct from 'true' then
+    if o ->> 'send_from' ~ '^\d{4}-\d{2}-\d{2}$' then
+      begin v_send := (o ->> 'send_from')::date; exception when datetime_field_overflow or invalid_datetime_format then v_send := null; end;
+    end if;
+    if v_send is null or v_send not between v_today - 366 and v_today + 31 then raise exception 'Choose the day from which approved bills are sent: in the last year, or in the next month.' using errcode = '22023'; end if;
+  end if;
+  if coalesce((o ->> 'can_send')::boolean, l.can_send) and coalesce(o ->> 'bills_in', l.bills_in) = 'provider' then
+    raise exception 'The bills of a company are kept in Xero, or sent there from here. Switch one off first.' using errcode = '22023';
+  end if;
+  update private.fin_links x set send_from = case when o ? 'can_send' then v_send else x.send_from end, can_send = $q$),
+    (5, 'public.fin_links(uuid)', $q$'can_send', l.can_send,$q$, $q$'can_send', l.can_send, 'send_from', l.send_from, 'send_problem', l.send_problem, 'has_sent', exists (select 1 from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent'), 'sent_read_at', l.sent_read_at, 'sent_problem', l.sent_problem,$q$),
+    (6, 'public.fin_link_exchange(text,uuid)', $q$'bills_in', l.bills_in) from private.fin_links l$q$, $q$'bills_in', l.bills_in) || case when exists (select 1 from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent') then '{"has_sent": true}'::jsonb else '{}' end from private.fin_links l$q$),
+    (7, 'public.fin_link_claim(text,uuid,uuid)', $q$'paid_from', (date_trunc$q$, $q$-- bills that went there: those that are not finished, and all that changed since the last time
+    'sent', (select jsonb_build_object('bills', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where not (q.sent_figures -> 'credit')::boolean and q.there ->> 'status' not in ('paid', 'voided', 'deleted')), '[]'),
+        'credits', coalesce(jsonb_agg(q.external_id order by q.sent_at desc) filter (where (q.sent_figures -> 'credit')::boolean and q.there ->> 'status' not in ('paid', 'voided', 'deleted')), '[]'), 'since', l.sent_read_at - interval '10 minutes', 'asked_at', now())
+      from private.fin_link_sends q where q.link_id = l.id and q.state = 'sent' and (l.sent_read_at >= l.round_at) is not true and (l.provider = 'mock_xero' or l.scopes && array['accounting.invoices.read', 'accounting.invoices']) having count(*) > 0),
+    'paid_from', (date_trunc$q$),
+    (8, 'public.fin_pay_bills(uuid,date,text,text,jsonb)', $q$or jsonb_typeof(e -> 'seen') is distinct from 'string')$q$, $q$or jsonb_typeof(e -> 'seen') is distinct from 'string' or jsonb_typeof(e -> 'in_books') not in ('boolean', 'null'))$q$),
+    (9, 'public.fin_pay_bills(uuid,date,text,text,jsonb)', $q$e ->> 'seen' as seen from$q$, $q$e ->> 'seen' as seen, (e ->> 'in_books')::boolean as in_books from$q$),
+    (10, 'public.fin_pay_bills(uuid,date,text,text,jsonb)', $q$method, reference, recorded_by)$q$, $q$method, reference, in_books, recorded_by)$q$),
+    (11, 'public.fin_pay_bills(uuid,date,text,text,jsonb)', $q$nullif(btrim(p_reference), ''), (select auth.uid()));$q$, $q$nullif(btrim(p_reference), ''), i.in_books, (select auth.uid()));$q$),
+    (12, 'private.finance_attention(uuid)', $q$  if v_adds then
+$q$, $q$  if v_adds and p_org is distinct from private.shared_demo() then
+    return query
+    select 'bill_in_accounts', 2, case when count(*) = 1 then '1 bill needs you in Xero' else count(*) || ' bills need you in Xero' end, null::text, null::timestamptz,
+      '/finance/costs' || case when count(*) = 1 then '/' || min(q.bill_id::text) else '' end, coalesce(q.location_id, p_org), q.location_id
+    from private.fin_send_asks(p_org) q group by q.location_id;
+  end if;
+  if v_adds then
+$q$),
+    (13, 'private.action_items_for(uuid,text[])', $q$'bill_question', 'accounts_sign_in'$q$, $q$'bill_question', 'accounts_sign_in', 'bill_in_accounts'$q$),
+    (14, 'private.action_kind_departments()', $q$    ('accounts_sign_in',             array['mine']),
+$q$, $q$    ('accounts_sign_in',             array['mine']),
+    ('bill_in_accounts',             array['mine']),
+$q$),
+    -- a company that moved its bills to Xero later: one that was sent there and counts here, by its day here, doesn't count a second time as a bill of Xero
+    (15, 'private.fin_link_bill_parts(uuid,integer)', $q$z.link_id = k.id and z.bill_date >= k.bills_from)$q$, $q$z.link_id = k.id and z.bill_date >= k.bills_from
+    and not exists (select 1 from private.fin_link_sends q join private.fin_bills c on c.id = q.bill_id where q.link_id = k.id and q.external_id = z.external_id and q.state = 'sent' and c.voided_at is null and c.bill_date < k.bills_from))$q$)) y(n, fn, was, becomes) order by n desc loop
+    s := pg_get_functiondef(x.fn::regprocedure);
+    if (length(s) - length(replace(s, x.becomes, ''))) <> length(x.becomes) then raise exception '% has changed: read it again (%).', x.fn, x.n; end if;
+    execute replace(s, x.becomes, x.was);
+  end loop;
+end $p$;
+
+do $p$
+declare f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private')
+    and p.proname in ('fin_send_can', 'fin_send_block', 'fin_send_figures', 'fin_send_stamp', 'fin_send_pay_like', 'fin_send_gone', 'fin_send_due', 'fin_send_round', 'fin_send_open', 'fin_send_link', 'fin_send_facts', 'fin_send_next', 'fin_send_start', 'fin_send_is_there', 'fin_send_done', 'fin_send_photo', 'fin_send_removed', 'fin_send_close_round', 'fin_send_pay_why', 'fin_send_settle', 'fin_send_take_payments', 'fin_send_problems', 'fin_send_lost', 'fin_send_bills', 'fin_send_again', 'fin_send_answer', 'fin_send_close', 'fin_send_looked', 'fin_send_now', 'fin_send_view', 'fin_send_asks', 'fin_sends', 'fin_bill_sending', 'fin_link_practice_sent', 'fin_link_save_sent', 'require_fin_send', 'tg_fin_link_sending', 'tg_fin_link_sending_after') loop
+    execute format('drop function %s', f);
+  end loop;
+end $p$;
+
+drop table private.fin_link_payments;
+drop table private.fin_link_sends;
+drop table private.fin_link_suppliers;
+drop table private.fin_link_accounts;
+drop table private.fin_link_tax;
+
+alter table private.fin_bill_payments
+  drop column in_books,
+  drop constraint fin_bill_payments_method_check,
+  add constraint fin_bill_payments_method_check check (method in ('bank', 'card', 'cash', 'direct_debit', 'credit', 'other'));
+update private.fin_links set can_send = false where can_send;
+alter table private.fin_links
+  drop constraint fin_links_send_from_a_day,
+  drop constraint fin_links_send_or_keep,
+  drop column send_from,
+  drop column send_worker,
+  drop column send_until,
+  drop column send_job_id,
+  drop column send_job_at,
+  drop column send_problem,
+  drop column sent_read_at,
+  drop column sent_problem,
+  drop column short_code,
+  drop column rounding_key;

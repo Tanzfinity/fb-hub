@@ -284,6 +284,9 @@ begin
     'fin_link_options select public.fin_link_options(@org, gen_random_uuid(), null, ''{"can_send": true}'')', 'fin_links_switch select public.fin_links_switch(@org, false)', 'fin_link_check select public.fin_link_check(@org, gen_random_uuid())',
     'fin_link_may_end select public.fin_link_may_end(@org, gen_random_uuid())', 'fin_link_end select public.fin_link_end(@org, gen_random_uuid())',
     'fin_link_split select public.fin_link_split(@org, gen_random_uuid(), null, ''{}'')', 'fin_link_read_now select public.fin_link_read_now(@org, gen_random_uuid())', 'fin_use_read select public.fin_use_read(@org, gen_random_uuid(), null)', 'fin_bills_kept select public.fin_bills_kept(@org)', 'fin_link_accounts select public.fin_link_accounts(@org)', 'fin_link_sort_accounts select public.fin_link_sort_accounts(@org, gen_random_uuid(), ''[]'')',
+    -- a bill on its way to the accounting software (stage 5C)
+    'fin_send_bills select public.fin_send_bills(@org, array[@bill::uuid])', 'fin_send_again select public.fin_send_again(@org, @bill)', 'fin_send_answer select public.fin_send_answer(@org, @bill, null, ''{"not_same": true}'')',
+    'fin_send_close select public.fin_send_close(@org, @bill, null)', 'fin_send_looked select public.fin_send_looked(@org, @bill, ''differs'', ''x'')',
     -- outside Finance: what a department is, which decides the part of the business it starts in
     'departments update public.departments set archived_at = now() where id = @bar returning id', 'departments update public.departments set name = ''Renamed'' where id = @bar returning id',
     'fin_release_wages select public.fin_release_wages(@org, @loc, ''2026-06-01'')', 'fin_set_month_status select public.fin_set_month_status(@org, @loc, ''2026-06-01'', ''open'', ''because'')',
