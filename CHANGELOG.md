@@ -13,6 +13,9 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - A photo goes to Xero only when the file is the JPEG, PNG or PDF that it says it is.
 - **Without Xero too** (`20270210100050`, on its own): the cash flow finds bills, payments and deliveries by their keys whatever the statistics say, and one bill opens at once in a business with thousands. The same answers.
 - The cash flow opens although more months are out of date than one question can work out: they are worked out one after another.
+- The first reading of a company with very many paid bills is stored. With 10,000 it took longer than the database's 8 seconds, and would have failed every night.
+- Which months are without the bills of Xero is found in a fifth of a second for a large business; it took 3 seconds, twice on each page with a profit.
+- The mark that stays of a supplier whose bill is only in Xero is one of that business only: no ready-made list of names fits it.
 - The function has the package list that it needs, and passes Deno's type check.
 
 ## Finance Part 5: last review of the money (02/01/2027, **not live**)

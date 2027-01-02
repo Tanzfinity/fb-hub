@@ -542,17 +542,18 @@ begin
         where char_length(b.id) between 1 and 200 and btrim(b.supplier) <> '' and b.bill_date is not null and b.total_pence between 1 and 100000000000 and b.vat_pence between 0 and b.total_pence and b.owed_pence between 0 and b.total_pence
         order by b.id),
       -- what was paid and has no day keeps the day on which it was first read; what comes on top of it is of today
+      -- the bill's own columns come along: joined back to n, every bill would be looked up in the whole list (10,000 bills: 9 seconds)
       p as materialized (
-        select n.id, coalesce(d.list, '[]') as dated, greatest(0, coalesce(n.paid_pence, 0) - coalesce(d.sum, 0)) as undated, coalesce(s.list, '[]') as seen, coalesce(s.sum, 0) as seen_sum, s.first
-        from n left join private.fin_link_bills o on o.link_id = l.id and o.external_id = n.id
+        select n.*, coalesce(d.list, '[]') as dated, greatest(0, coalesce(n.paid_pence, 0) - coalesce(d.sum, 0)) as undated, coalesce(s.list, '[]') as seen, coalesce(s.sum, 0) as seen_sum, s.first
+        from n left join lateral (select y.payments from private.fin_link_bills y where y.link_id = l.id and y.external_id = n.id offset 0) o on true   -- by its key, whatever the statistics say
         left join lateral (select jsonb_agg(jsonb_build_object('day', y."on", 'pence', y.pence) order by y."on") as list, sum(y.pence) as sum from jsonb_to_recordset(case when jsonb_typeof(n.payments) = 'array' then n.payments else '[]' end) y("on" date, pence bigint) where y."on" is not null and y.pence > 0) d on true
         left join lateral (select jsonb_agg(y) as list, sum((y ->> 'pence')::bigint) as sum, min((y ->> 'day')::date) as first from jsonb_array_elements(o.payments) y where (y ->> 'seen')::boolean) s on true)
       insert into private.fin_link_bills as t (link_id, organisation_id, external_id, supplier_name, number, bill_date, due_date, total_pence, vat_pence, owed_pence, lines, payments, read_at)
-      select l.id, l.organisation_id, n.id, n.name, left(nullif(btrim(n.number), ''), 200), n.bill_date, n.due_date, n.total_pence, n.vat_pence, n.owed_pence,
-        coalesce((select jsonb_agg(jsonb_build_object('account', y.account, 'pence', y.pence)) from jsonb_to_recordset(case when jsonb_typeof(n.lines) = 'array' then n.lines else '[]' end) y(account text, pence bigint)), '[]'),
+      select l.id, l.organisation_id, p.id, p.name, left(nullif(btrim(p.number), ''), 200), p.bill_date, p.due_date, p.total_pence, p.vat_pence, p.owed_pence,
+        coalesce((select jsonb_agg(jsonb_build_object('account', y.account, 'pence', y.pence)) from jsonb_to_recordset(case when jsonb_typeof(p.lines) = 'array' then p.lines else '[]' end) y(account text, pence bigint)), '[]'),
         p.dated || case when p.undated = 0 then '[]' when p.undated = p.seen_sum then p.seen when p.undated > p.seen_sum then p.seen || jsonb_build_object('day', v_today, 'pence', p.undated - p.seen_sum, 'seen', true)
                         else jsonb_build_array(jsonb_build_object('day', p.first, 'pence', p.undated, 'seen', true)) end, v_now
-      from n join p on p.id = n.id
+      from p
       on conflict (link_id, external_id) do update set supplier_name = excluded.supplier_name, number = excluded.number, bill_date = excluded.bill_date, due_date = excluded.due_date, total_pence = excluded.total_pence, vat_pence = excluded.vat_pence,
         owed_pence = excluded.owed_pence, lines = excluded.lines, payments = excluded.payments, read_at = excluded.read_at;
       get diagnostics v_kept = row_count;

@@ -1059,8 +1059,9 @@ begin
       select k.company_id, k.books, z.external_id, z.bill_date, z.total_pence as pence, md5(p_org || private.fin_supplier_key(z.supplier_name)) as mark, null::timestamptz as left_at, true as read
       from k join private.fin_link_bills z on z.link_id = k.id and z.bill_date >= k.bills_from where k.bills_read_at is not null
       union all select z.company_id, z.books, z.external_id, z.bill_date, z.total_pence, z.supplier_mark, z.left_at, false from private.fin_link_left z where z.organisation_id = p_org) r),
-  f as materialized (select b.company_id, m.month, b.pence, b.mark, b.books, b.since from b join m on b.bill_date >= m.month and b.bill_date < m.next
-    where (b.company_id, b.books, b.external_id) not in (select s.company_id, s.books, s.external_id from s)
+  -- the month from the bill itself: a join with m, whose size is always guessed as 1,000, makes the list look too large to be hashed
+  f as materialized (select b.company_id, date_trunc('month', b.bill_date)::date as month, b.pence, b.mark, b.books, b.since from b
+    where b.bill_date >= date_trunc('month', p_from) and b.bill_date < date_trunc('month', least(p_to, private.org_today(p_org))) + interval '1 month' and (b.company_id, b.books, b.external_id) not in (select s.company_id, s.books, s.external_id from s)
       -- kept there (again), in the same books: what is read counts, and the reading has no paid bill of more than six months back
       and (b.read or not exists (select 1 from k where k.company_id = b.company_id and k.books = b.books and b.bill_date >= k.bills_from
         and (b.bill_date >= date_trunc('month', private.org_today(p_org)) - interval '6 months' or (k.id, b.external_id) in (select y.link_id, y.external_id from private.fin_link_bills y where y.organisation_id = p_org))))),

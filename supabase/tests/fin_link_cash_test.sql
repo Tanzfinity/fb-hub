@@ -399,6 +399,12 @@ begin
     r := pg_temp.bills(l, j); t1 := clock_timestamp(); perform pg_temp.flow(uo, a, co);
     if r <> 'saved' or t1 - t0 > interval '5 seconds' or clock_timestamp() - t1 > interval '4 seconds' then v := v || ' ' || r || ' saved in ' || (t1 - t0) || ', opened in ' || (clock_timestamp() - t1); end if;
     raise notice 'saved in %, opened in %', t1 - t0, clock_timestamp() - t1;
+    -- the first reading can bring a year and a half of paid bills: once the time grew with the square of their number, and past the database's 8 seconds it would never have been saved
+    begin
+      t0 := clock_timestamp(); r := pg_temp.bills(l, (select jsonb_agg(z || jsonb_build_object('id', 'm' || g || (z ->> 'id'))) from generate_series(1, 4) g, jsonb_array_elements(j) z)); raise notice '10,000 saved in %', clock_timestamp() - t0;
+      if r <> 'saved' or (select count(*) from private.fin_link_bills z where z.link_id = l) <> 10000 or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' 10,000: ' || r || ' in ' || (clock_timestamp() - t0); end if;
+      raise exception 'back' using errcode = 'ZZ001';
+    exception when sqlstate 'ZZ001' then null; end;
   end;
   if v = '' then passed := passed + 1; else fails := fails || ('22' || v); end if;
 

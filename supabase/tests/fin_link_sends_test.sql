@@ -694,6 +694,10 @@ begin
     insert into private.fin_link_left (company_id, organisation_id, books, external_id, bill_date, total_pence, supplier_mark, left_at) select co, a, 'xero:older', 'left-' || y, '2026-12-12', 100000 + y, md5(y::text), now() from generate_series(1, 3000) y;
     t0 := clock_timestamp(); r := pg_temp.r(uo, format('select sum(x.bills) from public.fin_link_left_out(%L, %L, %L) x', a, '2026-12-01', '2026-12-31')); if r is distinct from '4500' or clock_timestamp() - t0 > interval '4 seconds' then v := v || ' left out: ' || (clock_timestamp() - t0) || ' ' || left(r, 100); end if;
     t0 := clock_timestamp(); perform count(*) from private.fin_cash_moves(a, co); if clock_timestamp() - t0 > interval '6 seconds' then v := v || ' cash flow slow with old statistics: ' || (clock_timestamp() - t0); end if;
+    -- and with statistics of today, for a year: a list whose guessed size is too large is not hashed, and is then walked for every bill
+    insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, approval, created_by) select a, co, 'Only here ' || y, '2026-12-10', '2026-12-01', '2026-12-01', 'stock_food', 'food_drink', 900000 + y, 'not_needed', uo from generate_series(1, 4000) y;
+    analyze private.fin_bills; analyze private.fin_link_sends; analyze private.fin_link_bills; analyze private.fin_link_left;
+    t0 := clock_timestamp(); r := pg_temp.r(uo, format('select sum(x.bills) from public.fin_link_left_out(%L, %L, %L) x', a, '2026-02-01', '2026-12-31')); raise notice 'left out, a year, in %', clock_timestamp() - t0; if r is distinct from '4500' or clock_timestamp() - t0 > interval '1 second' then v := v || ' left out with fresh statistics: ' || (clock_timestamp() - t0) || ' ' || left(r, 100); end if;
     raise exception 'back' using errcode = 'ZZ001';
   exception when sqlstate 'ZZ001' then null; end;
   analyze private.fin_bills; analyze private.fin_link_sends;
