@@ -9,7 +9,7 @@ declare
   -- Olive owns A; Nora manages Finance, its bills and its connections for all of A, and can't see pay; Vic only looks; Bo owns B
   uo uuid := gen_random_uuid(); un uuid := gen_random_uuid(); uv uuid := gen_random_uuid(); ub uuid := gen_random_uuid();
   a uuid; b uuid; house uuid; co uuid; co2 uuid; cob uuid; l uuid; lb uuid; l2 uuid; b1 uuid; b2 uuid; b3 uuid; b4 uuid; b5 uuid;
-  v text := ''; d numeric[]; r text; q text; j jsonb; u uuid; i uuid; n bigint; x record; t0 timestamptz;
+  v text := ''; d numeric[]; r text; q text; s text; j jsonb; u uuid; i uuid; n bigint; x record; t0 timestamptz;
   passed int := 0; fails text[] := '{}';
   nope constant text := 'ERR 42501%';
 begin
@@ -491,8 +491,41 @@ begin
   insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, q, 'Moved Later', 'M-1', '2026-12-16', 4400, 0, 4400, '[{"account": "food", "pence": 4400}]', now()), (l, a, 'new', 'Only There', 'M-2', '2026-12-16', 100, 0, 100, '[{"account": "food", "pence": 100}]', now());
   if (select string_agg(p.supplier, ',') from private.fin_link_bill_parts(co, 30) p) is distinct from 'Only There' then v := v || ' counted: ' || coalesce((select string_agg(p.supplier, ',') from private.fin_link_bill_parts(co, 30) p), 'none'); end if;
   update private.fin_bills z set bill_date = '2026-12-16' where z.id = b1; if (select count(*) from private.fin_link_bill_parts(co, 30) p) <> 2 then v := v || ' not counted at all'; end if;
+  -- what went there as a draft, or has an earlier day there, is not among the bills that are read: it goes on counting here, and nobody is asked about it
+  create temporary table m21 on commit drop as select w.t, (select coalesce(string_agg(m.source_kind || ' ' || m.pence, ', ' order by m.source_kind), 'none') from private.fin_cash_moves(a, co) m where m.what = 'Moved Later') as got from (values ('both')) w(t);
+  delete from private.fin_link_bills z where z.link_id = l and z.external_id = q; select string_agg(y.source_kind || ' ' || y.pence, ', ') into r from private.fin_cash_moves(a, co) y where y.what = 'Moved Later';
+  if r is distinct from 'bill -4400' or (select got from m21) <> 'link_bill -4400' then v := v || ' a draft there: ' || coalesce(r, 'nowhere') || ' / ' || (select got from m21); end if;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, q, 'Moved Later', 'M-1', '2026-12-14', 4400, 0, 4400, '[{"account": "food", "pence": 4400}]', now());
+  select string_agg(y.source_kind || ' ' || y.pence, ', ') into r from private.fin_cash_moves(a, co) y where y.what = 'Moved Later'; if r is distinct from 'bill -4400' then v := v || ' an earlier day there: ' || coalesce(r, 'nowhere'); end if;
+  select g.n::text into r from private.fin_cash_gaps(a, co, '{}', '{}', 0) g where g.gap = 'link_typed'; select count(*)::text into s from private.fin_bills z where z.organisation_id = a and z.company_id = co and z.voided_at is null and z.bill_date >= '2026-12-15' and not exists (select 1 from private.fin_link_sends y where y.link_id = l and y.bill_id = z.id and y.state = 'sent' and y.there ->> 'status' not in ('deleted', 'voided'));
+  if coalesce(r, '0') <> s then v := v || ' typed ' || coalesce(r, '0') || ' not ' || s; end if;
+  update private.fin_link_sends y set there = y.there || '{"status": "deleted"}' where y.link_id = l and y.bill_id = b1; if exists (select 1 from private.fin_cash_moves(a, co) y where y.what = 'Moved Later') then v := v || ' deleted there and still counted'; end if;
+  update private.fin_link_sends y set there = y.there || '{"status": "draft"}' where y.link_id = l and y.bill_id = b1;
+  -- never sent, and typed in both with another day on each side: it says so
+  b2 := pg_temp.bill(a, co, uo, 'Two Days', 'T-9', 5100, 0, '{"bill_date": "2026-12-14"}', 'waiting');
+  if exists (select 1 from private.fin_cash_gaps(a, co, '{}', '{}', 0) g where g.gap = 'link_twice') then v := v || ' twice already'; end if;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'two', 'TWO DAYS', 'T-9', '2026-12-17', 5100, 0, 5100, '[{"account": "food", "pence": 5100}]', now());
+  select g.detail || ' ' || g.n into r from private.fin_cash_gaps(a, co, '{}', '{}', 0) g where g.gap = 'link_twice'; if r is distinct from 'Two Days 1' then v := v || ' twice: ' || coalesce(r, 'nothing said'); end if;
+  update private.fin_link_bills z set number = 'T-10' where z.link_id = l and z.external_id = 'two'; if exists (select 1 from private.fin_cash_gaps(a, co, '{}', '{}', 0) g where g.gap = 'link_twice') then v := v || ' another number'; end if;
+  perform pg_temp.void(uo, a, b2);
   perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); perform pg_temp.opt(uo, a, l, '{"can_send": true, "send_from": "2026-12-01"}');
   if v = '' then passed := passed + 1; else fails := fails || ('21' || v); end if;
+
+  -- 21a (the last money review) bills that are only in Xero are no costs here until the figures of the month are used: the pages are told, by place, and nobody else's
+  v := ''; perform pg_temp.opt(uo, a, l, '{"can_send": false}'); delete from private.fin_link_bills z where z.link_id = l; perform pg_temp.opt(uo, a, l, '{"bills_in": "provider", "bills_from": "2026-12-15"}');
+  insert into private.fin_location_companies (location_id, organisation_id, company_id) values (house, a, co);
+  s := format('select coalesce(string_agg(concat_ws('' '', x.location_id, x.month, x.bills), '', '' order by x.month), ''none'') from public.fin_link_left_out(%L, %L, %L) x where x.location_id = %L', a, '2026-11-01', '2027-01-31', house);
+  update private.fin_links z set bills_read_at = now() where z.id = l; if pg_temp.r(uo, s) <> 'none' then v := v || ' nothing is there: ' || pg_temp.r(uo, s); end if;
+  insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 355200, '[{"account": "food", "pence": 296000}]', now()), (l, a, q, 'Moved Later', 'M-1', '2026-12-16', 4400, 0, 4400, '[{"account": "food", "pence": 4400}]', now());
+  -- the one that was sent is typed here: it is a cost already
+  if pg_temp.r(uo, s) <> house || ' 2026-12-01 1' then v := v || ' one: ' || pg_temp.r(uo, s); end if;
+  update private.fin_links z set bills_read_at = null where z.id = l; delete from private.fin_link_bills z where z.link_id = l; if pg_temp.r(uo, s) <> house || ' 2026-12-01, ' || house || ' 2027-01-01' then v := v || ' not read: ' || pg_temp.r(uo, s); end if;
+  update private.fin_links z set bills_read_at = now() where z.id = l; insert into private.fin_link_bills (link_id, organisation_id, external_id, supplier_name, number, bill_date, total_pence, vat_pence, owed_pence, lines, read_at) values (l, a, 'only1', 'Linen There', 'L-1', '2026-12-16', 355200, 59200, 355200, '[]', now());
+  insert into private.fin_imports (organisation_id, location_id, month, file_name, source, link_id) values (a, house, '2026-12-01', 'Xero', 'link', l) returning id into i; if pg_temp.r(uo, s) <> 'none' then v := v || ' used: ' || pg_temp.r(uo, s); end if; delete from private.fin_imports z where z.id = i;
+  if pg_temp.r(uv, s) <> house || ' 2026-12-01 1' or pg_temp.r(ub, s) not like nope then v := v || ' who: ' || pg_temp.r(uv, s) || ' / ' || pg_temp.r(ub, s); end if;
+  perform pg_temp.opt(uo, a, l, '{"bills_in": "taventra"}'); if pg_temp.r(uo, s) <> 'none' then v := v || ' kept here again'; end if; perform pg_temp.opt(uo, a, l, '{"can_send": true, "send_from": "2026-12-01"}');
+  delete from private.fin_location_companies z where z.location_id = house;
+  if v = '' then passed := passed + 1; else fails := fails || ('21a' || v); end if;
 
   -- 22 the permissions of the sign-in: without all three nothing goes and it says so; who signs in again with sending off still asks to read
   v := '';
@@ -507,7 +540,7 @@ begin
   perform pg_temp.bill(a, co, uo, 'List Pay', 'LI-3', 100, 0, '{"line": "wages", "area": "shared"}', 'not_needed'); if pg_temp.r(uo, format('select public.fin_sends(%L)', a)) ~ 'List Pay' then v := v || ' wages in a list to tick'; end if;
   j := pg_temp.r(un, format('select public.fin_sends(%L)', a))::jsonb;
   if (j ->> 'on_the_way')::int < 1 or (j ->> 'not_approved')::int < 2 or not j -> 'to_send' @> '[{"supplier": "List Hand"}]' or j -> 'to_send' @> '[{"supplier": "List Way"}]' or jsonb_array_length(j -> 'rows') > 50 or (j -> 'rows' -> 0 -> 'needs') <> 'true' then v := v || ' ' || left(j::text, 400); end if;
-  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null where z.link_id = l and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
+  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z join private.fin_bills y on y.id = z.bill_id and y.voided_at is null join private.fin_links k on k.id = z.link_id and k.status <> 'disconnected' where private.fin_line_figure(y.line) is distinct from 'wages' and z.organisation_id = a and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean order by z.created_at, z.id limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
   if j::text ~ 'print|accounts|joined_pay' then v := v || ' too much'; end if;
   if pg_temp.r(uv, format('select public.fin_sends(%L)', a))::jsonb -> 'to_send' <> '[]' or pg_temp.r(ub, format('select public.fin_sends(%L)', a)) not like nope then v := v || ' others'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;

@@ -367,6 +367,7 @@ export default async function FinanceCostsPage({
 
       {places.length > 0 && !adding && !changing ? (
         <>
+          {tab === "owed" ? <BillsKept ws={ws} at="owed" /> : null}
           {toApprove.length || photos.length || deliveries.length || credits.length ? (
             <div
               className={

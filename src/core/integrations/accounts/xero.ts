@@ -837,7 +837,8 @@ function readBill(b: Json): Bill | null {
         return [{ account, pence: net }];
       }),
       payments: list(b.Payments ?? [], part).flatMap((p) => {
-        const on = day(p.Date, part);
+        // as for a bill that was sent: what was taken back there never left the bank
+        const on = p.Status === "DELETED" ? null : dated(p.DateString, p.Date);
         return on ? [{ on, pence: pence(p.Amount) }] : [];
       }),
     };

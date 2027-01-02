@@ -4,6 +4,7 @@ import type { Workspace } from "@/core/tenancy";
 import { can } from "@/core/tenancy";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
+import type { LeftOut } from "./accounts-words";
 import type { AccountsPlace } from "./link-compare";
 import type { ReadAccount, Waiting } from "./link-read";
 
@@ -54,5 +55,18 @@ export const loadFromLink = cache(
     // not there before its migration is: then nothing came from it either
     if (error?.code === "PGRST202") return [];
     return error || !data ? null : data;
+  },
+);
+
+/** Months whose profit is without the bills that are kept in the accounting software. At most 13 months; not to know is no reason to take a page away. */
+export const loadLeftOut = cache(
+  async (ws: Workspace, from: string, to: string): Promise<LeftOut[]> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("fin_link_left_out", {
+      p_org: ws.organisation.id,
+      p_from: from,
+      p_to: to,
+    });
+    return error || !data ? [] : data;
   },
 );

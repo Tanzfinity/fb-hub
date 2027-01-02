@@ -290,7 +290,7 @@ const NOWHERE = ["link_credits", "link_deliveries", "link_beside"];
 export const gapHref = (gap: string, finance: string, manages: boolean): string | null =>
   gap === "budget"
     ? `${finance}/budgets`
-    : ["link_typed", "link_back", "link_monthly"].includes(gap)
+    : ["link_typed", "link_twice", "link_back", "link_monthly"].includes(gap)
       ? `${finance}/costs`
       : gap === "link_orders"
         ? `${finance}/capex`

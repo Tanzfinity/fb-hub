@@ -2,7 +2,7 @@
 -- Plan: docs/superpowers/plans/2026-12-31-finance-part-5-xero.md, task 6 (C1 to C6) and its review (23 to 29); faults of the first build: 2027-01-01-finance-part-5-rebuild-notes.md.
 -- LOCAL HARNESS AND CI ONLY: it sets the day and turns the switches on (rolled back); never run it on live.
 -- Every check runs; the message lists all that fail.
--- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (22/29)".
+-- Self-rolling-back. success → "FINANCE LINK CASH TESTS PASSED (30/30)".
 do $t$
 declare
   sfx text := substr(md5(random()::text), 1, 8);
@@ -521,6 +521,20 @@ begin
   execute q;
   if v = '' then passed := passed + 1; else fails := fails || ('25' || v); end if;
 
+  -- 25b (the last money review) a bill that was sent there with its own delivery doesn't cover the next delivery of that supplier as well
+  v := '';
+  insert into public.suppliers (organisation_id, name) values (x.o, 'Veg Co') returning id into u; insert into public.st_items (organisation_id, location_id, name, category, unit, supplier_id, unit_cost_exact, created_at) values (x.o, x.h, 'Leeks', 'food', 'each', u, 100, '2026-11-01') returning id into i;
+  insert into public.st_movements (organisation_id, location_id, item_id, kind, quantity_change, quantity_after, unit_cost_pence, unit_cost_exact, supplier_id, batch_id, occurred_at, recorded_at) select x.o, x.h, i, 'delivery', 100, 0, 100, 100, u, gen_random_uuid(), y.at, y.at from unnest('{2026-12-20 09:00+00,2026-12-27 09:00+00}'::timestamptz[]) y(at);
+  insert into private.fin_bills (organisation_id, location_id, company_id, supplier_name, reference, bill_date, due_date, from_month, to_month, line, area, net_pence, approval, created_by) values (x.o, x.h, x.c, 'Veg Co', 'VC-1', '2026-12-20', '2027-01-20', '2026-12-01', '2026-12-01', 'stock_food', 'food_drink', 10000, 'approved', x.u) returning id into u;
+  insert into private.fin_bill_lines (organisation_id, bill_id, movement_id, item_id, quantity, unit_cost_exact, net_pence, missing_pence, counts_in, live) select x.o, u, y.id, y.item_id, 100, 100, 10000, 0, '2026-12-01', true from public.st_movements y where y.item_id = i order by y.occurred_at limit 1;
+  insert into private.fin_link_sends (link_id, organisation_id, bill_id, state, external_id, sent_figures, there, there_at, sent_at) select x.l, x.o, z.id, 'sent', 'veg1', private.fin_send_figures(z), '{"status": "approved"}', now(), now() from private.fin_bills z where z.id = u;
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('veg1', 'Veg Co', '2026-12-20', '2027-01-20', 10000, 0, 'food 10000')));
+  select string_agg(concat_ws(' ', m.source_kind, m.pence), ', ' order by m.source_kind) into r from private.fin_cash_moves(x.o, x.c) m where m.what = 'Veg Co'; if r is distinct from 'delivery -10000, link_bill -10000' then v := v || ' two deliveries of £100: ' || r; end if;
+  -- one that was typed there for the second does cover it
+  r := pg_temp.bills(x.l, jsonb_build_array(pg_temp.b('veg1', 'Veg Co', '2026-12-20', '2027-01-20', 10000, 0, 'food 10000'), pg_temp.b('veg2', 'Veg Co', '2026-12-28', '2027-01-28', 10000, 0, 'food 10000')));
+  select string_agg(concat_ws(' ', m.source_kind, m.pence), ', ' order by m.source_kind) into r from private.fin_cash_moves(x.o, x.c) m where m.what = 'Veg Co'; if r is distinct from 'link_bill -10000, link_bill -10000' then v := v || ' both billed: ' || r; end if;
+  if v = '' then passed := passed + 1; else fails := fails || ('25b' || v); end if;
+
   -- 26 a monthly cost: a bill from before it began takes nothing off it; its VAT counts once in every period that is asked about; the same kind of cost at another price is said
   v := '';
   select * into x from pg_temp.biz(sfx); update private.fin_links z set bills_from = '2026-08-01' where z.id = x.l;
@@ -577,6 +591,6 @@ begin
   update private.fin_location_companies set company_id = co where location_id = house; if pg_temp.r(uh, format('select public.fin_bills_kept(%L)', a)) not like '%Alpha Ltd%' then v := v || ' Hal doesn''t know why'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('29' || v); end if;
 
-  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/29): %', passed, array_to_string(fails, ' || '); end if;
-  raise exception 'FINANCE LINK CASH TESTS PASSED (%/29)', passed;
+  if cardinality(fails) > 0 then raise exception 'FINANCE LINK CASH TESTS FAILED (%/30): %', passed, array_to_string(fails, ' || '); end if;
+  raise exception 'FINANCE LINK CASH TESTS PASSED (%/30)', passed;
 end $t$;

@@ -15,6 +15,7 @@ import { formatDate, londonToday } from "@/core/time";
 import { yearName } from "@/modules/finance/budget";
 import { buyingPlaces, capexView } from "@/modules/finance/capex-page";
 import { lifeWords } from "@/modules/finance/capex-words";
+import { BillsKept } from "@/modules/finance/components/bills-kept";
 import { Answer } from "@/modules/finance/components/dash/headline";
 import { Payback } from "@/modules/finance/components/payback";
 import { PurchaseForm } from "@/modules/finance/components/purchase-form";
@@ -165,6 +166,7 @@ export default async function PurchasePage({
         }
       />
       <FinanceTabs ws={ws} />
+      <BillsKept ws={ws} at="capex" />
       <Answer
         figures={[
           {

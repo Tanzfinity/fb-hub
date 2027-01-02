@@ -609,6 +609,14 @@ describe("bills kept there", () => {
     const { bills } = await read([change(open[1], { Payments: [{ Amount: 400 }] })]);
     expect(bills[0]).toMatchObject({ paid: BigInt(40000), payments: [] });
   });
+  it("a payment that was taken back there is no payment, and its day is read either way", async () => {
+    const Payments = [
+      { PaymentID: "p1", DateString: "2026-12-30T00:00:00", Amount: 400, Status: "AUTHORISED" },
+      { PaymentID: "p2", DateString: "2026-12-31T00:00:00", Amount: 860, Status: "DELETED" },
+    ];
+    const { bills } = await read([change(open[1], { Payments })]);
+    expect(bills[0].payments).toEqual([{ on: "2026-12-30", pence: BigInt(40000) }]);
+  });
   it("one that can't be used is left out and counted, and never stops the others", async () => {
     const odd: Inv[] = [
       change(open[0], { DateString: undefined, Date: undefined }),
