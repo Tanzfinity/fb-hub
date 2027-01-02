@@ -65,6 +65,14 @@ const PHOTO_KINDS: Record<string, string> = {
   "application/pdf": "pdf",
 };
 export type Photo = { type: string; bytes: Uint8Array };
+/** Whether a file is what it says it is, by how it begins: the store looks only at the type that the sender gave. */
+function isKind({ type, bytes }: Photo): boolean {
+  const begins = (...start: number[]) => start.every((x, i) => bytes[i] === x);
+  if (type === "image/jpeg") return begins(0xff, 0xd8, 0xff);
+  if (type === "image/png") return begins(0x89, 0x50, 0x4e, 0x47);
+  // readers look for it in the first 1,024 bytes
+  return new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-");
+}
 
 export type SendDeps = {
   provider: AccountsProvider;
@@ -295,8 +303,9 @@ export async function sendRound(
       return null;
     }
     const kind = found && PHOTO_KINDS[found.type];
-    if (!found || !kind || found.bytes.byteLength > MOST_PHOTO) {
-      await say("bad", !found ? "gone" : !kind ? "kind" : "big");
+    if (!found || !kind || found.bytes.byteLength > MOST_PHOTO || !isKind(found)) {
+      const big = found && kind && found.bytes.byteLength > MOST_PHOTO;
+      await say("bad", !found ? "gone" : big ? "big" : "kind");
       return null;
     }
     const { type, bytes } = found;

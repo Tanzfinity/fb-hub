@@ -119,6 +119,8 @@ function xero(what: "ok" | "lost" | "down" | 400 | 401 | 403 | 409 | 429 | "dear
   };
 }
 
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1]);
+const text = (t: string) => new TextEncoder().encode(t);
 function setup(
   tasks: (object | null)[],
   world = xero(),
@@ -156,7 +158,7 @@ function setup(
     xero: { clientId: "CLIENT", clientSecret: "CLIENT-SECRET" },
     siteUrl: "https://hub.example",
     transport: world.transport,
-    photo: async () => ({ type: "image/jpeg", bytes: new Uint8Array([1, 2, 3]) }),
+    photo: async () => ({ type: "image/jpeg", bytes: JPEG }),
     sleep: async () => {},
     log: vi.fn(),
     ...more,
@@ -412,11 +414,35 @@ describe("photos and removals", () => {
       [null, "gone"],
       [{ type: "image/heic", bytes: new Uint8Array(1) }, "kind"],
       [{ type: "image/png", bytes: new Uint8Array(10 * 1024 * 1024 + 1) }, "big"],
+      // what it says it is, and is not: the store looks only at the type that the sender gave
+      [{ type: "image/png", bytes: text("<script>alert(1)</script>") }, "kind"],
+      [{ type: "image/png", bytes: JPEG }, "kind"],
+      [{ type: "image/jpeg", bytes: text("%PDF-1.7") }, "kind"],
+      [{ type: "application/pdf", bytes: text("MZ") }, "kind"],
+      [{ type: "image/jpeg", bytes: new Uint8Array(0) }, "kind"],
     ] as const) {
       const a = setup([file()], xero(), {}, { photo: async () => photo });
       await a.send(job);
       expect(a.of("fin_send_photo")).toMatchObject([{ p_state: "bad", p_why: why }]);
       expect(a.world.files).toEqual([]);
+    }
+  });
+  it("a photo or a PDF goes with its own kind", async () => {
+    for (const [type, bytes, name] of [
+      ["image/jpeg", JPEG, "page-1.jpg"],
+      [
+        "image/png",
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]),
+        "page-1.png",
+      ],
+      ["application/pdf", text("%PDF-1.7"), "page-1.pdf"],
+      // a few programs write something before it, and readers allow that
+      ["application/pdf", text("\n\n%PDF-1.4"), "page-1.pdf"],
+    ] as const) {
+      const a = setup([file()], xero(), {}, { photo: async () => ({ type, bytes }) });
+      await a.send(job);
+      expect(a.of("fin_send_photo")).toMatchObject([{ p_state: "sent" }]);
+      expect(JSON.stringify(a.world.files)).toContain(name);
     }
   });
   it("our own storage is down: later", async () => {

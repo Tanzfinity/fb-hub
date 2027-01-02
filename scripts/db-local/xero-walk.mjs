@@ -476,7 +476,12 @@ async function round(bills = null) {
       store,
       ask: (name, args) => as(null, name, args),
       photo: async (p) =>
-        p.includes("gone") ? null : { type: "image/jpeg", bytes: new TextEncoder().encode(p) },
+        p.includes("gone")
+          ? null
+          : {
+              type: "image/jpeg",
+              bytes: new Uint8Array([255, 216, 255, ...new TextEncoder().encode(p)]),
+            },
       billUrl: (b) => `https://hub.example/b/${b}`,
       sleep: async () => {},
     });
@@ -992,7 +997,7 @@ async function check() {
       }
       for (const [name, bytes] of d.files) {
         const page = Number(/\d+/.exec(name)[0]);
-        if (new TextDecoder().decode(bytes) !== p.pages[page - 1])
+        if (new TextDecoder().decode(bytes.subarray(3)) !== p.pages[page - 1])
           fail(`#${p.n}: a photo of another bill`, p);
       }
     }
