@@ -6,6 +6,7 @@ import {
   missingByProperty,
   reasonFor,
   unanswered,
+  isWholeAccounts,
   usesAccounts,
   type MissingLine,
   type MonthRow,
@@ -57,6 +58,22 @@ describe("missingByProperty", () => {
       row({ line: "accounts_not_matched", status: "hidden", source: "accounts_not_matched" }),
     ];
     expect(missingByProperty(hidden).get("a")?.[0].fix).toBe("accounts");
+  });
+
+  it("what a split in Xero leaves with the business is added to the properties, and is not their accounts", () => {
+    const own = (over: Partial<MonthRow>) => row({ location_id: null, status: "ok", ...over });
+    const loose = own({
+      line: "accounts_not_matched",
+      status: "not_matched",
+      source: "accounts_not_matched",
+    });
+    const property = row({ line: "laundry", status: "ok", source: "accounts" });
+    expect(isWholeAccounts([own({ source: "accounts" }), property])).toBe(true);
+    expect(isWholeAccounts([loose])).toBe(true);
+    expect(isWholeAccounts([own({ source: "accounts_part" }), loose, property])).toBe(false);
+    // the part has nothing but accounts without a line
+    expect(isWholeAccounts([loose, property])).toBe(false);
+    expect(isWholeAccounts([property])).toBe(false);
   });
 
   it("depreciation that the accounts of the whole business do not have is matched, not typed", () => {

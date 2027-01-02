@@ -73,6 +73,7 @@ export function MatchRows({
   choices,
   onChange,
   lines,
+  linesOf = () => lines,
   notes = {},
 }: {
   title: string;
@@ -82,6 +83,8 @@ export function MatchRows({
   onChange: (key: string, line: MatchLine | null, area?: string) => void;
   /** The lines this person can use here (accountLines). */
   lines: readonly SetupLine[];
+  /** Those of one account, where the accounts are of several places. */
+  linesOf?: (key: string) => readonly SetupLine[];
   /** What to say under an account while it has no line, by its key. */
   notes?: Record<string, string>;
 }) {
@@ -104,8 +107,9 @@ export function MatchRows({
           const m = choices[a.key] ?? null;
           const name = [a.code, a.name].filter(Boolean).join(" ");
           const line = m?.line ?? "";
+          const own = linesOf(a.key);
           // A line somebody else chose, which this person cannot choose, stays what it is.
-          const kept = line && line !== LEFT_OUT && !lines.some((l) => l.key === line);
+          const kept = line && line !== LEFT_OUT && !own.some((l) => l.key === line);
           return (
             <div
               key={a.key}
@@ -129,7 +133,7 @@ export function MatchRows({
                 >
                   <option value="">{t("none")}</option>
                   {SECTIONS.map((s) => {
-                    const inside = lines.filter((l) => l.section === s);
+                    const inside = own.filter((l) => l.section === s);
                     return inside.length ? (
                       <optgroup key={s} label={tf(`sections.${s}`)}>
                         {inside.map((l) => (
@@ -296,17 +300,25 @@ export function RemoveAccounts({
   orgSlug,
   id,
   month,
+  fromLink = false,
 }: {
   orgSlug: string;
   id: string;
   month: string;
+  /** From the accounting software: every place of that company goes with it. */
+  fromLink?: boolean;
 }) {
   const t = useTranslations("finance.import.remove");
+  const tl = useTranslations("finance.links.figures");
   return (
     <ActionForm action={removeAccounts}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
       <input type="hidden" name="id" value={id} />
-      <p className="text-muted-foreground">{t("body", { month: formatMonth(month) })}</p>
+      <p className="text-muted-foreground">
+        {fromLink
+          ? tl("removeBody", { month: formatMonth(month) })
+          : t("body", { month: formatMonth(month) })}
+      </p>
       <SubmitButton variant="destructive" className="self-start">
         {t("action")}
       </SubmitButton>

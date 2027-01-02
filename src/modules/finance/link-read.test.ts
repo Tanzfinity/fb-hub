@@ -96,3 +96,28 @@ describe("whether it can be used", () => {
     expect(isOld(null, now)).toBe(true);
   });
 });
+
+describe("the names that Xero gives a new UK business", () => {
+  it.each([
+    ["Bank Fees", "expenses", undefined],
+    ["Light, Power, Heating", "expenses", "energy"],
+    ["Printing & Stationery", "expenses", "admin"],
+    ["Audit & Accountancy fees", "expenses", "professional_fees"],
+    ["Employers National Insurance", "expenses", "employer_costs"],
+    ["Interest Income", "other_income", "interest_received"],
+    // nothing that says which
+    ["General Expenses", "expenses", undefined],
+    ["Sales", "income", undefined],
+  ])("%s, %s: %s", (name, section, line) => {
+    const a = {
+      location_id: null,
+      account_key: "k",
+      name,
+      section,
+      amount_pence: 1,
+      line: null,
+      area: null,
+    };
+    expect(startingMatches([a], () => [line ?? "sales_rooms"])["/k"]?.line).toBe(line);
+  });
+});
