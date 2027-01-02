@@ -177,20 +177,46 @@ In that order: once the second step is done, reports without the value are dropp
 - **Evidence:** Xero OAuth 2.0, tiered plans since 02/03/2026: Starter free up to 5 connections, Core AUD 35/month for 50 connections, App Partner certification from Plus upwards [S-vendor]. QuickBooks needs Intuit's App Assessment even for private use [S-vendor]. Sage Accounting API described as free [S-vendor].
 - **Credentials:** an OAuth app (client id and secret, owner's developer account) and each business's consent; refresh tokens in Vault.
 - **Plan / cost:** as above; Xero Developer Platform Commercial Terms not read: check before activation.
-- **Configuration steps:** free developer account and demo company (owner); build the provider (bills for supplier costs; Payroll UK timesheets, scope `payroll.timesheets` [S-vendor]); seed it switched off.
-- **Security:** supplier and amount data only; no bank details.
+- **Configuration steps:** free developer account and demo company (owner); the list below. Payroll is not part of it.
+- **Security:** accounts, suppliers, amounts and photos of bills; balances without bank account numbers. A photo can show a supplier's bank details. SECURITY.md §1bh.
 - **Verification:** demo company round trip.
-- **Deactivation / fallback:** switch off; Xero bills CSV import remains [S].
-- **State (01/01/2027):** stage 5A of `docs/superpowers/plans/2026-12-31-finance-part-5-xero.md` is written and **not live**: sign in, choose, check, disconnect, with a practice Xero (`mock_xero`) for demos. Stages 5B (reading, checking, bank balances and bills) and 5C (bills as drafts, and what comes back) are written too (02/01/2027) and **not live**. Not tried with Xero itself.
-- **To switch it on, each step with the owner's approval:**
-  1. Apply `20270211100010_fin_links.sql`, then run `catalogue_test`, `table_grants_test` and `cron_spread_test`. For the reading also `20270211100020_fin_link_reads.sql` and `20270211100025_fin_link_asked.sql`, and `clean_ups_listed_test`; for bank balances and bills `20270211100030_fin_link_cash.sql`; for sending bills `20270211100040_fin_link_sends.sql`. Never run `fin_links_test.sql`, `fin_link_reads_test.sql`, `fin_link_rules_test.sql`, `fin_link_walk_test.sql`, `fin_link_cash_test.sql`, `fin_link_cash_walk_test.sql`, `fin_link_sends_test.sql` or `fin_link_sends_walk_test.sql` live: they move the mark of the shared demo.
-  2. Put the function live, with JWT verification **off**, like `pms-sync`: `supabase functions deploy fin-accounts --no-verify-jwt`. The database calls it without a token; for everything else the function checks the session itself. Check its bundle with `supabase functions serve` first; it has never run under Deno.
-  3. For the practice: `integrations_enabled` and `integrations_allow_mocks` to `on` in `private.app_settings`, and `enabled` for `mock_xero` in `private.integration_providers`. The first two switch on every other practice system that is enabled too.
-  4. For Xero: in Xero's developer site the return address `https://<the app>/api/finance/accounts/return`; the function's secrets `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` and `SITE_URL` (`https://<the app>`); then `enabled` for `xero`.
-  5. For the reading at night, last: `select cron.schedule('fin-accounts-night', '49 0-4 * * *', 'select private.fin_link_night()');` (UTC: always after midnight in London, and no other job uses minute 49). It needs no key and nothing in Vault: each company that is due gets a job with an id of its own, and the function is sent only that id, which works once and for 5 minutes. 20 companies an hour, once a night each, three tries at most. It is not in a migration, because nothing may call out before the function is live. Run `cron_spread_test` afterwards.
-  6. For sending bills, after the function is live: `select cron.schedule('fin-accounts-send', '0,15,30,40,50 * * * *', 'select private.fin_send_round();');`. Only companies with something to send get a job. What happened in Xero comes with the reading at night. Without this schedule bills go only when a person presses "Send to Xero". Run `cron_spread_test` afterwards. Each business then switches it on itself and chooses the day. Connections that were made before have to sign in again, because adding bills is a permission of its own.
-  7. Try with Xero's demo company before any business: a bill with VAT at 20%, one without, one in two parts, a credit note and a photo; a time-out on purpose; a payment, part of one and its removal; a voided draft and a voided bill that was approved; "Open in Xero" from a bill. Not known from Xero's documentation: whether a new payment or file changes the date by which changed bills are asked for, whether a draft without a due date is taken, and the address of a credit note.
-- **To switch it off at once:** `integrations_enabled` to `off`. Nothing is asked of Xero from that moment; people can still disconnect.
+- **Deactivation / fallback:** see the undo of each step; accounts from a spreadsheet keep working.
+- **State (02/01/2027):** written and tested with a practice Xero (`mock_xero`), **not live**, and not tried with Xero itself. Plan: `docs/superpowers/plans/2026-12-31-finance-part-5-xero.md`.
+
+### Going live, in this order
+
+Each step waits for the owner's approval and for the check of the one before. Nothing is offered to a business before step 5, and no real business connects before step 8.
+
+| # | Step | Check | Undo |
+|---|---|---|---|
+| 1 | Apply the migrations one at a time: `20270211100010_fin_links`, `…100020_fin_link_reads`, `…100025_fin_link_asked`, `…100030_fin_link_cash`, `…100040_fin_link_sends`, `…100050_demo_finance_xero`, and any later one of Part 5. All switches stay off | `catalogue_test`, `table_grants_test`, `cron_spread_test`, `clean_ups_listed_test`; the security advisors | The files `docs/rollback/2027-02-11-*.sql`, the last migration first. They delete what was connected, read and sent |
+| 2 | Put the app live (the usual push). "Connect to Xero" says that it is not available yet | Finance opens as before; Settings → Xero says so | Push the earlier version |
+| 3 | Put the function live with the platform's JWT check **off**: `supabase functions deploy fin-accounts --no-verify-jwt`. The database calls it without a token; for everything else the function checks the session itself. Try its bundle with `supabase functions serve` first: it has never run under Deno | A call without a session is refused; a call with a made-up job id does nothing | `supabase functions delete fin-accounts` |
+| 4 | The practice, for demos only: `enabled` for `mock_xero` in `private.integration_providers`, then `integrations_allow_mocks` and `integrations_enabled` to `on` in `private.app_settings`. The last two switch on every other practice system that is enabled too, so look at that list first | In a demo of the owner's own: connect, read, use a month, send a bill | `enabled` of `mock_xero` to false; then the two settings as they were |
+| 5 | The reading at night: `select cron.schedule('fin-accounts-night', '49 0-4 * * *', 'select private.fin_link_night()');` (UTC, always after midnight in London; no other job uses minute 49). 20 companies an hour, once a night each, three tries at most | `cron_spread_test`; the next morning "Last read" on the card | `select cron.unschedule('fin-accounts-night');` |
+| 6 | Sending bills: `select cron.schedule('fin-accounts-send', '0,15,30,40,50 * * * *', 'select private.fin_send_round();');`. Without it bills go only when a person presses "Send to Xero" | `cron_spread_test`; an approved bill of that demo becomes a draft | `select cron.unschedule('fin-accounts-send');`. Each business can also choose "Don't send" |
+| 7 | **The trial** with Xero's own demo company (Task 10). The owner makes a free developer account, reads Xero's terms, and in Xero's developer site sets the return address `https://<the app>/api/finance/accounts/return`. The owner saves the function's secrets `XERO_CLIENT_ID`, `XERO_CLIENT_SECRET` and `SITE_URL` (`https://<the app>`) in Supabase, never in chat or code. Then `enabled` for `xero` in `private.integration_providers` | The list below | `enabled` of `xero` to false; delete the three secrets; in Xero's developer site, delete the app's secret |
+| 8 | A first real business, after everything under "Before a real business" below | One month compared with Xero's own report, account by account | The business disconnects; or `enabled` of `xero` to false for all |
+| 9 | If the owner wants the practice Xero in the shared example: rebuild Oakmere with the practice on (step 4). It has no Xero part when it is off | Settings → Xero of the example; one month to check, five bills | Rebuild it with the practice off |
+
+**To stop everything at once:** `integrations_enabled` to `off` in `private.app_settings`. Nothing is asked of Xero from that moment, people can still disconnect, and the figures in use stay. It stops every other connection as well; `enabled` of `xero` to false stops only Xero.
+
+**Never run these suites live** (they move the mark of the shared demo, turn switches on or build a demo): every `fin_link*_test.sql`, `demo_finance_xero_test.sql`, `fin_example_xero_test.sql` and `showcase_demo_test.sql`.
+
+Nobody needs a key for the schedules, and nothing for them is in Vault: each company that is due gets a job with an id of its own, which works once and for 5 minutes. They are not in a migration, because nothing may call out before the function is live. Connections that were made before sending was switched on have to sign in again, because adding bills is a permission of its own.
+
+### What the trial has to show
+
+A bill with VAT at 20%, one without, one in two parts, a credit note and a photo; a time-out on purpose; a payment, part of one and its removal; a voided draft and a voided bill that was approved; "Open in Xero" from a bill; disconnecting from each side. Three months compared with Xero's own report. Not known from Xero's documentation: whether a new payment or file changes the date by which changed bills are asked for, whether a draft without a due date is taken, whether credit notes can be asked for by their ids in `where` (documented for invoices only; **without it no sent credit note is read**), and what the bank summary looks like. Until the trial has passed, `/integrations` says "In development".
+
+### Before a real business
+
+1. Hosting that allows commercial use (§15) and the bigger database plan (§14).
+2. Xero's terms read in full: commercial use of the free level, how long data may be kept after a disconnect, who is responsible for it, AI, the 24-hour notice of an incident, and whether somebody without a registered company can accept them.
+3. An accountant confirms: figures split by property, the wording of the bank balance, VAT differences of up to 10p, credit notes.
+4. A solicitor confirms the privacy wording ([draft](legal/xero-wording-draft.md)), and that showing a balance from the accounts is outside the rules on bank data. The public legal pages change only after that.
+5. Xero's limits: 5 connected organisations are free, then 35 Australian dollars a month [S]: read the price on Xero's page and record it in BUDGET.md first. 1,000 calls a day for each organisation.
+6. The incident plan names Xero (SECURITY.md §1bh).
 
 ## 10. Payroll files
 

@@ -75,6 +75,16 @@ Oakmere is a demo, so nothing in it asks for two-step sign-in; Harbour Inn is a 
 
 `private.workspace_level()` gives "department" only to someone who runs a department, so "a department-level person with no managed department" cannot exist: `no-department` is the nearest case, and the app treats them as staff.
 
+### With the practice Xero
+
+Oakmere gets a practice Xero only when the practice is switched on before it is seeded:
+
+```bash
+scripts/db-local/up.sh --migrate
+source "$TAVENTRA_DB_DIR/env" && psql -c "insert into private.app_settings (key, value) values ('integrations_enabled', 'on'), ('integrations_allow_mocks', 'on') on conflict (key) do update set value = 'on'; update private.integration_providers set enabled = true where key = 'mock_xero'"
+scripts/local-app/start.sh
+```
+
 ## Calls per page
 
 `preload.mjs`, loaded into the app's server, gives each page request an id and passes it on with each Supabase call, so counts are exact even when pages load at the same time. The log is `<run dir>/requests.jsonl`: names, statuses, times and sizes, never tokens, filters or contents.

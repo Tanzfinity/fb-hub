@@ -597,7 +597,7 @@ language sql stable security definer set search_path = '' as $$
       case when b.voided_at is null and cfg.pay_from is not null then (select z.owed from private.fin_bill_state(b, cfg.pay_from, cfg.today) z) end as owed_here, cfg.today
     from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id join private.fin_links l on l.id = s.link_id cross join cfg
     where s.organisation_id = p_org and (p_bill is null or s.bill_id = p_bill) and s.state = 'sent')
-  -- bill by bill: joined as whole lists, 3,000 bills took minutes when the statistics were a day old
+  -- bill by bill: joined as whole lists, 3,000 bills took minutes when the statistics were a day old. "offset 0" keeps each look-up on its own, by its index
   select a.sid, (a.b).id, f.kind, f.facts, md5(f.facts::text), coalesce((a.s).looked -> f.kind ? md5(f.facts::text), false), private.fin_send_pay_like(a.l, a.th)
   from a
   cross join lateral (   -- payments there that are not here
@@ -631,12 +631,13 @@ language sql stable security definer set search_path = '' as $$
     select 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) where m.list is not null and (a.paid_there > a.paid_here or private.fin_send_foreign(a.th)) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
         and not (private.fin_send_foreign(a.th) and coalesce(a.owed_here, 0) = 0)
     union all
-    select 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from private.fin_link_payments y join private.fin_bill_payments p on p.id = y.payment_id
-      where y.send_id = a.sid and y.removed_at is not null and p.reversed_at is null and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id and z.removed_at is null)
+    select 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from (select y.payment_id from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is not null offset 0) y
+      cross join lateral (select x.* from private.fin_bill_payments x where x.id = y.payment_id and x.reversed_at is null offset 0) p
+      where not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id and z.removed_at is null offset 0)
     union all
     -- "it is in Xero as well", and a week later it is not
-    select 'not_there', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from private.fin_bill_payments p
-      where p.bill_id = (a.b).id and p.reversed_at is null and p.in_books and p.method not in ('xero', 'credit') and not a.gone and a.paid_there < a.paid_here and (a.s).there_at > p.recorded_at + interval '7 days' and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id)
+    select 'not_there', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from (select x.* from private.fin_bill_payments x where x.bill_id = (a.b).id offset 0) p
+      where p.reversed_at is null and p.in_books and p.method not in ('xero', 'credit') and not a.gone and a.paid_there < a.paid_here and (a.s).there_at > p.recorded_at + interval '7 days' and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id offset 0)
     union all
     select 'photos', jsonb_build_object('pages', q.list) from (select jsonb_agg(jsonb_build_object('n', p -> 'n', 'why', p -> 'why') order by (p ->> 'n')::int) as list from jsonb_array_elements((a.s).photos) p where p ->> 'state' = 'bad') q
       where q.list is not null and not a.gone and not a.void) f;

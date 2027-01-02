@@ -8,6 +8,7 @@ import { IntegrationError } from "../../../../src/core/integrations/errors.ts";
 import type { Transport } from "../../../../src/core/integrations/types.ts";
 import {
   createMockXero,
+  type PracticeBooks,
   type PracticeSent,
 } from "../../../../src/core/integrations/accounts/mock-xero.ts";
 import {
@@ -218,7 +219,7 @@ async function sendOpened(
         deps,
         opened.slug,
         mostWait,
-        practiceSent(opened.link, ours),
+        practiceOf(opened.link, ours),
       ),
       store: storeOf(opened.link, ours),
       ask: (name, args) => ask(ours, name, args),
@@ -245,9 +246,15 @@ async function sendOpened(
   return problem;
 }
 
-/** The practice keeps nothing: the database says what was sent to it. */
-const practiceSent = (link: string, ours: Rpc) => () =>
-  ask<PracticeSent[]>(ours, "fin_link_practice_sent", { p_link: link });
+/** The practice keeps nothing: the database says what was sent to it, and what is in the books of an example business. */
+const practiceOf = (link: string, ours: Rpc): Practice => ({
+  sent: () => ask<PracticeSent[]>(ours, "fin_link_practice_sent", { p_link: link }),
+  books: () => ask<PracticeBooks | null>(ours, "fin_link_practice_books", { p_link: link }),
+});
+type Practice = {
+  sent: () => Promise<PracticeSent[]>;
+  books: () => Promise<PracticeBooks | null>;
+};
 
 /** One word for the screen; what exactly went wrong stays in our log, without data. */
 function problemOf(e: unknown): string {
@@ -275,9 +282,10 @@ function providerFor(
   deps: Deps,
   slug = "-",
   mostWait = 5,
-  known?: () => Promise<PracticeSent[]>,
+  practice?: Practice,
 ): AccountsProvider {
-  if (key === "mock_xero") return createMockXero(PRACTICE_PATH(slug), known);
+  if (key === "mock_xero")
+    return createMockXero(PRACTICE_PATH(slug), practice?.sent, practice?.books);
   if (key !== "xero" || !deps.xero || !deps.siteUrl) throw new NotSetUp();
   return createXero({
     ...deps.xero,
@@ -355,7 +363,7 @@ const ACTIONS: Record<string, Action> = {
     const link = field(body, "link", UUID);
     const left = await ask<number>(mine, "fin_link_check", { p_org: org, p_link: link });
     try {
-      const provider = await providerOf(link, { mine, org, deps });
+      const provider = await providerOf(link, { mine, ours, org, deps });
       const store = storeOf(link, ours);
       const gone = await withKeys(
         provider,
@@ -387,7 +395,7 @@ const ACTIONS: Record<string, Action> = {
     const live = await ask<boolean>(mine, "fin_link_may_end", { p_org: org, p_link: link });
     if (!live) return { told: true };
     try {
-      const provider = await providerOf(link, { mine, org, deps });
+      const provider = await providerOf(link, { mine, ours, org, deps });
       await withKeys(
         provider,
         storeOf(link, ours),
@@ -406,7 +414,7 @@ const ACTIONS: Record<string, Action> = {
     const link = field(body, "link", UUID);
     // one of the day's looks: it asks the same right and the same switches
     await ask<number>(mine, "fin_link_check", { p_org: org, p_link: link });
-    const provider = await providerOf(link, { mine, org, deps });
+    const provider = await providerOf(link, { mine, ours, org, deps });
     const splits = await withKeys(
       provider,
       storeOf(link, ours),
@@ -480,13 +488,7 @@ async function readClaimed(
   let problem: string | null;
   try {
     problem = await readLink(claimed, until, {
-      provider: providerFor(
-        claimed.provider,
-        deps,
-        "-",
-        mostWait,
-        practiceSent(claimed.link, ours),
-      ),
+      provider: providerFor(claimed.provider, deps, "-", mostWait, practiceOf(claimed.link, ours)),
       store: storeOf(claimed.link, ours),
       checked: (name) => ask(ours, "fin_link_checked", { p_link: claimed.link, p_name: name }),
       save: (month, rows, own, unreadable) =>
@@ -544,11 +546,11 @@ async function readClaimed(
 
 async function providerOf(
   link: string,
-  { mine, org, deps }: { mine: Rpc; org: string; deps: Deps },
+  { mine, ours, org, deps }: { mine: Rpc; ours: Rpc; org: string; deps: Deps },
 ) {
   const links = await ask<FinLinks>(mine, "fin_links", { p_org: org });
   const key = links.companies.find((c) => c.link?.id === link)?.link?.provider;
-  return providerFor(key ?? "", deps);
+  return providerFor(key ?? "", deps, "-", 5, practiceOf(link, ours));
 }
 
 function storeOf(link: string, ours: Rpc) {

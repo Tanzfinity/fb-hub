@@ -21,10 +21,16 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
     (name, n = 0) =>
     (page) =>
       main(page).getByLabel(name).nth(n);
+  const radio = (name) => (page) =>
+    main(page)
+      .locator("label:has(input[type=radio])")
+      .filter({ hasText: new RegExp(`^\\s*${name}`) })
+      .first();
   const heading = (name) => (page) => main(page).getByRole("heading", { name }).first();
   const text = (words) => (page) => main(page).getByText(words).first();
   const card = (words) => (page) => label(page, words);
   const row = (words) => (page) => main(page).locator("summary").filter({ hasText: words }).first();
+  const tableRow = (words) => (page) => main(page).locator("tr").filter({ hasText: words }).first();
   const css = (selector) => (page) => main(page).locator(selector).first();
 
   /** When a control to mark is off the screen, scrolls until all of them are on it. */
@@ -134,6 +140,13 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
       for (const step of list) await step(page);
     };
   const tab = (name) => (page) => press(page, (p) => main(p).getByRole("link", { name }).last());
+
+  /** The month of Xero that waits to be checked, beside the one of Taventra Hub. */
+  const openMonth = async (page) => {
+    await press(page, link(/To check/));
+    await page.waitForURL(/accounts=/);
+    await settle(page);
+  };
 
   const openBill = (supplier) => async (page) => {
     await press(page, (p) => main(p).getByRole("link", { name: supplier }).first());
@@ -1347,6 +1360,71 @@ export function moreShots({ go, app, base, settle, centre, label, cover }) {
         [link("Monthly costs"), link("Add a monthly cost")],
         two,
       ),
+      // Xero, on Oakmere with the practice switched on before it was seeded (scripts/local-app/README.md). "xero-connect"
+      // disconnects it, so take that one last and seed again afterwards.
+      shot(
+        "xero-connected",
+        "/finance/setup/accounts",
+        [row("How Xero splits the accounts"), button(/^Read now/)],
+        two,
+      ),
+      shot("xero-bank", "/finance/setup/accounts", [radio("Read from Xero")], {
+        ...two,
+        wide: true,
+        view: "first",
+      }),
+      shot(
+        "xero-send",
+        "/finance/setup/accounts",
+        [radio("Send as drafts"), css("input[type=date]:visible")],
+        { ...two, view: "first" },
+      ),
+      shot("xero-months", "/finance/import", [link(/To check/)], two),
+      shot("xero-compare", "/finance/import", [css("#figures-place"), tableRow(/^EBITDA/)], {
+        ...two,
+        wide: true,
+        run: async (page) => {
+          await openMonth(page);
+          await css("#figures-place")(page).selectOption({ label: "Oakmere Brasserie" });
+          await settle(page);
+        },
+      }),
+      shot(
+        "xero-match",
+        "/finance/import",
+        [
+          (page) =>
+            main(page)
+              .locator("select")
+              .filter({ has: page.locator("option:checked", { hasText: "Not matched" }) })
+              .first(),
+        ],
+        {
+          ...two,
+          wide: true,
+          run: openMonth,
+          view: "first",
+        },
+      ),
+      shot("xero-bills", "/finance/costs", [heading("Bills and Xero")], {
+        ...two,
+        wide: true,
+        view: "first",
+      }),
+      shot("xero-same", "/finance/costs", [css("fieldset:has(input[type=radio])")], {
+        ...two,
+        run: (page) => press(page, link(/^Wine and bar suppliers/)),
+      }),
+      shot("xero-connect", "/finance/setup/accounts", [button("Connect to Xero")], {
+        ...two,
+        localOnly: true,
+        run: async (page) => {
+          if (await button("Connect to Xero")(page).count()) return;
+          await press(page, button(/^Disconnect/));
+          await press(page, button("Yes, disconnect"));
+          await go(page, app("/finance/setup/accounts"));
+        },
+      }),
       shot(
         "finance-accounts",
         "/finance/import",

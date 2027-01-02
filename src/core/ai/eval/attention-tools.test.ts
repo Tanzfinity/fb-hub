@@ -210,6 +210,27 @@ type HkProperty = {
   priority_rooms: string[];
 };
 
+describe("what comes from a company's accounting software", () => {
+  it("is never passed on, and not counted either", async () => {
+    const { db } = dbWith(manager, [
+      row("accounts_sign_in", 1, "Sign in to Xero again for Oakmere Ltd", null, "x1"),
+      row("bill_in_accounts", 2, "3 bills need you in Xero", LOC_1, "x2"),
+      row("checklist_overdue", 1, "Walk-in fridge check", LOC_1, "c1"),
+    ]);
+    const rec = await runToolCall(
+      { scope: manager, db },
+      copilotRegistry(),
+      "action_centre_items",
+      {},
+      1,
+      () => "S1",
+    );
+    if (rec.result.status !== "ok") throw new Error(JSON.stringify(rec.result));
+    expect(rec.result.data).toMatchObject({ open_items: 1, urgent_items: 1 });
+    expect(JSON.stringify(rec.result)).not.toMatch(/xero|accounts_sign_in|bill_in_accounts/i);
+  });
+});
+
 describe("housekeeping_rooms", () => {
   it("counts rooms per property, by cleanliness, with occupied, out of order and priority rooms", async () => {
     const { rec } = await run(hotelManager, "housekeeping_rooms");

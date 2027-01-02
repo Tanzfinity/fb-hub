@@ -11,7 +11,7 @@ import organisations from "./fixtures/organisations.json" with { type: "json" };
 import profitAndLoss from "./fixtures/profit-and-loss.json" with { type: "json" };
 import taxRates from "./fixtures/tax-rates.json" with { type: "json" };
 import tracking from "./fixtures/tracking-categories.json" with { type: "json" };
-import type { AccountsProvider } from "./provider.ts";
+import type { AccountsProvider, Section, Split } from "./provider.ts";
 import type { There } from "./send.ts";
 import { NO_KEYS } from "./session.ts";
 import { createXero } from "./xero.ts";
@@ -227,10 +227,61 @@ function practiceSent(s: PracticeSent): There {
   };
 }
 
-/** signInPage: the address of the practice page in this app. known: what was sent before. */
+/**
+ * The organisation that an example business is joined to (private.demo_finance_xero). Its books are kept with that connection, because
+ * they have to fit that business: read again at night, they say what they said.
+ */
+export const EXAMPLE_ORG = "example";
+/** public.fin_link_practice_books(). Pence as text. */
+export type PracticeBooks = {
+  name: string;
+  split: Split;
+  accounts: { id: string; name: string; tax: string }[];
+  /** YYYY-MM: one amount for each account and option. A month that is not here has nothing in it. */
+  months: Record<
+    string,
+    { id: string; name: string; section: Section; option: string | null; pence: string }[]
+  >;
+  bank: { id: string; name: string; pence: string }[];
+  /** Bills that somebody typed there. */
+  bills: {
+    id: string;
+    supplier: string;
+    number: string | null;
+    bill_date: string;
+    due_date: string | null;
+    total: string;
+    vat: string;
+    accounts: string[];
+  }[];
+};
+const once = (s: There, i: number, all: There[]) => all.findIndex((x) => x.id === s.id) === i;
+const typedThere = (b: PracticeBooks["bills"][number]): There => ({
+  id: b.id,
+  credit: false,
+  currency: "GBP",
+  status: "approved",
+  contact: null,
+  supplier: b.supplier,
+  number: b.number,
+  billDate: b.bill_date,
+  dueDate: b.due_date,
+  total: BigInt(b.total),
+  vat: BigInt(b.vat),
+  owed: BigInt(b.total),
+  paid: BigInt(0),
+  credited: BigInt(0),
+  accounts: b.accounts,
+  text: [],
+  print: "practice",
+  payments: [],
+});
+
+/** signInPage: the address of the practice page in this app. known: what was sent before. books: those of EXAMPLE_ORG. */
 export function createMockXero(
   signInPage: string,
   known: () => Promise<PracticeSent[]> = async () => [],
+  books: () => Promise<PracticeBooks | null> = async () => null,
 ): AccountsProvider {
   const xero = createXero({
     transport: practiceTransport,
@@ -238,7 +289,13 @@ export function createMockXero(
     clientSecret: "practice",
     returnUrl: signInPage,
   });
-  const sent = async () => (await known()).map(practiceSent);
+  const own = async (org: string) => (org === EXAMPLE_ORG ? await books() : null);
+  // a bill of those books that was joined is known as well: then it is as it was read
+  const sent = async (org: string) =>
+    [
+      ...(await known()).map(practiceSent),
+      ...((await own(org))?.bills ?? []).map(typedThere),
+    ].filter(once);
   return {
     ...xero,
     key: "mock_xero",
@@ -248,11 +305,52 @@ export function createMockXero(
       return NO_KEYS;
     },
     renew: async () => NO_KEYS,
+    organisation: async (keys, org) => {
+      if (org !== EXAMPLE_ORG) return xero.organisation(keys, org);
+      const b = await own(org);
+      return b && { id: org, name: b.name, currency: "GBP", lockedTo: null };
+    },
+    splits: async (keys, org, archived) =>
+      org === EXAMPLE_ORG
+        ? [(await own(org))?.split].filter((s) => s !== undefined)
+        : xero.splits(keys, org, archived),
+    profitAndLoss: async (keys, org, month, split) => {
+      if (org !== EXAMPLE_ORG) return xero.profitAndLoss(keys, org, month, split);
+      const rows = ((await own(org))?.months[month] ?? []).map((r) => ({
+        ...r,
+        pence: BigInt(r.pence),
+      }));
+      if (split) return rows;
+      const whole = new Map<string, (typeof rows)[number]>();
+      for (const r of rows)
+        whole.set(r.id, {
+          ...r,
+          option: null,
+          pence: r.pence + (whole.get(r.id)?.pence ?? BigInt(0)),
+        });
+      return [...whole.values()];
+    },
+    bankBalances: async (keys, org, day) =>
+      org === EXAMPLE_ORG
+        ? ((await own(org))?.bank ?? []).map((a) => ({ ...a, pence: BigInt(a.pence) }))
+        : xero.bankBalances(keys, org, day),
+    sendFacts: async (keys, org) => {
+      if (org !== EXAMPLE_ORG) return xero.sendFacts(keys, org);
+      return {
+        ...(await xero.sendFacts(keys, FIRST)),
+        lockedTo: null,
+        accounts: ((await own(org))?.accounts ?? []).map((a) => ({
+          ...a,
+          code: null,
+          active: true,
+        })),
+      };
+    },
     near: async (keys, org, q) =>
       [
-        ...(await xero.near(keys, org, q)),
-        ...(await sent()).filter((s) => s.credit === q.credit),
-      ].filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i),
+        ...(org === EXAMPLE_ORG ? [] : await xero.near(keys, org, q)),
+        ...(await sent(org)).filter((s) => s.credit === q.credit),
+      ].filter(once),
     sendDraft: async (_keys, _org, d) => ({
       ...practiceSent({
         id: crypto.randomUUID(),
@@ -272,13 +370,13 @@ export function createMockXero(
     }),
     attach: async () => {},
     one: async (keys, org, { id, credit }) =>
-      (await sent()).find((s) => s.id === id) ??
+      (await sent(org)).find((s) => s.id === id) ??
       // one of its own bills
-      (await xero.one(keys, org, { id, credit })),
-    removeDraft: async (_keys, _org, { id }) => {
-      const s = (await sent()).find((x) => x.id === id);
+      (org === EXAMPLE_ORG ? null : await xero.one(keys, org, { id, credit })),
+    removeDraft: async (_keys, org, { id }) => {
+      const s = (await sent(org)).find((x) => x.id === id);
       return s ? { ...s, status: s.status === "draft" ? "deleted" : s.status } : null;
     },
-    sent: async () => sent(),
+    sent: async (_keys, org) => sent(org),
   };
 }

@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 
+## Finance Part 5: the example, the guides and the go-live list for Xero (02/01/2027, **not live**)
+
+- **Example month:** `docs/FINANCE_EXAMPLE_MONTH.md` has the same month in a practice Xero, worked out by hand: what matches, what differs and why, the bank, and a bill that is sent and paid. `fin_example_xero_test.sql` must give the same pounds.
+- **Oakmere** gets a practice Xero when it is built with the practice switched on: three months in use, one to look at, bank balances, and a bill in each state. With the practice off it has none. Its other Finance figures stay, except: stock is no longer marked as an estimate in the three months, the balances are read instead of typed, and one bill is paid in the practice Xero, so it is no longer owed. Nothing was rebuilt.
+- **Help:** "Connect Xero", "Check your figures against Xero" and "Bills in Xero", and how the cash flow reads bank balances.
+- **Not for AI:** the Manager Assistant no longer hears "Sign in to Xero again" or how many bills need somebody in Xero. People still see both in My work.
+- **Documents:** one go-live list with the undo of each step (ACTIVATION.md §9), what to do after an incident (SECURITY.md §1bh), and draft wording for a solicitor (`docs/legal/xero-wording-draft.md`). The public legal pages are unchanged.
+- Migration `20270211100050`. Rollback: `docs/rollback/2027-02-11-demo-finance-xero.sql`. Xero itself has not been tried.
+
 ## Finance Part 5: approved bills go to Xero as drafts, and what happens there comes back (02/01/2027, **not live**)
 
 - **Settings → Xero → Send approved bills to Xero**, for each company, from a day that a person chooses. Off at first. A bill goes once it is approved, as a **draft**; Taventra Hub never approves or pays anything in Xero. It can't be on while the bills of that company are entered in Xero.
@@ -13,6 +22,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - **A payment recorded in Xero** becomes one payment here, "Recorded in Xero", also in parts. One that was marked as paid here already counts once: "Paid here and in Xero". Removed there, it is taken back here with that reason. "Mark as paid" asks "Is it recorded in Xero as well?" for a bill that is there.
 - **Where the two disagree** both sides are shown and a person puts one right or says "I have looked at it". A bill voided here takes its draft in Xero away, but never one that was approved, paid or changed there.
 - After disconnecting, the bill, the list to pay and the cash flow say since when nobody reads these bills.
+- **After an independent review:** credit notes are asked for in the way Xero documents, and one bill there that can't be read no longer stops the others. A bill in another currency is never joined or counted as pounds. After connecting another organisation, a bill that may be at the first one waits for a person. With hundreds of bills the last 150 calls of Xero's day are kept for the night, and the list says that it can take a few days. `scripts/db-local/xero-walk.mjs` tries all of this against a Xero that loses answers.
 - Migration `20270211100040`. Rollback: `docs/rollback/2027-02-11-fin-link-sends.sql`. Xero itself has not been tried.
 
 ## Finance Part 5: match the accounts and check the figures from Xero (02/01/2027, **not live**)

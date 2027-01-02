@@ -262,3 +262,94 @@ The credit note is not taken off again: the 2 kg that did not come were never in
 | **Still owed**, bill 4907, due 09/01/2027 | **65.00** |
 
 In the cash flow of January there are the 65.00 of bill 4907, and 144.00 expected for the third delivery 30 days after it came. 09/01 and 16/01/2027 are Saturdays, and money that goes out counts on the working day before: **65.00 on Friday 08/01** and **144.00 on Friday 15/01**.
+
+## The same month in a practice Xero
+
+Fernhill Hotels keeps its books in a practice Xero, which is made up like the hotel. It divides its accounts there by property. Worked out here first, by hand, with margins to one decimal place as Taventra Hub shows them; `supabase/tests/fin_example_xero_test.sql` and `src/modules/finance/example-xero.test.ts` must come to exactly these pounds.
+
+Three things are different there, and one thing stands somewhere else:
+
+- a food bill of **212.40** for the Kitchen that nobody entered in Taventra Hub
+- a repair at the House that became **40.00** cheaper after a credit note
+- "Bank revaluations", a gain of **12.10** on a supplier paid in euros
+- the software of the House, 620.00, has no property there. It is **not split**
+
+### What Xero says about November 2026
+
+| Account in Xero | House | Kitchen | Not split | Matches in Taventra Hub |
+|---|---:|---:|---:|---|
+| Room sales | 88,200.00 | | | Room sales |
+| Restaurant and bar sales | 46,515.00 | 59,400.00 | | Food and drink sales |
+| Function sales | 6,400.00 | | | Event sales |
+| Food purchases | −11,240.35 | 14,850.00 + 212.40 = −15,062.40 | | Food bought |
+| Drinks purchases | −3,105.90 | −4,455.00 | | Drinks bought |
+| Wages and salaries | −43,940.00 | −23,660.00 | | Wages |
+| Employer National Insurance and pension | −5,877.30 | −3,164.70 | | Employer costs |
+| Linen hire | −2,960.00 | | | Laundry |
+| Guest supplies | −1,260.00 | | | Guest supplies |
+| Agents' commission | −9,702.00 | | | Booking commissions |
+| Merchant fees | −1,980.45 | −712.80 | | Card fees |
+| Light and heat | −5,480.20 | −1,690.00 | | Energy |
+| Advertising | −1,900.00 | −310.00 | | Marketing |
+| Subscriptions | | | −620.00 | Software |
+| Contract cleaning | −840.00 | | | Cleaning |
+| Repairs and maintenance | 1,315.40 − 40.00 = −1,275.40 | | | Repairs |
+| Accountancy | | | −2,400.00 | Accountant |
+| Bank revaluations | | | 12.10 | **Nothing yet** |
+| Rent | −9,500.00 | −5,200.00 | | Rent |
+| Rates | −3,250.00 | −1,480.00 | | Business rates |
+| Insurance | −980.00 | −410.00 | | Insurance |
+| Depreciation | | | −6,250.00 | Depreciation |
+| Bank interest | | | −1,875.50 | Interest |
+| Corporation tax | | | −4,000.00 | Company tax |
+| **Net profit** | **37,823.40** | **3,255.10** | **−15,133.40** | **25,945.10** in all |
+
+### Beside Taventra Hub
+
+| | Taventra Hub | Xero | Difference | Why |
+|---|---:|---:|---:|---|
+| **House**, EBITDA | 37,163.40 | 37,823.40 | 660.00 | 620.00 is not split there, and the repair costs 40.00 less |
+| as a margin of 141,115.00 | 26.3% | 26.8% | | |
+| **Kitchen**, EBITDA | 3,467.50 | 3,255.10 | −212.40 | the food bill |
+| as a margin of 59,400.00 | 5.8% | 5.5% | | |
+| **Net profit**, all of it | 26,105.40 | 25,945.10 | −160.30 | 40.00 + 12.10 − 212.40 |
+
+The EBITDA of what is not split has no amount yet: "Bank revaluations" could belong in it or below it.
+
+### After "Use these figures"
+
+The manager matches "Bank revaluations" with Other shared costs, where a gain makes the costs less.
+
+| | House | Kitchen | Not split | Whole business |
+|---|---:|---:|---:|---:|
+| Sales | 141,115.00 | 59,400.00 | | 200,515.00 |
+| **EBITDA** | 37,823.40 | 3,255.10 | −620.00 − 2,400.00 + 12.10 = −3,007.90 | **38,070.60** |
+| as a margin | 26.8% | 5.5% | | **19.0%** |
+| Depreciation, interest and tax | | | −12,125.50 | −12,125.50 |
+| **Net profit** | | | | **25,945.10** |
+
+Nothing is counted twice: what Taventra Hub had for the month itself no longer counts. Before, EBITDA was 38,230.90 or 19.1%.
+
+### The bank
+
+On Tuesday 01/12/2026 the bank balances of the evening before are read.
+
+| Account in Xero | £ |
+|---|---:|
+| Current account | 62,410.75 |
+| Savings account | 15,000.00 |
+| **In the bank at the end of 30/11** | **77,410.75** |
+
+### A bill that is sent and paid
+
+The laundry bill 733 of Northgate Linen for the House: 230.00 and 46.00 VAT, together **276.00**, dated 01/12 and due 18/12.
+
+| Day | In Xero | In Taventra Hub | Owed |
+|---|---|---|---:|
+| Wed 02/12 | Nothing | Approved, and sent | 276.00 |
+| Wed 02/12 | A draft of 276.00 | "Draft in Xero" | 276.00 |
+| Thu 03/12 | Somebody approves it there | "Approved in Xero" | 276.00 |
+| Fri 04/12 | It is paid there from the current account | One payment of 276.00 on 04/12, marked as from Xero | **0.00** |
+| Sat 05/12 | Nothing new | Read again: still one payment | 0.00 |
+
+On the evening of 04/12 the current account has 62,410.75 − 276.00 = 62,134.75, so the bank has **77,134.75**. Until the payment the cash flow expects 276.00 to go out on 18/12; after it, nothing.

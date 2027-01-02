@@ -11694,7 +11694,10 @@
       "send-event-proposals-and-contracts": "set-up, setup",
       "spa-treatments-and-bookings": "spa set-up, setup",
       "housekeeping-and-lost-property": "rooms set-up, setup",
-      "how-long-records-are-kept": "HR set-up, setup"
+      "how-long-records-are-kept": "HR set-up, setup",
+      "connect-xero": "accounting software, accounts package, disconnect, finance set-up, setup",
+      "check-your-figures-against-xero": "compare, match accounts, EBITDA, reconcile",
+      "bills-in-xero": "send bills, drafts, invoices, paid in Xero"
     },
     "sections": {
       "gettingStarted": {
@@ -13813,6 +13816,11 @@
             "title": "Type a new balance every week",
             "body": "Select <b>Enter a new balance</b>. The page then lists what was due before it and asks whether it is in your balance: answer <b>Yes</b> or <b>No</b>. Until you say yes, a payment stays in this week. Money in is counted only when you say no, so the forecast stays careful. When the balance is more than a week old, the page reminds you."
           },
+          "xero": {
+            "title": "Or read it from Xero",
+            "body": "With Xero connected, open <b>Settings</b> and <b>Xero</b> in Finance. Choose <b>Read from Xero</b> <m>1</m> under <b>Where does the cash flow get this company’s bank balances?</b> Each night it takes the balance at the end of the day. This is what your books in Xero say, and it can differ from the bank until everything is entered there. Credit cards are left out. If you typed an account in before, say once which one it is in Xero, so that its money doesn’t count twice. A balance you type yourself wins for its day.",
+            "alt": "Where the bank balances come from, with Read from Xero highlighted."
+          },
           "held": {
             "title": "See what you hold for others",
             "body": "Choose <b>Money held</b>. It shows deposits, vouchers and tips at the start and the end of a month, and what was received, used, given back, ran out or was kept. Deposits for events come from <b>Events</b> and vouchers from <b>Spa</b>. Type the rest under <b>Write down what you hold</b>; £0 means none. A voucher sold before the price was asked counts with the value that is left, an estimate, until somebody records the price under <b>Spa vouchers</b>. When a booking is cancelled, its deposit stays held until somebody records on the invoice that it was given back or kept. Vouchers that ran out, deposits you kept and treatments the guest didn’t come to are listed and never counted as a sale: your accountant decides how they, and the VAT on them, are treated. The cash flow holds back the same money today. With more than one company, a voucher that is good at every property is held back in the cash flow of each."
@@ -14083,9 +14091,135 @@
             "title": "Correct a month later",
             "body": "Upload a new file for the same month and it replaces the earlier one, which stays on the list. Uploading the same file twice changes nothing. A closed month can't be replaced. To go back to Taventra Hub's own records, open the month under <b>Accounts uploaded</b> and choose <b>Take these accounts away</b>."
           },
+          "xero": {
+            "title": "If you use Xero",
+            "body": "Connect it, and you don’t need a file: Taventra Hub reads each month, and you check it on the same page."
+          },
           "pay": {
             "title": "Who can upload accounts",
             "body": "Accounts usually hold wages, so only someone who manages Finance and can see pay, with two-step sign-in, can upload or match them. Other people in Finance see that accounts were uploaded, but not the pay, the accounts that aren't matched or the profit."
+          }
+        }
+      },
+      "connect-xero": {
+        "title": "Connect Xero",
+        "summary": "Let Taventra Hub read your accounts from Xero each night, say how Xero splits them between your properties, and disconnect when you want.",
+        "steps": {
+          "who": {
+            "title": "Who can connect",
+            "body": "You need to manage Finance and integrations for the whole business. In your own business you also need two-step sign-in. In Xero you need a sign-in that can see the profit and loss. Xero must work in pounds."
+          },
+          "connect": {
+            "title": "Sign in on Xero’s own page",
+            "body": "Open <b>Finance</b>, then <b>Settings</b> and <b>Xero</b>. Each company has its own card. Select <b>Connect to Xero</b> <m>1</m>. You sign in with Xero, and Taventra Hub never sees your password. In a demo you reach a practice page instead, with made-up companies.",
+            "alt": "A company that is not connected yet, with Connect to Xero highlighted."
+          },
+          "choose": {
+            "title": "Choose the right organisation",
+            "body": "If your sign-in opens more than one, choose the one of this company and select <b>Connect this one</b>. Check the name: the wrong one would bring in another company’s accounts."
+          },
+          "split": {
+            "title": "Say how Xero splits the accounts",
+            "body": "Select <b>Change</b> <m>1</m>. Choose <b>By property</b> if Xero has a tracking category with a part for each property, and say which part is which property. Otherwise choose <b>Everything at one property</b> or <b>The whole company</b>. Costs without a property stay with the whole company. Then select <b>Read now</b> <m>2</m>, or wait for the night.",
+            "alt": "The card of a connected company, with the way the accounts are split and Read now highlighted."
+          },
+          "next": {
+            "title": "Nothing counts yet",
+            "body": "Taventra Hub reads the last 14 months each night. Your profit and loss only changes when somebody looks at a month and uses its figures."
+          },
+          "never": {
+            "title": "What Taventra Hub never does",
+            "body": "It never approves, pays or changes a bill in Xero, and it never moves money. It adds something in Xero only if you switch on sending bills, and then only as drafts. What comes from Xero is not given to the Manager Assistant. The figures are estimates for managing your business, not statutory accounts."
+          },
+          "again": {
+            "title": "If it stops working",
+            "body": "The card says <b>Sign in again</b>. Until somebody does, nothing new is read. The figures you already use stay as they are."
+          },
+          "off": {
+            "title": "Disconnect",
+            "body": "Select <b>Disconnect</b>, then <b>Yes, disconnect</b>. Taventra Hub deletes its key, the months it had only read and the bills it read from Xero. Months you already use stay in your profit and loss until you remove them under <b>Accounts</b>. Bills that were sent stay in Xero. From then on, type bank balances and bills in yourself. To pause every connection without signing in again later, select <b>Switch off</b>."
+          }
+        }
+      },
+      "check-your-figures-against-xero": {
+        "title": "Check your figures against Xero",
+        "summary": "See one month in Taventra Hub and in Xero side by side, find out why they differ, and use the figures from Xero if you want.",
+        "steps": {
+          "who": {
+            "title": "Who can look",
+            "body": "Accounts can hold wages. So you need to manage Finance, see pay and look after the whole business."
+          },
+          "months": {
+            "title": "Open a month",
+            "body": "Open <b>Finance</b>, then <b>Settings</b> and <b>Accounts</b>. The box of each company lists the months that wait for you. <b>To check</b> <m>1</m> means that Xero has new figures and nothing counts yet. <b>Missing</b> means that Xero has no accounts for that month; it is never shown as £0.",
+            "alt": "The months read from Xero, with the month to check highlighted."
+          },
+          "compare": {
+            "title": "Look at the differences",
+            "body": "Choose a property <m>1</m>. Each line shows Taventra Hub, Xero and the difference. A line that differs says the likely reason, such as a bill that is missing here. EBITDA is the profit before interest, tax and the wear of what you own <m>2</m>; the margin is how much of each £100 of sales it is.",
+            "alt": "One month side by side, with the property and EBITDA highlighted."
+          },
+          "adds": {
+            "title": "See that it adds up",
+            "body": "Under <b>Does it add up?</b> the properties and what isn’t split make the net profit in Xero. If they don’t, the month can’t be used, and the page says by how much it is out."
+          },
+          "match": {
+            "title": "Match what is new",
+            "body": "An account that Taventra Hub doesn’t know is listed under <b>Not matched</b> <m>1</m>. Choose the line it belongs to. It counts in the net profit either way, but the month can’t be closed while one is open. Taventra Hub remembers your answers.",
+            "alt": "The accounts of a month, with the one that is not matched highlighted."
+          },
+          "use": {
+            "title": "Use them, or not",
+            "body": "Select <b>Use these figures</b> and the month takes the accounts from Xero instead of what was entered here. Takings, bills and hours are kept, but don’t count in that month. If you only wanted to compare, select <b>Not now</b>."
+          },
+          "closed": {
+            "title": "A closed month never changes by itself",
+            "body": "If Xero changes after you closed a month, the page says how much it is different, and nothing here moves. To use the new figures, select <b>Open the month again</b> first."
+          },
+          "careful": {
+            "title": "What the figures are",
+            "body": "They are estimates for managing your business, not statutory accounts. Ask your accountant when you don’t know why an amount differs. Taventra Hub changes nothing in Xero: correct it there, and it is read the next night."
+          }
+        }
+      },
+      "bills-in-xero": {
+        "title": "Bills in Xero",
+        "summary": "Send approved bills to Xero as drafts, see whether they are approved and paid there, and answer the questions that come up.",
+        "steps": {
+          "on": {
+            "title": "Switch it on",
+            "body": "Somebody who manages Finance and integrations opens <b>Finance</b>, <b>Settings</b> and <b>Xero</b>. Under <b>Send approved bills to Xero</b>, choose <b>Send as drafts</b> <m>1</m> and the first day <m>2</m>. Choose a day after the last bill that is already in Xero. You may have to sign in to Xero again, because adding bills is a permission of its own.",
+            "alt": "The choice to send bills as drafts and the day it starts, highlighted."
+          },
+          "goes": {
+            "title": "When a bill goes",
+            "body": "A bill goes within about 15 minutes of being approved, with its photos. If your business doesn’t approve bills, open the bill and select <b>Send to Xero</b>, or tick several under <b>Bills and Xero</b>. Hundreds at once can take a few days. Wages never go by themselves."
+          },
+          "list": {
+            "title": "See where each bill is",
+            "body": "Open <b>Finance</b>, then <b>Cash and bills</b> and <b>Bills</b>. <b>Bills and Xero</b> <m>1</m> shows what is a draft, approved or paid in Xero, and what needs you.",
+            "alt": "The bills that went to Xero, with the list highlighted."
+          },
+          "ask": {
+            "title": "Answer a question",
+            "body": "Xero may already have a bill like this one. The page shows it: choose <b>Yes, it is this one</b> or <b>No, it is another bill</b> <m>1</m>. Then the bill is never there twice. Other questions are about VAT or the account, and most answers are remembered.",
+            "alt": "A bill that needs an answer, with the answers highlighted."
+          },
+          "paid": {
+            "title": "When it is paid",
+            "body": "Somebody approves and pays the bill in Xero. The next night the payment shows here as <b>Recorded in Xero</b>, and the bill is no longer to pay. If you had marked it as paid here already, it counts once."
+          },
+          "differs": {
+            "title": "If the two don’t agree",
+            "body": "The bill says what is different here and in Xero. Put right the one that is wrong, or select <b>I have looked at it</b>. If you void a bill here, its draft in Xero is deleted. One that was approved or changed there stays, and the page tells you."
+          },
+          "there": {
+            "title": "If you type your bills in Xero",
+            "body": "Then nothing is sent. Choose <b>In Xero</b> under <b>Where do you enter this company’s bills?</b> and the day it starts. The cash flow reads the unpaid ones, and from that day nobody can type this company’s bills here, so that none counts twice."
+          },
+          "never": {
+            "title": "What Taventra Hub never does",
+            "body": "It never approves, pays or changes a bill in Xero. Bills that were sent stay in Xero when you switch this off or disconnect. After you disconnect, nobody reads them any more, so look in Xero whether they are paid."
           }
         }
       },
@@ -14708,6 +14842,10 @@
           "cost": {
             "title": "What it does to your profit",
             "body": "A delivery counts once: at the price in Stock until its bill is in, then at the price on the bill. What did not arrive is no cost while you ask for a credit. If you don’t ask for it, it counts. A bill that comes after its month is closed changes nothing in that month: the difference counts in the month of the bill. Ask your accountant whether this fits your accounts."
+          },
+          "xero": {
+            "title": "When the bill is in Xero",
+            "body": "The page of a bill that was sent to Xero starts with <b>This bill in Xero</b>: whether it is a draft, approved or paid there, or needs your answer."
           },
           "paper": {
             "title": "Keep the bill",
