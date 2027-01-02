@@ -3,7 +3,7 @@ import {
   daysToAsk,
   missingByProperty,
   unanswered,
-  usesAccounts,
+  isWholeAccounts,
   withBudgeted,
   type MissingLine,
 } from "./missing";
@@ -36,7 +36,7 @@ export function monthGaps(
   month: string,
 ) {
   // With accounts of the whole business the properties' own figures are not added, so nothing is asked of them.
-  const whole = setup.whole_business && usesAccounts(rows, null);
+  const whole = setup.whole_business && isWholeAccounts(rows);
   const properties = whole ? [] : locationsIn(setup, month);
   const asked = whole ? rows.filter((r) => r.location_id === null) : rows;
   const missing: Map<string | null, MissingLine[]> = missingByProperty(asked, (place, line) =>

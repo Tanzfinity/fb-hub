@@ -108,7 +108,7 @@ const COSTS: Rule[] = [
   [/\binterest\b.*\b(received|receivable|income)\b/i, "interest_received"],
   [/\binterest\b/i, "interest_paid"],
   [
-    /\b(gas|electric|electricity|heat|water|energy|utilities)\b(?!.*(repair|service))|\blight and heat/i,
+    /\b(gas|electric|electricity|heat|water|energy|utilities)\b(?!.*(repair|service))|\blight and heat|\blight, power/i,
     "energy",
   ],
   [/\bcleaning\b/i, "cleaning"],
