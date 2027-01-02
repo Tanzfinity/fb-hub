@@ -11,7 +11,7 @@
 // The switches are in the database (private.fin_link_off): integrations_enabled, the provider, the practice switch, Finance,
 // the business's own. All are off until the owner switches them on (docs/ACTIVATION.md §9).
 //
-// Not verified under Deno or on Supabase: this repository has no Deno toolchain. Check the bundle with
+// Type-checked and run under Deno 2.9.10 against the practice Xero (02/01/2027), never on Supabase. Check the bundle with
 // `supabase functions serve` before a deployment, since it imports files outside supabase/functions.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { handleAccounts, type Rpc } from "../_shared/fin-accounts/handler.ts";
@@ -59,9 +59,9 @@ Deno.serve(async (req) => {
         ...options,
         global: { headers: { Authorization: `Bearer ${token}` } },
       });
-      return (name, args) => mine.rpc(name, args);
+      return async (name, args) => await mine.rpc(name, args);
     },
-    asService: (): Rpc => (name, args) => service.rpc(name, args),
+    asService: (): Rpc => async (name, args) => await service.rpc(name, args),
     xero: id && secret ? { clientId: id, clientSecret: secret } : null,
     siteUrl: Deno.env.get("SITE_URL") ?? null,
     transport: async ({ url, signal, ...init }) => {
