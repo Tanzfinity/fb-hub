@@ -118,7 +118,7 @@ All notable changes to this project are documented here. Dates are DD/MM/YYYY.
 - Migration `20270211100010`. Rollback: `docs/rollback/2027-02-11-fin-links.sql`.
 - Tests: `hr_partner_send_test.sql` no longer fails when a random id holds the digits of an amount.
 
-## Cash flow: a delivery without a bill is still to pay (02/01/2027; not live)
+## Cash flow: a delivery without a bill is still to pay (02/01/2027; live the same day)
 
 - **Cash flow:** a Stock delivery with no bill left the forecast on the day after its supplier days were over, so the bank looked fuller than it is. It now stays, "Delivered, no bill yet. Was due 19/01/2027", and counts today, until its bill is typed in or for the 90 days that Bills lists it.
 - Only where Stock counts the purchases and payments are recorded. A delivery that was due before the first month of recorded payments is taken as paid, as a bill of then is. A business that doesn't record payments sees no change.
