@@ -30,7 +30,7 @@ export function scopesFor(o: LinkOptions): string[] {
     "offline_access",
     "accounting.settings.read",
     "accounting.reports.profitandloss.read",
-    ...(o.reads_bank ? ["accounting.reports.balancesheet.read"] : []),
+    ...(o.reads_bank ? ["accounting.reports.banksummary.read"] : []),
     ...(o.bills_in === "provider" && !o.can_send
       ? ["accounting.invoices.read", "accounting.contacts.read"]
       : []),
@@ -77,6 +77,26 @@ export type AccountAmount = {
   option: string | null;
 };
 
+/** pence null: it gave no balance. That is not nought. */
+export type BankBalance = { id: string; name: string; pence: bigint | null };
+export type Bill = {
+  id: string;
+  supplier: string;
+  number: string | null;
+  /** YYYY-MM-DD, as the others. */
+  billDate: string;
+  dueDate: string | null;
+  /** With VAT. What is owed is less than the total by what is paid and by what a credit note took off. */
+  total: bigint;
+  vat: bigint;
+  owed: bigint;
+  paid: bigint;
+  /** Without VAT. */
+  lines: { account: string; pence: bigint }[];
+  /** Those that have a day. What is missing to `paid` has none. */
+  payments: { on: string; pence: bigint }[];
+};
+
 export type ProviderDeps = {
   transport: Transport;
   clientId: string;
@@ -104,7 +124,19 @@ export interface AccountsProvider {
   profitAndLoss(keys: Keys, org: string, month: string, split?: Split): Promise<AccountAmount[]>;
   /** Ends this organisation only: another company may have come in with the same sign-in. */
   disconnect(keys: Keys, org: string): Promise<void>;
-  // Stage 5B adds bankBalances and bills, 5C findBill and sendBill; each joins BUILT when it works.
+  /** At the end of this day, in the books there: every bank account in use. Credit cards are not money in the bank. */
+  bankBalances(keys: Keys, org: string, day: string): Promise<BankBalance[]>;
+  /**
+   * Bills of this day and later that are approved and not paid, and those dated from paidFrom that are. skipped: how many
+   * could not be used (no date, not in pounds). Credit notes are not in it.
+   */
+  bills(
+    keys: Keys,
+    org: string,
+    from: string,
+    paidFrom: string,
+  ): Promise<{ bills: Bill[]; skipped: number }>;
+  // Stage 5C adds findBill and sendBill; each joins BUILT when it works.
 }
 
 /** What the accounts add up to, as the software itself counts it. */

@@ -1,0 +1,56 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "answer": {
+    "Status": "OK",
+    "Accounts": [
+      {
+        "AccountID": "77777777-0000-4000-8000-000000000001",
+        "Name": "Business current account",
+        "Status": "ACTIVE",
+        "Type": "BANK",
+        "TaxType": "NONE",
+        "Class": "ASSET",
+        "EnablePaymentsToAccount": false,
+        "BankAccountNumber": "00000000000000",
+        "BankAccountType": "BANK",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "AccountID": "77777777-0000-4000-8000-000000000002",
+        "Name": "Savings account",
+        "Status": "ACTIVE",
+        "Type": "BANK",
+        "TaxType": "NONE",
+        "Class": "ASSET",
+        "EnablePaymentsToAccount": false,
+        "BankAccountNumber": "00000000000000",
+        "BankAccountType": "BANK",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "AccountID": "77777777-0000-4000-8000-000000000003",
+        "Name": "Company card",
+        "Status": "ACTIVE",
+        "Type": "BANK",
+        "TaxType": "NONE",
+        "Class": "ASSET",
+        "EnablePaymentsToAccount": false,
+        "BankAccountNumber": "00000000000000",
+        "BankAccountType": "CREDITCARD",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "AccountID": "77777777-0000-4000-8000-000000000004",
+        "Name": "Old account",
+        "Status": "ARCHIVED",
+        "Type": "BANK",
+        "TaxType": "NONE",
+        "Class": "ASSET",
+        "EnablePaymentsToAccount": false,
+        "BankAccountNumber": "00000000000000",
+        "BankAccountType": "BANK",
+        "CurrencyCode": "GBP"
+      }
+    ]
+  }
+}

@@ -1,0 +1,398 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up.",
+  "writtenFor": "2027-01-04",
+  "answer": {
+    "Status": "OK",
+    "Invoices": [
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000001",
+        "InvoiceNumber": "PG-118",
+        "Reference": "",
+        "Payments": [],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 812.4,
+        "AmountPaid": 0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000001",
+          "Name": "Practice Greengrocer"
+        },
+        "DateString": "2026-12-22T00:00:00",
+        "Date": "/Date(1797897600000+0000)/",
+        "DueDateString": "2027-01-14T00:00:00",
+        "DueDate": "/Date(1799884800000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 812.4,
+            "TaxType": "ZERORATEDINPUT",
+            "TaxAmount": 0,
+            "LineAmount": 812.4,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000004",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000010"
+          }
+        ],
+        "SubTotal": 812.4,
+        "TotalTax": 0,
+        "Total": 812.4,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000002",
+        "InvoiceNumber": "1042",
+        "Reference": "",
+        "Payments": [
+          {
+            "PaymentID": "99999999-0000-4000-8000-000000000020",
+            "Date": "/Date(1798588800000+0000)/",
+            "Amount": 400.0,
+            "CurrencyRate": 1.0
+          }
+        ],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 860.0,
+        "AmountPaid": 400.0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000002",
+          "Name": "Practice Butcher"
+        },
+        "DateString": "2026-12-18T00:00:00",
+        "Date": "/Date(1797552000000+0000)/",
+        "DueDateString": "2027-01-11T00:00:00",
+        "DueDate": "/Date(1799625600000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 1260.0,
+            "TaxType": "ZERORATEDINPUT",
+            "TaxAmount": 0,
+            "LineAmount": 1260.0,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000004",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000020"
+          }
+        ],
+        "SubTotal": 1260.0,
+        "TotalTax": 0,
+        "Total": 1260.0,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000003",
+        "InvoiceNumber": "C-77",
+        "Reference": "",
+        "Payments": [],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 408.0,
+        "AmountPaid": 0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000003",
+          "Name": "Practice Cleaning Ltd"
+        },
+        "DateString": "2026-12-31T00:00:00",
+        "Date": "/Date(1798675200000+0000)/",
+        "DueDateString": "2027-01-22T00:00:00",
+        "DueDate": "/Date(1800576000000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 340.0,
+            "TaxType": "INPUT2",
+            "TaxAmount": 68.0,
+            "LineAmount": 340.0,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000007",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000030"
+          }
+        ],
+        "SubTotal": 340.0,
+        "TotalTax": 68.0,
+        "Total": 408.0,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000004",
+        "InvoiceNumber": "W-9031",
+        "Reference": "",
+        "Payments": [],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 786.6,
+        "AmountPaid": 0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000004",
+          "Name": "Practice Wines"
+        },
+        "DateString": "2026-12-12T00:00:00",
+        "Date": "/Date(1797033600000+0000)/",
+        "DueDateString": "2026-12-29T00:00:00",
+        "DueDate": "/Date(1798502400000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 655.5,
+            "TaxType": "INPUT2",
+            "TaxAmount": 131.1,
+            "LineAmount": 655.5,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000004",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000040"
+          }
+        ],
+        "SubTotal": 655.5,
+        "TotalTax": 131.1,
+        "Total": 786.6,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000005",
+        "InvoiceNumber": "PB-12",
+        "Reference": "",
+        "Payments": [],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 2100.0,
+        "AmountPaid": 0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000005",
+          "Name": "Practice Payroll Bureau"
+        },
+        "DateString": "2026-12-28T00:00:00",
+        "Date": "/Date(1798416000000+0000)/",
+        "DueDateString": "2027-01-15T00:00:00",
+        "DueDate": "/Date(1799971200000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 2100.0,
+            "TaxType": "ZERORATEDINPUT",
+            "TaxAmount": 0,
+            "LineAmount": 2100.0,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000006",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000050"
+          }
+        ],
+        "SubTotal": 2100.0,
+        "TotalTax": 0,
+        "Total": 2100.0,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000006",
+        "InvoiceNumber": "R-310",
+        "Reference": "",
+        "Payments": [],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 576.0,
+        "AmountPaid": 0,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000006",
+          "Name": "Practice Kitchen Repairs"
+        },
+        "DateString": "2026-12-29T00:00:00",
+        "Date": "/Date(1798502400000+0000)/",
+        "DueDateString": "2027-01-28T00:00:00",
+        "DueDate": "/Date(1801094400000+0000)/",
+        "Status": "AUTHORISED",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 480.0,
+            "TaxType": "INPUT2",
+            "TaxAmount": 96.0,
+            "LineAmount": 480.0,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000099",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000060"
+          }
+        ],
+        "SubTotal": 480.0,
+        "TotalTax": 96.0,
+        "Total": 576.0,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000007",
+        "InvoiceNumber": "PG-109",
+        "Reference": "",
+        "Payments": [
+          {
+            "PaymentID": "99999999-0000-4000-8000-000000000070",
+            "Date": "/Date(1798588800000+0000)/",
+            "Amount": 731.15,
+            "CurrencyRate": 1.0
+          }
+        ],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 0.0,
+        "AmountPaid": 731.15,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000007",
+          "Name": "Practice Greengrocer"
+        },
+        "DateString": "2026-12-08T00:00:00",
+        "Date": "/Date(1796688000000+0000)/",
+        "DueDateString": "2026-12-30T00:00:00",
+        "DueDate": "/Date(1798588800000+0000)/",
+        "Status": "PAID",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 731.15,
+            "TaxType": "ZERORATEDINPUT",
+            "TaxAmount": 0,
+            "LineAmount": 731.15,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000004",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000070"
+          }
+        ],
+        "SubTotal": 731.15,
+        "TotalTax": 0,
+        "Total": 731.15,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      },
+      {
+        "Type": "ACCPAY",
+        "InvoiceID": "88888888-0000-4000-8000-000000000008",
+        "InvoiceNumber": "C-71",
+        "Reference": "",
+        "Payments": [
+          {
+            "PaymentID": "99999999-0000-4000-8000-000000000080",
+            "Date": "/Date(1797811200000+0000)/",
+            "Amount": 408.66,
+            "CurrencyRate": 1.0
+          }
+        ],
+        "CreditNotes": [],
+        "Prepayments": [],
+        "Overpayments": [],
+        "AmountDue": 0.0,
+        "AmountPaid": 408.66,
+        "AmountCredited": 0,
+        "CurrencyRate": 1.0,
+        "IsDiscounted": false,
+        "HasAttachments": false,
+        "HasErrors": false,
+        "Contact": {
+          "ContactID": "aaaaaaaa-0000-4000-8000-000000000008",
+          "Name": "Practice Cleaning Ltd"
+        },
+        "DateString": "2026-11-30T00:00:00",
+        "Date": "/Date(1795996800000+0000)/",
+        "DueDateString": "2026-12-21T00:00:00",
+        "DueDate": "/Date(1797811200000+0000)/",
+        "Status": "PAID",
+        "LineAmountTypes": "Exclusive",
+        "LineItems": [
+          {
+            "Description": "As on the bill",
+            "Quantity": 1.0,
+            "UnitAmount": 340.55,
+            "TaxType": "INPUT2",
+            "TaxAmount": 68.11,
+            "LineAmount": 340.55,
+            "AccountCode": "300",
+            "AccountID": "66666666-0000-4000-8000-000000000007",
+            "Tracking": [],
+            "LineItemID": "bbbbbbbb-0000-4000-8000-000000000080"
+          }
+        ],
+        "SubTotal": 340.55,
+        "TotalTax": 68.11,
+        "Total": 408.66,
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "CurrencyCode": "GBP"
+      }
+    ]
+  }
+}

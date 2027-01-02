@@ -2,6 +2,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { IntegrationError } from "../errors.ts";
 import type { Transport } from "../types.ts";
+import bankAccounts from "./fixtures/bank-accounts.json";
+import bankSummary from "./fixtures/bank-summary.json";
+import billsFile from "./fixtures/bills.json";
 import profitAndLoss from "./fixtures/profit-and-loss.json";
 import splitReport from "./fixtures/profit-and-loss-split.json";
 import { createMockXero, practiceTransport } from "./mock-xero.ts";
@@ -73,7 +76,7 @@ describe("signing in", () => {
     expect(scope()).toEqual(always);
     expect(scope({ ...FIRST_OPTIONS, reads_bank: true })).toEqual([
       ...always,
-      "accounting.reports.balancesheet.read",
+      "accounting.reports.banksummary.read",
     ]);
     expect(scope({ ...FIRST_OPTIONS, bills_in: "provider" })).toEqual([
       ...always,
@@ -408,6 +411,177 @@ describe("X7 whole pence from text", () => {
   );
 });
 
+const A = (n: number) => `77777777-0000-4000-8000-${String(n).padStart(12, "0")}`;
+describe("bank balances", () => {
+  const two = (summary: unknown = bankSummary.answer, accounts: unknown = bankAccounts.answer) =>
+    setup([json(accounts), json(summary)]);
+  const text = JSON.stringify(bankSummary.answer);
+  it("the end of one day, of every bank account in use; no credit card and nothing archived", async () => {
+    const { xero, transport } = two();
+    expect(await xero.bankBalances(KEYS, B, "2027-01-03")).toEqual([
+      { id: A(1), name: "Business current account", pence: BigInt(4151075) },
+      { id: A(2), name: "Savings account", pence: BigInt(1500000) },
+    ]);
+    const urls = transport.mock.calls.map(([r]) => decodeURIComponent(r.url));
+    expect(urls[0]).toMatch(/\/Accounts\?where=Type=="BANK"$/);
+    expect(urls[1]).toMatch(/\/Reports\/BankSummary\?fromDate=2027-01-03&toDate=2027-01-03$/);
+    expect(transport.mock.calls[1][0].headers["xero-tenant-id"]).toBe(B);
+  });
+  it("an account that the report leaves out, or shows without an amount, has no balance: never nought", async () => {
+    const without = structuredClone(bankSummary.answer);
+    without.Reports[0].Rows[1].Rows!.splice(1, 1);
+    expect((await two(without).xero.bankBalances(KEYS, B, "2027-01-03"))[1].pence).toBeNull();
+    const blank = JSON.parse(text.replaceAll('"15000.00"', '""'));
+    expect((await two(blank).xero.bankBalances(KEYS, B, "2027-01-03"))[1].pence).toBeNull();
+    const nought = JSON.parse(text.replaceAll('"15000.00"', '"0.00"'));
+    expect((await two(nought).xero.bankBalances(KEYS, B, "2027-01-03"))[1].pence).toBe(BigInt(0));
+  });
+  it("overdrawn is below nought", async () => {
+    const minus = JSON.parse(text.replace('"41510.75"', '"-2894.08"'));
+    expect((await two(minus).xero.bankBalances(KEYS, B, "2027-01-03"))[0].pence).toBe(
+      BigInt(-289408),
+    );
+  });
+  it("no bank accounts: no report is asked for", async () => {
+    const { xero, transport } = setup([json({ Accounts: [] })]);
+    expect(await xero.bankBalances(KEYS, B, "2027-01-03")).toEqual([]);
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ["another report", text.replaceAll("BankSummary", "Other")],
+    ["no closing balance", text.replace("Closing Balance", "Something 41510")],
+    ["two of them", text.replace("Opening Balance", "Closing Balance")],
+    ["a tenth of a penny", text.replace("41510.75", "41510.755")],
+    ["an account twice", text.replaceAll(A(2), A(1))],
+  ])("%s is an error without what was in it", async (_, t) => {
+    const e = await failure(
+      setup([json(bankAccounts.answer), { status: 200, text: t }]).xero.bankBalances(
+        KEYS,
+        B,
+        "2027-01-03",
+      ),
+    );
+    expect(e.code).toBe("validation");
+    expect(`${e.detail} ${e.stack}`).not.toMatch(/41510|Business|SECRET/);
+  });
+});
+
+describe("bills kept there", () => {
+  type Inv = Record<string, unknown>;
+  const all = billsFile.answer.Invoices as Inv[];
+  const open = all.filter((b) => b.Status === "AUTHORISED");
+  const paid = all.filter((b) => b.Status === "PAID");
+  const read = (o: Inv[], p: Inv[] = []) =>
+    setup([json({ Invoices: o }), json({ Invoices: p })]).xero.bills(
+      KEYS,
+      B,
+      "2026-12-01",
+      "2026-07-01",
+    );
+  const change = (b: Inv, more: Inv): Inv => ({ ...b, ...more });
+
+  it("asks for the open ones from the day, and for the paid ones of the last months", async () => {
+    const { xero, transport } = setup([json({ Invoices: open }), json({ Invoices: paid })]);
+    const got = await xero.bills(KEYS, B, "2026-12-01", "2026-12-15");
+    expect(got.skipped).toBe(0);
+    expect(got.bills).toHaveLength(all.length);
+    const asked = transport.mock.calls.map(([r]) => new URL(r.url).searchParams);
+    expect(asked.map((q) => [q.get("Statuses"), q.get("where"), q.get("page")])).toEqual([
+      ["AUTHORISED", 'Type=="ACCPAY" AND Date>=DateTime(2026,12,01)', "1"],
+      ["PAID", 'Type=="ACCPAY" AND Date>=DateTime(2026,12,15)', "1"],
+    ]);
+  });
+  it("a bill: whole pence, its net lines by account, what is paid with its day", async () => {
+    const { bills } = await read(open);
+    expect(bills[1]).toEqual({
+      id: "88888888-0000-4000-8000-000000000002",
+      supplier: "Practice Butcher",
+      number: "1042",
+      billDate: "2026-12-18",
+      dueDate: "2027-01-11",
+      total: BigInt(126000),
+      vat: BigInt(0),
+      owed: BigInt(86000),
+      paid: BigInt(40000),
+      lines: [{ account: "66666666-0000-4000-8000-000000000004", pence: BigInt(126000) }],
+      payments: [{ on: "2026-12-30", pence: BigInt(40000) }],
+    });
+    expect(bills[2]).toMatchObject({ total: BigInt(40800), vat: BigInt(6800) });
+  });
+  it("prices that hold the VAT are taken without it; numbers can be text", async () => {
+    const line = { LineAmount: "408.00", TaxAmount: "68.00", AccountId: "x" };
+    const { bills } = await read([
+      change(open[2], { LineAmountTypes: "Inclusive", LineItems: [line], Total: "408.00" }),
+    ]);
+    expect(bills[0].lines).toEqual([{ account: "x", pence: BigInt(34000) }]);
+  });
+  it("a payment without a day is left to the database: the sum says it", async () => {
+    const { bills } = await read([change(open[1], { Payments: [{ Amount: 400 }] })]);
+    expect(bills[0]).toMatchObject({ paid: BigInt(40000), payments: [] });
+  });
+  it("one that can't be used is left out and counted, and never stops the others", async () => {
+    const odd: Inv[] = [
+      change(open[0], { DateString: undefined, Date: undefined }),
+      change(open[0], { CurrencyCode: "EUR" }),
+      change(open[0], { Contact: {} }),
+      change(open[0], { AmountDue: 1.005 }),
+      change(open[0], { InvoiceID: "" }),
+    ];
+    const { bills, skipped } = await read([...odd, open[1]]);
+    expect([bills.length, skipped]).toEqual([1, odd.length]);
+    expect((await read([change(open[0], { Total: 0, AmountDue: 0 })])).skipped).toBe(0);
+  });
+  it("no due date is no due date; no lines are no lines", async () => {
+    const { bills } = await read([
+      change(open[0], { DueDateString: undefined, DueDate: undefined, LineItems: undefined }),
+    ]);
+    expect(bills[0]).toMatchObject({ dueDate: null, lines: [] });
+  });
+  it("paid between the two questions: once, and paid", async () => {
+    const { bills } = await read(
+      [open[0]],
+      [change(open[0], { Status: "PAID", AmountDue: 0, AmountPaid: 812.4 })],
+    );
+    expect(bills.map((b) => b.owed)).toEqual([BigInt(0)]);
+  });
+  it("goes on to the next page, and stops where there is no more", async () => {
+    const page = (n: number, from: number) =>
+      json({
+        Invoices: Array.from({ length: n }, (_, i) =>
+          change(open[0], { InvoiceID: `id-${from + i}` }),
+        ),
+      });
+    const { xero, transport } = setup([page(500, 0), page(3, 500), page(0, 0)]);
+    expect((await xero.bills(KEYS, B, "2026-12-01", "2026-12-01")).bills).toHaveLength(503);
+    expect(transport.mock.calls.map(([r]) => new URL(r.url).searchParams.get("page"))).toEqual([
+      "1",
+      "2",
+      "1",
+    ]);
+  });
+  it("a sales invoice, a draft or something else in the answer is an error without its content", async () => {
+    for (const more of [{ Type: "ACCREC" }, { Status: "DRAFT" }]) {
+      const e = await failure(read([change(open[0], more)]));
+      expect(e.code).toBe("validation");
+      expect(`${e.detail} ${e.stack}`).not.toMatch(/Greengrocer|812/);
+    }
+    for (const text of ["{}", "<html>", '{"Invoices":{}}'])
+      expect(
+        (
+          await failure(
+            setup([{ status: 200, text }]).xero.bills(KEYS, B, "2026-12-01", "2026-12-01"),
+          )
+        ).code,
+      ).toBe("validation");
+  });
+  it("without the permission it says so", async () => {
+    const e = await failure(
+      setup([{ status: 403 }]).xero.bills(KEYS, B, "2026-12-01", "2026-12-01"),
+    );
+    expect(e.code).toBe("config");
+  });
+});
+
 describe("the practice Xero", () => {
   const mock = createMockXero("https://hub.example/practice");
   it("signs in on our own page, has no key and answers like the real one", async () => {
@@ -418,6 +592,15 @@ describe("the practice Xero", () => {
     expect(keys).toEqual({ access: "", refresh: "", expiresAt: "" });
     expect(await mock.organisations(keys)).toHaveLength(3);
     await mock.disconnect(keys, B);
+    // its days move with today, so that there is always something to pay
+    expect(await mock.bankBalances(keys, B, "2027-01-03")).toHaveLength(2);
+    const long = "2020-01-01";
+    const { bills } = await mock.bills(keys, B, long, long);
+    expect(bills).toHaveLength(billsFile.answer.Invoices.length);
+    const today = new Date().toISOString().slice(0, 10);
+    expect(bills.some((b) => b.owed > 0 && b.dueDate! > today)).toBe(true);
+    expect(bills.some((b) => b.owed > 0 && b.dueDate! < today)).toBe(true);
+    expect((await mock.bills(keys, B, today, today)).bills.length).toBeLessThan(3);
   });
   it("only connecting is offered so far", () => expect(BUILT).toEqual(["connect"]));
 });

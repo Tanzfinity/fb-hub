@@ -22,6 +22,9 @@ const claim = (more: object = {}) => ({
   provider: "xero",
   split: null,
   months: ["2026-12", "2026-11"],
+  bank_day: null,
+  bills_from: null,
+  paid_from: "2026-06-01",
   ...more,
 });
 type Answer = unknown | ((args: Record<string, unknown>, nth: number) => unknown);
@@ -40,6 +43,8 @@ function setup(
       fin_link_checked: true,
       fin_link_lost: true,
       fin_link_save_read: "changed",
+      fin_link_save_bank: "saved",
+      fin_link_save_bills: "saved",
       fin_link_read_done: true,
       ...answers,
     };
@@ -322,5 +327,98 @@ describe("the practice Xero", () => {
         profits.add(netProfit(whole).toString());
       }
     expect(profits.size).toBeGreaterThan(12);
+  });
+});
+
+describe("bank balances and bills kept there", () => {
+  const LONG = "2020-01-01";
+  const money = claim({ bank_day: "2027-01-03", bills_from: LONG, paid_from: LONG });
+  const withStatus =
+    (part: string, status: number): Transport =>
+    async (q) =>
+      q.url.includes(part) ? { status, text: "{}" } : practiceTransport(q);
+
+  it("only what the database asks for", async () => {
+    const { send, calls, asked } = setup({ fin_link_claim: claim() });
+    await send(night);
+    expect(calls.map(([, n]) => n).filter((n) => /save_(bank|bills)/.test(n))).toEqual([]);
+    expect(asked.mock.calls.filter(([q]) => /Invoices|BankSummary/.test(q.url))).toEqual([]);
+  });
+  it("before the months, as the service role, with pence as text", async () => {
+    const { send, calls, of } = setup({ fin_link_claim: money });
+    await send(night);
+    expect(calls.map(([, n]) => n).filter((n) => n.startsWith("fin_link_save"))).toEqual([
+      "fin_link_save_bills",
+      "fin_link_save_bank",
+      "fin_link_save_read",
+      "fin_link_save_read",
+    ]);
+    const worker = of("fin_link_claim")[0].p_worker;
+    expect(of("fin_link_save_bank")).toEqual([
+      {
+        p_link: LINK,
+        p_worker: worker,
+        p_day: "2027-01-03",
+        p_accounts: [
+          expect.objectContaining({ name: "Business current account", pence: "4151075" }),
+          expect.objectContaining({ name: "Savings account", pence: "1500000" }),
+        ],
+        p_problem: null,
+      },
+    ]);
+    const [saved] = of("fin_link_save_bills");
+    expect(saved).toMatchObject({ p_link: LINK, p_worker: worker, p_skipped: 0, p_problem: null });
+    expect((saved.p_bills as object[])[1]).toEqual({
+      id: "88888888-0000-4000-8000-000000000002",
+      supplier: "Practice Butcher",
+      number: "1042",
+      bill_date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      due_date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      total_pence: "126000",
+      vat_pence: "0",
+      owed_pence: "86000",
+      paid_pence: "40000",
+      lines: [{ account: "66666666-0000-4000-8000-000000000004", pence: "126000" }],
+      payments: [{ on: expect.any(String), pence: "40000" }],
+    });
+    expect(of("fin_link_read_done")[0].p_problem).toBeNull();
+  });
+  it("also when a person reads now", async () => {
+    const { send, of } = setup({ fin_link_read_now: null, fin_link_claim: money });
+    expect((await send(now, "person")).body).toEqual({ read: true });
+    expect(of("fin_link_save_bank")).toHaveLength(1);
+  });
+  it("one that can't be read or may not be asked is told, and the rest is read", async () => {
+    for (const [part, status, name, problem] of [
+      ["/Invoices", 403, "fin_link_save_bills", "permission"],
+      ["/BankSummary", 403, "fin_link_save_bank", "permission"],
+      ["/Invoices", 200, "fin_link_save_bills", "unreadable"],
+      ["/Accounts", 200, "fin_link_save_bank", "unreadable"],
+    ] as const) {
+      const { send, of } = setup({ fin_link_claim: money }, withStatus(part, status));
+      await send(night);
+      expect(of(name)).toHaveLength(1);
+      expect(of(name)[0]).toMatchObject({ p_problem: problem });
+      expect(of(name)[0].p_bills ?? of(name)[0].p_accounts ?? null).toBeNull();
+      expect(of("fin_link_save_read")).toHaveLength(2);
+      expect(of("fin_link_read_done")[0].p_problem).toBeNull();
+    }
+  });
+  it("Xero is down or too busy: it stops and comes back later, and nothing is overwritten", async () => {
+    for (const [status, problem] of [
+      [500, "failed"],
+      [429, "busy"],
+    ] as const) {
+      const { send, of } = setup({ fin_link_claim: money }, withStatus("/Invoices", status));
+      await send(night);
+      expect(of("fin_link_save_bills")).toEqual([]);
+      expect(of("fin_link_read_done")[0].p_problem).toBe(problem);
+    }
+  });
+  it("switched off in between: no more calls", async () => {
+    const { send, of, asked } = setup({ fin_link_claim: money, fin_link_save_bills: "gone" });
+    await send(night);
+    expect(of("fin_link_save_bank")).toEqual([]);
+    expect(asked.mock.calls.filter(([q]) => /Reports/.test(q.url))).toEqual([]);
   });
 });

@@ -1,0 +1,219 @@
+{
+  "about": "Written by hand from Xero's documentation (developer.xero.com), not copied from a real answer. Task 10 of Finance Part 5 replaces it with answers of Xero's own demo company. Every name and figure is made up. The documentation shows no example of this report, so its headings are an assumption until then.",
+  "answer": {
+    "Status": "OK",
+    "Reports": [
+      {
+        "ReportID": "BankSummary",
+        "ReportName": "Bank Summary",
+        "ReportType": "BankSummary",
+        "ReportTitles": [
+          "Bank Summary",
+          "Practice Brasserie Ltd",
+          "From 3 January 2027 to 3 January 2027"
+        ],
+        "ReportDate": "4 January 2027",
+        "UpdatedDateUTC": "/Date(1798000000000+0000)/",
+        "Fields": [],
+        "Rows": [
+          {
+            "RowType": "Header",
+            "Cells": [
+              {
+                "Value": "Bank Accounts"
+              },
+              {
+                "Value": "Opening Balance"
+              },
+              {
+                "Value": "Cash Received"
+              },
+              {
+                "Value": "Cash Spent"
+              },
+              {
+                "Value": "Closing Balance"
+              }
+            ]
+          },
+          {
+            "RowType": "Section",
+            "Title": "",
+            "Rows": [
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Business current account",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000001",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "40250.10",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000001",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "3120.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000001",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "1859.35",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000001",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "41510.75",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000001",
+                        "Id": "accountID"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Savings account",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000002",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "15000.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000002",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "0.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000002",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "0.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000002",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "15000.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000002",
+                        "Id": "accountID"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "Row",
+                "Cells": [
+                  {
+                    "Value": "Company card",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000003",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "-812.40",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000003",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "0.00",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000003",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "96.20",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000003",
+                        "Id": "accountID"
+                      }
+                    ]
+                  },
+                  {
+                    "Value": "-908.60",
+                    "Attributes": [
+                      {
+                        "Value": "77777777-0000-4000-8000-000000000003",
+                        "Id": "accountID"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "RowType": "SummaryRow",
+                "Cells": [
+                  {
+                    "Value": "Total"
+                  },
+                  {
+                    "Value": "54437.70"
+                  },
+                  {
+                    "Value": "3120.00"
+                  },
+                  {
+                    "Value": "1955.55"
+                  },
+                  {
+                    "Value": "55602.15"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

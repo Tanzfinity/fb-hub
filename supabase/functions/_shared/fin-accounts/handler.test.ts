@@ -112,7 +112,7 @@ describe("starting", () => {
     expect(url.searchParams.get("redirect_uri")).toBe(
       "https://hub.example/api/finance/accounts/return",
     );
-    expect(url.searchParams.get("scope")).toContain("balancesheet");
+    expect(url.searchParams.get("scope")).toContain("banksummary");
     expect(calls.map(([who, name]) => `${who} ${name}`)).toEqual([
       "user person fin_links",
       "user person fin_link_start",

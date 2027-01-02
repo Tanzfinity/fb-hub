@@ -2,6 +2,9 @@
 // has no key. Its "sign-in page" is a page of Taventra Hub that says it is practice.
 import { IntegrationError } from "../errors.ts";
 import type { Transport } from "../types.ts";
+import bankAccounts from "./fixtures/bank-accounts.json" with { type: "json" };
+import bankSummary from "./fixtures/bank-summary.json" with { type: "json" };
+import billsFile from "./fixtures/bills.json" with { type: "json" };
 import connections from "./fixtures/connections.json" with { type: "json" };
 import organisations from "./fixtures/organisations.json" with { type: "json" };
 import profitAndLoss from "./fixtures/profit-and-loss.json" with { type: "json" };
@@ -70,6 +73,20 @@ function practiceReport(month: string, org: string, split: boolean) {
   return body;
 }
 
+/** The bills of the file, with every day moved by as much as today is from the day that they were written for. */
+function practiceBills(status: string, from: string) {
+  const DAY = 86_400_000;
+  const today = Date.parse(new Date().toISOString().slice(0, 10));
+  const move = today - Date.parse(billsFile.writtenFor);
+  const moved = JSON.stringify(billsFile.answer.Invoices)
+    .replace(/\/Date\((\d+)\+0000\)\//g, (_, ms) => `/Date(${Number(ms) + move}+0000)/`)
+    .replace(/(\d{4}-\d{2}-\d{2})T00:00:00/g, (_, d) =>
+      new Date(Math.round((Date.parse(d) + move) / DAY) * DAY).toISOString().slice(0, 19),
+    );
+  const bills = JSON.parse(moved) as { Status: string; DateString: string }[];
+  return bills.filter((b) => b.Status === status && b.DateString.slice(0, 10) >= from);
+}
+
 const ok = (body: unknown) => ({ status: 200, text: JSON.stringify(body) });
 
 /** Answers as Xero would, from the files; an address that is not in them is refused. */
@@ -89,6 +106,15 @@ export const practiceTransport: Transport = async ({ url, method, headers }) => 
       return ok(
         practiceReport((searchParams.get("fromDate") ?? MINE).slice(0, 7), org, split !== null),
       );
+  }
+  if (method === "GET" && pathname.endsWith("/Accounts")) return ok(bankAccounts.answer);
+  if (method === "GET" && pathname.endsWith("/Reports/BankSummary")) return ok(bankSummary.answer);
+  if (method === "GET" && pathname.endsWith("/Invoices")) {
+    const from = /DateTime\((\d{4}),(\d{2}),(\d{2})\)/.exec(searchParams.get("where") ?? "");
+    if (from && searchParams.get("page") === "1")
+      return ok({
+        Invoices: practiceBills(searchParams.get("Statuses") ?? "", from.slice(1).join("-")),
+      });
   }
   return { status: 404, text: "" };
 };

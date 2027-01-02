@@ -366,6 +366,22 @@ async function readClaimed(
           p_own_pence: own,
           p_problem: unreadable ? "unreadable" : null,
         }),
+      saveBank: (rows, why) =>
+        ask<string>(ours, "fin_link_save_bank", {
+          p_link: claimed.link,
+          p_worker: worker,
+          p_day: claimed.bank_day,
+          p_accounts: rows,
+          p_problem: why,
+        }),
+      saveBills: (rows, skipped, why) =>
+        ask<string>(ours, "fin_link_save_bills", {
+          p_link: claimed.link,
+          p_worker: worker,
+          p_bills: rows,
+          p_skipped: skipped,
+          p_problem: why,
+        }),
       sleep: deps.sleep,
     });
   } catch (e) {

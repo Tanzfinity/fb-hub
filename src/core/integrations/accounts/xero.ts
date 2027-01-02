@@ -1,5 +1,5 @@
 // Xero's calls. Facts from Xero's documentation, read 01/01/2027 (developer.xero.com: guides/oauth2/auth-flow, tenants,
-// limits and scopes; api/accounting/reports and organisation). Not yet tried against Xero itself: task 10 does that.
+// limits and scopes; api/accounting/reports, accounts, invoices and organisation). Not yet tried against Xero itself: task 10 does that.
 // Every error names the part that failed and nothing that came in an answer: no key, no name, no amount.
 import { IntegrationError } from "../errors.ts";
 import type { Transport } from "../types.ts";
@@ -8,6 +8,8 @@ import {
   penceFromText,
   type AccountAmount,
   type AccountsProvider,
+  type BankBalance,
+  type Bill,
   type Keys,
   type Organisation,
   type ProviderDeps,
@@ -216,6 +218,54 @@ export function createXero(deps: ProviderDeps): AccountsProvider {
       );
     },
 
+    async bankBalances(keys, org, day) {
+      const part = "bank accounts";
+      const where = encodeURIComponent('Type=="BANK"');
+      const body = await get(part, `${API}/Accounts?where=${where}`, keys, org);
+      const accounts = list(isObject(body) ? body.Accounts : null, part)
+        .filter(
+          (a) => a.Type === "BANK" && a.Status !== "ARCHIVED" && a.BankAccountType !== "CREDITCARD",
+        )
+        .map((a) => ({ id: text(a.AccountID, part), name: text(a.Name, part) }));
+      if (accounts.length === 0) return [];
+      // the bank summary and not the balance sheet: that one is for the end of a month
+      const url = `${API}/Reports/BankSummary?fromDate=${day}&toDate=${day}`;
+      const closing = readBankSummary(await get("bank summary", url, keys, org));
+      return accounts.map((a): BankBalance => ({ ...a, pence: closing.get(a.id) ?? null }));
+    },
+
+    async bills(keys, org, from, paidFrom) {
+      const part = "bills";
+      const found = new Map<string, Bill>();
+      let skipped = 0;
+      // open ones first: one that is paid between the two questions is then paid, and not lost
+      for (const [status, since] of [
+        ["AUTHORISED", from],
+        ["PAID", from > paidFrom ? from : paidFrom],
+      ]) {
+        for (let page = 1; ; page++) {
+          if (page > MOST_PAGES) throw wrong(`${part}: too many`);
+          const q = new URLSearchParams({
+            where: `Type=="ACCPAY" AND Date>=DateTime(${since.replaceAll("-", ",")})`,
+            Statuses: status,
+            page: String(page),
+            pageSize: String(PAGE),
+          });
+          const body = await get(part, `${API}/Invoices?${q}`, keys, org);
+          const some = list(isObject(body) ? body.Invoices : null, part);
+          for (const one of some) {
+            // the question was not understood: these are not bills, or not approved ones
+            if (one.Type !== "ACCPAY" || one.Status !== status) throw wrong(`${part}: a kind`);
+            const bill = readBill(one);
+            if (bill === null) skipped++;
+            else if (bill.total > BigInt(0)) found.set(bill.id, bill);
+          }
+          if (some.length < PAGE) break;
+        }
+      }
+      return { bills: [...found.values()], skipped };
+    },
+
     async disconnect(keys, org) {
       const part = "disconnect";
       const found = (await connections(keys)).find((c) => c.org === org);
@@ -336,4 +386,74 @@ export function readProfitAndLoss(body: unknown, split?: Split): AccountAmount[]
       if (sum !== a.amounts[totalAt]) throw wrong(`${part}: the parts of an account`);
     }
   return parts;
+}
+
+const PAGE = 500;
+const MOST_PAGES = 20;
+
+/**
+ * The closing balance of each account; none: the report doesn't say. Xero's documentation has no example of this report
+ * [A: its headings are to be confirmed with Xero's demo company], so anything else than one "Closing Balance" is refused.
+ */
+export function readBankSummary(body: unknown): Map<string, bigint | null> {
+  const part = "bank summary";
+  const [report, ...more] = list(isObject(body) ? body.Reports : null, part);
+  if (!report || more.length > 0 || report.ReportID !== "BankSummary") throw wrong(part);
+  const rows = list(report.Rows, part);
+  const header = rows.find((r) => r.RowType === "Header");
+  const names = header ? cells(header, part).map((c) => value(c).toLowerCase()) : [];
+  const at = names.indexOf("closing balance");
+  if (at < 1 || names.lastIndexOf("closing balance") !== at) throw wrong(`${part}: heading`);
+  const closing = new Map<string, bigint | null>();
+  for (const section of rows.filter((r) => r.RowType === "Section"))
+    for (const row of list(section.Rows ?? [], part)) {
+      if (row.RowType !== "Row") continue;
+      const cs = cells(row, part);
+      const id = list(cs[0]?.Attributes ?? [], part).find((a) =>
+        ["account", "accountid"].includes(String(a.Id).toLowerCase()),
+      )?.Value;
+      if (id === undefined) continue;
+      const account = text(id, part);
+      if (cs.length !== names.length || closing.has(account)) throw wrong(`${part}: a row`);
+      closing.set(account, value(cs[at]) === "" ? null : penceFromText(value(cs[at])));
+    }
+  return closing;
+}
+
+/** Null: it can't be used. One such bill never keeps the others away. */
+function readBill(b: Json): Bill | null {
+  const part = "bills";
+  // amounts come as numbers or as text; a number is taken as it is written, never calculated with
+  const pence = (v: unknown) => penceFromText(typeof v === "number" ? String(v) : v);
+  const dated = (iso: unknown, old: unknown) =>
+    typeof iso === "string" && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : day(old, part);
+  try {
+    const billDate = dated(b.DateString, b.Date);
+    if (!billDate || (b.CurrencyCode ?? "GBP") !== "GBP") return null;
+    const withVat = b.LineAmountTypes === "Inclusive";
+    return {
+      id: text(b.InvoiceID, part),
+      supplier: text(isObject(b.Contact) ? b.Contact.Name : null, part).trim(),
+      number: typeof b.InvoiceNumber === "string" ? b.InvoiceNumber.trim() || null : null,
+      billDate,
+      dueDate: dated(b.DueDateString, b.DueDate),
+      total: pence(b.Total),
+      vat: pence(b.TotalTax ?? 0),
+      owed: pence(b.AmountDue),
+      paid: pence(b.AmountPaid ?? 0),
+      lines: list(b.LineItems ?? [], part).flatMap((l) => {
+        const account = l.AccountID ?? l.AccountId;
+        if (typeof account !== "string" || l.LineAmount === undefined) return [];
+        const net = pence(l.LineAmount) - (withVat ? pence(l.TaxAmount ?? 0) : BigInt(0));
+        return [{ account, pence: net }];
+      }),
+      payments: list(b.Payments ?? [], part).flatMap((p) => {
+        const on = day(p.Date, part);
+        return on ? [{ on, pence: pence(p.Amount) }] : [];
+      }),
+    };
+  } catch (e) {
+    if (e instanceof IntegrationError) return null;
+    throw e;
+  }
 }

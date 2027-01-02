@@ -6,12 +6,25 @@ import {
   packKeys,
   type AccountAmount,
   type AccountsProvider,
+  type BankBalance,
+  type Bill,
   type Split,
 } from "../../../../src/core/integrations/accounts/provider.ts";
 import { withKeys, type KeyStore } from "../../../../src/core/integrations/accounts/session.ts";
 
-/** public.fin_link_claim(). months: YYYY-MM, the most needed first. split: the category of a split. */
-export type Claimed = { link: string; provider: string; split: string | null; months: string[] };
+/**
+ * public.fin_link_claim(). months: YYYY-MM, the most needed first. split: the category of a split. bank_day: read the balances
+ * at the end of this day; bills_from: bills are kept there from this day. Both null unless they are switched on and allowed.
+ */
+export type Claimed = {
+  link: string;
+  provider: string;
+  split: string | null;
+  months: string[];
+  bank_day: string | null;
+  bills_from: string | null;
+  paid_from: string;
+};
 /** Pence as text: a number of JavaScript would round what is very large. */
 export type ReadRow = Omit<AccountAmount, "pence"> & { pence: string };
 
@@ -24,6 +37,24 @@ export const toRows = (rows: AccountAmount[]): ReadRow[] =>
     pence: pence.toString(),
   }));
 
+const toAccounts = (rows: BankBalance[]) =>
+  rows.map(({ id, name, pence }) => ({ id, name, pence: pence?.toString() ?? null }));
+const toBills = (rows: Bill[]) =>
+  rows.map((b) => ({
+    id: b.id,
+    supplier: b.supplier,
+    number: b.number,
+    bill_date: b.billDate,
+    due_date: b.dueDate,
+    total_pence: b.total.toString(),
+    vat_pence: b.vat.toString(),
+    owed_pence: b.owed.toString(),
+    paid_pence: b.paid.toString(),
+    lines: b.lines.map((l) => ({ account: l.account, pence: l.pence.toString() })),
+    payments: b.payments.map((p) => ({ on: p.on, pence: p.pence.toString() })),
+  }));
+export type Problem = "unreadable" | "permission";
+
 export type ReadDeps = {
   provider: AccountsProvider;
   store: KeyStore;
@@ -35,14 +66,21 @@ export type ReadDeps = {
     own: string | null,
     unreadable: boolean,
   ) => Promise<string>;
+  /** As save: "gone" stops. Nothing but the problem when there is one; what was there stays. */
+  saveBank: (rows: ReturnType<typeof toAccounts> | null, why: Problem | null) => Promise<string>;
+  saveBills: (
+    rows: ReturnType<typeof toBills> | null,
+    skipped: number,
+    why: Problem | null,
+  ) => Promise<string>;
   sleep?: (ms: number) => Promise<void>;
 };
 
 /** null: every month was asked for. Otherwise why it stopped; what was read until then is kept. */
 export async function readLink(
-  { split: category, months, provider: key }: Claimed,
+  { split: category, months, provider: key, bank_day, bills_from, paid_from }: Claimed,
   until: number,
-  { provider, store, checked, save, sleep }: ReadDeps,
+  { provider, store, checked, save, saveBank, saveBills, sleep }: ReadDeps,
 ): Promise<string | null> {
   const first = await withKeys(
     provider,
@@ -64,6 +102,32 @@ export async function readLink(
   }
   if (first.problem) return first.problem;
   const split: Split | undefined = first.split;
+
+  // the cash flow of today first: the months change little from one night to the next
+  const money: (() => Promise<string>)[] = [];
+  if (bills_from)
+    money.push(() =>
+      withKeys(
+        provider,
+        store,
+        (k, org) => provider.bills(k, org, bills_from, paid_from),
+        sleep,
+      ).then(
+        ({ bills, skipped }) => saveBills(toBills(bills), skipped, null),
+        (e) => saveBills(null, 0, whyNot(e)),
+      ),
+    );
+  if (bank_day)
+    money.push(() =>
+      withKeys(provider, store, (k, org) => provider.bankBalances(k, org, bank_day), sleep).then(
+        (rows) => saveBank(toAccounts(rows), null),
+        (e) => saveBank(null, whyNot(e)),
+      ),
+    );
+  for (const read of money) {
+    if (Date.now() >= until) return "busy";
+    if ((await read()) === "gone") return null;
+  }
 
   for (const month of months) {
     if (Date.now() >= until) return "busy";
@@ -91,4 +155,11 @@ export async function readLink(
     if (answer === "gone") return null;
   }
   return null;
+}
+
+/** One kind of thing that is not allowed or not understood doesn't keep the others away; anything else ends the reading. */
+function whyNot(e: unknown): Problem {
+  if (e instanceof IntegrationError && e.code === "validation") return "unreadable";
+  if (e instanceof IntegrationError && e.code === "config") return "permission";
+  throw e;
 }
