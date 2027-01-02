@@ -199,6 +199,15 @@ begin
     -- a closed month says the same
     foreach u in array array[c2, c3, null] loop insert into private.fin_months (organisation_id, location_id, month, version, status, rows) select c, u, m4, 1, 'locked', coalesce(jsonb_agg(to_jsonb(z)), '[]') from private.fin_rows_of(c, u, m4) z; end loop;
     select string_agg(distinct z.pence::text, ' ') into r from private.fin_cash_wages(c, comp2, m3, m0) z; if r is distinct from '500000' then v := v || ' closed: ' || coalesce(r, 'none'); end if;
+    -- pay that was typed for the business is in the company's accounts, also when what they do not split has no pay
+    perform pg_temp.split(uc, c, lc1, pg_temp.options('o1', c1)); insert into private.fin_bills (organisation_id, company_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, people) values (c, comp, 'Pay one', m3 + 5, m3, m3, 'wages', 'shared', 70000, 9);
+    perform pg_temp.read(lc1, m3, 'rooms income o1 300000, pay expenses o1 120000, power expenses - 100'); r := pg_temp.use(uc, c, lc1, m3, pg_temp.matches('H pay wages shared', c1, null)); if r not like '{%' then v := v || ' ' || r; end if;
+    if pg_temp.pl(uc, c, null, m3, 'wages') ~ '70000' then v := v || ' typed beside it'; end if;
+    select string_agg(distinct z.pence::text, ' ') into r from private.fin_cash_wages(c, comp, m3, m3) z where z.month = m3; if r is distinct from '120000' then v := v || ' pay twice: ' || coalesce(r, 'none'); end if;
+    delete from private.fin_regular_costs z where z.organisation_id = a; insert into private.fin_bills (organisation_id, supplier_name, bill_date, from_month, to_month, line, area, net_pence, people) values (a, 'Pay', m3 + 5, m3, m3, 'wages', 'shared', 70000, 9);
+    perform pg_temp.split(uo, a, l, two); perform pg_temp.read(l, m3, 'rooms income opt-h 300000, pay expenses opt-h 120000, pay expenses opt-b 10000, power expenses - 100'); r := pg_temp.use(uo, a, l, m3, pg_temp.matches('H pay wages shared, B pay wages shared', house, bras)); if r not like '{%' then v := v || ' ' || r; end if;
+    perform pg_temp.profit(uo, a, null, m3);
+    select string_agg(distinct z.pence::text, ' ') into r from private.fin_cash_wages(a, (select y.company_id from private.fin_links y where y.id = l), m3, m3) z where z.month = m3; if r is distinct from '130000' then v := v || ' one company: ' || coalesce(r, 'none'); end if;
     raise exception using errcode = 'TU000';
   exception when sqlstate 'TU000' then null; when others then v := v || ' ' || sqlerrm; end;
   if v = '' then passed := passed + 1; else fails := fails || ('3' || v); end if;

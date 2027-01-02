@@ -354,15 +354,18 @@ $q$, $q$  select * from private.fin_part_rows(p_org, p_company, p_from, p_to) wh
   union all
   select (r.r).* from r
 $q$),
-    (27, 'private.fin_cash_wages(uuid,uuid,date,date)', $q$a.source ~ '^accounts' and a.location_id is null$q$, $q$a.source ~ '^accounts(?!_part)' and a.location_id is null$q$),
-    (28, 'public.fin_gross_profit(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
-    (29, 'public.fin_profit_and_loss(uuid,uuid,date,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
+    -- pay that the business typed is in the accounts of its company
+    (27, 'private.fin_cash_wages(uuid,uuid,date,date)', 'cross join lateral private.fin_cost_rows(', 'cross join lateral private.fin_counting_costs('),
+    (28, 'private.fin_cash_wages(uuid,uuid,date,date)', 'cross join lateral private.fin_cash_own(p_org, p_company, g.month) q)', 'cross join lateral private.fin_cash_own(p_org, p_company, g.month) q where p_company <> all (private.fin_part_companies(p_org, g.month)))'),
+    (29, 'private.fin_cash_wages(uuid,uuid,date,date)', $q$a.source ~ '^accounts' and a.location_id is null$q$, $q$a.source ~ '^accounts(?!_part)' and a.location_id is null$q$),
+    (30, 'public.fin_gross_profit(uuid,uuid,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
+    (31, 'public.fin_profit_and_loss(uuid,uuid,date,date)', $q$a.source ~ '^accounts'$q$, $q$a.source ~ '^accounts(?!_part)'$q$),
     -- a cost of the business itself that its accounts do not have: typing it would change nothing
-    (30, 'public.fin_unentered(uuid,uuid,date,date)', $q$    where (k.section <> 'wages' or v_pay)
+    (32, 'public.fin_unentered(uuid,uuid,date,date)', $q$    where (k.section <> 'wages' or v_pay)
 $q$, $q$    where (k.section <> 'wages' or v_pay) and not (b.location_id is null and not b.anywhere and private.fin_accounts_are_part(p_org, null, b.month))
 $q$),
-    (31, 'public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part)'$q$),
-    (32, 'public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(n, f, a, b) group by y.f order by min(y.n) loop
+    (33, 'public.fin_unentered(uuid,uuid,date,date)', $q$k.source ~ '^accounts'$q$, $q$k.source ~ '^accounts(?!_part)'$q$),
+    (34, 'public.fin_accounts_places(uuid,date)', 'select i.location_id from private.fin_imports i', 'select distinct i.location_id from private.fin_imports i')) y(n, f, a, b) group by y.f order by min(y.n) loop
     v := pg_get_functiondef(x.f::regprocedure);
     for i in 1..cardinality(x.a) loop
       s := v;
