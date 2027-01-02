@@ -416,13 +416,16 @@ const choose = async (options) =>
     p_options: options,
   });
 const ORG_A = `xero-${tag}`;
-const xero = new Xero(ORG_A);
+/** The second one is for a company that moves to another organisation, and back. */
+const both = [new Xero(ORG_A), new Xero(`${ORG_A}-b`)];
+let xero = both[0];
 let link = await connect(ORG_A);
 let on = true;
 await choose({ can_send: true, send_from: ago(60) });
 
 const provider = () =>
   createXero({
+    // five at once and sixty a minute are Xero's: the transport of a real one waits for them
     transport: xero.transport,
     clientId: "x",
     clientSecret: "x",
@@ -433,7 +436,7 @@ const store = {
   take: async () => ({
     state: "ready",
     key: packKeys({ access: "A", refresh: "R", expiresAt: "2099-01-01T00:00:00Z" }),
-    external_id: ORG_A,
+    external_id: xero.org,
   }),
   keep: async () => true,
   lost: async () => {},
@@ -511,12 +514,19 @@ const papers = [];
 const log = [];
 let n = 0;
 const live = (d) => !["DELETED", "VOIDED"].includes(d.Status);
-const docsOf = (p) =>
-  xero.docs.filter(
-    (d) =>
-      live(d) &&
-      (p.typed.includes(d.id) || d.lines.some((l) => p.marks.some((m) => l.text.includes(m)))),
-  );
+const docsOf = (p, where = [xero]) =>
+  where
+    .flatMap((x) => x.docs)
+    .filter(
+      (d) =>
+        live(d) &&
+        (p.typed.includes(d.id) || d.lines.some((l) => p.marks.some((m) => l.text.includes(m)))),
+    );
+const SOUNDS = "ba ke li mo ru za pe ti no gu fa de ri so vu ha je ki lo mu".split(" ");
+const name = (i) => {
+  const w = [i % 20, (i * 7 + 3) % 20, (i * 13 + 5) % 20, Math.floor(i / 20)].map((x) => SOUNDS[x]);
+  return `${w[0][0].toUpperCase()}${w.join("").slice(1)} ${SOUNDS[(i * 3 + 1) % 20]}${SOUNDS[(i * 11 + 2) % 20]}`;
+};
 async function paper() {
   n++;
   const vatKind = pick(["none", "20", "20", "5", "mixed", "pence"]);
@@ -533,7 +543,11 @@ async function paper() {
             : Math.max(1, Math.floor(net / 5) - 3);
   const p = {
     n,
-    supplier: `${pick(["Oak", "Elm", "Ash"])} ${String.fromCharCode(65 + (n % 26))}${n} Foods Ltd`,
+    // mostly names of their own, now and then one that is close to another
+    supplier:
+      chance() < 0.15 && papers.length
+        ? `${pick(papers).supplier} Ltd`.replace(/( Ltd)+$/, " Ltd")
+        : name(n),
     number: chance() < 0.85 ? `INV-${1000 + n}` : null,
     net,
     vat,
@@ -673,6 +687,7 @@ const STEPS_OF = {
     return round();
   },
   async press(p) {
+    p.pressed = true;
     const r = await person(olive, "fin_send_bills", { p_org: org, p_bills: [p.bill] });
     return r.refused ?? round([p.bill]);
   },
@@ -721,6 +736,7 @@ const STEPS_OF = {
             p_seen: await seenOf(p.bill),
           })
         ).refused;
+      p.pressed = true;
       return (await person(olive, "fin_send_again", { p_org: org, p_bill: p.bill })).refused;
     }
     return (
@@ -852,7 +868,19 @@ const STEPS_OF = {
       "update private.fin_links set status = 'disconnected', ended_at = now(), connection_id = null where id = $1",
       [link],
     );
-    link = await connect(ORG_A);
+    link = await connect(xero.org);
+    on = true;
+    return (await choose({ can_send: true, send_from: ago(60) })).refused;
+  },
+  /** Another organisation: what went to the first, or may have, goes to it only when a person says so. */
+  async move() {
+    await STEPS_OF.settle();
+    await sql(
+      "update private.fin_links set status = 'disconnected', ended_at = now(), connection_id = null where id = $1",
+      [link],
+    );
+    xero = both[1 - both.indexOf(xero)];
+    link = await connect(xero.org);
     on = true;
     return (await choose({ can_send: true, send_from: ago(60) })).refused;
   },
@@ -883,8 +911,9 @@ const WEIGHTS = {
   there_number: 1,
   switch: 1,
   reconnect: 1,
+  move: 0.5,
 };
-const DECK = Object.entries(WEIGHTS).flatMap(([k, w]) => Array(w).fill(k));
+const DECK = Object.entries(WEIGHTS).flatMap(([k, w]) => Array(w * 2).fill(k));
 
 // What must be true ------------------------------------------------------------------------------------------------------------------
 function fail(what, p) {
@@ -922,6 +951,9 @@ async function check() {
       if (!p.marks.includes(mark)) p.marks.push(mark);
     }
     const docs = docsOf(p);
+    // one that was typed in the first organisation and never joined is not known to be there
+    const went = docsOf(p, both).filter((d) => d.who === "hub");
+    if (went.length > 1 && !p.pressed) fail(`#${p.n} went to two organisations by itself`, p);
     if (docs.length > 1) fail(`#${p.n} is in Xero ${docs.length} times`, p);
     const [d] = docs;
     const s = await stateOf(p.bill);
@@ -941,6 +973,7 @@ async function check() {
 async function money() {
   await STEPS_OF.settle();
   if ((await night()) !== "read") return;
+  await sums();
   const problem = await one("select sent_problem from private.fin_links where id = $1", [link]);
   if (problem) fail(`the night read nothing: ${problem}`);
   for (const p of papers) {
@@ -985,6 +1018,44 @@ async function money() {
     if (!live(d) && !kinds.includes("removed_there"))
       fail(`#${p.n}: gone there, and nobody is told`, p);
   }
+}
+
+/** One pound once: what is to be paid, the cash flow and the costs of the months, from the papers and the payments that hold. */
+async function sums() {
+  const paid = Object.fromEntries(
+    (
+      await sql(
+        "select bill_id, sum(amount_pence) from private.fin_bill_payments where organisation_id = $1 and reversed_at is null group by 1",
+        [org],
+      )
+    ).map(([b, a]) => [b, Number(a)]),
+  );
+  const open = papers.filter((p) => p.bill && !p.gone);
+  const owed = open
+    .filter((p) => !p.credit)
+    .reduce((t, p) => t + p.net + p.vat - (paid[p.bill] ?? 0), 0);
+  const list = await as(olive, "fin_cash_flow", { p_org: org });
+  const flow = list.moves.filter((m) => m.source_kind === "bill").reduce((t, m) => t - m.pence, 0);
+  if (flow !== owed) fail(`${owed} is to be paid, and the cash flow has ${flow}`);
+  const [[due]] = await pool.transaction(async (q) => {
+    await q(
+      "select set_config('role', 'authenticated', true), set_config('request.jwt.claims', $1, true)",
+      [JSON.stringify({ sub: olive, role: "authenticated", aal: "aal2" })],
+    );
+    return (
+      await q(
+        "select coalesce(sum(left_pence) filter (where not is_credit), 0) from public.fin_bills($1, null, current_date, current_date, 'owed')",
+        [org],
+      )
+    ).rows;
+  });
+  if (Number(due) !== owed) fail(`${owed} is to be paid, and the list has ${due}`);
+  const costs = open.reduce((t, p) => t + (p.credit ? -p.net : p.net), 0);
+  const [[booked]] = await sql(
+    "select coalesce(sum(c.pence), 0) from generate_series(date_trunc('month', current_date) - interval '3 months', date_trunc('month', current_date), interval '1 month') m cross join lateral private.fin_cost_rows($1, $2, m::date) c",
+    [org, house],
+  );
+  if (Number(booked) !== costs) fail(`the costs are ${costs}, and the months have ${booked}`);
 }
 
 const done = {};

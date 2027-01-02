@@ -595,17 +595,20 @@ language sql stable security definer set search_path = '' as $$
       coalesce((select sum(p.amount_pence) from private.fin_bill_payments p where p.bill_id = b.id and p.reversed_at is null and p.method <> 'credit' and p.in_books is distinct from false), 0)::bigint as paid_here,
       case when b.voided_at is null and cfg.pay_from is not null then (select z.owed from private.fin_bill_state(b, cfg.pay_from, cfg.today) z) end as owed_here, cfg.today
     from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id join private.fin_links l on l.id = s.link_id cross join cfg
-    where s.organisation_id = p_org and (p_bill is null or s.bill_id = p_bill) and s.state = 'sent'),
-  missing as materialized (   -- payments there that are not here
-    select a.sid, jsonb_agg(jsonb_build_object('on', y.paid_on, 'pence', y.amount_pence, 'why', w.why) order by y.paid_on, y.external_id) as list, min(w.why) as why
-    from a join private.fin_link_payments y on y.send_id = a.sid and y.removed_at is null and (y.payment_id is null or exists (select 1 from private.fin_bill_payments p where p.id = y.payment_id and p.reversed_at is not null))
-    cross join lateral (select coalesce(private.fin_send_pay_why(a.s, a.b, y), 'soon') as why) w where w.why not in ('future', 'soon', 'off') group by a.sid),
-  found as (
-    select a.sid, 'removed_there' as kind, jsonb_build_object('status', a.status) as facts from a where a.gone and not a.void
+    where s.organisation_id = p_org and (p_bill is null or s.bill_id = p_bill) and s.state = 'sent')
+  -- bill by bill: joined as whole lists, 3,000 bills took minutes when the statistics were a day old
+  select a.sid, (a.b).id, f.kind, f.facts, md5(f.facts::text), coalesce((a.s).looked -> f.kind ? md5(f.facts::text), false), private.fin_send_pay_like(a.l, a.th)
+  from a
+  cross join lateral (   -- payments there that are not here
+    select jsonb_agg(jsonb_build_object('on', y.paid_on, 'pence', y.amount_pence, 'why', w.why) order by y.paid_on, y.external_id) as list, min(w.why) as why
+    from private.fin_link_payments y cross join lateral (select coalesce(private.fin_send_pay_why(a.s, a.b, y), 'soon') as why) w
+    where y.send_id = a.sid and y.removed_at is null and (y.payment_id is null or exists (select 1 from private.fin_bill_payments p where p.id = y.payment_id and p.reversed_at is not null)) and w.why not in ('future', 'soon', 'off')) m
+  cross join lateral (
+    select 'removed_there' as kind, jsonb_build_object('status', a.status) as facts where a.gone and not a.void
     union all
-    select a.sid, 'void_here', jsonb_build_object('status', a.status, 'ours', a.ours) from a where not a.gone and a.void and (not a.ours or (a.s).removals >= 3 or not private.fin_send_can(a.l))
+    select 'void_here', jsonb_build_object('status', a.status, 'ours', a.ours) where not a.gone and a.void and (not a.ours or (a.s).removals >= 3 or not private.fin_send_can(a.l))
     union all
-    select a.sid, 'differs', jsonb_build_object('fields', q.list) from a cross join lateral (
+    select 'differs', jsonb_build_object('fields', q.list) from (
       select jsonb_agg(jsonb_build_object('what', d.what, 'here', d.here, 'there', d.there) order by d.n) as list from (values
         (0, 'currency', '"GBP"'::jsonb, a.th -> 'currency', private.fin_send_foreign(a.th)),
         (1, 'total', to_jsonb(a.total), a.th -> 'total', not private.fin_send_foreign(a.th) and (a.th ->> 'total')::bigint is distinct from a.total),
@@ -620,23 +623,22 @@ language sql stable security definer set search_path = '' as $$
         (9, 'photos', null, null, a.ours and exists (select 1 from unnest((a.b).pages) g where not (a.s).photos @> jsonb_build_array(jsonb_build_object('path', g))))
       ) d(n, what, here, there, yes) where d.yes) q where not a.gone and not a.void and q.list is not null
     union all
-    select a.sid, 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when private.fin_send_foreign(a.th) then 'currency' when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
-      from a left join missing m on m.sid = a.sid where a.status = 'paid' and a.owed_here > 0 and not (a.b).is_credit
+    select 'paid_there_owed_here', jsonb_build_object('pence', a.owed_here, 'why', case when private.fin_send_foreign(a.th) then 'currency' when coalesce((a.th ->> 'credited')::bigint, 0) > 0 then 'credit' when (a.th ->> 'total')::bigint < a.total then 'lowered' else coalesce(m.why, 'unknown') end)
+      where a.status = 'paid' and a.owed_here > 0 and not (a.b).is_credit
         and not exists (select 1 from private.fin_link_payments y where y.send_id = a.sid and y.removed_at is null and y.paid_on > a.today)
     union all
-    select a.sid, 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) from a join missing m on m.sid = a.sid where (a.paid_there > a.paid_here or private.fin_send_foreign(a.th)) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
+    select 'payment_missing', jsonb_build_object('payments', m.list, 'why', m.why) where m.list is not null and (a.paid_there > a.paid_here or private.fin_send_foreign(a.th)) and not (a.status = 'paid' and coalesce(a.owed_here, 0) > 0)
         and not (private.fin_send_foreign(a.th) and coalesce(a.owed_here, 0) = 0)
     union all
-    select a.sid, 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from a join private.fin_link_payments y on y.send_id = a.sid and y.removed_at is not null
-      join private.fin_bill_payments p on p.id = y.payment_id and p.reversed_at is null and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id and z.removed_at is null)
+    select 'payment_gone', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from private.fin_link_payments y join private.fin_bill_payments p on p.id = y.payment_id
+      where y.send_id = a.sid and y.removed_at is not null and p.reversed_at is null and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id and z.removed_at is null)
     union all
     -- "it is in Xero as well", and a week later it is not
-    select a.sid, 'not_there', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from a join private.fin_bill_payments p on p.bill_id = (a.b).id and p.reversed_at is null and p.in_books and p.method not in ('xero', 'credit')
-      where not a.gone and a.paid_there < a.paid_here and (a.s).there_at > p.recorded_at + interval '7 days' and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id)
+    select 'not_there', jsonb_build_object('on', p.paid_on, 'pence', p.amount_pence) from private.fin_bill_payments p
+      where p.bill_id = (a.b).id and p.reversed_at is null and p.in_books and p.method not in ('xero', 'credit') and not a.gone and a.paid_there < a.paid_here and (a.s).there_at > p.recorded_at + interval '7 days' and not exists (select 1 from private.fin_link_payments z where z.payment_id = p.id)
     union all
-    select a.sid, 'photos', jsonb_build_object('pages', q.list) from a cross join lateral (select jsonb_agg(jsonb_build_object('n', p -> 'n', 'why', p -> 'why') order by (p ->> 'n')::int) as list from jsonb_array_elements((a.s).photos) p where p ->> 'state' = 'bad') q
-      where q.list is not null and not a.gone and not a.void)
-  select a.sid, (a.b).id, f.kind, f.facts, md5(f.facts::text), coalesce((a.s).looked -> f.kind ? md5(f.facts::text), false), private.fin_send_pay_like(a.l, a.th) from found f join a on a.sid = f.sid;
+    select 'photos', jsonb_build_object('pages', q.list) from (select jsonb_agg(jsonb_build_object('n', p -> 'n', 'why', p -> 'why') order by (p ->> 'n')::int) as list from jsonb_array_elements((a.s).photos) p where p ->> 'state' = 'bad') q
+      where q.list is not null and not a.gone and not a.void) f;
 $$;
 
 -- A person ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -746,7 +748,9 @@ begin
   else raise exception '%', v_bad using errcode = '22023';
   end if;
   v_answers := case when s.answers ->> 'for' = private.fin_send_stamp(b) then s.answers else '{}' end || v_mine || jsonb_build_object('for', private.fin_send_stamp(b));
-  update private.fin_link_sends x set state = 'waiting', reason = null, detail = '{}', answers = v_answers, asked = true, asked_by = (select auth.uid()), tries = 0, next_at = null, updated_at = clock_timestamp() where x.id = s.id;
+  update private.fin_link_sends x set state = 'waiting', reason = null, detail = '{}', answers = v_answers,
+    -- an answer is not "send it to a second organisation"
+    asked = x.asked or private.fin_send_block(b, l, x.asked) is distinct from 'elsewhere', asked_by = (select auth.uid()), tries = 0, next_at = null, updated_at = clock_timestamp() where x.id = s.id;
   perform private.fin_audit(p_org, 'update', 'fin_link_sends', b.id, array['answers']);
 end;
 $$;

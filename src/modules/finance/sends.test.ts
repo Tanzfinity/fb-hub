@@ -97,6 +97,10 @@ describe("what a person can press", () => {
   it("sending is for what doesn't go by itself, was deleted there, or was closed", () => {
     for (const block of ["wages", "by_hand", "before", "elsewhere"] as const)
       expect(canSend(s({ ...none, block }), false)).toBe(true);
+    // it was on its way and something changed: its kind of cost is wages now, or it went to another organisation
+    for (const block of ["wages", "by_hand", "before", "elsewhere"] as const)
+      expect(canSend(s({ ...none, state: "waiting", block }), false)).toBe(true);
+    expect(canSend(s({ ...none, state: "waiting" }), false)).toBe(false);
     for (const block of [null, "not_approved", "sent_back", "company", "off", "stopped"] as const)
       expect(canSend(s({ ...none, block }), false)).toBe(false);
     expect(canSend(s({ status: "deleted" }), false)).toBe(true);

@@ -214,7 +214,7 @@ export const canSend = (s: BillSending, voided: boolean) =>
   s.may &&
   s.sending_on &&
   !voided &&
-  ((s.state === "none" &&
+  (((s.state === "none" || s.state === "waiting") &&
     s.block !== null &&
     ["wages", "by_hand", "before", "elsewhere"].includes(s.block)) ||
     (s.state === "removed" && s.reason === "by_hand") ||
