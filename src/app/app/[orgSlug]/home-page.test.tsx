@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,13 +70,19 @@ const Layout = (await import("./layout")).default;
 
 /** Runs the page and its own small async parts, then draws them. */
 async function draw(dept?: string, notice?: string) {
-  let el = (await Page({
+  const page = (await Page({
     params: Promise.resolve({ orgSlug: "x" }),
     searchParams: Promise.resolve({ ...(dept && { dept }), ...(notice && { notice }) }),
   } as never)) as ReactElement;
-  while (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction")
-    el = await (el.type as (p: unknown) => Promise<ReactElement>)(el.props);
-  return renderToStaticMarkup(el);
+  const settle = async (el: ReactElement): Promise<ReactElement> => {
+    while (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction")
+      el = await (el.type as (p: unknown) => Promise<ReactElement>)(el.props);
+    return el;
+  };
+  // a notice stands beside the home, in a fragment
+  const parts =
+    page.type === Fragment ? (page.props as { children: ReactElement[] }).children : [page];
+  return (await Promise.all(parts.map(settle))).map((el) => renderToStaticMarkup(el)).join("");
 }
 
 const depts = [
