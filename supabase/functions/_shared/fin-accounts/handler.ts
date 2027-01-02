@@ -25,8 +25,6 @@ export type Rpc = (
 export type Deps = {
   /** The person of a valid session, else null. */
   user: (token: string) => Promise<string | null>;
-  /** The service key: the schedule. It may do nothing that is a person's. */
-  isSchedule: (token: string) => Promise<boolean>;
   asUser: (token: string) => Rpc;
   asService: () => Rpc;
   /** Taventra Hub's own id and secret at Xero; null until the owner has saved them. */
@@ -35,6 +33,8 @@ export type Deps = {
   siteUrl: string | null;
   transport: Transport;
   sleep?: (ms: number) => Promise<void>;
+  /** Goes on with this after the answer. Without it the answer waits. */
+  later?: (work: Promise<unknown>) => void;
   /** Codes only. */
   log: (fields: Record<string, string>) => void;
 };
@@ -71,31 +71,19 @@ type FinLinks = {
 
 export async function handleAccounts(req: Request, deps: Deps): Promise<Response> {
   if (req.method !== "POST") return reply(405, { error: "method" });
+  const body = await readBody(req);
+  if (body?.action === "nightly") return night(body, deps);
   const token = /^Bearer (\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
-  if (!token) return reply(401, { error: "unauthorised" });
-  const schedule = await deps.isSchedule(token);
-  const user = schedule ? null : await deps.user(token);
-  if (!schedule && !user) return reply(401, { error: "unauthorised" });
-
-  const text = await req.text();
-  let body: Record<string, unknown>;
-  try {
-    if (text.length > MOST_BYTES) throw new Error("size");
-    const parsed = JSON.parse(text);
-    if (typeof parsed !== "object" || parsed === null) throw new Error("shape");
-    body = parsed;
-  } catch {
-    return reply(400, { error: "bad_request" });
-  }
+  const user = token ? await deps.user(token) : null;
+  if (!token || !user) return reply(401, { error: "unauthorised" });
+  if (!body) return reply(400, { error: "bad_request" });
   const action = typeof body.action === "string" ? body.action : "";
   const work = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
   if (!work) return reply(400, { error: "bad_request" });
-  // What is a person's the schedule may not do, and a person may not start the night's work.
-  if (schedule !== NIGHT.has(action)) return reply(403, { error: "forbidden" });
   const say = (outcome: string) => deps.log({ fn: "fin-accounts", action, outcome });
   try {
     const answer = await work(body, {
-      user: user ?? "",
+      user,
       mine: deps.asUser(token),
       ours: deps.asService(),
       deps,
@@ -112,6 +100,64 @@ export async function handleAccounts(req: Request, deps: Deps): Promise<Response
     say(e instanceof IntegrationError ? `${error}: ${e.code} ${e.detail ?? ""}`.trim() : error);
     return reply(200, { error });
   }
+}
+
+/** Null: not ours. It is read before anybody is known, so never more than a little of it. */
+async function readBody(req: Request): Promise<Record<string, unknown> | null> {
+  if (!req.body) return null;
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (let size = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MOST_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  try {
+    const parsed = JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The night, called by the database with the id of a job and nothing secret. Anybody may try: the database gives the work
+ * for an id once and for minutes only, so a wrong, used or old one does nothing. The answer never says how it went.
+ */
+async function night(body: Record<string, unknown>, deps: Deps): Promise<Response> {
+  if (typeof body.job !== "string" || !UUID.test(body.job))
+    return reply(400, { error: "bad_request" });
+  const ours = deps.asService();
+  const say = (why: string) => deps.log({ fn: "fin-accounts", action: "nightly", outcome: why });
+  const worker = crypto.randomUUID();
+  let claimed: Claimed | null;
+  try {
+    claimed = await ask<Claimed | null>(ours, "fin_link_claim", {
+      p_worker: worker,
+      p_link: null,
+      p_job: body.job,
+    });
+  } catch {
+    say("claim_failed");
+    return reply(200, { skipped: true });
+  }
+  if (!claimed) return reply(200, { skipped: true });
+  const work = readClaimed(claimed, worker, Date.now() + NIGHT_MS, 30, { ours, deps }).then(
+    (problem) => say(problem ?? "ok"),
+    () => say("failed"),
+  );
+  if (deps.later) {
+    deps.later(work);
+    return reply(202, { accepted: true });
+  }
+  await work;
+  return reply(200, { done: true });
 }
 
 /** One word for the screen; what exactly went wrong stays in our log, without data. */
@@ -280,50 +326,35 @@ const ACTIONS: Record<string, Action> = {
     const org = field(body, "org", UUID);
     const link = field(body, "link", UUID);
     await ask(mine, "fin_link_read_now", { p_org: org, p_link: link });
-    const problem = await readOne(link, Date.now() + PERSON_MS, { ours, deps });
-    return problem === undefined
-      ? { error: "reading" }
-      : problem
-        ? { error: problem }
-        : { read: true };
-  },
-
-  /** The schedule: one company after the other while there is time. What is left waits for the next hour. */
-  async nightly(_body, { ours, deps }) {
-    const until = Date.now() + NIGHT_MS;
-    let read = 0;
-    let failed = 0;
-    while (Date.now() < until) {
-      const problem = await readOne(null, until, { ours, deps });
-      if (problem === undefined) break;
-      if (problem) failed++;
-      else read++;
-    }
-    return { read, failed };
+    const worker = crypto.randomUUID();
+    const claimed = await ask<Claimed | null>(ours, "fin_link_claim", {
+      p_worker: worker,
+      p_link: link,
+      p_job: null,
+    });
+    if (!claimed) return { error: "reading" };
+    const until = Date.now() + PERSON_MS;
+    const problem = await readClaimed(claimed, worker, until, 5, { ours, deps });
+    return problem ? { error: problem } : { read: true };
   },
 };
 
-const NIGHT: ReadonlySet<string> = new Set(["nightly"]);
 /** Shorter than the time a function may take, so that it can still say how far it came. */
 const NIGHT_MS = 100_000;
 const PERSON_MS = 60_000;
 
-/** undefined: there is nothing to read, or somebody else is reading it. null: read to the end. Else why not. */
-async function readOne(
-  link: string | null,
+/** null: read to the end. Else why not. The company is given back in any case. */
+async function readClaimed(
+  claimed: Claimed,
+  worker: string,
   until: number,
+  mostWait: number,
   { ours, deps }: { ours: Rpc; deps: Deps },
-): Promise<string | null | undefined> {
-  const worker = crypto.randomUUID();
-  const claimed = await ask<Claimed | null>(ours, "fin_link_claim", {
-    p_worker: worker,
-    p_link: link,
-  });
-  if (!claimed) return undefined;
+): Promise<string | null> {
   let problem: string | null;
   try {
     problem = await readLink(claimed, until, {
-      provider: providerFor(claimed.provider, deps, "-", link ? 5 : 30),
+      provider: providerFor(claimed.provider, deps, "-", mostWait),
       store: storeOf(claimed.link, ours),
       checked: (name) => ask(ours, "fin_link_checked", { p_link: claimed.link, p_name: name }),
       save: (month, rows, own, unreadable) =>

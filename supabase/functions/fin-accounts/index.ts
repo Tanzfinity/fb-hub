@@ -1,8 +1,10 @@
 // Taventra Hub · fin-accounts Edge Function: a company's accounting software. NOT DEPLOYED (01/01/2027).
 //
-// The web app calls it with the person's own session: start, return, check, tell_ended, splits, read.
-// Deploy it with JWT verification on; it also asks Supabase itself who the session belongs to. The service key is the nightly
-// schedule's: it may start the reading (nightly) and nothing that is a person's. What it does is in ../_shared/fin-accounts/handler.ts, where it is tested.
+// The web app calls it with the person's own session: start, return, check, tell_ended, splits, read. It asks Supabase itself
+// who the session belongs to. private.fin_link_night() calls it through pg_net with "nightly" and the id of a job, as pms-sync is
+// called: pg_net sends no token, so deploy it with JWT verification OFF. An id works once and for 5 minutes (fin_link_claim,
+// service role only); any other does nothing. The night is answered at once (pg_net waits 5 seconds) and read afterwards.
+// What it does is in ../_shared/fin-accounts/handler.ts, where it is tested.
 //
 // Secrets the owner saves in Supabase, never in code or chat: XERO_CLIENT_ID, XERO_CLIENT_SECRET and SITE_URL (the https
 // address of the app, which Xero must know with /api/finance/accounts/return). Without them nobody can sign in to Xero.
@@ -35,18 +37,7 @@ function publicKey(): string | undefined {
   }
 }
 
-/** Compares digests, so the time taken says nothing about the key. */
-async function sameKey(given: string, key: string): Promise<boolean> {
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all(
-    [given, key].map((v) => crypto.subtle.digest("SHA-256", enc.encode(v))),
-  );
-  const x = new Uint8Array(a);
-  const y = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
-}
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
 Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL");
@@ -63,7 +54,6 @@ Deno.serve(async (req) => {
       const { data, error } = await service.auth.getUser(token);
       return error ? null : (data.user?.id ?? null);
     },
-    isSchedule: (token) => sameKey(token, key),
     asUser: (token): Rpc => {
       const mine = createClient(url, anon, {
         ...options,
@@ -86,6 +76,7 @@ Deno.serve(async (req) => {
         headers: Object.fromEntries(answer.headers),
       };
     },
+    later: typeof EdgeRuntime === "undefined" ? undefined : (work) => EdgeRuntime!.waitUntil(work),
     log: (fields) => console.log(JSON.stringify(fields)),
   });
 });

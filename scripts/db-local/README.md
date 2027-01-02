@@ -9,7 +9,7 @@ scripts/db-local/up.sh --migrate   # fresh cluster + Supabase stand-ins + all mi
 scripts/db-local/test.sh           # every suite; prints suite → PASS/FAIL with the raised message
 scripts/db-local/test.sh rls_core hr_pay push_test   # chosen suites (name, name_test or a path)
 TEST_JOBS=4 scripts/db-local/test.sh   # four suites at once, each in its own copy of the database (every suite: under 2 minutes instead of 7)
-scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo, second workplaces and Finance (42 checks; not in CI)
+scripts/db-local/races.sh          # two sessions at once: event rooms, the last owner, the demo, second workplaces and Finance (44 checks; not in CI)
 scripts/db-local/migrate.sh        # apply migrations added since the last run (applied ones are skipped)
 scripts/db-local/down.sh           # stop and delete (down.sh --keep: stop only)
 ```

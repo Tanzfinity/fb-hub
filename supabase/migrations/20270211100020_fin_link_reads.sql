@@ -12,7 +12,8 @@
 --  * A closed month is read and compared, never changed. By themselves figures are used only when the business chose that, after a person has used some,
 --    for months that have ended, and never over a spreadsheet, a closed month or accounts that a person took away.
 --  * Accounts can hold wages: months, rows, totals, counts and differences are only for people who can see pay. Others see when it was last read.
---  * Nothing here calls anybody and nothing is scheduled: the Edge Function fin-accounts asks for work with fin_link_claim (service role).
+--  * The night, as for the hotel systems: private.fin_link_night() leaves a job with an id of its own on each company that is due and sends the Edge Function
+--    fin-accounts only that id. fin_link_claim (service role) takes it once and within 5 minutes. Nothing secret is sent. Nothing is scheduled here (ACTIVATION §9).
 
 alter table private.fin_links
   add column split_id text check (char_length(split_id) between 1 and 200),
@@ -24,11 +25,14 @@ alter table private.fin_links
   add column read_on date,                   -- and its day in London
   add column tried_on date,
   add column tries integer not null default 0 check (tries >= 0),
+  add column job_id uuid,                    -- the night's job that waits to be taken, once
+  add column job_at timestamptz,
   add column read_worker text,
   add column reading_until timestamptz,
   add column read_problem text check (read_problem in ('busy', 'failed', 'not_set_up', 'split_gone', 'currency', 'sign_in_again')),
   add constraint fin_links_all_at_fkey foreign key (all_at, organisation_id) references public.locations (id, organisation_id) on delete set null (all_at),
   add constraint fin_links_split_or_one check (split_id is null or all_at is null),
+  add constraint fin_links_job_dated check (job_id is null or job_at is not null),
   add constraint fin_links_split_named check ((split_id is null) = (split_name is null));
 create index fin_links_all_at_idx on private.fin_links (all_at, organisation_id);
 
@@ -605,19 +609,51 @@ $$;
 
 -- For the Edge Function only -----------------------------------------------------------------------------------------------------------------------
 
--- The next company to read, or this one; null: none. One worker, for 10 minutes. At night each company once, and after a fault again, three times at most.
+-- Whether the night may read this company: once, and after a fault again later, three times at most.
+create function private.fin_link_due(l private.fin_links)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select l.status = 'connected' and l.read_on is distinct from d.today and (l.reading_until is null or l.reading_until <= now()) and (l.tried_on is distinct from d.today or l.tries < 3)
+    and not exists (select 1 from private.fin_companies c where c.id = l.company_id and c.archived_at is not null) and private.fin_link_off(l.organisation_id, l.provider) is null
+  from (select (now() at time zone 'Europe/London')::date as today) d;
+$$;
+
+-- For the schedule: a job for each company that is due, 20 at most, and one call for each job with its id and nothing else. Returns how many.
+create function private.fin_link_night()
+returns integer
+language plpgsql security definer set search_path = '' as $$
+declare v_url text := (select s.value from private.app_settings s where s.key = 'functions_base_url'); v_job uuid; v_n integer := 0; x record;
+begin
+  if v_url is null then return 0; end if;
+  for x in
+    select l.id from private.fin_links l where (l.job_id is null or l.job_at <= now() - interval '5 minutes') and private.fin_link_due(l)
+    order by l.read_at nulls first, l.id limit 20 for update of l skip locked
+  loop
+    update private.fin_links l set job_id = gen_random_uuid(), job_at = now() where l.id = x.id returning l.job_id into v_job;
+    perform net.http_post(url := v_url || '/fin-accounts', body := jsonb_build_object('action', 'nightly', 'job', v_job), headers := '{"Content-Type": "application/json"}'::jsonb, timeout_milliseconds := 5000);
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end;
+$$;
+
+-- A company to read: this one (a person asked), or the one of a job of the night, which is then used. null: there is none. One worker, for 10 minutes.
 -- Months: the last 14, closed ones last (they are only compared), then those that were read longest ago.
-create function public.fin_link_claim(p_worker text, p_link uuid default null)
+create function public.fin_link_claim(p_worker text, p_link uuid default null, p_job uuid default null)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare l private.fin_links; v_today date := (now() at time zone 'Europe/London')::date; v_month date := date_trunc('month', now() at time zone 'Europe/London')::date;
 begin
   if coalesce(char_length(p_worker), 0) not between 1 and 200 then raise exception 'A worker has a name.' using errcode = '22023'; end if;
-  select x.* into l from private.fin_links x join private.fin_companies c on c.id = x.company_id
-  where x.status = 'connected' and c.archived_at is null and private.fin_link_off(x.organisation_id, x.provider) is null
-    and case when p_link is not null then x.id = p_link and (x.read_worker is null or x.reading_until <= now())
-             else x.read_on is distinct from v_today and (x.reading_until is null or x.reading_until <= now()) and (x.tried_on is distinct from v_today or x.tries < 3) end
-  order by x.read_at nulls first, x.id limit 1 for update of x skip locked;
+  if (p_link is null) = (p_job is null) then return null; end if;
+  if p_job is not null then
+    update private.fin_links x set job_id = null where x.job_id = p_job and x.job_at > now() - interval '5 minutes' returning x.* into l;
+    if l.id is null or not private.fin_link_due(l) then return null; end if;
+  else
+    select x.* into l from private.fin_links x join private.fin_companies c on c.id = x.company_id
+    where x.id = p_link and x.status = 'connected' and c.archived_at is null and private.fin_link_off(x.organisation_id, x.provider) is null and (x.read_worker is null or x.reading_until <= now())
+    for update of x skip locked;
+  end if;
   if l.id is null then return null; end if;
   update private.fin_links x set read_worker = p_worker, reading_until = now() + interval '10 minutes', tries = case when x.tried_on = v_today then x.tries else 0 end + 1, tried_on = v_today where x.id = l.id;
   return jsonb_build_object('link', l.id, 'provider', l.provider, 'split', l.split_id, 'months', (
@@ -693,10 +729,10 @@ $$;
 
 revoke all on function private.tg_fin_link_reads_gone(), private.fin_import_current(uuid, uuid, uuid, boolean), private.fin_accounts_are_part(uuid, uuid, date),
   private.fin_import_run(uuid, uuid, text, jsonb, jsonb, text, boolean, jsonb, integer, uuid, boolean, date), private.fin_link_parts(uuid, date), private.fin_link_blocked(uuid), private.fin_link_seen(uuid),
-  private.fin_link_apply(uuid, jsonb, jsonb), private.fin_link_use_alone(uuid), private.fin_link_read_every() from public, anon, authenticated, service_role;
+  private.fin_link_apply(uuid, jsonb, jsonb), private.fin_link_use_alone(uuid), private.fin_link_read_every(), private.fin_link_due(private.fin_links), private.fin_link_night() from public, anon, authenticated, service_role;
 revoke all on function public.fin_use_read(uuid, uuid, text, jsonb, jsonb), public.fin_link_waiting(uuid), public.fin_link_read_accounts(uuid, uuid), public.fin_link_places(uuid, date), public.fin_link_split(uuid, uuid, text, jsonb),
   public.fin_link_read_now(uuid, uuid) from public, anon, service_role;
 grant execute on function public.fin_use_read(uuid, uuid, text, jsonb, jsonb), public.fin_link_waiting(uuid), public.fin_link_read_accounts(uuid, uuid), public.fin_link_places(uuid, date), public.fin_link_split(uuid, uuid, text, jsonb),
   public.fin_link_read_now(uuid, uuid) to authenticated;
-revoke all on function public.fin_link_claim(text, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.fin_link_claim(text, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text) to service_role;
+revoke all on function public.fin_link_claim(text, uuid, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.fin_link_claim(text, uuid, uuid), public.fin_link_save_read(uuid, text, date, jsonb, bigint, text), public.fin_link_read_done(uuid, text, text) to service_role;

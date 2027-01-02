@@ -34,6 +34,7 @@
 #   R41 one delivery is sent twice at the same moment: booked once      R42 two managers give one open shift to two people: one of them has it
 #   R43 two managers publish a week at once: one publication      R44 a leaver's shift is given to a colleague while the week is published: the colleague keeps it
 #   R45 erasing one person hits the time limit of the job: it is written down, and the next run takes the next person
+#   R46 the night's function is called twice with one job: one reading        R47 a person presses Read now as the night begins: one reading
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -466,8 +467,27 @@ else
   fails=$((fails + 1))
 fi
 
+# The accounting software of one company: switched on for a moment, and back as it was.
+was="$(q "select coalesce((select value from private.app_settings where key = 'integrations_enabled'), 'none') || ' ' || (select enabled from private.integration_providers where key = 'xero')")"
+q "insert into private.app_settings (key, value) values ('integrations_enabled', 'on') on conflict (key) do update set value = 'on'; update private.integration_providers set enabled = true where key = 'xero'" >/dev/null
+switches_back() {
+  if [[ "${was% *}" == none ]]; then q "delete from private.app_settings where key = 'integrations_enabled'"; else q "update private.app_settings set value = '${was% *}' where key = 'integrations_enabled'"; fi
+  q "update private.integration_providers set enabled = ${was#* } where key = 'xero'"
+}
+trap 'switches_back >/dev/null || true; cleanup' EXIT
+link="$(q "with c as (insert into private.fin_companies (organisation_id, name) values ('$org', 'Race Ltd') returning id),
+  k as (insert into public.integration_connections (organisation_id, provider, kind, status, created_by) values ('$org', 'xero', 'accounting', 'active', '$o1') returning id)
+  insert into private.fin_links (organisation_id, company_id, connection_id, provider, external_id, external_name, connected_by) select '$org', c.id, k.id, 'xero', 'race-$sfx', 'Race Ltd', '$o1' from c, k returning id")"
+server="reset role; set role service_role;"
+job="$(q "update private.fin_links set job_id = gen_random_uuid(), job_at = now() where id = '$link' returning job_id")"
+race "R46 the night's function is called twice with one job" "$o1" "$server select public.fin_link_claim('first', null, '$job')" "$o2" "$server select public.fin_link_claim('second', null, '$job')" \
+  "select read_worker || ' ' || tries || ' ' || (job_id is null) from private.fin_links where id = '$link'" "first 1 true"
+job="$(q "update private.fin_links set job_id = gen_random_uuid(), job_at = now(), read_worker = null, reading_until = null, tries = 0 where id = '$link' returning job_id")"
+race "R47 a person presses Read now as the night begins" "$o1" "$server select public.fin_link_claim('person', '$link')" "$o2" "$server select public.fin_link_claim('night', null, '$job')" \
+  "select read_worker || ' ' || tries from private.fin_links where id = '$link'" "person 1"
+
 if ((fails > 0)); then
-  echo "$fails of 42 checks failed" >&2
+  echo "$fails of 44 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (42/42)"
+echo "RACE CHECKS PASSED (44/44)"
