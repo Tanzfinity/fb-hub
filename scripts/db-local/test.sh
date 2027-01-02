@@ -54,13 +54,14 @@ jobs="${TEST_JOBS:-1}"
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "db-local: TEST_JOBS must be a number from 1" >&2; exit 2; }
 tasks=()
 if [[ "$jobs" -gt 1 ]]; then
-  # The long ones first, so that none of them is left to run alone at the end.
+  # The long ones first, so that none of them is left to run alone at the end. A demo is also built before other suites leave
+  # emptied tables behind: their statistics once made its build take ten minutes instead of one.
   first=() last=()
   for suite in "${suites[@]}"; do
     parts="$(sed -n '1,30s/^-- Parts: \([0-9][0-9]*\)$/\1/p' "$suite" | head -1)"
     if [[ -n "$parts" ]]; then
       for ((p = 1; p <= parts; p++)); do tasks+=("$suite|$p|$parts"); done
-    elif [[ "$(basename "$suite")" =~ ^(fin_|showcase|spa_) ]]; then
+    elif [[ "$(basename "$suite")" =~ ^(demo_|fin_|showcase|spa_) ]]; then
       first+=("$suite")
     else
       last+=("$suite")
