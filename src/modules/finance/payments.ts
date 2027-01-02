@@ -58,11 +58,22 @@ export function payTotals(rows: PayRow[], ticked: Ticked) {
     wrong: mine.filter((r) => amountOf(r, ticked[r.id]) === null).map((r) => r.id),
   };
 }
-/** What public.fin_pay_bills() takes. */
-export const payItems = (rows: PayRow[], ticked: Ticked) =>
+/**
+ * What public.fin_pay_bills() takes. books: what the person said about bills that are in the accounting software; nothing is said
+ * of any other bill.
+ */
+export const payItems = (
+  rows: PayRow[],
+  ticked: Ticked,
+  books: { bills: readonly string[]; said: boolean | null } = { bills: [], said: null },
+) =>
   rows.flatMap((r) => {
     const pence = ticked[r.id] === undefined ? null : amountOf(r, ticked[r.id]);
-    return pence === null ? [] : [{ bill_id: r.id, amount_pence: pence, seen: r.seen }];
+    if (pence === null) return [];
+    const item = { bill_id: r.id, amount_pence: pence, seen: r.seen };
+    return books.said !== null && books.bills.includes(r.id)
+      ? [{ ...item, in_books: books.said }]
+      : [item];
   });
 
 type Credited = Owed & {

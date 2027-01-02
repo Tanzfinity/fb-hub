@@ -11,7 +11,7 @@ export type MoneyNotice =
 
 /** What keeps the balances and the bills away. Signing in comes first: until then nothing else of it can be put right. */
 export function moneyNotices(l: CompanyLink): MoneyNotice[] {
-  const lacks = new Set(l.sign_in_for);
+  const lacks = new Set(l.sign_in_for.filter((part) => part !== "send"));
   const notices: MoneyNotice[] = [];
   if (lacks.size > 1) notices.push("signInBoth");
   else if (lacks.has("bank")) notices.push("signInBank");
@@ -20,6 +20,23 @@ export function moneyNotices(l: CompanyLink): MoneyNotice[] {
     notices.push(l.bank_problem === "permission" ? "bankPermission" : "bankUnreadable");
   if (l.bills_in === "provider" && l.bills_problem && !lacks.has("bills"))
     notices.push(l.bills_problem === "permission" ? "billsPermission" : "billsUnreadable");
+  return notices;
+}
+
+export type SendNotice = "signIn" | "permission" | "failing" | "unread";
+/** What keeps bills from going, or from coming back. Being busy passes by itself, so it is not said. */
+export function sendNotices(l: CompanyLink): SendNotice[] {
+  if (l.sign_in_for.includes("send")) return ["signIn"];
+  const notices: SendNotice[] = [];
+  if (l.can_send && l.send_problem === "permission") notices.push("permission");
+  else if (
+    l.can_send &&
+    l.send_problem &&
+    l.send_problem !== "busy" &&
+    l.send_problem !== "stopped"
+  )
+    notices.push("failing");
+  if (l.has_sent && l.sent_problem) notices.push("unread");
   return notices;
 }
 

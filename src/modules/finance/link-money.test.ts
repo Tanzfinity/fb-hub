@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en-GB.json";
-import { moneyNotices } from "./link-money";
+import { moneyNotices, sendNotices } from "./link-money";
 import type { CompanyLink } from "./links";
 
 const state = vi.hoisted(() => ({
@@ -190,6 +190,12 @@ describe("moneyNotices", () => {
     bank_problem: null,
     bills_read_at: "2027-01-04T03:00:00Z",
     bills_problem: null,
+    can_send: false,
+    send_from: null,
+    send_problem: null,
+    has_sent: false,
+    sent_read_at: null,
+    sent_problem: null,
     ...over,
   });
   it("nothing when all is read", () => expect(moneyNotices(link({}))).toEqual([]));
@@ -202,6 +208,24 @@ describe("moneyNotices", () => {
       "signInBills",
       "bankUnreadable",
     ]);
+  });
+  it("signing in for sending has its own words, and doesn't turn one into both", () => {
+    expect(moneyNotices(link({ sign_in_for: ["bills", "send"] }))).toEqual(["signInBills"]);
+    expect(moneyNotices(link({ sign_in_for: ["send"] }))).toEqual([]);
+  });
+  it("sending: signing in first, then what fails; being busy passes by itself", () => {
+    const on = { can_send: true, send_from: "2027-01-01" };
+    expect(sendNotices(link(on))).toEqual([]);
+    expect(sendNotices(link({ ...on, sign_in_for: ["send"], send_problem: "failed" }))).toEqual([
+      "signIn",
+    ]);
+    expect(sendNotices(link({ ...on, send_problem: "busy" }))).toEqual([]);
+    expect(sendNotices(link({ ...on, send_problem: "permission" }))).toEqual(["permission"]);
+    expect(sendNotices(link({ ...on, send_problem: "failed" }))).toEqual(["failing"]);
+    expect(sendNotices(link({ send_problem: "failed" }))).toEqual([]);
+    expect(sendNotices(link({ has_sent: true, sent_problem: "permission" }))).toEqual(["unread"]);
+    for (const key of ["signIn", "permission", "failing", "unread"])
+      expect(messages.finance.links.send.notice).toHaveProperty(key);
   });
   it("a problem is told only of what is switched on, and every one has words", () => {
     const bad = { bank_problem: "permission", bills_problem: "unreadable" } as const;

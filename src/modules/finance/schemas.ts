@@ -291,6 +291,8 @@ const payItem = z.object({
   amount_pence: z.number().int().min(1),
   /** The version of the bill that the person saw. */
   seen: z.string().max(40),
+  /** Said by the person: the payment is in the accounting software too, or is not. */
+  in_books: z.boolean().optional(),
 });
 export const payBillsSchema = z.object({
   paidOn: day("paidOn"),

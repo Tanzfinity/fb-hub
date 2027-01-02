@@ -3496,6 +3496,34 @@ export type Database = {
         Args: { p_org: string; p_link: string; p_seen: string; p_options: Json };
         Returns: string;
       };
+      fin_send_bills: {
+        Args: { p_org: string; p_bills: string[] };
+        Returns: number;
+      };
+      fin_send_again: {
+        Args: { p_org: string; p_bill: string };
+        Returns: number;
+      };
+      fin_send_answer: {
+        Args: { p_org: string; p_bill: string; p_seen: string; p_answer: Json };
+        Returns: undefined;
+      };
+      fin_send_close: {
+        Args: { p_org: string; p_bill: string; p_seen: string };
+        Returns: undefined;
+      };
+      fin_send_looked: {
+        Args: { p_org: string; p_bill: string; p_kind: string; p_stamp: string };
+        Returns: undefined;
+      };
+      fin_bill_sending: {
+        Args: { p_org: string; p_bill: string };
+        Returns: Json;
+      };
+      fin_sends: {
+        Args: { p_org: string; p_location?: string };
+        Returns: Json;
+      };
       fin_bills_kept: {
         Args: { p_org: string };
         Returns: Json;

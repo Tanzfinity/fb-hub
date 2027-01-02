@@ -27,12 +27,15 @@ import { JoinForm } from "@/modules/finance/components/bill-join";
 import { BillForm, VoidBillForm } from "@/modules/finance/components/bill-form";
 import { BillDetail, monthWords, PayParts } from "@/modules/finance/components/bill-parts";
 import { BillPhoto } from "@/modules/finance/components/bill-photo";
+import { BillInXero } from "@/modules/finance/components/bill-sending";
 import { FootNote } from "@/modules/finance/components/month-bar";
 import { loadOwed, loadPayments, loadSetup } from "@/modules/finance/data";
 import { monthOptions } from "@/modules/finance/months";
 import { billsGate } from "@/modules/finance/open";
 import { creditsFor } from "@/modules/finance/payments";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
+import { loadSending } from "@/modules/finance/send-load";
+import { asksBooks, xeroUrl } from "@/modules/finance/sends";
 import { billLines } from "@/modules/finance/setup";
 import { cn } from "@/lib/utils";
 
@@ -80,13 +83,15 @@ export default async function BillPage({
   const editing = mayChange && sp.edit === "1";
   const checking = mayChange && !editing && sp.check === "1" && bill.lines.length > 0;
   const mayJoin = mayChange && !editing && !bill.is_capital && bill.location_id !== null;
-  const [links, payments, owed, joins] = await Promise.all([
+  const [links, payments, owed, joins, sending] = await Promise.all([
     pageLinks(bill.pages),
     recorded ? loadPayments(ws, bill.id) : [],
     // A credit note may be for another property than the bill.
     mayChange && recorded && bill.left_pence ? loadOwed(ws, null) : [],
     mayJoin ? loadJoins(ws) : null,
+    loadSending(ws, bill.id),
   ]);
+  const inXero = sending && xeroUrl(sending);
   const of = {
     supplier: bill.supplier_name,
     place: bill.location_id ?? "",
@@ -151,6 +156,13 @@ export default async function BillPage({
             {mayChange && !editing ? (
               <Button asChild variant="secondary">
                 <Link href={`${here}?edit=1`}>{t("costs.edit")}</Link>
+              </Button>
+            ) : null}
+            {inXero ? (
+              <Button asChild variant="secondary">
+                <a href={inXero} target="_blank" rel="noreferrer">
+                  {t("sends.open")}
+                </a>
               </Button>
             ) : null}
             {sendsBack ? <SendBackButton /> : null}
@@ -253,6 +265,18 @@ export default async function BillPage({
           {reading ? (
             <BillApproval bill={bill} orgSlug={slug} mayAnswer={mayChange} approves={approves} />
           ) : null}
+          {sending && reading ? (
+            <BillInXero
+              orgSlug={slug}
+              sending={sending}
+              supplier={bill.supplier_name}
+              voided={bill.voided_at !== null}
+              paidHere={
+                bill.left_pence === 0 &&
+                payments.some((p) => !p.reversed_at && !["xero", "credit"].includes(p.method ?? ""))
+              }
+            />
+          ) : null}
           {beside && reading && !bill.voided_at ? <WhatItDoes bill={bill} /> : null}
           {reading ? (
             <TintBox heading="h2" tone="peach" title={t("bills.one.about")}>
@@ -273,6 +297,7 @@ export default async function BillPage({
                         orgSlug={slug}
                         today={today}
                         from={setup!.settings.payments_from!}
+                        inBooks={asksBooks(sending)}
                       />
                     ) : null}
                     <OpenRows>

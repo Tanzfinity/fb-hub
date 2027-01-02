@@ -108,6 +108,7 @@ const NAV_AREA_OF: Record<string, NavGroupKey> = {
   bill_to_approve: "finance",
   bill_question: "finance",
   accounts_sign_in: "finance",
+  bill_in_accounts: "finance",
   day_unsigned: "finance",
   maintenance_urgent: "maintenance",
   maintenance_overdue: "maintenance",

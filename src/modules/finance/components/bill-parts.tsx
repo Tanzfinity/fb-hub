@@ -68,6 +68,7 @@ export async function PayParts({
   orgSlug,
   today,
   from,
+  inBooks = false,
 }: {
   bill: Bill;
   credits: Bill[];
@@ -75,6 +76,8 @@ export async function PayParts({
   today: string;
   /** The month that payments started. */
   from: string;
+  /** It is in the accounting software too: a payment asks whether it is there as well. */
+  inBooks?: boolean;
 }) {
   const t = await getTranslations("finance.costs");
   const waits = notApproved(b);
@@ -97,6 +100,7 @@ export async function PayParts({
             row={{ id: b.id, seen: b.seen, left }}
             today={today}
             back={b.is_credit}
+            inBooks={inBooks}
           />
         </OpenRow>
       ) : null}

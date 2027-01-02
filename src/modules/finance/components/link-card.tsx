@@ -7,6 +7,7 @@ import type { AccountsToSort } from "../link-money";
 import type { Links } from "../links";
 import { CheckButton, ConnectButton, DisconnectButton } from "./link-forms";
 import { LinkMoney } from "./link-money";
+import { LinkSend } from "./link-send";
 import { LinkSplit } from "./link-split";
 
 /** One company and its accounting software: connected, to sign in again, or not connected. */
@@ -70,7 +71,10 @@ export async function LinkCard({
       ) : null}
       {link ? <LinkSplit orgSlug={orgSlug} company={company} links={links} /> : null}
       {on && link && links.may_manage ? (
-        <LinkMoney orgSlug={orgSlug} company={company} sort={sort} />
+        <>
+          <LinkMoney orgSlug={orgSlug} company={company} sort={sort} />
+          <LinkSend orgSlug={orgSlug} company={company} />
+        </>
       ) : null}
       <BoxBody>
         <p className="text-muted-foreground text-sm">

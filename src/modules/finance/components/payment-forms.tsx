@@ -21,6 +21,7 @@ import {
   type Ticked,
 } from "../payments";
 import { PoundsInput } from "./cost-fields";
+import { Choices } from "./setup-forms";
 
 type Row = PayRow & {
   title: string;
@@ -57,20 +58,50 @@ function PaidFields({ today, id }: { today: string; id: string }) {
   );
 }
 
+/** While a bill is in Xero: without an answer a payment that comes from there would be a guess. */
+function InBooks({ count, onSay }: { count: number; onSay: (said: boolean) => void }) {
+  const t = useTranslations("finance.costs.pay.books");
+  return (
+    <div
+      className="flex flex-col gap-2"
+      onChange={(e) => {
+        const box = e.target as unknown as HTMLInputElement;
+        if (box.name === "inBooks") onSay(box.value === "yes");
+      }}
+    >
+      <p className="font-semibold">{t("ask")}</p>
+      <p className="text-muted-foreground text-sm">{t("hint", { count })}</p>
+      <Choices
+        name="inBooks"
+        legend={t("ask")}
+        options={[
+          { value: "yes", label: t("yes"), hint: t("yesHint") },
+          { value: "no", label: t("no"), hint: t("noHint") },
+        ]}
+      />
+    </div>
+  );
+}
+
 /** Every bill with something left to pay, by when it is due. Ticking some of them records one payment for each. */
 export function PayBillsForm({
   orgSlug,
   groups,
   today,
   mayPay,
+  inBooks = [],
 }: {
   orgSlug: string;
   groups: PayGroup[];
   today: string;
   mayPay: boolean;
+  /** Bills that are in the accounting software too. */
+  inBooks?: string[];
 }) {
   const t = useTranslations("finance.costs");
   const [ticked, setTicked] = useState<Ticked>({});
+  const [said, setSaid] = useState<boolean | null>(null);
+  const books = inBooks.filter((id) => ticked[id] !== undefined);
   const rows = groups.flatMap((g) => g.rows);
   const { count, pence, wrong } = payTotals(rows, ticked);
   const tick = (list: Row[], on: boolean) =>
@@ -84,9 +115,20 @@ export function PayBillsForm({
     });
   const box = "accent-primary size-5 shrink-0";
   return (
-    <ActionForm action={payBills} onSuccess={() => setTicked({})} className="gap-5">
+    <ActionForm
+      action={payBills}
+      onSuccess={() => {
+        setTicked({});
+        setSaid(null);
+      }}
+      className="gap-5"
+    >
       <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="items" value={JSON.stringify(payItems(rows, ticked))} />
+      <input
+        type="hidden"
+        name="items"
+        value={JSON.stringify(payItems(rows, ticked, { bills: books, said }))}
+      />
       {groups.map((g) => {
         const payable = g.rows.filter((r) => !r.waits);
         const all = payable.length > 0 && payable.every((r) => ticked[r.id] !== undefined);
@@ -197,6 +239,7 @@ export function PayBillsForm({
             {count ? (
               <>
                 <PaidFields today={today} id="pay-many" />
+                {books.length ? <InBooks count={books.length} onSay={setSaid} /> : null}
                 <p className="text-muted-foreground text-sm">{t("pay.never")}</p>
                 <SubmitButton className="self-start" disabled={wrong.length > 0}>
                   {t("pay.action", { count })}
@@ -218,20 +261,28 @@ export function PayOneForm({
   row,
   today,
   back = false,
+  inBooks = false,
 }: {
   orgSlug: string;
   row: PayRow;
   today: string;
   back?: boolean;
+  /** The bill is in the accounting software too. */
+  inBooks?: boolean;
 }) {
   const t = useTranslations("finance.costs.pay");
   const [typed, setTyped] = useState(penceToInput(row.left));
+  const [said, setSaid] = useState<boolean | null>(null);
   const ticked = { [row.id]: typed };
   const wrong = payTotals([row], ticked).wrong.length > 0;
   return (
     <ActionForm action={payBills}>
       <input type="hidden" name="orgSlug" value={orgSlug} />
-      <input type="hidden" name="items" value={JSON.stringify(payItems([row], ticked))} />
+      <input
+        type="hidden"
+        name="items"
+        value={JSON.stringify(payItems([row], ticked, { bills: inBooks ? [row.id] : [], said }))}
+      />
       {back ? <input type="hidden" name="back" value="on" /> : null}
       <div className="max-w-xs">
         <Field
@@ -243,6 +294,7 @@ export function PayOneForm({
         </Field>
       </div>
       <PaidFields today={today} id="pay-one" />
+      {inBooks ? <InBooks count={1} onSay={setSaid} /> : null}
       <p className="text-muted-foreground text-sm">{t(back ? "neverBack" : "never")}</p>
       <SubmitButton className="self-start" disabled={wrong}>
         {t(back ? "actionBack" : "actionOne")}

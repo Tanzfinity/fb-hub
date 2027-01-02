@@ -2229,6 +2229,7 @@
       "bill_to_approve": "Bills to approve",
       "bill_question": "A question about a bill",
       "accounts_sign_in": "Accounting software to sign in to again",
+      "bill_in_accounts": "Bill that Xero needs you for",
       "day_unsigned": "Days not signed in the daily close",
       "starter_papers_unchecked": "Papers of a new starter to check"
     },
@@ -23193,7 +23194,8 @@
         "ask": "Taventra Hub asks to read",
         "reads": {
           "names": "The names and settings of your organisations",
-          "figures": "The profit and loss"
+          "figures": "The profit and loss",
+          "bills": "It also asks to add bills as drafts, for when you switch that on. It never approves or pays one."
         },
         "allow": "Allow",
         "cancel": "Cancel"
@@ -23473,6 +23475,31 @@
           "save": "Save",
           "saved": "Saved. Read Xero now, or wait for tonight.",
           "again": "Saving deletes what was read before. Figures already in use stay until you use new ones."
+        }
+      },
+      "send": {
+        "title": "Send approved bills to Xero",
+        "intro": "They go as drafts. Somebody in Xero still approves and pays them. Taventra Hub never does that.",
+        "keptThere": "This company’s bills are kept in Xero, so none are sent there.",
+        "isOn": "On, for bills dated from {day}.",
+        "isOff": "Off.",
+        "readAt": "Bills that were sent were last read on {when}.",
+        "which": "Send approved bills to Xero:",
+        "no": "Don’t send",
+        "noHint": "Bills that are already in Xero stay there and are still read every night.",
+        "yes": "Send as drafts",
+        "yesHint": "Bills go once they are approved. Without approval, you send each one yourself. Wages never go by themselves.",
+        "from": "Bills dated from",
+        "fromHint": "Earlier bills don’t go by themselves. Choose a day after the last bill that is already in Xero.",
+        "save": "Save",
+        "chooseDay": "Choose the day from which bills are sent.",
+        "savedOn": "Saved. Approved bills dated from that day go to Xero as drafts.",
+        "savedOff": "Saved. No more bills are sent to Xero.",
+        "notice": {
+          "signIn": "Xero hasn’t allowed Taventra Hub to add bills yet. Sign in again to allow it.",
+          "permission": "Xero doesn’t let Taventra Hub add bills. The person who signed in may not be allowed to enter them.",
+          "failing": "The last try to send bills to Xero didn’t work. It is tried again by itself.",
+          "unread": "The bills that were sent couldn’t be read from Xero. What you see about them may be out of date."
         }
       }
     },
@@ -23922,7 +23949,8 @@
           "card": "Card",
           "direct_debit": "Direct Debit",
           "cash": "Cash",
-          "other": "Another way"
+          "other": "Another way",
+          "xero": "Recorded in Xero"
         },
         "amount": "Amount",
         "amountFor": "Amount paid to {supplier}",
@@ -23937,7 +23965,15 @@
         "by": "recorded by {name}",
         "recorded": "{amount}, recorded on {when}.",
         "neverBack": "This only records money that the supplier paid back. Taventra Hub never moves money.",
-        "savedBack": "The refund is saved"
+        "savedBack": "The refund is saved",
+        "books": {
+          "ask": "Is it recorded in Xero as well?",
+          "hint": "{count, plural, one {This bill is in Xero.} other {# of these bills are in Xero.}} Taventra Hub doesn’t record payments there.",
+          "yes": "Yes",
+          "yesHint": "It is recorded there, or will be. It counts once.",
+          "no": "No",
+          "noHint": "It won’t be. A payment that turns up in Xero later is another one."
+        }
       },
       "credit": {
         "list": "Credit notes not used yet",
@@ -27639,6 +27675,197 @@
           "send": "The bill waits for approval again."
         }
       }
+    },
+    "sends": {
+      "one": "This bill in Xero",
+      "oneCredit": "This credit note in Xero",
+      "list": "Bills and Xero",
+      "practice": "This is a practice Xero. Nothing leaves Taventra Hub.",
+      "never": "Taventra Hub never approves or pays anything in Xero.",
+      "open": "Open in Xero",
+      "organisation": "Xero organisation",
+      "word": {
+        "notSent": "Not sent",
+        "waiting": "On its way",
+        "needsYou": "Needs you",
+        "draft": "Draft in Xero",
+        "approved": "Approved in Xero",
+        "paid": "Paid in Xero",
+        "deleted": "Deleted in Xero",
+        "byHand": "Added by you",
+        "gone": "Not in Xero"
+      },
+      "fact": {
+        "sent": "Sent as a draft",
+        "joined": "Joined to the one in Xero",
+        "approved": "Approved in Xero",
+        "paid": "Paid in Xero",
+        "part": "Paid in Xero so far",
+        "read": "Last read",
+        "photos": "Photos sent",
+        "photosWaiting": "Photos still to send",
+        "amountOn": "{amount} on {day}",
+        "yes": "Yes"
+      },
+      "both": "Paid here and in Xero. It counts once.",
+      "submitted": "It waits for approval in Xero.",
+      "onItsWay": "It goes to Xero as a draft within about 15 minutes.",
+      "removing": "It was voided here, so the draft in Xero is being deleted.",
+      "goneVoid": "It was voided here, and the draft in Xero was deleted.",
+      "byHandSaid": "Somebody said that they added it in Xero themselves. Taventra Hub doesn’t send it.",
+      "unread": "Nobody reads this bill from Xero since {when}: the connection {ended, select, yes {was ended} other {stopped working}}. It may be approved, paid or changed there.",
+      "unreadList": "{bills, plural, one {One bill that was sent isn’t} other {# bills that were sent aren’t}} read from Xero since {when}: the connection {ended, select, yes {was ended} other {stopped working}}. Payments recorded there are missing here.",
+      "block": {
+        "void": "It was voided.",
+        "not_approved": "It isn’t approved yet. It goes to Xero after that.",
+        "sent_back": "It was sent back with a question. It goes to Xero once it is approved.",
+        "company": "Choose which company it belongs to. Then it can go to Xero.",
+        "wages": "Wages and what comes with them never go by themselves. Somebody who sees pay can send this one.",
+        "by_hand": "It goes only when you send it.",
+        "before": "It is dated before the day from which bills are sent, so it doesn’t go by itself.",
+        "elsewhere": "It was sent to another Xero organisation before, so it doesn’t go again by itself.",
+        "off": "Bills aren’t sent to Xero any more.",
+        "stopped": "Sending has stopped. Somebody who manages the connection can see why in Finance settings, under Xero."
+      },
+      "ask": {
+        "locked": "Xero is locked up to {day}, and this bill is dated before that. Change the lock date in Xero, or add the bill there yourself.",
+        "capital": "This is equipment or building work, which Xero keeps in its own list. Add it in Xero yourself.",
+        "number": "Its number has characters that Xero doesn’t take, or is too long. Change the number here, or add the bill in Xero yourself.",
+        "vat_too_much": "Its VAT is more than 20%. Check the amounts here.",
+        "vat_rate": "Xero has no VAT rate that fits this bill. Add the rate in Xero, or add the bill there yourself.",
+        "rounding": "The VAT differs by a few pence from what Xero works out, and Xero has no account for rounding. Add the bill in Xero yourself.",
+        "mixed_vat": "Its VAT isn’t 20% of the whole bill. It can go as two lines: {at20} with 20% VAT and {rest} without VAT. Check this against the bill.",
+        "no_vat": "It has no VAT. Which kind is that in Xero, for the account {account}? This is asked once for each account.",
+        "account": "No account in Xero is matched to this kind of cost. Match one in Finance settings, under Xero and Check the figures. Then send it again.",
+        "which_account": "{n, plural, one {This kind of cost has an account in Xero for another part of the business. Is it that one?} other {More than one account in Xero fits this kind of cost. Which one is it?}} It is remembered.",
+        "which_part": "Which part of the business in Xero does it belong to?",
+        "no_part": "In Xero, the property of this bill has no part of the business. Match it in Finance settings, under Xero. Then send it again.",
+        "which_supplier": "Xero has a supplier with almost the same name as {supplier}. Is it the same one? It is remembered.",
+        "same": "Xero already has a bill like this one. Is it the same?",
+        "twice": "More than one bill in Xero carries the mark of this one. Which one is it? Delete the other in Xero.",
+        "lost": "Xero didn’t answer, and the bill can’t be found there. It may still be there. Look in Xero first. If it isn’t there, send it again.",
+        "figures": "Xero worked out other amounts, so the draft was deleted again. Add the bill in Xero yourself.",
+        "figures_left": "Xero worked out other amounts, and the draft couldn’t be deleted. Delete it in Xero, then add the bill there yourself.",
+        "refused": "Xero refused this bill. Check it here and send it again, or add it in Xero yourself.",
+        "failed": "Sending it failed several times. Send it again, or add it in Xero yourself."
+      },
+      "payAsk": "Somebody who can see pay has to answer a question about this bill.",
+      "payLook": "Somebody who can see pay has to look at this bill in Xero.",
+      "answer": {
+        "same": "Yes, it is this one",
+        "not_same": "No, it is another bill",
+        "mixed_vat": "Yes, send these two lines",
+        "newSupplier": "No, {supplier} is a new one",
+        "isSupplier": "Yes, it is {name}",
+        "candidate": "{supplier}, {number}, {day}",
+        "noNumber": "no number"
+      },
+      "answers": "Your answer",
+      "vatKind": {
+        "ZERORATEDINPUT": "Zero-rated",
+        "EXEMPTINPUT": "Exempt",
+        "NONE": "Outside VAT"
+      },
+      "status": {
+        "draft": "Draft",
+        "submitted": "Waiting for approval",
+        "approved": "Approved",
+        "paid": "Paid",
+        "voided": "Voided",
+        "deleted": "Deleted"
+      },
+      "saveAnswer": "Save",
+      "choose": "Choose an answer.",
+      "joined": "Saved. It is joined to the bill in Xero and doesn’t go again.",
+      "closeDone": "I have added it in Xero myself",
+      "closeLost": "It is in Xero, or I see to it myself",
+      "closed": "Saved. Taventra Hub doesn’t send this one.",
+      "send": "Send to Xero",
+      "again": "Send again",
+      "askedNow": "{n, plural, one {Xero has answered. The page shows what became of it.} other {Xero has answered. The page shows what became of each.}}",
+      "askedLater": "{n, plural, one {Saved. It goes} other {Saved. They go}} to Xero within about 15 minutes.",
+      "problemsTitle": "Here and in Xero",
+      "problem": {
+        "removed_there": "It was {status, select, voided {voided} other {deleted}} in Xero. You can send it again.",
+        "void_here": "It was voided here and is still in Xero{approved, select, yes {, where it is approved} other {}}. Void or delete it there.",
+        "differs": "It isn’t the same here and in Xero. Taventra Hub never changes a bill in Xero. Put right the one that is wrong.",
+        "paid_there_owed_here": "Xero says it is paid, and {amount} is still to be paid here.",
+        "payment_missing": "Xero has a payment that isn’t counted here.",
+        "payment_gone": "The payment of {amount} on {day} was removed in Xero and still counts here. If it wasn’t made, take it back below.",
+        "not_there": "The payment of {amount} on {day} should be in Xero as well, and isn’t there.",
+        "photos": "Not every photo could be sent. Add these in Xero yourself."
+      },
+      "problemShort": {
+        "removed_there": "Deleted in Xero",
+        "void_here": "Voided here, still in Xero",
+        "differs": "Not the same in both",
+        "paid_there_owed_here": "Paid in Xero, still owed here",
+        "payment_missing": "A payment is missing here",
+        "payment_gone": "A payment was removed in Xero",
+        "not_there": "A payment isn’t in Xero",
+        "photos": "A photo is missing in Xero"
+      },
+      "askShort": {
+        "same": "Is it in Xero already?",
+        "twice": "Twice in Xero",
+        "lost": "May be in Xero",
+        "question": "A question to answer",
+        "cant": "Can’t be sent as it is"
+      },
+      "why": {
+        "credit": "A credit note was used on it in Xero. Use it here as well.",
+        "lowered": "Its amount was lowered in Xero.",
+        "undone": "Somebody took this payment back here.",
+        "not_approved": "The bill isn’t approved here, so it can’t be marked as paid.",
+        "account": "Its account in Xero isn’t matched to a cost. Match it in Finance settings, under Xero and Check the figures.",
+        "total": "The bill has another total in Xero.",
+        "before": "It is from before payments were recorded here.",
+        "more": "It is more than what is still to be paid here.",
+        "void": "The bill is voided here.",
+        "unknown": "Look in Xero how it was settled."
+      },
+      "differs": {
+        "total": "Total",
+        "vat": "VAT",
+        "number": "Number",
+        "bill_date": "Bill date",
+        "supplier": "Supplier",
+        "cost": "Kind of cost",
+        "place": "Property",
+        "kind": "Bill or credit note",
+        "photos": "Photos",
+        "both": "Here: {here}. In Xero: {there}.",
+        "changed": "Changed here after it was sent.",
+        "added": "Added here after it was sent.",
+        "none": "none"
+      },
+      "payment": "{amount} on {day}",
+      "photo": {
+        "many": "Photo {n}: Xero takes ten for each bill.",
+        "big": "Photo {n}: it is over 10 MB.",
+        "kind": "Photo {n}: Xero doesn’t take this kind of file.",
+        "gone": "Photo {n}: it isn’t kept here any more.",
+        "refused": "Photo {n}: Xero refused it.",
+        "failed": "Photo {n}: sending it failed."
+      },
+      "lookedAction": "I have looked at it",
+      "looked": "Saved. It is shown again only if something changes.",
+      "lookedAlready": "Somebody has looked at this.",
+      "counts": {
+        "draft": "Draft in Xero",
+        "approved": "Approved in Xero",
+        "paid": "Paid in Xero",
+        "onTheWay": "On their way",
+        "notApproved": "Not approved yet"
+      },
+      "none": "No bills have gone to Xero yet.",
+      "offNote": "Sending is off. Bills that were sent are still read every night.",
+      "byHandTitle": "{n, plural, one {# bill goes only when you send it} other {# bills go only when you send them}}",
+      "byHandHint": "They aren’t approved here, or never go by themselves. Tick those that should go to Xero as drafts.",
+      "tickAll": "Tick all",
+      "tickSome": "Tick the bills that should go to Xero.",
+      "moreLater": "These are the newest {n}. Send them first, then the next ones are shown.",
+      "sendMany": "{n, plural, =0 {Send to Xero} one {Send # bill to Xero} other {Send # bills to Xero}}"
     }
   }
 }

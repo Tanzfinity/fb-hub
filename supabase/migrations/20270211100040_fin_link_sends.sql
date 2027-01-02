@@ -648,7 +648,7 @@ begin
   for v_bill in select distinct y from unnest(p_bills) y order by y loop
     select * into r from private.require_fin_send(p_org, v_bill);
     b := r.b; l := r.l; s := r.s;
-    if l.id is null or not l.can_send then raise exception 'Bills are not sent to Xero. Somebody who manages the connection can switch it on in Finance set-up.' using errcode = '22023'; end if;
+    if l.id is null or not l.can_send then raise exception 'Bills are not sent to Xero. Somebody who manages the connection can switch it on in Finance settings.' using errcode = '22023'; end if;
     perform private.fin_link_check_on(p_org, l.provider);
     v_why := private.fin_send_block(b, l, true);
     if v_why is not null then
@@ -685,7 +685,7 @@ begin
   s := r.s; b := r.b; l := r.l;
   if s.id is null or s.state <> 'needs_you' or s.updated_at::text is distinct from p_seen or s.link_id is distinct from l.id then raise exception 'This has changed since you opened the page. Look at it again.' using errcode = '22023'; end if;
   perform private.fin_link_check_on(p_org, l.provider);
-  if not l.can_send then raise exception 'Bills are not sent to Xero. Somebody who manages the connection can switch it on in Finance set-up.' using errcode = '22023'; end if;
+  if not l.can_send then raise exception 'Bills are not sent to Xero. Somebody who manages the connection can switch it on in Finance settings.' using errcode = '22023'; end if;
   if b.voided_at is not null then raise exception 'This bill was voided.' using errcode = '22023'; end if;
   if jsonb_typeof(p_answer) is distinct from 'object' or (select count(*) from jsonb_object_keys(p_answer)) <> 1 then raise exception '%', v_bad using errcode = '22023'; end if;
   select e.key, e.value into v_key, v_value from jsonb_each(p_answer) e;
@@ -819,7 +819,7 @@ begin
 end;
 $$;
 
--- "Bills and Xero": what needs somebody first, then the newest. to_send: those that go only when a person presses.
+-- "Bills and Xero": what needs somebody first, then the newest. to_send: those that go only when a person presses; a wage bill is sent from its own page, never with a list.
 create function public.fin_sends(p_org uuid, p_location uuid default null)
 returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -836,17 +836,21 @@ begin
   return (
     with op as materialized (select y.send_id, count(*) as n, bool_and(y.pay and not v_pay) as pay, min(y.kind) as kind from private.fin_send_problems(p_org) y where not y.looked group by y.send_id),
     r as materialized (
-      select b, l, s, o.n, o.pay, o.kind, private.fin_send_lost(s) or s.state = 'needs_you' and coalesce(l.can_send, false) or coalesce(o.n, 0) > 0 as needs
-      from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id left join op o on o.send_id = s.id
+      select b, l, s, k.status as link_status, coalesce(k.ended_at, k.lost_at) as link_over, o.n, o.pay, o.kind, private.fin_send_lost(s) or s.state = 'needs_you' and coalesce(l.can_send, false) or coalesce(o.n, 0) > 0 as needs
+      from private.fin_link_sends s join private.fin_links k on k.id = s.link_id join private.fin_bills b on b.id = s.bill_id left join op o on o.send_id = s.id
       left join private.fin_links l on l.company_id = coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) and l.status <> 'disconnected'
-      where s.organisation_id = p_org and (p_location is null or b.location_id = p_location) and (b.voided_at is null or o.n > 0) and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
+      where s.organisation_id = p_org and (p_location is null or b.location_id = p_location) and (b.voided_at is null or o.n > 0 or s.lost_figures is not null and s.state <> 'removed') and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
     w as materialized (   -- not in the list yet
       select b, private.fin_send_block(b, l, false) as block, private.fin_send_block(b, l, true) as by_hand from private.fin_links l join private.fin_bills b on b.organisation_id = p_org and coalesce(b.company_id, private.fin_company_of(p_org, b.location_id)) = l.company_id
       where l.organisation_id = p_org and l.status <> 'disconnected' and l.can_send and b.voided_at is null and b.bill_date >= l.send_from and (p_location is null or b.location_id = p_location)
         and not exists (select 1 from private.fin_link_sends s where s.bill_id = b.id) and coalesce(b.location_id, p_org) = any (v_places) and b.line = any (v_lines)),
     top as (select r.*, coalesce((r.s).sent_at, (r.s).created_at) as at from r order by r.needs desc, coalesce((r.s).sent_at, (r.s).created_at) desc, (r.s).id limit 50),
-    hand as (select w.b from w where v_may and w.by_hand is null and w.block is not null order by (w.b).bill_date desc, (w.b).id limit 100)
+    hand as (select w.b from w where v_may and w.by_hand is null and w.block is not null and w.block <> 'wages' order by (w.b).bill_date desc, (w.b).id limit 100)
     select jsonb_build_object('on', v_on, 'may', v_may,
+      -- there and not paid there: marking one as paid asks whether that is in the books too
+      'in_books', (select coalesce(jsonb_agg((r.b).id), '[]') from r where (r.s).state = 'sent' and not private.fin_send_gone((r.s).there) and r.link_status <> 'disconnected' and not (r.b).is_credit),
+      -- what is not finished there, and since when nobody reads it
+      'unread', (select jsonb_build_object('since', min(r.link_over), 'bills', count(*), 'disconnected', bool_or(r.link_status = 'disconnected')) from r where (r.s).state = 'sent' and (r.s).there ->> 'status' not in ('paid', 'voided', 'deleted') and r.link_status <> 'connected' having count(*) > 0),
       'rows', (select coalesce(jsonb_agg(private.fin_send_view(x.b, x.l, x.s, v_pay) || jsonb_build_object('needs', x.needs, 'supplier', (x.b).supplier_name, 'number', (x.b).reference, 'bill_date', (x.b).bill_date, 'total_here', (x.b).net_pence + (x.b).vat_pence, 'problem', x.kind, 'problem_pay', coalesce(x.pay, false))
         order by x.needs desc, x.at desc, (x.s).id), '[]') from top x),
       'counts', (select jsonb_build_object('draft', count(*) filter (where (r.s).state = 'sent' and (r.s).there ->> 'status' in ('draft', 'submitted')), 'approved', count(*) filter (where (r.s).state = 'sent' and (r.s).there ->> 'status' = 'approved'),
@@ -857,7 +861,7 @@ begin
 end;
 $$;
 
--- My work: bills with something that this person can answer.
+-- My work: bills with something that this person can answer. Of a voided one only that it may be there.
 create function private.fin_send_asks(p_org uuid)
 returns table (bill_id uuid, location_id uuid)
 language plpgsql stable security definer set search_path = '' as $$
@@ -868,7 +872,7 @@ begin
   return query
   select b.id, b.location_id from private.fin_bills b where b.id in (
     select s.bill_id from private.fin_link_sends s join private.fin_links l on l.id = s.link_id join private.fin_bills x on x.id = s.bill_id
-    where s.organisation_id = p_org and x.voided_at is null and (private.fin_send_lost(s) or s.state = 'needs_you' and private.fin_send_can(l))
+    where s.organisation_id = p_org and (x.voided_at is null or s.lost_figures is not null) and (private.fin_send_lost(s) or s.state = 'needs_you' and private.fin_send_can(l))
       and (v_pay or not exists (select 1 from jsonb_array_elements(case when s.detail ? 'candidates' then s.detail -> 'candidates' else '[]' end) c where private.fin_send_pay_like(l, c)))
     union select y.bill_id from private.fin_send_problems(p_org) y where not y.looked and (v_pay or not y.pay)) and private.fin_sees_bill(b);
 end;

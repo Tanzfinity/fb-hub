@@ -337,6 +337,10 @@ begin
   if (select string_agg(pg_temp.st(y) || ':' || pg_temp.what(y), ',') from unnest(array[b1, b2, b3, b4]) y) <> 'removed void:none,sent:void_here,sent:void_here,sent:void_here' then v := v || ' says ' || (select string_agg(pg_temp.st(y) || ':' || pg_temp.what(y), ',') from unnest(array[b1, b2, b3, b4]) y); end if;
   if pg_temp.round(l) <> '' then v := v || ' tries again'; end if;
   update xe set status = 'voided' where supplier = 'Void Approved'; perform pg_temp.back(l); if pg_temp.what(b2) <> 'none' then v := v || ' done there: ' || pg_temp.what(b2); end if;
+  -- voided while nobody knows whether it is there: it is still asked, and can be closed. One that never went is not
+  b1 := pg_temp.bill(a, co, uo, 'Void Lost', 'V-5', 500); perform pg_temp.round(l, 'lost'); b2 := pg_temp.bill(a, co, uo, 'Void Refused', 'V-6', 600); perform pg_temp.round(l, 'refuse'); perform pg_temp.void(uo, a, b1); perform pg_temp.void(uo, a, b2);
+  update private.fin_link_sends s set started_at = s.started_at - interval '11 minutes' where s.bill_id = b1; perform pg_temp.round(l); r := pg_temp.r(un, format('select public.fin_sends(%L)', a)); if pg_temp.st(b1) <> 'needs_you lost' or r !~ 'Void Lost' or r ~ 'Void Refused' then v := v || ' lost and voided: ' || pg_temp.st(b1); end if;
+  if pg_temp.r(un, format('select public.fin_send_close(%L, %L, %L)', a, b1, pg_temp.seen(b1))) <> '' or pg_temp.r(un, format('select public.fin_sends(%L)', a)) ~ 'Void Lost' then v := v || ' not closed'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('10' || v); end if;
 
   -- 11 photos: those of the moment it went, ten at most, each once; a later page doesn't go by itself; one that can't go can be closed
@@ -447,6 +451,7 @@ begin
   update private.fin_links z set status = 'disconnected', ended_at = now(), connection_id = null where z.id = l; perform pg_temp.void(uo, a, b2);
   if pg_temp.what(b2) <> 'void_here' then v := v || ' the draft is still there: ' || pg_temp.what(b2); end if;
   r := pg_temp.r(un, format('select public.fin_bill_sending(%L, %L)', a, b1)); if r::jsonb ->> 'unread_since' is null or r::jsonb -> 'disconnected' <> 'true' then v := v || ' since: ' || r; end if;
+  r := pg_temp.r(un, format('select public.fin_sends(%L)', a)); if r::jsonb -> 'unread' ->> 'since' is null or (r::jsonb -> 'unread' ->> 'bills')::int < 1 or r::jsonb -> 'in_books' @> to_jsonb(b1) then v := v || ' the list says nothing: ' || (r::jsonb -> 'unread')::text; end if;
   l2 := pg_temp.link(a, co, uo, 'other-' || sfx); perform pg_temp.opt(uo, a, l2, '{"can_send": true, "send_from": "2026-12-01"}'); perform pg_temp.svc(format('select public.fin_send_open(''w'', %L)', l2));
   if exists (select 1 from private.fin_link_sends s where s.link_id = l2 and s.bill_id in (b1, b3)) then v := v || ' another organisation gets them'; end if;
   update private.fin_links z set status = 'disconnected', ended_at = now(), connection_id = null where z.id = l2; delete from private.fin_link_sends s where s.link_id = l2;
@@ -483,8 +488,11 @@ begin
 
   -- 23 the lists: what is on the way, what waits for approval, what goes by hand; only whole lists for who may
   v := '';
-  perform pg_temp.bill(a, co, uo, 'List Way', 'LI-1', 100); perform pg_temp.bill(a, co, uo, 'List Hand', 'LI-2', 100, 0, '{}', 'not_needed'); j := pg_temp.r(un, format('select public.fin_sends(%L)', a))::jsonb;
+  perform pg_temp.bill(a, co, uo, 'List Way', 'LI-1', 100); perform pg_temp.bill(a, co, uo, 'List Hand', 'LI-2', 100, 0, '{}', 'not_needed');
+  perform pg_temp.bill(a, co, uo, 'List Pay', 'LI-3', 100, 0, '{"line": "wages", "area": "shared"}', 'not_needed'); if pg_temp.r(uo, format('select public.fin_sends(%L)', a)) ~ 'List Pay' then v := v || ' wages in a list to tick'; end if;
+  j := pg_temp.r(un, format('select public.fin_sends(%L)', a))::jsonb;
   if (j ->> 'on_the_way')::int < 1 or (j ->> 'not_approved')::int < 2 or not j -> 'to_send' @> '[{"supplier": "List Hand"}]' or j -> 'to_send' @> '[{"supplier": "List Way"}]' or jsonb_array_length(j -> 'rows') > 50 or (j -> 'rows' -> 0 -> 'needs') <> 'true' then v := v || ' ' || left(j::text, 400); end if;
+  if not j -> 'in_books' @> jsonb_build_array((select z.bill_id from private.fin_link_sends z where z.organisation_id = a and z.state = 'sent' and z.there ->> 'status' = 'draft' and not (z.sent_figures -> 'credit')::boolean limit 1)) or j -> 'unread' <> 'null' then v := v || ' in the books'; end if;
   if j::text ~ 'print|accounts|joined_pay' then v := v || ' too much'; end if;
   if pg_temp.r(uv, format('select public.fin_sends(%L)', a))::jsonb -> 'to_send' <> '[]' or pg_temp.r(ub, format('select public.fin_sends(%L)', a)) not like nope then v := v || ' others'; end if;
   if v = '' then passed := passed + 1; else fails := fails || ('23' || v); end if;

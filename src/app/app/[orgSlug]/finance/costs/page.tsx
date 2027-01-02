@@ -37,6 +37,7 @@ import {
   toDoFigures,
 } from "@/modules/finance/components/bills-to-do";
 import type { CostChoices } from "@/modules/finance/components/cost-fields";
+import { BillsInXero, SendsUnread } from "@/modules/finance/components/bills-in-xero";
 import { BillsKept } from "@/modules/finance/components/bills-kept";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { Answer } from "@/modules/finance/components/dash/headline";
@@ -64,6 +65,7 @@ import { billsGate, canSendBill } from "@/modules/finance/open";
 import { owedGroups, toPay } from "@/modules/finance/payments";
 import { isLive, newestOf } from "@/modules/finance/regular-costs";
 import { WHOLE_BUSINESS } from "@/modules/finance/schemas";
+import { loadSends } from "@/modules/finance/send-load";
 import { billLines, isTypedPay, locationsFor } from "@/modules/finance/setup";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -173,12 +175,13 @@ export default async function FinanceCostsPage({
     </Button>
   );
   const adding = mayAdd && sp.new === "1";
-  const [photos, deliveries, credits, joins, approvals] = await Promise.all([
+  const [photos, deliveries, credits, joins, approvals, sends] = await Promise.all([
     mayAdd && tab === "bills" ? loadPhotos(ws, location) : [],
     places.length && tab === "bills" && !adding ? loadDeliveries(ws, location) : [],
     places.length && tab === "bills" && !adding ? loadCredits(ws, location) : [],
     adding && tab === "bills" ? loadJoins(ws) : undefined,
     places.length && tab === "bills" && !adding ? loadToApprove(ws, location) : [],
+    places.length && tab !== "monthly" && !adding ? loadSends(ws, location) : null,
   ]);
   const toApprove = approvals.filter((b) => place !== WHOLE_BUSINESS || b.location_id === null);
   const waiting = photos.filter((p) => p.status === "waiting");
@@ -417,6 +420,9 @@ export default async function FinanceCostsPage({
               ) : null}
             </div>
           ) : null}
+          {sends && tab === "bills" ? (
+            <BillsInXero sends={sends} orgSlug={slug} href={(id) => `${base}/${id}`} />
+          ) : null}
           <MonthBar
             month={tab === "bills" ? month : undefined}
             last={last}
@@ -444,6 +450,8 @@ export default async function FinanceCostsPage({
             />
           ) : tab === "owed" ? (
             <ToPay
+              unread={<SendsUnread sends={sends} />}
+              inBooks={sends?.in_books ?? []}
               recorded={recorded}
               setupHref={
                 can(ws, "finance.manage") && setup.whole_business
@@ -517,7 +525,12 @@ async function ToPay({
   orgSlug,
   today,
   mayPay,
+  inBooks,
+  unread,
 }: {
+  /** Bills that are in the accounting software too. */
+  inBooks: string[];
+  unread: React.ReactNode;
   recorded: boolean;
   setupHref?: string;
   bills: Bill[];
@@ -553,8 +566,10 @@ async function ToPay({
       .join(", ");
   return (
     <>
+      {unread}
       {groups.length ? (
         <PayBillsForm
+          inBooks={inBooks}
           orgSlug={orgSlug}
           today={today}
           mayPay={mayPay}

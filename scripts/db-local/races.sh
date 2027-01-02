@@ -36,6 +36,10 @@
 #   R45 erasing one person hits the time limit of the job: it is written down, and the next run takes the next person
 #   R46 the night's function is called twice with one job: one reading        R47 a person presses Read now as the night begins: one reading
 #   R48 one person divides the accounts anew as another uses what was read: no deadlock, and nothing of the old division is used
+#   R49 two workers begin to send for one connection: one of them does        R50 two people press "Send to Xero" for one bill: it waits once
+#   R51 a bill is voided, R52 its approval is taken back, R53 sending is switched off, as the bill is about to go: it doesn't
+#   R54 a bill is voided just after it set off: it is remembered as one that may be there       R55 two workers take the next bill: one takes it
+#   R56 a payment made in Xero is read as a person records the same one here: it counts once, and R57 the other way round
 # Everything is made in a throwaway business that is deleted at the end.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -495,8 +499,65 @@ race "R48 the accounts are divided anew as somebody uses what was read" "$o1" "r
   "$o2" "select public.fin_use_read('$org', '$read', '$seen')" \
   "select (select count(*) from private.fin_link_reads where link_id = '$link') || ' ' || (select count(*) from private.fin_imports where organisation_id = '$org' and source = 'link')" "0 0"
 
+# bills that are sent as drafts
+company="$(q "select company_id from private.fin_links where id = '$link'")"
+q "update private.fin_links set read_worker = null, reading_until = null, scopes = '{accounting.invoices,accounting.contacts,accounting.attachments}' where id = '$link';
+   update private.fin_links set can_send = true, send_from = current_date - 30 where id = '$link'" >/dev/null
+race "R49 two workers begin to send for one connection" "$o1" "$server select public.fin_send_open('first', '$link')" "$o2" "$server select public.fin_send_open('second', '$link')" \
+  "select send_worker from private.fin_links where id = '$link'" first
+q "update private.fin_links set send_worker = 'w', send_until = now() + interval '10 minutes' where id = '$link'" >/dev/null
+made="select count(*) || ' ' || count(*) filter (where state = 'waiting') || ' ' || count(started_at) from private.fin_link_sends where bill_id ="
+# a bill, approved unless said otherwise
+sendable() {
+  local id
+  id="$(q "$(as "$o1") select public.fin_save_bill('$org', jsonb_build_object('company_id', '$company', 'location_id', '$loc', 'supplier_name', '$1', 'reference', '$1', 'bill_date', current_date - 2, 'line', 'laundry', 'area', 'shared', 'net_pence', 700))" | tail -1)"
+  q "update private.fin_bills set approval = '${2:-approved}' where id = '$id'" >/dev/null
+  echo "$id"
+}
+# the same, and a worker has it in its hands: $sending
+taken() {
+  b1="$(sendable "$1")"
+  sending="$(q "insert into private.fin_link_sends (link_id, organisation_id, bill_id) values ('$link', '$org', '$b1') returning id")"
+  q "update private.fin_links set can_send = true, send_from = current_date - 30, send_worker = 'w', send_until = now() + interval '10 minutes' where id = '$link'; select public.fin_send_next('$link', 'w', array['$b1']::uuid[])" >/dev/null
+}
+b1="$(sendable S1 not_needed)"
+press="select public.fin_send_bills('$org', array['$b1']::uuid[])"
+race "R50 two people press Send to Xero for one bill" "$o1" "$press" "$o2" "$press" "$made '$b1'" "1 1 0"
+go() { echo "$server select public.fin_send_start('$sending', 'w')"; }
+taken S2
+race "R51 a bill is voided as it is about to go" "$o1" "select public.fin_void_bill('$org', '$b1', 'Typed twice')" "$o2" "$(go)" "$made '$b1'" "1 1 0"
+taken S3
+race "R52 its approval is taken back as it is about to go" "$o1" "reset role; update private.fin_bills set approval = 'sent_back' where id = '$b1'" "$o2" "$(go)" "$made '$b1'" "1 1 0"
+taken S4
+seen="$(q "select updated_at from private.fin_links where id = '$link'")"
+race "R53 sending is switched off as a bill is about to go" "$o1" "select public.fin_link_options('$org', '$link', '$seen', '{\"can_send\": false}')" "$o2" "$(go)" \
+  "select (select count(started_at) from private.fin_link_sends where bill_id = '$b1') || ' ' || can_send::text from private.fin_links where id = '$link'" "0 false"
+taken S5
+race "R54 a bill is voided just after it set off" "$o1" "$(go)" "$o2" "select public.fin_void_bill('$org', '$b1', 'Typed twice')" \
+  "select (s.started_at is not null)::text || ' ' || (s.lost_figures is not null)::text || ' ' || (b.voided_at is not null)::text from private.fin_link_sends s join private.fin_bills b on b.id = s.bill_id where b.id = '$b1'" "true true true"
+b1="$(sendable S6)"
+q "insert into private.fin_link_sends (link_id, organisation_id, bill_id) values ('$link', '$org', '$b1')" >/dev/null
+next="$server select public.fin_send_next('$link', 'w', array['$b1']::uuid[])"
+race "R55 two workers take the next bill" "$o1" "$next" "$o2" "$next" "select state || ' ' || tries from private.fin_link_sends where bill_id = '$b1'" "sending 1"
+# paid there and here at the same moment: one payment, whichever is first
+there() { echo "{\"id\": \"x-$1\", \"credit\": false, \"status\": \"$2\", \"supplier\": \"$1\", \"number\": \"$1\", \"bill_date\": \"$(q 'select current_date - 2')\", \"total\": \"700\", \"vat\": \"0\", \"owed\": \"0\", \"paid\": \"$3\", \"credited\": \"0\", \"accounts\": [\"food\"], \"print\": \"p\", \"payments\": [$4]}"; }
+q "insert into private.fin_account_map (organisation_id, account_key, line, area) values ('$org', 'food', 'laundry', 'shared') on conflict do nothing; update private.fin_settings set payments_from = date_trunc('month', current_date - 60) where organisation_id = '$org'" >/dev/null
+both() {
+  taken "$1"
+  q "$(go)" >/dev/null
+  q "select public.fin_send_done('$sending', 'w', '{\"outcome\": \"sent\", \"there\": $(there "$1" approved 0 '')}'); update private.fin_links set read_worker = 'r', reading_until = now() + interval '10 minutes' where id = '$link'" >/dev/null
+  seen="$(q "select updated_at from private.fin_bills where id = '$b1'")"
+  here="select public.fin_pay_bills('$org', current_date - 1, 'bank', null, '[{\"bill_id\": \"$b1\", \"amount_pence\": 700, \"seen\": \"$seen\", \"in_books\": true}]')"
+  comes="$server select public.fin_link_save_sent('$link', 'r', '[$(there "$1" paid 700 "{\"id\": \"p-$1\", \"on\": \"$(q 'select current_date - 1')\", \"pence\": 700}")]', now())"
+}
+once="select count(*) || ' ' || sum(amount_pence) || ' ' || (select count(*) from private.fin_link_payments y join private.fin_link_sends s on s.id = y.send_id where s.bill_id = p.bill_id) from private.fin_bill_payments p where reversed_at is null and bill_id ="
+both S7
+race "R56 a payment made in Xero is read as a person records the same one" "$o1" "$comes" "$o2" "$here" "$once '$b1' group by bill_id" "1 700 1"
+both S8
+race "R57 a person records a payment as the same one is read from Xero" "$o1" "$here" "$o2" "$comes" "$once '$b1' group by bill_id" "1 700 1"
+
 if ((fails > 0)); then
-  echo "$fails of 45 checks failed" >&2
+  echo "$fails of 54 checks failed" >&2
   exit 1
 fi
-echo "RACE CHECKS PASSED (45/45)"
+echo "RACE CHECKS PASSED (54/54)"

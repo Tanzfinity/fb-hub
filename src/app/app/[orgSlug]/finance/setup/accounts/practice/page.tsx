@@ -48,6 +48,7 @@ export default async function PracticeSignInPage({
             <li>{t("reads.names")}</li>
             <li>{t("reads.figures")}</li>
           </ul>
+          <p>{t("reads.bills")}</p>
           <div className="flex flex-wrap gap-2">
             <form method="get" action={back}>
               <input type="hidden" name="state" value={state} />

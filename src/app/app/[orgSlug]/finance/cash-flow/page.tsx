@@ -37,6 +37,7 @@ import {
   TickForm,
 } from "@/modules/finance/components/cash-forms";
 import { Answer } from "@/modules/finance/components/dash/headline";
+import { SendsUnread } from "@/modules/finance/components/bills-in-xero";
 import { CashSwitch } from "@/modules/finance/components/cash-switch";
 import { DownloadMenu } from "@/modules/finance/components/download-menu";
 import { pounds, signedPounds } from "@/modules/finance/dash-words";
@@ -44,6 +45,7 @@ import { loadSetup } from "@/modules/finance/data";
 import { monthOptions } from "@/modules/finance/months";
 import { cashGate } from "@/modules/finance/open";
 import type { Say } from "@/modules/finance/pl-words";
+import { loadSends } from "@/modules/finance/send-load";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("finance.cash");
@@ -67,7 +69,11 @@ export default async function CashFlowPage({
   const gate = await cashGate(ws, { title: t("title"), next: base });
   if (gate) return gate;
 
-  const [flow, setup] = await Promise.all([loadCashFlow(ws, sp.company), loadSetup(ws)]);
+  const [flow, setup, sends] = await Promise.all([
+    loadCashFlow(ws, sp.company),
+    loadSetup(ws),
+    loadSends(ws, null),
+  ]);
   const several = (flow?.companies.length ?? 0) > 1;
   const query = (over: Record<string, string>) => {
     const q = new URLSearchParams({
@@ -130,6 +136,7 @@ export default async function CashFlowPage({
       ) : null}
 
       {!flow ? <Alert tone="warning">{tf("busy")}</Alert> : null}
+      {form ? null : <SendsUnread sends={sends} />}
       {flow && form === "balance" && flow.accounts.length && !flow.to_sort.length ? (
         <TintBox heading="h2" tone="mauve" title={t("newBalance")}>
           <BoxBody>

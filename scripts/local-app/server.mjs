@@ -299,7 +299,10 @@ async function finAccounts(request, url, body, entry, timing) {
         ? v === null
           ? null
           : String(v)
-        : name === "fin_link_keep_start" && Array.isArray(v) && typeof v[0] !== "object"
+        : // an array of the database, not a list in JSON
+          ["fin_link_keep_start", "fin_send_next", "fin_send_now"].includes(name) &&
+            Array.isArray(v) &&
+            typeof v[0] !== "object"
           ? `{${v.join(",")}}`
           : JSON.stringify(v),
     );
@@ -338,6 +341,15 @@ async function finAccounts(request, url, body, entry, timing) {
       siteUrl: null,
       transport: async () => {
         throw new Error("no network here");
+      },
+      photo: async (path) => {
+        const file = storage.file("bill-files", path);
+        // a seeded photo without a file: the practice keeps nothing of it
+        if (!fs.existsSync(file)) return null;
+        return {
+          type: fs.readFileSync(`${file}.type`, "utf8"),
+          bytes: new Uint8Array(fs.readFileSync(file)),
+        };
       },
       log: (fields) => console.log(JSON.stringify(fields)),
     },

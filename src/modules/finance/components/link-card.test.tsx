@@ -21,6 +21,7 @@ vi.mock("../link-actions", () => ({
 // the sections of the card have tests of their own
 vi.mock("./link-split", () => ({ LinkSplit: () => null }));
 vi.mock("./link-money", () => ({ LinkMoney: () => null }));
+vi.mock("./link-send", () => ({ LinkSend: () => null }));
 const { LinkCard } = await import("./link-card");
 const { ChooseForm } = await import("./link-forms");
 const html = (node: React.ReactNode) =>
@@ -49,6 +50,12 @@ const LINK: CompanyLink = {
   bank_problem: null,
   bills_read_at: null,
   bills_problem: null,
+  can_send: false,
+  send_from: null,
+  send_problem: null,
+  has_sent: false,
+  sent_read_at: null,
+  sent_problem: null,
 };
 const LINKS: Links = {
   provider: "xero",

@@ -1,6 +1,8 @@
 -- Roll back 20270211100040_fin_link_sends.sql.
 -- Drafts that were sent stay in Xero, and Taventra Hub no longer knows which bills they were: sending switched on again after this would look for each one first.
 -- Payments that came from Xero stay, as "Other" with the reference "Xero". What a person said about suppliers, accounts and VAT is deleted.
+-- Sending stops, also where it was switched on.
+update private.fin_links set can_send = false, send_from = null where can_send or send_from is not null;
 drop trigger fin_links_rules_of_sending on private.fin_links;
 drop trigger fin_links_sending_after on private.fin_links;
 update private.fin_bill_payments set method = 'other', reference = coalesce(reference, 'Xero') where method = 'xero';
@@ -78,7 +80,6 @@ alter table private.fin_bill_payments
   drop column in_books,
   drop constraint fin_bill_payments_method_check,
   add constraint fin_bill_payments_method_check check (method in ('bank', 'card', 'cash', 'direct_debit', 'credit', 'other'));
-update private.fin_links set can_send = false where can_send;
 alter table private.fin_links
   drop constraint fin_links_send_from_a_day,
   drop constraint fin_links_send_or_keep,

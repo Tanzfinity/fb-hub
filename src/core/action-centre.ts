@@ -76,6 +76,7 @@ const AREA_OF: Record<string, ActionArea> = {
   bill_to_approve: "work",
   bill_question: "work",
   accounts_sign_in: "work",
+  bill_in_accounts: "work",
   day_unsigned: "work",
   sop_acknowledgement: "people",
   sop_review: "people",

@@ -21,11 +21,27 @@ export type CompanyLink = {
   /** The day from which bills are kept there; null: they are kept here. */
   bills_from: string | null;
   /** Switched on, but not allowed when somebody signed in. */
-  sign_in_for: ("bank" | "bills")[];
+  sign_in_for: ("bank" | "bills" | "send")[];
   bank_read_at: string | null;
   bank_problem: "unreadable" | "permission" | null;
   bills_read_at: string | null;
   bills_problem: "unreadable" | "permission" | null;
+  /** Approved bills go there as drafts, from this day on. */
+  can_send: boolean;
+  send_from: string | null;
+  send_problem:
+    | "busy"
+    | "failed"
+    | "not_set_up"
+    | "sign_in_again"
+    | "stopped"
+    | "permission"
+    | "currency"
+    | null;
+  /** Some went: they are read each night, also when sending is off. */
+  has_sent: boolean;
+  sent_read_at: string | null;
+  sent_problem: "unreadable" | "permission" | null;
 };
 /** Which switch is off (private.fin_link_off). */
 export const SWITCHES = [
